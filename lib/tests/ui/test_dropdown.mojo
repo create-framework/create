@@ -12,6 +12,8 @@ from _input import (
     press_pad,
     release,
 )
+from create.input._input_state import _input
+from create.app._run_state import _reset_run
 
 comptime _FIELD = Rectangle((0, 50), 200, 40)
 """Its field: from 30 to 70 up. The open list below it has its items' middles
@@ -27,25 +29,25 @@ def _options() -> List[String]:
     return ["Small", "Medium", "Large"]
 
 
-def _click(mut ui: UI, mut app: App, at: Point) raises:
+def _click(mut ui: UI, at: Point) raises:
     """Press and let go of the mouse at `at`, a frame each."""
     var canvas = Canvas(400, 300)
-    next_frame(app)
-    point_at(app, at)
-    press(app, at)
-    ui.update(app, canvas)
-    next_frame(app)
-    release(app, at)
-    ui.update(app, canvas)
+    next_frame()
+    point_at(at)
+    press(at)
+    ui.update(canvas)
+    next_frame()
+    release(at)
+    ui.update(canvas)
 
 
 def test_a_click_opens_it_and_a_click_on_an_item_chooses_it() raises -> None:
     var ui = UI()
     var size = ui.add(Dropdown(_options(), _FIELD))
-    var app = App()
-    _click(ui, app, _FIELD.position)
+    _reset_run()
+    _click(ui, _FIELD.position)
     assert_true(ui[size].is_open())
-    _click(ui, app, _item(2))
+    _click(ui, _item(2))
     assert_false(ui[size].is_open())
     assert_equal(ui[size].selected, 2)
     assert_equal(ui[size].selected_text(), "Large")
@@ -55,13 +57,13 @@ def test_a_click_elsewhere_closes_it_and_reaches_nothing_else() raises -> None:
     var ui = UI()
     var size = ui.add(Dropdown(_options(), _FIELD))
     var ok = ui.add(Button("OK", Rectangle((0, -120), 100, 40)))
-    var app = App()
-    _click(ui, app, _FIELD.position)
-    _click(ui, app, (0, -120))  # on the button
+    _reset_run()
+    _click(ui, _FIELD.position)
+    _click(ui, (0, -120))  # on the button
     assert_false(ui[size].is_open())
     assert_equal(ui[size].selected, 0)
     assert_false(ui[ok].just_clicked())
-    _click(ui, app, (0, -120))  # now it reaches the button
+    _click(ui, (0, -120))  # now it reaches the button
     assert_true(ui[ok].just_clicked())
 
 
@@ -70,14 +72,14 @@ def test_its_list_draws_outside_a_scroll_area_s_window() raises -> None:
     var window = ui.add(ScrollArea(Rectangle((0, 50), 220, 60)))
     var column = ui.add(Column(), window)
     var size = ui.add(Dropdown(_options()), column)
-    var app = App()
-    _click(ui, app, (0, 50))
+    _reset_run()
+    _click(ui, (0, 50))
     assert_true(ui[size].is_open())
     var canvas = Canvas(400, 300, antialiasing=Antialiasing.OFF)
     canvas.background(Color.RED)
-    point_at(app, (180, 140))
-    next_frame(app)
-    ui.update(app, canvas)
+    point_at((180, 140))
+    next_frame()
+    ui.update(canvas)
     canvas.draw(ui)
     # the list's last item lies far below the window, which ends 20 up
     var list = ui[size]._popup().value()
@@ -91,15 +93,15 @@ def test_the_wheel_scrolls_a_long_list() raises -> None:
     for i in range(20):
         options.append(String("Level ", i + 1))
     var level = ui.add(Dropdown(options^, _FIELD, max_items=4))
-    var app = App()
-    _click(ui, app, _FIELD.position)
+    _reset_run()
+    _click(ui, _FIELD.position)
     var canvas = Canvas(400, 300)
-    next_frame(app)
-    point_at(app, _item(1))
-    app.input._mouse_scroll(Vector(0, -1))
-    ui.update(app, canvas)
+    next_frame()
+    point_at(_item(1))
+    _input()[]._mouse_scroll(Vector(0, -1))
+    ui.update(canvas)
     assert_equal(ui[level]._scroll, 40.0)  # an item's height
-    _click(ui, app, _item(0))
+    _click(ui, _item(0))
     assert_equal(ui[level].selected, 1)  # the second, scrolled to the top
 
 
@@ -113,32 +115,32 @@ def test_the_wheel_over_its_list_leaves_a_scroll_area_round_it() raises -> None:
     var level = ui.add(Dropdown(options^, max_items=4), column)
     for name in ["A", "B", "C", "D"]:
         _ = ui.add(Button(name), column)
-    var app = App()
+    _reset_run()
     var canvas = Canvas(400, 300)
-    point_at(app, (180, 140))
-    ui.update(app, canvas)
-    _click(ui, app, ui.get(level).rect.position)
+    point_at((180, 140))
+    ui.update(canvas)
+    _click(ui, ui.get(level).rect.position)
     assert_true(ui[level].is_open())
     var list = ui[level]._popup().value()
-    next_frame(app)
-    point_at(app, list.position)
-    app.input._mouse_scroll(Vector(0, -1))
-    ui.update(app, canvas)
+    next_frame()
+    point_at(list.position)
+    _input()[]._mouse_scroll(Vector(0, -1))
+    ui.update(canvas)
     assert_equal(ui[level]._scroll, 40.0)  # the list scrolls
     assert_equal(ui[window].offset, 0.0)  # and the window round it doesn't
     # Away from the list, the wheel still reaches only the open dropdown.
-    next_frame(app)
-    point_at(app, (0, 90))
-    app.input._mouse_scroll(Vector(0, -1))
-    ui.update(app, canvas)
+    next_frame()
+    point_at((0, 90))
+    _input()[]._mouse_scroll(Vector(0, -1))
+    ui.update(canvas)
     assert_equal(ui[window].offset, 0.0)
 
 
 def test_its_list_opens_upwards_near_the_canvas_s_foot() raises -> None:
     var ui = UI()
     var size = ui.add(Dropdown(_options(), Rectangle((0, -110), 200, 40)))
-    var app = App()
-    _click(ui, app, (0, -110))
+    _reset_run()
+    _click(ui, (0, -110))
     var list = ui[size]._popup().value()
     assert_true(list.bottom() > -90)  # above the field, which ends 90 up
 
@@ -150,31 +152,30 @@ struct _Keys:
     var ui: UI
     var size: WidgetHandle[Dropdown]
     var after: WidgetHandle[Button]
-    var app: App
 
     def __init__(out self, var options: List[String]) raises:
         self.ui = UI()
         self.size = self.ui.add(Dropdown(options^, _FIELD))
         self.after = self.ui.add(Button("OK", Rectangle((0, -120), 100, 40)))
         self.ui.focus(self.size)
-        self.app = App()
-        point_at(self.app, (180, 140))
-        connect_pad(self.app)
+        _reset_run()
+        point_at((180, 140))
+        connect_pad()
         self.frame()
 
     def frame(mut self) raises:
         var canvas = Canvas(400, 300)
-        self.ui.update(self.app, canvas)
+        self.ui.update(canvas)
 
     def key(mut self, key: Key) raises:
-        next_frame(self.app)
-        press_key(self.app, key)
+        next_frame()
+        press_key(key)
         self.frame()
-        self.app.input._key_up(key)
+        _input()[]._key_up(key)
 
     def pad(mut self, button: Gamepad) raises:
-        next_frame(self.app)
-        press_pad(self.app, button)
+        next_frame()
+        press_pad(button)
         self.frame()
 
 

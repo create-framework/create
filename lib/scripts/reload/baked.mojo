@@ -8,10 +8,10 @@ struct Baked(Program):
     """What `main` draws without a window before `run`, for as many frames as
     it takes."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         pass
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         canvas.circle((0, 0), 10)
-        if app.time.frame_count() == 3:
-            app.window.close()
+        if Time.frame_count() == 3:
+            Window.close()

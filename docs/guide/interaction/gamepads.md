@@ -13,11 +13,11 @@ program). A gamepad button is read with the same calls as a key, with `player=` 
 
 ```mojo
 # In `update`:
-var stick = app.input.gamepad_left_stick()
-self.position = self.position + stick * 300 * app.time.delta
-if app.input.just_pressed(Gamepad.SOUTH):  # Xbox A, PlayStation Cross
-    app.input.rumble(0.2)
-if app.input.just_pressed(Gamepad.SOUTH, player=1):  # the second player's pad
+var stick = Input.gamepad_left_stick()
+self.position = self.position + stick * 300 * Time.delta()
+if Input.just_pressed(Gamepad.SOUTH):  # Xbox A, PlayStation Cross
+    Input.rumble(0.2)
+if Input.just_pressed(Gamepad.SOUTH, player=1):  # the second player's pad
     self.second_player_jumps()
 ```
 
@@ -57,7 +57,7 @@ Each trigger is also a button, `Gamepad.LEFT_TRIGGER` and `RIGHT_TRIGGER`, for w
 not" matters. It goes down once pulled past `Input.GAMEPAD_TRIGGER_PRESS` (0.5), and only comes up
 again once released below `Input.GAMEPAD_TRIGGER_RELEASE` (0.4). The gap between the two keeps a
 trigger held near halfway from flickering between down and up, so
-`app.input.just_pressed(Gamepad.RIGHT_TRIGGER)` fires exactly once per pull.
+`Input.just_pressed(Gamepad.RIGHT_TRIGGER)` fires exactly once per pull.
 
 ## Buttons
 
@@ -73,13 +73,13 @@ The other buttons are named for what they are:
 - the sticks, which click when pressed in: `LEFT_STICK` and `RIGHT_STICK`;
 - the buttons in the middle: `START`, `BACK`, and `GUIDE` (the button with the brand's logo).
 
-`app.input.gamepad_button()` is the most recently pressed button, or `Gamepad.NONE` before any.
+`Input.gamepad_button()` is the most recently pressed button, or `Gamepad.NONE` before any.
 
 ## Every press and move, in order
 
-`app.input.gamepad_events()` lists everything the pad did this frame, in the order it came (see
-[Every event, in order](input.md#every-event-in-order)). Each item is a `GamepadEvent`, whose `kind`
-is one of:
+`Input.gamepad_events()` lists everything the pad did this frame, in the order it came (see [Every
+event, in order](input.md#every-event-in-order)). Each item is a `GamepadEvent`, whose `kind` is one
+of:
 
 | Kind | What happened | Fields that are set |
 |---|---|---|
@@ -93,7 +93,7 @@ true only once:
 
 ```mojo
 # In `update`: count every tap of the south button.
-for event in app.input.gamepad_events():
+for event in Input.gamepad_events():
     if event.is_press(Gamepad.SOUTH):
         self.taps += 1
 ```
@@ -106,7 +106,7 @@ past `Input.GAMEPAD_TRIGGER_PRESS` gives its `AXIS` event, then a `PRESS` of its
 
 ## Rumble
 
-`app.input.rumble(seconds)` makes player 0's pad rumble for that long. Optional `low_frequency=` and
+`Input.rumble(seconds)` makes player 0's pad rumble for that long. Optional `low_frequency=` and
 `high_frequency=` set the strengths of the pad's heavy and light motors, from 0 to 1; both are full
 by default. `player=` picks another pad. A new rumble replaces one that is still running.
 

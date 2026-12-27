@@ -2,7 +2,6 @@
 
 from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
-from create.app import App
 from create.geometry import Align, Rectangle
 from create.drawing import Canvas, Style
 from create.drawing.style import _ResolvedStyle
@@ -99,13 +98,12 @@ struct Picture(Copyable, Movable, Widget, _Framed, _Kind, _Looked, _TreeWidget):
         )
 
     @always_inline
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         """Work out its look from its fields: call it before drawing it."""
-        _update_through_library(self, app, canvas, call_location())
+        _update_through_library(self, canvas, call_location())
 
     def _update(
         mut self,
-        mut app: App,
         mut canvas: Canvas,
         theme: _Theme,
         *,

@@ -1,5 +1,4 @@
 from create.drawing.canvas import _PersistentCanvasState
-from create.app.app import App
 from create.app.window import _check_size
 from create._stop import _stop
 from std.reflection import SourceLocation, call_location
@@ -17,6 +16,11 @@ from create._native import Slot, address, check, entry
 from create.drawing._surface import MemorySurface
 from create.image.image import Image
 from create.image.pixel_buffer import PixelBuffer
+from create.time._time_state import _time
+from create.app._window_state import _window
+from create.app.window import Window
+from create.time.time import Time
+from ._run_state import _RunScope, _new_input_frame, _advance_frame
 
 comptime _FRAME_NANOSECONDS = 16_000_000
 """Synthetic frame duration, 16 ms, so a program that integrates delta is
@@ -51,8 +55,8 @@ def run_headless[
 
     Time is synthetic and the input is empty, so the result depends only on
     the program. Every frame runs and is drawn, whatever
-    `app.time.set_frame_mode` asks for: there are no events to wait for. A
-    program that feeds `app.input` itself (a test
+    `Time.set_frame_mode` asks for: there are no events to wait for. A
+    program that feeds `Input` itself (a test
     pressing keys) gets the windowed loops' frame boundaries: a press,
     release, or typed text lasts the frame it was fed in, while a key held
     down stays down.
@@ -102,7 +106,7 @@ def run_headless[
     The design size, the frame limit, the backend, the antialiasing, the
     autoscale, and the colour scheme are the settings'; `headless` and the window settings are
     ignored. `RenderBackend.AUTO` is the CPU here, so the image is the same
-    on every machine. A run whose `frames` is `None` lasts until `app.window.close()`.
+    on every machine. A run whose `frames` is `None` lasts until `Window.close()`.
     `window_size` is the pixel size of the window the run stands in for, as
     in the other form.
 
@@ -202,45 +206,46 @@ def _run_headless(
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
     state.color_scheme = color_scheme
-    var app = App()
-    app.time._presents_every_frame = True
-    app.window.set_design_size(width, height)
-    app.window.set_autoscale(autoscale)
+    var scope = _RunScope()
+    _time()[]._presents_every_frame = True
+    Window.set_design_size(width, height)
+    Window.set_autoscale(autoscale)
     # Before `__init__`, from the arguments, as in the windowed loops.
-    app.window._set_viewport(state, pw, ph)
-    first_step(driver, app, state)
+    _window()[]._set_viewport(state, pw, ph)
+    first_step(driver, state)
     state._backend[].present(mem.surface(), state._view.scale)
     var now = 0
-    app.time._start(now)
+    _time()[]._start(now)
     # Frame 1, `__init__` and its `update`, ran in `first_step`.
     var frames_run = 1
-    while not app.window._closing and _more(frames_run, frames):
+    while not _window()[]._closing and _more(frames_run, frames):
         # A run with a frame limit ends by itself, and its last frame may be
         # what the program is after, so only one without makes way for newer
         # code.
         if reloads and not frames and _reload()[].check():
-            if not _goes_on(driver, app):
+            if not _goes_on(driver):
                 break
         frames_run += 1
         # Re-derived every frame, as the windowed loops do, so a dial turned
         # in `__init__` or a previous `update` reaches this one.
-        app.window._set_viewport(state, pw, ph)
+        _window()[]._set_viewport(state, pw, ph)
         # This frame's presses, releases, and typed text start empty, as
         # apply_events starts them in the windowed loops: there are no events
-        # here, but a program may feed the app's devices itself.
-        app._new_input_frame()
+        # here, but a program may feed the devices itself.
+        _new_input_frame()
         now += _FRAME_NANOSECONDS
-        app._advance_frame(now)
+        _advance_frame(now)
         # every frame drawn, whatever the frame mode: nothing to wait for
         state._backend[].lend_window(mem.data.unsafe_ptr(), pw, ph)
-        state = step(driver, app, state^)
-        if _lost_update(app, state.still):
+        state = step(driver, state^)
+        if _lost_update(state.still):
             break
         state._backend[].present(mem.surface(), state._view.scale)
     state._backend[].captures.finish_recording()
     # A recording that failed to write while the run went on, and that no
     # recording call reported since: raised now rather than lost.
     state._backend[].captures.raise_failure()
+    _ = scope^  # the run's state, kept until here
     return _image_of(mem^)
 
 

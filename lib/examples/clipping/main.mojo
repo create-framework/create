@@ -17,12 +17,12 @@ struct Clipping(Program):
     var panel: Rectangle
     var window: Polygon
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         self.panel = Rectangle((-200, 0), 260, 360)
         self.window = Polygon.star((200, 0), 170, 75, 5)
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
-        var t = app.time.elapsed
+    def update(mut self, mut canvas: Canvas):
+        var t = Time.elapsed()
 
         # A list scrolling through a panel: rows enter and leave at its edges.
         canvas.fill(PANEL)
@@ -47,7 +47,7 @@ struct Clipping(Program):
                     canvas.rectangle((Float64(i) * 24, 0), 24, 500)
 
         # Fog with a hole in it, wherever the mouse is.
-        with canvas.clip(Circle(app.input.mouse_position, 120), invert=True):
+        with canvas.clip(Circle(Input.mouse_position(), 120), invert=True):
             canvas.background(canvas.color_scheme().background.with(alpha=140))
 
 

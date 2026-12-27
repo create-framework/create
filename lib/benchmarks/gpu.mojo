@@ -82,7 +82,7 @@ struct Bench(Program):
     var elapsed: Float64
     var worst: Float64
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.scene = scene_name()
         self.t = 0.0
         self.images = List[Image]()
@@ -93,13 +93,13 @@ struct Bench(Program):
         self.elapsed = 0.0
         self.worst = 0.0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        self.t += app.time.delta
+    def update(mut self, mut canvas: Canvas) raises:
+        self.t += Time.delta()
         # Frame 1 has no time before it, so counting it would skew the mean.
-        if app.time.real_delta > 0.0:
+        if Time.real_delta() > 0.0:
             self.frames += 1
-            self.elapsed += app.time.real_delta
-            self.worst = max(self.worst, app.time.real_delta)
+            self.elapsed += Time.real_delta()
+            self.worst = max(self.worst, Time.real_delta())
             if self.frames == WINDOW:
                 var mean_ms = self.elapsed / Float64(WINDOW) * 1000.0
                 print(

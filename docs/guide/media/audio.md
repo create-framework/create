@@ -23,7 +23,7 @@ struct Beep(Program):
     var audio: Audio
     var beep: Sound
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         var samples = List[Float64](capacity=22050)  # half a second
         for i in range(22050):
             var fade = 1.0 - Float64(i) / 22050.0
@@ -32,10 +32,10 @@ struct Beep(Program):
         self.audio = Audio()
         self.beep = Sound.from_samples(samples)
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         canvas.text("Press Space", (0, 0))
-        if app.input.just_pressed(Key.SPACE):
+        if Input.just_pressed(Key.SPACE):
             _ = self.audio.play(self.beep)  # `_ =`: this program never needs the playback
 
 
@@ -93,9 +93,9 @@ is in an animation. One sound can be playing several times at once, each with it
 ```mojo
 # In `update`, with `audio: Audio`, `music: Sound`, `jump: Sound` and
 # `music_playback: Playback` fields:
-if app.input.just_pressed(Key.SPACE):
+if Input.just_pressed(Key.SPACE):
     _ = self.audio.play(self.jump, volume=0.6)
-if app.input.just_pressed(Key.M):
+if Input.just_pressed(Key.M):
     if self.audio.is_playing(self.music_playback):
         self.audio.stop(self.music_playback)
     else:

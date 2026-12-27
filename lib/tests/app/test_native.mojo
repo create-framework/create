@@ -23,20 +23,20 @@ comptime _DROPPED = "/tmp/create_test_native_dropped"
 struct FailsInUpdate(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        raise Error("update failed on frame ", app.time.frame_count())
+    def update(mut self, mut canvas: Canvas) raises:
+        raise Error("update failed on frame ", Time.frame_count())
 
 
 struct FailsInInit(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         raise Error("__init__ failed")
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         pass
 
 
@@ -46,10 +46,10 @@ struct Counter(Program):
 
     var updates: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.updates = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         self.updates += 1
         canvas.fill(Color.RED)
         canvas.disable_stroke()

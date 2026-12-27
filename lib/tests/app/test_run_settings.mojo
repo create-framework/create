@@ -223,14 +223,14 @@ struct Counts(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        canvas.background(Color(UInt8(app.time.frame_count()), 0, 0))
+    def __init__(out self, mut canvas: Canvas) raises:
+        canvas.background(Color(UInt8(Time.frame_count()), 0, 0))
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        canvas.background(Color(UInt8(app.time.frame_count()), 0, 0))
-        if app.time.frame_count() == 5:
-            app.window.close()
+    def update(mut self, mut canvas: Canvas) raises:
+        canvas.background(Color(UInt8(Time.frame_count()), 0, 0))
+        if Time.frame_count() == 5:
+            Window.close()
 
 
 struct QuitsOnFive(Program):
@@ -238,12 +238,12 @@ struct QuitsOnFive(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        if app.time.frame_count() == 5:
-            app.window.close()
+    def update(mut self, mut canvas: Canvas) raises:
+        if Time.frame_count() == 5:
+            Window.close()
 
 
 def test_run_headless_takes_its_size_and_frames_from_the_settings() raises -> (

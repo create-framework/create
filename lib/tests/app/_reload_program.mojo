@@ -20,6 +20,7 @@ from create.app._platform._sdl import (
     _OFF_KEY_MOD,
 )
 from create.app._reload import _MAKES_WAY, _reload
+from create.app._window_state import _window
 
 
 def _announce_new() raises:
@@ -43,7 +44,7 @@ def _press_ctrl_shift_r() raises:
     _ = SDL().push_event(start)
 
 
-def _window() raises -> String:
+def _open_windows() raises -> String:
     """The number and title of each window open: SDL gives every window a
     process opens a number of its own."""
     var sdl = SDL()
@@ -69,28 +70,28 @@ def _window() raises -> String:
 struct Old(Program):
     """Changes everything it can, then has the new program announced."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        print("old", app.window.backend(), _window())
-        app.time.set_scale(0.5)
-        app.window.set_cursor(Cursor.HIDDEN)
+    def __init__(out self, mut canvas: Canvas) raises:
+        print("old", Window.backend(), _open_windows())
+        Time.set_scale(0.5)
+        Window.set_cursor(Cursor.HIDDEN)
         canvas.set_autoclear_enabled(False)
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.circle((0, 0), 10)
-        if app.input.keyboard_events():
+        if Input.keyboard_events():
             print("old got R")
-        if app.time.frame_count() == 3:
+        if Time.frame_count() == 3:
             if argv()[1] == "fullscreen":
-                app.window.set_mode(WindowMode.FULLSCREEN)
+                Window.set_mode(WindowMode.FULLSCREEN)
             else:
-                app.window.set_mode(WindowMode.BORDERLESS)
+                Window.set_mode(WindowMode.BORDERLESS)
             if argv()[1].endswith("key"):
                 _press_ctrl_shift_r()
             else:
                 _announce_new()
-        if app.time.frame_count() == 2 and argv()[1] == "close":
+        if Time.frame_count() == 2 and argv()[1] == "close":
             _announce_new()
-            app.window.close()
+            Window.close()
 
     def __deinit__(deinit self):
         print("old dropped")
@@ -99,8 +100,8 @@ struct Old(Program):
 struct Idle(Program):
     """A still picture, which waits for an event once it is drawn."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        print("old", app.window.backend(), _window())
+    def __init__(out self, mut canvas: Canvas) raises:
+        print("old", Window.backend(), _open_windows())
         canvas.circle((0, 0), 10)
         # Once the program has been waiting for a while.
         _ = run_command(
@@ -115,34 +116,34 @@ struct Idle(Program):
 struct Thumbnail(Program):
     """Drawn without a window between two runs."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.circle((0, 0), 10)
 
 
 struct New(Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        print("new", app.window.backend(), _window())
+    def __init__(out self, mut canvas: Canvas) raises:
+        print("new", Window.backend(), _open_windows())
         print(
             "frame",
-            app.time.frame_count(),
+            Time.frame_count(),
             "at",
-            app.time.real_elapsed,
+            Time.real_elapsed(),
             "scale",
-            app.time.scale(),
+            Time.scale(),
             "cursor",
-            app.window.cursor(),
+            Window.cursor(),
             "autoclear",
             canvas.is_autoclear_enabled(),
-            app.window.mode(),
+            Window.mode(),
         )
         if argv()[1] == "fullscreen":
-            print("returns to", app.window._mode_before_fullscreen)
+            print("returns to", _window()[]._mode_before_fullscreen)
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.circle((0, 0), 10)
-        if app.time.frame_count() == 2:
+        if Time.frame_count() == 2:
             print("new ran")
-            app.window.close()
+            Window.close()
 
 
 def main() raises:

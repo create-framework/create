@@ -57,7 +57,7 @@ def __init__(
 ### `update`
 
 ```mojo
-def update(mut self, mut app: App, mut canvas: Canvas) raises
+def update(mut self, mut canvas: Canvas) raises
 ```
 
 Work out its look from its fields: call it before drawing it.

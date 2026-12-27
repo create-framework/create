@@ -26,6 +26,9 @@ from create.drawing._gpu_renderer import (
 )
 from create.drawing._vulkan import largest_texture
 from create.drawing.canvas import _PersistentCanvasState
+from create.time._time_state import _time
+from create.app._window_state import _window
+from create.app._run_state import _reset_run
 from std.sys import CompilationTarget
 from std.testing import (
     TestSuite,
@@ -103,10 +106,10 @@ struct Mode[mode: Int](Program):
 
     var image: Image
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.image = _quarters()
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(_BACKGROUND)
         canvas.disable_stroke()
         canvas.fill(Color(0x40, 0xC0, 0xE0))
@@ -182,10 +185,10 @@ struct Blended[mode: BlendMode](Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(_BACKGROUND)
         canvas.disable_stroke()
         canvas.fill(Color(0xC0, 0x80, 0x40))
@@ -202,10 +205,10 @@ struct FullAtlas(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(_BACKGROUND)
         canvas.text_color(Color.WHITE)
         canvas.font_size(24)
@@ -223,10 +226,10 @@ struct FullRamps(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(_BACKGROUND)
         canvas.disable_stroke()
         for i in range(324):
@@ -244,12 +247,12 @@ struct ManyImages(Program):
 
     var images: List[Image]
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.images = List[Image]()
         for i in range(13):
             self.images.append(Image.solid(2, 2, _image_color(i)))
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(_BACKGROUND)
         for i in range(13):
             canvas.image(self.images[i], (-54 + 9 * i, 0), 8, 8)
@@ -260,10 +263,10 @@ struct ManyShapes(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(_BACKGROUND)
         canvas.disable_stroke()
         for i in range(3600):
@@ -278,10 +281,10 @@ struct ClearMidFrame(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         canvas.fill(Color.BLUE)
@@ -297,12 +300,12 @@ struct Trail(Program):
     var image: Image
     var frame: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.set_autoclear_enabled(False)
         self.image = Image.solid(4, 4, Color.RED)
         self.frame = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.image(self.image, (self.frame * 30 - 30, 0), 20, 20)
         self.frame += 1
 
@@ -310,11 +313,11 @@ struct Trail(Program):
 struct Nothing(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.set_autoclear_enabled(False)
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         pass
 
 
@@ -324,10 +327,10 @@ struct NestedClips(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(_BACKGROUND)
         canvas.disable_stroke()
         canvas.fill(Color(0xE0, 0x90, 0x40))
@@ -347,7 +350,7 @@ struct DoubledStroke[clipped: Bool](Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
     def _strokes(self, mut canvas: Canvas) raises:
@@ -357,7 +360,7 @@ struct DoubledStroke[clipped: Bool](Program):
         canvas.bezier((-40, 0), (60, 0), (-60, 0), (40, 0))
         canvas.bezier((0, -40), (0, 60), (0, -60), (0, 40))
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(_BACKGROUND)
         comptime if Self.clipped:
             with canvas.clip(Rectangle((-15, 0), 90, 120)):
@@ -379,10 +382,10 @@ struct Filtered(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(_BACKGROUND)
         canvas.disable_stroke()
         canvas.fill(Color(0xE0, 0x90, 0x40))
@@ -399,11 +402,11 @@ struct FilteredFirst(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.set_autoclear_enabled(False)
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.filter(Invert())
 
 
@@ -412,10 +415,10 @@ struct HalfPixel(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         canvas.fill(Color.WHITE)
@@ -452,17 +455,17 @@ def _gpu_frame[
 ) raises -> _Frame:
     """Frame `frames` of `P`, each drawn by `renderer`."""
     var state = _PersistentCanvasState()
-    var app = App()
-    app.window.set_design_size(size, size)
-    app.window._set_viewport(state, size, size)
+    _reset_run()
+    Window.set_design_size(size, size)
+    _window()[]._set_viewport(state, size, size)
     var host = Slot(_Host[P]())
     var program = _Driver.of[P](host.address())
-    first_step(program, app, state)
-    app.time._start(0)
+    first_step(program, state)
+    _time()[]._start(0)
     for i in range(frames):
         if i > 0:
-            app.time._tick(16_000_000)
-            state = step(program, app, state^)
+            _time()[]._tick(16_000_000)
+            state = step(program, state^)
         ref backend = state._backend[]
         renderer.render(
             backend.buffer.commands,

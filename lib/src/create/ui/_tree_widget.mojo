@@ -2,7 +2,6 @@
 `_Changing`, what it asks of a widget whose value changes."""
 
 from std.reflection import SourceLocation
-from create.app import App
 from create.geometry import Rectangle
 from create.drawing import Canvas
 from ._navigation import _Focus
@@ -17,7 +16,6 @@ trait _TreeWidget(Movable):
 
     def _update(
         mut self,
-        mut app: App,
         mut canvas: Canvas,
         theme: _Theme,
         *,

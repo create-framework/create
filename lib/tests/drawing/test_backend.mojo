@@ -667,13 +667,13 @@ struct RotatedRect(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
     def __init__(out self, unused: Int):
         self._unused = unused
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         canvas.fill(Color.RED)

@@ -34,18 +34,18 @@ def _shapes(mut canvas: Canvas, *, stroked: Bool):
 
 
 struct Plain[stroked: Bool](Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         pass
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         _shapes(canvas, stroked=Self.stroked)
 
 
 struct Saved[stroked: Bool](Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         pass
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         _shapes(canvas, stroked=Self.stroked)
         canvas.save_image(_path(Self.stroked), pixel_scale=_SCALE)
 
@@ -102,10 +102,10 @@ def test_a_large_save_keeps_stroked_curves_smooth() raises -> None:
 struct TurnedShadows[save: Bool](Program):
     """Shapes under a turn, whose shadows still fall straight down."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         pass
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         canvas.disable_stroke()
         canvas.fill(Color.RED)

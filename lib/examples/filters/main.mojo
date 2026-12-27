@@ -22,7 +22,7 @@ struct Filters(Program):
     var pictures: List[Image]
     var captions: List[String]
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         var picture = painting()
         self.pictures = [
             picture,
@@ -47,7 +47,7 @@ struct Filters(Program):
             "edges()",
         ]
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         # Three rows of three, the picture itself at the top left.
         for i in range(len(self.pictures)):
             var column = Float64(i % 3 - 1)

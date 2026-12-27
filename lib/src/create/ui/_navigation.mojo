@@ -1,11 +1,12 @@
 """Internal: focus as a `UI` hands it to a widget, the readings of the
 built-in `UI_` actions that move it, and the geometry it moves by."""
 
-from create.app import App
 from create.input import Action
 from create.input._reading import _Reading
 from create.geometry import Rectangle
 from create.math import Point, Vector
+from create.input._input_state import _input
+from create.time.time import Time
 
 
 @fieldwise_init
@@ -48,25 +49,25 @@ struct _Focus(Copyable, ImplicitlyCopyable, Movable):
         )
 
 
-def _keys(app: App, action: Action) -> _Reading:
+def _keys(action: Action) -> _Reading:
     """What the keyboard and the mouse read for the built-in `action`, by
     every player's bindings of them: the keyboard is everyone's."""
     var reading = _Reading()
-    for ref actions in app.input._actions:
+    for ref actions in _input()[]._actions:
         reading.merge(
             actions._keyboard_reading(
-                action, app.input._keyboard, app.input._mouse
+                action, _input()[]._keyboard, _input()[]._mouse
             )
         )
     return reading
 
 
-def _players(app: App, player: Optional[Int]) -> List[Int]:
+def _players(player: Optional[Int]) -> List[Int]:
     """The slots of the pads that may drive a tree: its player's, or every
     one. A player with no slot yet has no pad to drive it. The callers read
     the pads in place: a copy of a pad copies its list of events."""
     var players = List[Int]()
-    var slots = len(app.input._gamepads._slots)
+    var slots = len(_input()[]._gamepads._slots)
     if player:
         if player.value() < slots:
             players.append(player.value())
@@ -76,17 +77,17 @@ def _players(app: App, player: Optional[Int]) -> List[Int]:
     return players^
 
 
-def _pad(app: App, player: Optional[Int], action: Action) -> _Reading:
+def _pad(player: Optional[Int], action: Action) -> _Reading:
     """What the pads that drive a tree read for the built-in `action`, each
     by its own player's bindings."""
     var reading = _Reading()
-    for slot in _players(app, player):
-        ref pad = app.input._gamepads._slots[slot]
-        if pad.connected and slot < len(app.input._actions):
+    for slot in _players(player):
+        ref pad = _input()[]._gamepads._slots[slot]
+        if pad.connected and slot < len(_input()[]._actions):
             reading.merge(
-                app.input._actions[slot]._gamepad_reading(
-                    action, app.input._keyboard, pad
-                )
+                _input()[]
+                ._actions[slot]
+                ._gamepad_reading(action, _input()[]._keyboard, pad)
             )
     return reading^
 
@@ -110,19 +111,17 @@ struct _PadRepeat(Copyable, ImplicitlyCopyable, Movable):
         self.next = 0.0
 
 
-def _pad_push(
-    app: App, player: Optional[Int], mut repeat: _PadRepeat
-) -> Vector:
+def _pad_push(player: Optional[Int], mut repeat: _PadRepeat) -> Vector:
     """This frame's push on a pad's `UI_UP`, `UI_DOWN`, `UI_LEFT`, or
     `UI_RIGHT` buttons (the d-pad by default), or the left stick tipped past
     halfway. A push comes once when a direction is pressed, and again every
     `_REPEAT_INTERVAL` once it has been held for `_REPEAT_DELAY`, by the
     real clock, so a paused game's menu repeats too."""
-    var now = app.time.real_elapsed
-    var up = _pad(app, player, Action.UI_UP)
-    var down = _pad(app, player, Action.UI_DOWN)
-    var left = _pad(app, player, Action.UI_LEFT)
-    var right = _pad(app, player, Action.UI_RIGHT)
+    var now = Time.real_elapsed()
+    var up = _pad(player, Action.UI_UP)
+    var down = _pad(player, Action.UI_DOWN)
+    var left = _pad(player, Action.UI_LEFT)
+    var right = _pad(player, Action.UI_RIGHT)
     var pressed = _direction(
         up=up.just_pressed,
         down=down.just_pressed,
@@ -136,8 +135,8 @@ def _pad_push(
     var held = _direction(
         up=up.held, down=down.held, left=left.held, right=right.held
     )
-    for slot in _players(app, player):
-        ref pad = app.input._gamepads._slots[slot]
+    for slot in _players(player):
+        ref pad = _input()[]._gamepads._slots[slot]
         if not pad.connected or held != Vector.ZERO:
             continue
         if pad.left_stick.magnitude() > 0.5:
@@ -172,15 +171,15 @@ def _direction(*, up: Bool, down: Bool, left: Bool, right: Bool) -> Vector:
     return Vector.ZERO
 
 
-def _arrow_push(app: App) -> Vector:
+def _arrow_push() -> Vector:
     """The direction typed this frame on the keys of `UI_UP`, `UI_DOWN`,
     `UI_LEFT`, and `UI_RIGHT` (the arrows by default): typed, so a held key
     repeats as the system's key repeat does."""
     return _direction(
-        up=_keys(app, Action.UI_UP).typed,
-        down=_keys(app, Action.UI_DOWN).typed,
-        left=_keys(app, Action.UI_LEFT).typed,
-        right=_keys(app, Action.UI_RIGHT).typed,
+        up=_keys(Action.UI_UP).typed,
+        down=_keys(Action.UI_DOWN).typed,
+        left=_keys(Action.UI_LEFT).typed,
+        right=_keys(Action.UI_RIGHT).typed,
     )
 
 
@@ -195,7 +194,7 @@ def _arrow_axis(rect: Rectangle, forward: Vector) -> Vector:
     return Vector.UP if turned.y > 0 else Vector.DOWN
 
 
-def _step_along(axis: Vector, app: App, focus: _Focus) -> Int:
+def _step_along(axis: Vector, focus: _Focus) -> Int:
     """Which way this frame steps a widget whose forward arrow is `axis`
     (see `_arrow_axis`): 1 forward, -1 back, 0 neither. A gamepad's push
     along the axis counts, and a direction typed along it while keys act on
@@ -219,9 +218,9 @@ def _step_along(axis: Vector, app: App, focus: _Focus) -> Int:
     else:
         forward = Action.UI_DOWN
         back = Action.UI_UP
-    if _keys(app, forward).typed:
+    if _keys(forward).typed:
         return 1
-    if _keys(app, back).typed:
+    if _keys(back).typed:
         return -1
     return 0
 

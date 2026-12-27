@@ -19,10 +19,10 @@ from create import *
 struct Sprites(Program):
     var player: Image
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.player = Image.load("assets/player.png")
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         canvas.background(Color.WHITE)
         canvas.image(self.player, (-200, 0))  # at its own size
         canvas.image(self.player, (0, 0), 128, 128)  # stretched to 128 by 128
@@ -93,11 +93,11 @@ struct Poster(Program):
     var photo: Image
     var poster: Image
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.photo = Image.load("assets/photo.jpg")
         self.poster = self.photo.posterize(4)  # four values per channel
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         canvas.image(self.photo, (-200, 0))
         canvas.image(self.poster, (200, 0))
 
@@ -282,7 +282,7 @@ snapshot, without drawing it on the screen first:
 
 ```mojo
 # In `update`, with a `texture` field: S saves the texture.
-if app.input.just_pressed(Key.S):
+if Input.just_pressed(Key.S):
     self.texture.save("texture.png")
 ```
 

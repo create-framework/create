@@ -12,23 +12,23 @@ from create.drawing._gpu import GPU
 struct Report(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
-        if app.window.backend() == RenderBackend.GPU:
+        if Window.backend() == RenderBackend.GPU:
             print("built on GPU:", GPU().name())
         else:
-            print("built on", app.window.backend())
+            print("built on", Window.backend())
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.circle((0, 0), 10)
-        if app.time.frame_count() == 3:
-            print("frame 3 on", app.window.backend())
+        if Time.frame_count() == 3:
+            print("frame 3 on", Window.backend())
 
 
 struct Fails(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
         print("built")
         raise Error("the program failed")

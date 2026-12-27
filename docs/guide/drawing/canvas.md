@@ -19,10 +19,10 @@ from create import *
 struct Shapes(Program):
     var sun: Circle
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         self.sun = Circle((150, 120), 40)
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         canvas.background(Color(200, 230, 255))
         canvas.fill(Color.YELLOW)
         canvas.draw(self.sun)  # a shape value
@@ -164,7 +164,7 @@ same way; each returns a **guard**, the object the `with` block holds:
 # In `update`:
 with canvas.transform():
     canvas.translate(Vector(100, 0))
-    canvas.rotate(app.time.elapsed)
+    canvas.rotate(Time.elapsed())
     canvas.rectangle((0, 0), 60, 60)  # spins about (100, 0)
 canvas.rectangle((0, 0), 60, 60)  # upright again
 ```
@@ -211,7 +211,7 @@ outside it instead, for fog or a spotlight:
 
 ```mojo
 # In `update`: darkness everywhere but a circle round the mouse.
-with canvas.clip(Circle(app.input.mouse_position, 120), invert=True):
+with canvas.clip(Circle(Input.mouse_position(), 120), invert=True):
     canvas.background(Color(0, 0, 0, 220))
 ```
 

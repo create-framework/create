@@ -21,6 +21,9 @@ from create.drawing.canvas import _PersistentCanvasState
 from create.image.image import Image
 from create.app.headless import run_headless
 from std.testing import TestSuite, assert_equal, assert_true
+from create.time._time_state import _time
+from create.app._window_state import _window
+from create.app._run_state import _reset_run, _advance_frame
 
 comptime _GRID = 20
 comptime _CELL: Float64 = 10.0
@@ -40,10 +43,10 @@ def _has_ink(
 struct ClearMidFrame(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         canvas.fill(Color.BLUE)
@@ -58,10 +61,10 @@ struct ClearMidFrame(Program):
 struct TwoImages(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         var a = Image.solid(2, 2, Color(255, 0, 255))
         var b = Image.solid(2, 2, Color(0, 255, 255))
@@ -75,10 +78,10 @@ struct PatternBackgroundAfterBlend(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         with canvas.style(blend_mode=BlendMode.ADD):
             canvas.rectangle((0, 0), 16, 16)
@@ -97,12 +100,12 @@ struct ManyImages[count: Int](Program):
 
     var images: List[Image]
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.images = List[Image]()
         for i in range(Self.count):
             self.images.append(Image.solid(2, 2, _many_images_color(i)))
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         for i in range(Self.count):
             canvas.image(self.images[i], (-65 + 10 * i, 0), 8, 8)
@@ -116,10 +119,10 @@ struct CrossingStrokes[before: Int, clipped_first: Bool](Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         canvas.disable_fill()
         canvas.stroke(Color(255, 0, 0, 128), thickness=10)
@@ -144,10 +147,10 @@ struct ClipsOneAfterAnother(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         canvas.fill(Color.WHITE)
         with canvas.clip(Rectangle((0, 35), 100, 20)):
@@ -163,10 +166,10 @@ struct ClearUnderClip(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         canvas.disable_stroke()
         canvas.fill(Color.BLUE)
@@ -184,7 +187,7 @@ struct ClipAfterStroke[clipped: Bool](Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
     def _stroke(self, mut canvas: Canvas) raises:
@@ -193,7 +196,7 @@ struct ClipAfterStroke[clipped: Bool](Program):
         canvas.stroke_cap(StrokeCap.BUTT)
         canvas.bezier((-40, 0), (60, 0), (-60, 0), (40, 0))
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         comptime if Self.clipped:
             with canvas.clip(Rectangle((0, 12.5), 100, 75)):
@@ -213,10 +216,10 @@ struct ImageFillWithDashes[clipped: Bool](Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.image(Image.solid(2, 2, Color(255, 0, 255)), (-40, 0), 16, 16)
         canvas.fill(Pattern(Image.solid(2, 2, Color(0, 255, 255))))
@@ -234,10 +237,10 @@ struct ImageAndBlurredBezier(Program):
 
     var image: Image
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.image = Image.solid(2, 2, Color.RED)
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         canvas.image(self.image, (-30, 0), 16, 16)
         canvas.shadow(blur=6)
@@ -247,10 +250,10 @@ struct ImageAndBlurredBezier(Program):
 struct TextAndImage(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         var img = Image.solid(2, 2, Color(255, 0, 0))
         canvas.image(img, (-30, 0), 16, 16)
@@ -263,10 +266,10 @@ struct TextAndImage(Program):
 struct ManyShapes(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         for gy in range(_GRID):
@@ -296,10 +299,10 @@ struct ManyGradients(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         for gy in range(_RAMP_CELLS_Y):
@@ -319,10 +322,10 @@ struct BlendModes(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color(100, 150, 200))
         canvas.disable_stroke()
         canvas.fill(Color(200, 100, 50))
@@ -352,10 +355,10 @@ struct BlurredBezier(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.fill(Color.RED)
         canvas.rectangle((-30.0, 0.0), 20.0, 20.0)
@@ -379,19 +382,19 @@ def _gpu_frame[
     last read back top-down."""
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
-    var app = App()
-    app.window.set_design_size(width, height)
-    app.window._set_viewport(state, width, height)
+    _reset_run()
+    Window.set_design_size(width, height)
+    _window()[]._set_viewport(state, width, height)
     var host = Slot(_Host[P]())
     var program = _Driver.of[P](host.address())
-    first_step(program, app, state)
+    first_step(program, state)
     state._backend[].present_gpu(renderer, width, height, state._view.scale)
     var now = 0
-    app.time._start(now)
+    _time()[]._start(now)
     for _ in range(frames):
         now += 16_000_000
-        app._advance_frame(now)
-        state = step(program, app, state^)
+        _advance_frame(now)
+        state = step(program, state^)
         state._backend[].present_gpu(renderer, width, height, state._view.scale)
     forget_program(renderer)
     var mem = MemorySurface(width, height)
@@ -409,10 +412,10 @@ struct SweptTextBlur(Program):
 
     var blur: Float64
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.blur = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         self.blur += 1.0
         canvas.background(Color.WHITE)
         with canvas.style(
@@ -430,10 +433,10 @@ struct LargeText[turned: Bool](Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         with canvas.transform():
             comptime if Self.turned:
@@ -460,10 +463,10 @@ struct WideImages(Program):
 
     var image: Image
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.image = _striped(256, 8)
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         canvas.image(self.image, (0, 25), width=160, height=50)
@@ -631,12 +634,12 @@ def _textures_are_released_when_nothing_needs_them(
 ) raises:
     var kept = len(renderer.textures)
     var state = _PersistentCanvasState()
-    var app = App()
-    app.window.set_design_size(100, 100)
-    app.window._set_viewport(state, 100, 100)
+    _reset_run()
+    Window.set_design_size(100, 100)
+    _window()[]._set_viewport(state, 100, 100)
     var host = Slot(_Host[ImageAndBlurredBezier]())
     var program = _Driver.of[ImageAndBlurredBezier](host.address())
-    first_step(program, app, state)
+    first_step(program, state)
     state._backend[].present_gpu(renderer, 100, 100, state._view.scale)
     # The curve's shadow mask is one frame's; the image's texture stays until
     # the image is dropped.

@@ -20,7 +20,6 @@ from create.drawing._gpu import is_software_renderer
 from create.drawing._gpu_renderer import GPURenderer
 from create.drawing.canvas import _PersistentCanvasState
 from create.drawing.render_backend import RenderBackend
-from create.app.app import App
 
 from ._events import apply_events
 from ._step import first_step, step
@@ -40,6 +39,11 @@ from ._kept_window import _KeptWindow, _kept_windows
 from ._reload import _goes_on, _lost_update, _reload
 from .run_settings import RunSettings, _more
 from .window_mode import WindowMode
+from create.time._time_state import _time
+from create.input._input_state import _input
+from create.app._window_state import _window
+from create.app.window import Window
+from ._run_state import _RunScope, _advance_frame
 
 
 comptime _RETRY_MS = 100
@@ -63,7 +67,7 @@ def _open_window(
 
 
 def _update_dimensions(
-    mut win: GPUWindow, mut state: _PersistentCanvasState, mut app: App
+    mut win: GPUWindow, mut state: _PersistentCanvasState
 ) raises -> Float64:
     """Point the viewport at the frame, the drawable at the density the
     program draws at; return what to multiply a pointer position by to have
@@ -78,23 +82,23 @@ def _update_dimensions(
     var window = win.window_size()
     var drawable = win.drawable_size()
     if min(window[0], window[1], drawable[0], drawable[1]) < 1:
-        return app.window.pixel_density()
+        return Window.pixel_density()
     var logical = win.logical_size()
-    app.window._measure_display(logical[0], drawable[0])
-    var frame = app.window._frame_size(drawable)
-    app.window._set_viewport(state, frame[0], frame[1], logical)
+    _window()[]._measure_display(logical[0], drawable[0])
+    var frame = _window()[]._frame_size(drawable)
+    _window()[]._set_viewport(state, frame[0], frame[1], logical)
     return Float64(frame[0]) / Float64(window[0])
 
 
 def _wait_for_dimensions(
-    mut win: GPUWindow, mut state: _PersistentCanvasState, mut app: App
+    mut win: GPUWindow, mut state: _PersistentCanvasState
 ) raises:
     # Same bogus (1, 1) as the windowed loop: pump until the size is usable.
     win.settle()
-    _ = _update_dimensions(win, state, app)
+    _ = _update_dimensions(win, state)
     while state._view.width <= 1 or state._view.height <= 1:
         _ = win.events()
-        _ = _update_dimensions(win, state, app)
+        _ = _update_dimensions(win, state)
 
 
 def _present(
@@ -126,7 +130,6 @@ def _wait_until_shown(
     mut win: GPUWindow,
     mut renderer: GPURenderer,
     mut applied: _AppliedWindow,
-    app: App,
     every_frame: Bool,
     mut refused: Bool,
 ) raises -> Int:
@@ -136,16 +139,16 @@ def _wait_until_shown(
     program ends it, as it ends `_wait_if_idle`."""
     var start = win.ticks()
     while refused:
-        var idle = _idle_ms(win, app, every_frame)
+        var idle = _idle_ms(win, every_frame)
         if idle == 0 or _reload()[].check():
             break
-        _apply_title(win, applied, app)
+        _apply_title(win, applied)
         var timeout_ms = _RETRY_MS if idle < 0 else min(idle, _RETRY_MS)
         if win.wait_events(timeout_ms):
             return win.ticks() - start
         refused = not _show(win, renderer)
     var tried = win.ticks() - start
-    return tried + _wait_if_idle(win, applied, app, every_frame)
+    return tried + _wait_if_idle(win, applied, every_frame)
 
 
 def _run_loop(
@@ -153,14 +156,13 @@ def _run_loop(
     mut win: GPUWindow,
     var renderer: GPURenderer,
     var state: _PersistentCanvasState,
-    mut app: App,
     var applied: _AppliedWindow,
     frames: Optional[Int],
     var refused: Bool,
 ) raises:
     """The frames after the first. `refused` says that the window didn't take
     the last frame drawn, which is then still to be shown."""
-    app.time._start(win.ticks())
+    _time()[]._start(win.ticks())
     var pacer = _FramePacer()
     var shown = _ShownFrame(state._view)
     # Frame 1, `__init__` and its `update`, ran in `first_step`.
@@ -168,7 +170,7 @@ def _run_loop(
     # the nanoseconds the last frame's mode change waited for the window
     var settling = 0
     while (
-        win.is_open() and not app.window._closing and _more(frames_run, frames)
+        win.is_open() and not _window()[]._closing and _more(frames_run, frames)
     ):
         frames_run += 1
         # In `FrameMode.ON_DEMAND`, nothing runs until something happens,
@@ -178,7 +180,6 @@ def _run_loop(
                 win,
                 renderer,
                 applied,
-                app,
                 Bool(state._backend[].captures.recording) or Bool(frames),
                 refused,
             )
@@ -187,11 +188,11 @@ def _run_loop(
         var reloaded = _reload()[].check()
         if reloaded:
             var start = win.ticks()
-            if not _goes_on(driver, app):
+            if not _goes_on(driver):
                 break
             waited += win.ticks() - start
-        var pointer_scale = _update_dimensions(win, state, app)
-        if apply_events(win.events(), state._view, app, pointer_scale):
+        var pointer_scale = _update_dimensions(win, state)
+        if apply_events(win.events(), state._view, pointer_scale):
             win.close()
         if _reload()[].is_pending():
             break  # Ctrl+Shift+R
@@ -200,22 +201,22 @@ def _run_loop(
         # re-derived from it too: the mapping taken before the events is one
         # frame stale, and rendering against it puts the whole frame in a corner
         # of the resized drawable.
-        _ = _update_dimensions(win, state, app)
+        _ = _update_dimensions(win, state)
         var frame_start = win.ticks()
-        app._advance_frame(frame_start, waited)
+        _advance_frame(frame_start, waited)
         # New code can draw something else, so the last image doesn't stand.
-        app.time._redraw_needed = reloaded or not shown.fits(state._view)
+        _time()[]._redraw_needed = reloaded or not shown.fits(state._view)
         # A capture made with the autoclear off starts from the last frame,
         # which the renderer's frame target still holds.
         state._backend[].lend_renderer(
             renderer, state._view.pixel_w, state._view.pixel_h
         )
-        state = step(driver, app, state^)
-        if _lost_update(app, state.still):
+        state = step(driver, state^)
+        if _lost_update(state.still):
             break
-        _apply_window_dials(win, applied, app)
+        _apply_window_dials(win, applied)
         var recording = Bool(state._backend[].captures.recording)
-        var kept = app.time._keeps_last_image(state.drew, recording)
+        var kept = _time()[]._keeps_last_image(state.drew, recording)
         # Whether the window took a frame, which waits for the display.
         var took = False
         if kept:
@@ -223,15 +224,15 @@ def _run_loop(
             # this one's commands, and show the target in the window again
             # only if the window lost it or never took it.
             state._backend[]._keep_last_frame()
-            if app.window._exposed or refused:
+            if _window()[]._exposed or refused:
                 took = _show(win, renderer)
                 refused = not took
         else:
             took = _present(win, renderer, state)
             refused = not took
             shown = _ShownFrame(state._view)
-        settling = _apply_window_mode(win, applied, app)
-        _finish_frame(win, app, pacer, unpaced=not took)
+        settling = _apply_window_mode(win, applied)
+        _finish_frame(win, pacer, unpaced=not took)
     state._backend[].captures.finish_recording()
     # A recording that failed to write while the run went on, and that no
     # recording call reported since: raised now rather than lost.
@@ -397,30 +398,30 @@ def _run_in(
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = settings.antialiasing
     state.color_scheme = settings.color_scheme
-    var app = App()
-    app.window._backend = RenderBackend.GPU
-    app.window.set_design_size(width, height)
-    app.window.set_autoscale(settings.autoscale)
-    app.window.set_title(title)
-    app.window.set_resizable(resizable)
-    kept.give_mode(app.window, mode)
+    var scope = _RunScope()
+    _window()[]._backend = RenderBackend.GPU
+    Window.set_design_size(width, height)
+    Window.set_autoscale(settings.autoscale)
+    Window.set_title(title)
+    Window.set_resizable(resizable)
+    kept.give_mode(mode)
     # Before `__init__`, from `run`'s arguments, as in the CPU loop.
-    _wait_for_dimensions(win, state, app)
-    app.input._clipboard = win.clipboard()
-    var applied = _AppliedWindow(app)
-    first_step(driver, app, state)
-    _apply_window_dials(win, applied, app)
+    _wait_for_dimensions(win, state)
+    _input()[]._clipboard = win.clipboard()
+    var applied = _AppliedWindow()
+    first_step(driver, state)
+    _apply_window_dials(win, applied)
     var refused = not _present(win, renderer, state)
     # The clock starts in the loop, so a wait here never reaches a delta.
-    _ = _apply_window_mode(win, applied, app)
+    _ = _apply_window_mode(win, applied)
     _run_loop(
         driver,
         win,
         renderer^,
         state^,
-        app,
         applied^,
         settings.frames,
         refused,
     )
-    kept.note_mode(app.window)
+    kept.note_mode()
+    _ = scope^  # the run's state, kept until here

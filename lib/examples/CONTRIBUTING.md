@@ -35,9 +35,9 @@ checks this" (see [Lint](../../CONTRIBUTING.md#lint)).
   checks this.
 - **Write it the way the guide teaches.** An example is copied more often than the guide is read, so
   the code around the feature is kept small but is as idiomatic as the feature itself: move by
-  `app.time.delta`, place things against the edges with `canvas.left()`, `canvas.top()` and the
-  like, use `Point` for locations and `Vector` for movements, and reach for the library's helpers
-  (`lerp`, `clamp`, `ease`, `contains`) rather than writing the maths out.
+  `Time.delta()`, place things against the edges with `canvas.left()`, `canvas.top()` and the like,
+  use `Point` for locations and `Vector` for movements, and reach for the library's helpers (`lerp`,
+  `clamp`, `ease`, `contains`) rather than writing the maths out.
 - **Put the program first.** In `main.mojo`, only the imports and the `comptime` constants come
   before the `Program` struct; any helper functions and structs follow it, and `main` comes last. A
   reader opens the file to see the program, so it comes before the pieces it uses.

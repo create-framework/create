@@ -15,6 +15,8 @@ from create.app._platform import GPUWindow, HeadlessVideo
 from create.app._window_loop import _AppliedWindow
 from create.app._run_gpu import _RETRY_MS, _show, _wait_until_shown
 from create.drawing._gpu_renderer import GPURenderer
+from create.time._time_state import _time
+from create.app._run_state import _reset_run, _advance_frame
 
 
 def test_a_refused_frame_is_shown_while_the_program_waits() raises -> None:
@@ -32,29 +34,27 @@ def test_a_refused_frame_is_shown_while_the_program_waits() raises -> None:
         return
     assert_false(window.waits_for_display(), "only Wayland's does")
     renderer.prepare(64, 64, Antialiasing.OFF)
-    var app = App()
-    var applied = _AppliedWindow(app)
-    app.time.set_frame_mode(FrameMode.ON_DEMAND)
-    app.time._start(window.ticks())
+    _reset_run()
+    var applied = _AppliedWindow()
+    Time.set_frame_mode(FrameMode.ON_DEMAND)
+    _time()[]._start(window.ticks())
     var refused = not _show(window, renderer)
     assert_true(refused, "a hidden window took a frame")
     _ = window.events()
 
     # A frame that has to run at once doesn't wait for the window.
     assert_equal(
-        _wait_until_shown(window, renderer, applied, app, True, refused)
+        _wait_until_shown(window, renderer, applied, True, refused)
         // 1_000_000,
         0,
     )
     assert_true(refused)
 
     # The wait for a frame asked for ends when it is due, refused or not.
-    app.time._request_frame_at(
-        app.time._seconds_at(window.ticks()) + 2.5 * _RETRY_MS / 1000
+    _time()[]._request_frame_at(
+        _time()[]._seconds_at(window.ticks()) + 2.5 * _RETRY_MS / 1000
     )
-    var waited = _wait_until_shown(
-        window, renderer, applied, app, False, refused
-    )
+    var waited = _wait_until_shown(window, renderer, applied, False, refused)
     assert_true(waited >= 2 * _RETRY_MS * 1_000_000, "it ended early")
     assert_true(refused, "a hidden window took a frame")
 
@@ -63,11 +63,11 @@ def test_a_refused_frame_is_shown_while_the_program_waits() raises -> None:
     _ = load_library("libSDL3", 0).call["SDL_ShowWindow", Bool](window.handle())
     for _ in range(10):
         _ = window.events()
-        app._advance_frame(window.ticks())
-        app.time._request_frame_at(
-            app.time._seconds_at(window.ticks()) + 2.5 * _RETRY_MS / 1000
+        _advance_frame(window.ticks())
+        _time()[]._request_frame_at(
+            _time()[]._seconds_at(window.ticks()) + 2.5 * _RETRY_MS / 1000
         )
-        _ = _wait_until_shown(window, renderer, applied, app, False, refused)
+        _ = _wait_until_shown(window, renderer, applied, False, refused)
         if not refused:
             break
     assert_false(refused, "the frame was never shown")

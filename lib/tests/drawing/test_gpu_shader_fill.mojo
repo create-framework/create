@@ -69,12 +69,12 @@ comptime TEXT = 23
 struct Scene[n: Int](Program):
     var picture: Image
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.picture = Image(PixelBuffer(60, 60)).filter(
             Flat(Color(40, 200, 90))
         )
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         canvas.fill(Across())

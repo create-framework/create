@@ -21,11 +21,11 @@ struct ShowsBackend(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        var on_gpu = app.window.backend() == RenderBackend.GPU
+    def update(mut self, mut canvas: Canvas) raises:
+        var on_gpu = Window.backend() == RenderBackend.GPU
         canvas.background(Color.RED if on_gpu else Color.BLUE)
 
 

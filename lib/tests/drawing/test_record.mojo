@@ -27,7 +27,7 @@ struct Recorder[scenario: Int](Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.background(Color.RED)
         if Self.scenario == 0:
             canvas.start_recording(_path(0), frames=5)
@@ -57,8 +57,8 @@ struct Recorder[scenario: Int](Program):
             )
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        var frame = app.time.frame_count()
+    def update(mut self, mut canvas: Canvas) raises:
+        var frame = Time.frame_count()
         if Self.scenario == 2 and frame == 10:
             canvas.stop_recording()
         if Self.scenario == 6 and frame == 3:
@@ -95,7 +95,7 @@ struct Painter[scenario: Int](Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.disable_autoclear()
         canvas.background(Color.WHITE)
         _square(canvas, 0)
@@ -108,17 +108,17 @@ struct Painter[scenario: Int](Program):
             )
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         if (
             Self.scenario == 1 or Self.scenario == 3
-        ) and app.time.frame_count() == 4:
+        ) and Time.frame_count() == 4:
             canvas.start_recording(
                 _path(20 + Self.scenario),
                 frames=2,
                 fps=50,
                 transparent=Self.scenario == 3,
             )
-        _square(canvas, app.time.frame_count() - 1)
+        _square(canvas, Time.frame_count() - 1)
 
 
 def _rgb(gif: DecodedGif, frame: Int, x: Int, y: Int) -> Tuple[Int, Int, Int]:
@@ -149,15 +149,15 @@ struct Mover(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.background(Color.GRAY)
         _square(canvas, 0)
         canvas.start_recording(_path(30), frames=3, transparent=True)
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.GRAY)
-        _square(canvas, app.time.frame_count() - 1)
+        _square(canvas, Time.frame_count() - 1)
 
 
 struct Still(Program):
@@ -165,13 +165,13 @@ struct Still(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         _square(canvas, 2)
         canvas.start_recording(_path(31), seconds=0.5)
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         _square(canvas, 2)
 
@@ -189,14 +189,14 @@ struct GradientMover(Program):
             canvas.circle((0, 0), 30)
         _square(canvas, index)
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.sky = Gradient.linear(Color(20, 30, 80), Color(250, 150, 90))
         self.glow = Gradient.radial(Color(255, 255, 200), Color(255, 0, 120, 0))
         self.draw(canvas, 0)
         canvas.start_recording(_path(32), fps=50)
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        self.draw(canvas, app.time.frame_count() - 1)
+    def update(mut self, mut canvas: Canvas) raises:
+        self.draw(canvas, Time.frame_count() - 1)
 
 
 def _delays(gif: DecodedGif) -> Int:
@@ -510,13 +510,13 @@ struct BlockedRecorder[report: Bool](Program):
     var stopped: Bool
     var reported: Bool
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.start_recording(_BLOCKED, frames=3)
         self.stopped = False
         self.reported = not Self.report
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        var frame = app.time.frame_count()
+    def update(mut self, mut canvas: Canvas) raises:
+        var frame = Time.frame_count()
         if frame == 8:
             self.stopped = not canvas.is_recording()
         if Self.report and frame == 9:
@@ -565,7 +565,7 @@ comptime _STILL = "/tmp/mojo_create_test_record_still.gif"
 struct RecordsAStill(Program):
     """Red, with no `update` to draw it again."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.background(Color.RED)
         canvas.start_recording(_STILL, frames=3)
 

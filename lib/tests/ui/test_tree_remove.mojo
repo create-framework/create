@@ -10,6 +10,8 @@ from std.testing import (
 
 from create import *
 from _input import next_frame, point_at, press, press_key, release
+from create.input._input_state import _input
+from create.app._run_state import _reset_run
 
 # The defaults: `spacing` 8, `control_height` 40.
 comptime _GAP = 8.0
@@ -20,23 +22,23 @@ def _canvas() raises -> Canvas:
     return Canvas(400, 300, antialiasing=Antialiasing.OFF)
 
 
-def _click(mut ui: UI, mut app: App, at: Point) raises:
+def _click(mut ui: UI, at: Point) raises:
     """Press and let go at `at` within one frame, then update the tree."""
-    next_frame(app)
-    point_at(app, at)
-    press(app, at)
-    release(app, at)
+    next_frame()
+    point_at(at)
+    press(at)
+    release(at)
     var canvas = _canvas()
-    ui.update(app, canvas)
+    ui.update(canvas)
 
 
-def _tab(mut ui: UI, mut app: App) raises:
-    next_frame(app)
-    press_key(app, Key.TAB)
+def _tab(mut ui: UI) raises:
+    next_frame()
+    press_key(Key.TAB)
     var canvas = _canvas()
-    ui.update(app, canvas)
-    next_frame(app)
-    app.input._key_up(Key.TAB)
+    ui.update(canvas)
+    next_frame()
+    _input()[]._key_up(Key.TAB)
 
 
 def test_a_removed_widget_leaves_its_column_closed_up() raises -> None:
@@ -46,9 +48,9 @@ def test_a_removed_widget_leaves_its_column_closed_up() raises -> None:
     var second = ui.add(Button("B"), list)
     var third = ui.add(Button("C"), list)
     ui.remove(second)
-    var app = App()
+    _reset_run()
     var canvas = _canvas()
-    ui.update(app, canvas)
+    ui.update(canvas)
     assert_equal(ui[first].rect.top(), 150.0)
     assert_equal(ui[third].rect.top(), 150.0 - _CONTROL - _GAP)
 
@@ -57,14 +59,14 @@ def test_removing_a_panel_removes_what_is_inside_it() raises -> None:
     var ui = UI()
     var card = ui.add(Panel(Rectangle((0, 0), 200, 100)))
     var ok = ui.add(Button("OK", Rectangle((0, 0), 100, 40)), card)
-    var app = App()
-    _tab(ui, app)
+    _reset_run()
+    _tab(ui)
     assert_true(ui.is_focused(ok))
     ui.remove(card)
     assert_false(Bool(ui._focused))  # the focus left with it
     var canvas = _canvas()
     canvas.background(Color.WHITE)
-    ui.update(app, canvas)
+    ui.update(canvas)
     canvas.draw(ui)
     assert_equal(canvas.color_at((0, 0)), Color.WHITE)  # nothing drawn
     assert_equal(len(ui._free), 2)
@@ -90,12 +92,12 @@ def test_a_hidden_widget_takes_no_room_and_comes_back() raises -> None:
     var third = ui.add(Button("C"), list)
     ui.set_visible(second, False)
     assert_false(ui.is_visible(second))
-    var app = App()
+    _reset_run()
     var canvas = _canvas()
-    ui.update(app, canvas)
+    ui.update(canvas)
     assert_equal(ui[third].rect.top(), 150.0 - _CONTROL - _GAP)
     ui.set_visible(second, True)
-    ui.update(app, canvas)
+    ui.update(canvas)
     assert_equal(ui[second].rect.top(), 150.0 - _CONTROL - _GAP)
     assert_equal(ui[third].rect.top(), 150.0 - 2 * (_CONTROL + _GAP))
     assert_equal(ui[first].rect.top(), 150.0)
@@ -106,10 +108,10 @@ def test_a_hidden_part_is_not_drawn_or_clicked() raises -> None:
     var card = ui.add(Panel(Rectangle((0, 0), 200, 100)))
     var ok = ui.add(Button("OK", Rectangle((0, 0), 100, 40)), card)
     ui.hide(card)
-    var app = App()
-    _click(ui, app, (0, 0))
+    _reset_run()
+    _click(ui, (0, 0))
     assert_false(ui[ok].just_clicked())
-    assert_false(ui.wants_mouse(app))
+    assert_false(ui.wants_mouse())
     var canvas = _canvas()
     canvas.background(Color.WHITE)
     canvas.draw(ui)
@@ -121,13 +123,13 @@ def test_a_button_hidden_as_it_is_clicked_reports_the_click_once() raises -> (
 ):
     var ui = UI()
     var ok = ui.add(Button("OK", Rectangle((0, 0), 100, 40)))
-    var app = App()
-    _click(ui, app, (0, 0))
+    _reset_run()
+    _click(ui, (0, 0))
     assert_true(ui[ok].just_clicked())
     ui.hide(ok)
-    next_frame(app)
+    next_frame()
     var canvas = _canvas()
-    ui.update(app, canvas)
+    ui.update(canvas)
     assert_false(ui[ok].just_clicked())  # not again, every frame it is hidden
 
 
@@ -135,16 +137,16 @@ def test_a_hidden_widget_loses_focus_and_tab_skips_it() raises -> None:
     var ui = UI()
     var first = ui.add(Button("A", Rectangle((0, 50), 100, 40)))
     var second = ui.add(Button("B", Rectangle((0, -50), 100, 40)))
-    var app = App()
-    _tab(ui, app)
+    _reset_run()
+    _tab(ui)
     assert_true(ui.is_focused(first))
     ui.hide(first)
     var canvas = _canvas()
-    ui.update(app, canvas)
+    ui.update(canvas)
     assert_false(ui.is_focused(first))
-    _tab(ui, app)
+    _tab(ui)
     assert_true(ui.is_focused(second))
-    _tab(ui, app)
+    _tab(ui)
     assert_true(ui.is_focused(second))  # the only one shown
     ui.focus(first)
     assert_true(ui.is_focused(second))  # a hidden widget takes no focus

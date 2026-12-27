@@ -14,7 +14,7 @@ _ = ui.add(Label("Ready?"), card)
 var play = ui.add(Button("Play"), card)
 
 # In `update`:
-self.ui.update(app, canvas)
+self.ui.update(canvas)
 with canvas.overlay():  # on the screen; leave it out to draw in the world
     canvas.draw(self.ui)
 if self.ui[self.play].just_clicked():
@@ -308,7 +308,7 @@ Draw the focus ring as `ring` says. A negative or NaN thickness or gap stops the
 def is_cursors_enabled(self) -> Bool
 ```
 
-Whether the cursor changes over its widgets: the hand over one that can be clicked or dragged, and the I-beam over a text field, while it is hovered or held. Starts on. The cursor from `app.window.cursor()` shows everywhere else and takes precedence while it is `Cursor.HIDDEN` or the mouse is locked.
+Whether the cursor changes over its widgets: the hand over one that can be clicked or dragged, and the I-beam over a text field, while it is hovered or held. Starts on. The cursor from `Window.cursor()` shows everywhere else and takes precedence while it is `Cursor.HIDDEN` or the mouse is locked.
 
 ### `set_cursors_enabled`
 
@@ -332,7 +332,7 @@ Change the cursor over widgets again, as by default: the hand over one that can 
 def disable_cursors(mut self)
 ```
 
-Leave the cursor alone over widgets, for a game that draws its own cursor. `app.window.cursor()` then shows everywhere.
+Leave the cursor alone over widgets, for a game that draws its own cursor. `Window.cursor()` then shows everywhere.
 
 ### `is_tooltips_enabled`
 
@@ -452,7 +452,7 @@ ui.set_style(button=Style())  # the buttons' defaults again
 ### `update`
 
 ```mojo
-def update(mut self, mut app: App, mut canvas: Canvas) raises
+def update(mut self, mut canvas: Canvas) raises
 ```
 
 Update every widget, a parent before what is inside it, in the shared look: only the topmost widget under the pointer reacts to it. Call it before drawing the tree, in the same transform.
@@ -460,21 +460,21 @@ Update every widget, a parent before what is inside it, in the shared look: only
 ### `wants_mouse`
 
 ```mojo
-def wants_mouse(self, app: App) -> Bool
+def wants_mouse(self) -> Bool
 ```
 
 Whether the mouse is the tree's this frame: the pointer is over one of its widgets, or one is held. A game checks it before using the mouse itself, so a click on a button doesn't also fire a weapon. It reads the tree's last `update`, and a tree not updated this frame or last, such as a menu that has closed, never wants it.
 
 ```mojo
 # In `update`, after the tree's `update`:
-if app.input.just_pressed(Mouse.LEFT) and not self.ui.wants_mouse(app):
+if Input.just_pressed(Mouse.LEFT) and not self.ui.wants_mouse():
     self.fire()
 ```
 
 ### `wants_keyboard`
 
 ```mojo
-def wants_keyboard(self, app: App) -> Bool
+def wants_keyboard(self) -> Bool
 ```
 
 Whether the keyboard is the tree's this frame: a text field has focus, or a widget has focus from the keyboard or code, so keys act on it; and in the frame a key moved focus, or took away focus that took keys, such as Escape leaving a text field. Escape clearing the focus a click gave a button is left to the game. A game checks it before reading keys itself, so typing a name with W in it doesn't move the player. A tree not updated this frame or last never wants it.
@@ -482,10 +482,10 @@ Whether the keyboard is the tree's this frame: a text field has focus, or a widg
 ```mojo
 # In `update`, after the tree's `update`:
 if (
-    app.input.just_pressed(Key.ESCAPE)
-    and not self.ui.wants_keyboard(app)
+    Input.just_pressed(Key.ESCAPE)
+    and not self.ui.wants_keyboard()
 ):
-    app.window.close()
+    Window.close()
 ```
 
 ### `is_enabled`
@@ -613,5 +613,5 @@ is in from there, and takes no room in it.
 
 ```mojo
 # In `update`: the badge follows the mouse, wherever its panel is.
-self.ui[self.badge].rect.position = app.input.mouse_position
+self.ui[self.badge].rect.position = Input.mouse_position()
 ```

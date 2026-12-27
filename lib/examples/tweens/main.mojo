@@ -27,16 +27,16 @@ struct Tweens(Program):
     var hovered: Int
     """The row under the mouse, or -1 for none."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         self.clock = Tween(1.6)
         self.curves = curves()
         self.hovered = -1
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         # A row newly under the mouse starts its curve from the beginning.
         var hovered = -1
         for i in range(len(self.curves)):
-            if abs(app.input.mouse_position.y - row_y(i)) < ROW_SPACING / 2:
+            if abs(Input.mouse_position().y - row_y(i)) < ROW_SPACING / 2:
                 hovered = i
 
         if hovered != self.hovered:

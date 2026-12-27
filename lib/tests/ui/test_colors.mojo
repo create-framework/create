@@ -7,6 +7,7 @@ from create import *
 from create.color.color_scheme import _contrast
 from create.ui._theme import _body_text, _label_text
 from _input import point_at
+from create.app._run_state import _reset_run
 
 
 def _pairs(c: ColorScheme) -> List[Tuple[Color, Color]]:
@@ -140,10 +141,10 @@ def test_a_ui_draws_in_the_colours_it_is_given() raises -> None:
     ui.set_color_scheme(ColorScheme.dark())
     assert_equal(ui.color_scheme().surface, ColorScheme.dark().surface)
     var ok = ui.add(Button("OK", Rectangle((0, 0), 100, 40)))
-    var app = App()
-    point_at(app, (0, 100))
+    _reset_run()
+    point_at((0, 100))
     var canvas = Canvas(200, 100, antialiasing=Antialiasing.OFF)
-    ui.update(app, canvas)
+    ui.update(canvas)
     canvas.draw(ui)
     assert_equal(canvas.color_at((-45, 0)), ColorScheme.dark().primary)
     _ = ok

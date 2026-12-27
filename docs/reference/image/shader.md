@@ -38,7 +38,7 @@ such as `sin`, give a `Float32` for a `Float32`.
 
 **Its settings are its fields.** Build a new value whenever they change,
 such as every frame for a shader that moves with time:
-`canvas.filter(Ripple(Float32(app.time.elapsed), (0, 0)))`, which rounds
+`canvas.filter(Ripple(Float32(Time.elapsed()), (0, 0)))`, which rounds
 the time, a `Float64`, to a `Float32`.
 The canvas keeps a copy of the value when it is drawn with, so two
 shapes drawn with different settings each keep their own.

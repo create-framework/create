@@ -18,12 +18,12 @@ from create import *
 struct Scores(Program):
     var table: Table
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         var table = Table.parse("name,score\nAda,120\nGrace,95\nAlan,140")
         table.sort("score", descending=True)
         self.table = table^
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         var y = 100.0
         for ref row in self.table.rows():

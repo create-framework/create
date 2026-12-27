@@ -16,13 +16,13 @@ comptime CARD = Point(200, 20)
 struct Alpha(Program):
     var logo: Image
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.logo = Image.load("../../../assets/logo/png/logo-cutout.png")
 
         # The style every frame starts from.
         canvas.disable_stroke()
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         # A panel behind each demonstration.
         canvas.fill(PANEL)
         canvas.rectangle((-185, 20), 300, 240, corner_radius=16)
@@ -38,7 +38,7 @@ struct Alpha(Program):
 
         # One value fades fill, stroke, text, and image alike. Each shape
         # still composites once, so the stroke never shows through the fill.
-        var opacity = 0.5 + 0.5 * sin(app.time.elapsed * 1.5)
+        var opacity = 0.5 + 0.5 * sin(Time.elapsed() * 1.5)
 
         with canvas.style(opacity=opacity):
             with canvas.style(

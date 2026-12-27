@@ -30,7 +30,7 @@ struct Pictures(Program):
     var pictures: List[Picture]
     var tabs: Tabs
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         # The landscape: sky, a sun, a hill, and a frame round its edge, so
         # a cut edge shows.
         var painting = Canvas(IMAGE_WIDTH, IMAGE_HEIGHT)
@@ -60,14 +60,14 @@ struct Pictures(Program):
             selected=1,
         )
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        self.tabs.update(app, canvas)
+    def update(mut self, mut canvas: Canvas) raises:
+        self.tabs.update(canvas)
         canvas.draw(self.tabs)
         var alignments = [Align.TOP_LEFT, Align.CENTER, Align.BOTTOM_RIGHT]
         var alignment = alignments[self.tabs.selected]
 
         # The boxes swing from wide to tall and back, all together.
-        var t = 0.5 + 0.5 * sin(app.time.elapsed * SWING_SPEED)
+        var t = 0.5 + 0.5 * sin(Time.elapsed() * SWING_SPEED)
         var width = lerp(LONG_SIDE, SHORT_SIDE, t)
         var height = lerp(SHORT_SIDE, LONG_SIDE, t)
 
@@ -78,7 +78,7 @@ struct Pictures(Program):
             var box = Rectangle((x, 0), width, height)
             self.pictures[i].rect = box
             self.pictures[i].alignment = alignment
-            self.pictures[i].update(app, canvas)
+            self.pictures[i].update(canvas)
             canvas.draw(self.pictures[i])
             canvas.draw(box, style=OUTLINE)
             with canvas.style(text_alignment=Align.CENTER):

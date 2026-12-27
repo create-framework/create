@@ -4,7 +4,12 @@
 struct Input
 ```
 
-The run's input: every key, mouse button, gamepad button, and action, the mouse's and the gamepads' readings, the typed text, and the input settings, such as the mouse lock, text input, and the clipboard. Read as `app.input`.
+The run's input: every key, mouse button, gamepad button, and action, the mouse's and the gamepads' readings, the typed text, and the input settings, such as the mouse lock, text input, and the clipboard.
+
+Its methods are called on the type, from anywhere:
+`Input.just_pressed(Key.SPACE)`. There is one input, the run's, and each
+run starts it afresh. Outside a run nothing is down, and a binding or a
+setting made there is gone when the run starts.
 
 Before each `update`, the loop folds the frame's events in and reads
 every player's actions, so all of it is settled for the whole frame.
@@ -13,8 +18,8 @@ every player's actions, so all of it is settled for the whole frame.
 `just_pressed` and `just_released` report it going down or coming up
 in this frame. Each takes a `Key`, a `Mouse`, a `Gamepad`,
 or an `Action`, so one call reads any of them:
-`app.input.just_pressed(Key.SPACE)`,
-`app.input.is_pressed(Mouse.LEFT)`. A gamepad button and an
+`Input.just_pressed(Key.SPACE)`,
+`Input.is_pressed(Mouse.LEFT)`. A gamepad button and an
 action are read for player one unless `player=` says otherwise.
 
 **Readings.** What belongs to one device starts with its name: the
@@ -29,10 +34,9 @@ key that does it. Bind them with `bind`, `bind_axis`, and
 `vector`.
 
 Held keys and buttons persist from frame to frame, and the edges, the
-movement, the wheel, the typed text, and the events clear. Read it and
-don't write it: the loop carries it into the next frame.
+movement, the wheel, the typed text, and the events clear.
 
-Implements `Copyable`, `Deinitable`, `Movable`.
+Implements `Deinitable`, `Movable`.
 
 ## Constants
 
@@ -40,47 +44,97 @@ Implements `Copyable`, `Deinitable`, `Movable`.
 - `GAMEPAD_TRIGGER_PRESS = _GamepadState.TRIGGER_PRESS`: How far a gamepad's trigger is pulled before it reads as its button down.
 - `GAMEPAD_TRIGGER_RELEASE = _GamepadState.TRIGGER_RELEASE`: How far a trigger falls back before its button reads up again: below `GAMEPAD_TRIGGER_PRESS`, so a pull resting near the line stays one press.
 
-## Fields
+## Methods
 
-- `keyboard_key: Key`: The most recent key pressed (`Key.NONE` before any). Kept until the next press; auto-repeat of a held key does not count as one.
-- `typed_text: String`: The text typed this frame, UTF-8, as characters rather than keys: the shift, the keyboard layout, and any input method already applied. Empty on most frames, several characters when typing outpaces the frame rate. A windowed run takes typed text while `is_text_input_enabled()`, or while a `TextField` has focus.
-- `mouse_position: Point`: Where the pointer is, in screen space: origin at the centre, y up. It doesn't follow the camera, since the loop reads a frame's events before the `Canvas` exists. Convert it with `camera.to_world`, or `canvas.to_local` for the frame a shape is drawn in.
-- `mouse_button: Mouse`: The most recent mouse button pressed (`Mouse.NONE` before any). Kept until the next press.
-- `mouse_movement: Vector`: How far the pointer moved this frame, in screen units, y up: zero on a frame it stayed still. It keeps counting where `mouse_position` stops (at the screen's edge, and while the pointer is locked with `lock_mouse()`), so it is what a first-person camera or an endless drag turns by.
-- `mouse_wheel: Vector`: This frame's scroll, zero on a frame without any.
-- `mouse_press_position: Point`: Where the most recent mouse press happened, in screen space. Captured from the press itself, so a move later in the same frame doesn't overwrite where a click started, and kept until the next press, so a drag is `mouse_position - mouse_press_position` for as long as the button is down.
-
-## Constructors
+### `keyboard_key`
 
 ```mojo
 @staticmethod
-def __init__(out self)
+def keyboard_key() -> Key
 ```
 
-## Methods
+The most recent key pressed (`Key.NONE` before any). Kept until the next press; auto-repeat of a held key does not count as one.
+
+### `typed_text`
+
+```mojo
+@staticmethod
+def typed_text() -> String
+```
+
+The text typed this frame, UTF-8, as characters rather than keys: the shift, the keyboard layout, and any input method already applied. Empty on most frames, several characters when typing outpaces the frame rate. A windowed run takes typed text while `is_text_input_enabled()`, or while a `TextField` has focus.
+
+### `mouse_position`
+
+```mojo
+@staticmethod
+def mouse_position() -> Point
+```
+
+Where the pointer is, in screen space: origin at the centre, y up. It doesn't follow the camera, since the loop reads a frame's events before the `Canvas` exists. Convert it with `camera.to_world`, or `canvas.to_local` for the frame a shape is drawn in.
+
+### `mouse_button`
+
+```mojo
+@staticmethod
+def mouse_button() -> Mouse
+```
+
+The most recent mouse button pressed (`Mouse.NONE` before any). Kept until the next press.
+
+### `mouse_movement`
+
+```mojo
+@staticmethod
+def mouse_movement() -> Vector
+```
+
+How far the pointer moved this frame, in screen units, y up: zero on a frame it stayed still. It keeps counting where `mouse_position` stops (at the screen's edge, and while the pointer is locked with `lock_mouse()`), so it is what a first-person camera or an endless drag turns by.
+
+### `mouse_wheel`
+
+```mojo
+@staticmethod
+def mouse_wheel() -> Vector
+```
+
+This frame's scroll, zero on a frame without any.
+
+### `mouse_press_position`
+
+```mojo
+@staticmethod
+def mouse_press_position() -> Point
+```
+
+Where the most recent mouse press happened, in screen space. Captured from the press itself, so a move later in the same frame doesn't overwrite where a click started, and kept until the next press, so a drag is `mouse_position - mouse_press_position` for as long as the button is down.
 
 ### `is_pressed`
 
 ```mojo
-def is_pressed(self, key: Key) -> Bool
+@staticmethod
+def is_pressed(key: Key) -> Bool
 ```
 
 Whether `key` is held right now: true every frame it stays down.
 
 ```mojo
-def is_pressed(self, button: Mouse) -> Bool
+@staticmethod
+def is_pressed(button: Mouse) -> Bool
 ```
 
 Whether the mouse's `button` is held right now.
 
 ```mojo
-def is_pressed(self, button: Gamepad, *, player: Int = Int(0)) -> Bool
+@staticmethod
+def is_pressed(button: Gamepad, *, player: Int = Int(0)) -> Bool
 ```
 
 Whether player `player`'s gamepad holds `button` right now. A slot no pad holds reads as nothing down. A negative `player` stops the program.
 
 ```mojo
-def is_pressed(self, action: Action, *, player: Int = Int(0)) -> Bool
+@staticmethod
+def is_pressed(action: Action, *, player: Int = Int(0)) -> Bool
 ```
 
 Whether one of player `player`'s bindings of `action` is held right now: true every frame it stays down. An action never bound, or bound as an axis or a vector, stops the program.
@@ -88,25 +142,29 @@ Whether one of player `player`'s bindings of `action` is held right now: true ev
 ### `just_pressed`
 
 ```mojo
-def just_pressed(self, key: Key) -> Bool
+@staticmethod
+def just_pressed(key: Key) -> Bool
 ```
 
 Whether `key` went down this frame: true once per press.
 
 ```mojo
-def just_pressed(self, button: Mouse) -> Bool
+@staticmethod
+def just_pressed(button: Mouse) -> Bool
 ```
 
 Whether the mouse's `button` went down this frame: true once per click. `mouse_press_position` is where it happened.
 
 ```mojo
-def just_pressed(self, button: Gamepad, *, player: Int = Int(0)) -> Bool
+@staticmethod
+def just_pressed(button: Gamepad, *, player: Int = Int(0)) -> Bool
 ```
 
 Whether `button` went down on player `player`'s gamepad this frame: true once per press. A negative `player` stops the program.
 
 ```mojo
-def just_pressed(self, action: Action, *, player: Int = Int(0)) -> Bool
+@staticmethod
+def just_pressed(action: Action, *, player: Int = Int(0)) -> Bool
 ```
 
 Whether player `player`'s `action` started this frame: true once, however many of its bindings went down. An action never bound, or bound as an axis or a vector, stops the program.
@@ -114,25 +172,29 @@ Whether player `player`'s `action` started this frame: true once, however many o
 ### `just_released`
 
 ```mojo
-def just_released(self, key: Key) -> Bool
+@staticmethod
+def just_released(key: Key) -> Bool
 ```
 
 Whether `key` came up this frame: true once per release.
 
 ```mojo
-def just_released(self, button: Mouse) -> Bool
+@staticmethod
+def just_released(button: Mouse) -> Bool
 ```
 
 Whether the mouse's `button` came up this frame: true once.
 
 ```mojo
-def just_released(self, button: Gamepad, *, player: Int = Int(0)) -> Bool
+@staticmethod
+def just_released(button: Gamepad, *, player: Int = Int(0)) -> Bool
 ```
 
 Whether `button` came up on player `player`'s gamepad this frame: true once per release. A negative `player` stops the program.
 
 ```mojo
-def just_released(self, action: Action, *, player: Int = Int(0)) -> Bool
+@staticmethod
+def just_released(action: Action, *, player: Int = Int(0)) -> Bool
 ```
 
 Whether player `player`'s `action` ended this frame: the last of its held bindings came up. An action never bound, or bound as an axis or a vector, stops the program.
@@ -140,7 +202,8 @@ Whether player `player`'s `action` ended this frame: the last of its held bindin
 ### `just_typed`
 
 ```mojo
-def just_typed(self, key: Key) -> Bool
+@staticmethod
+def just_typed(key: Key) -> Bool
 ```
 
 Whether `key` went down or auto-repeated this frame: true once per press, then at the system's repeat rate while held, so an editing key such as Backspace keeps acting.
@@ -148,7 +211,8 @@ Whether `key` went down or auto-repeated this frame: true once per press, then a
 ### `keyboard_events`
 
 ```mojo
-def keyboard_events(self) -> ref[self._keyboard._events] List[KeyboardEvent]
+@staticmethod
+def keyboard_events() -> ref[ImmUntrackedOrigin] List[KeyboardEvent]
 ```
 
 This frame's keyboard events, in the order they came: every press, repeat, and release, and the text typed, each with its time. Empty on a frame nothing happened.
@@ -161,7 +225,8 @@ same frame come in the order they went down.
 ### `mouse_events`
 
 ```mojo
-def mouse_events(self) -> ref[self._mouse._events] List[MouseEvent]
+@staticmethod
+def mouse_events() -> ref[ImmUntrackedOrigin] List[MouseEvent]
 ```
 
 This frame's mouse events, in the order they came: every move, press, release, and scroll, each with the pointer's position and its time. Empty on a frame nothing happened.
@@ -174,11 +239,11 @@ are two `PRESS`es, each where it happened.
 ### `gamepad_events`
 
 ```mojo
+@staticmethod
 def gamepad_events(
-    self,
     *,
     player: Int = Int(0),
-) -> ref[self._gamepads._slots["element"]._events, self._no_pad._events] List[GamepadEvent]
+) -> ref[ImmUntrackedOrigin] List[GamepadEvent]
 ```
 
 This frame's events for player `player`'s gamepad, in the order they came: every press, release, and axis move, each with its time. Empty on a frame nothing happened.
@@ -190,7 +255,8 @@ before the dead zone. A negative `player` stops the program.
 ### `is_gamepad_connected`
 
 ```mojo
-def is_gamepad_connected(self, *, player: Int = Int(0)) -> Bool
+@staticmethod
+def is_gamepad_connected(*, player: Int = Int(0)) -> Bool
 ```
 
 Whether a gamepad is in player `player`'s slot.
@@ -204,7 +270,8 @@ negative `player` stops the program.
 ### `gamepad_just_connected`
 
 ```mojo
-def gamepad_just_connected(self, *, player: Int = Int(0)) -> Bool
+@staticmethod
+def gamepad_just_connected(*, player: Int = Int(0)) -> Bool
 ```
 
 Whether a gamepad arrived in player `player`'s slot this frame: the frame to show "Player 2 joined". A negative `player` stops the program.
@@ -212,7 +279,8 @@ Whether a gamepad arrived in player `player`'s slot this frame: the frame to sho
 ### `gamepad_just_disconnected`
 
 ```mojo
-def gamepad_just_disconnected(self, *, player: Int = Int(0)) -> Bool
+@staticmethod
+def gamepad_just_disconnected(*, player: Int = Int(0)) -> Bool
 ```
 
 Whether the gamepad left player `player`'s slot this frame: the frame to pause. Its `gamepad_name` stays for the frame, so a message can say which pad left. A negative `player` stops the program.
@@ -220,7 +288,8 @@ Whether the gamepad left player `player`'s slot this frame: the frame to pause. 
 ### `gamepad_name`
 
 ```mojo
-def gamepad_name(self, *, player: Int = Int(0)) -> String
+@staticmethod
+def gamepad_name(*, player: Int = Int(0)) -> String
 ```
 
 The product name of player `player`'s gamepad, such as "Xbox Series X Controller": for showing, not for telling layouts apart. Empty when the pad reports none, or no pad is there. A negative `player` stops the program.
@@ -228,15 +297,17 @@ The product name of player `player`'s gamepad, such as "Xbox Series X Controller
 ### `gamepad_left_stick`
 
 ```mojo
-def gamepad_left_stick(self, *, player: Int = Int(0)) -> Vector
+@staticmethod
+def gamepad_left_stick(*, player: Int = Int(0)) -> Vector
 ```
 
-Where the left stick of player `player`'s gamepad points: y up, inside the unit circle, so `position += input.gamepad_left_stick() * speed * time.delta` moves at `speed` at full tilt and never faster on a diagonal. A radial dead zone of `GAMEPAD_STICK_DEAD_ZONE` is cut out and the rest stretched, so a resting stick reads exactly `Vector.ZERO` and still eases up from zero past it. A negative `player` stops the program.
+Where the left stick of player `player`'s gamepad points: y up, inside the unit circle, so `position += Input.gamepad_left_stick() * speed * Time.delta()` moves at `speed` at full tilt and never faster on a diagonal. A radial dead zone of `GAMEPAD_STICK_DEAD_ZONE` is cut out and the rest stretched, so a resting stick reads exactly `Vector.ZERO` and still eases up from zero past it. A negative `player` stops the program.
 
 ### `gamepad_right_stick`
 
 ```mojo
-def gamepad_right_stick(self, *, player: Int = Int(0)) -> Vector
+@staticmethod
+def gamepad_right_stick(*, player: Int = Int(0)) -> Vector
 ```
 
 Where the right stick of player `player`'s gamepad points, as `gamepad_left_stick` reads the left. A negative `player` stops the program.
@@ -244,7 +315,8 @@ Where the right stick of player `player`'s gamepad points, as `gamepad_left_stic
 ### `gamepad_left_trigger`
 
 ```mojo
-def gamepad_left_trigger(self, *, player: Int = Int(0)) -> Float64
+@staticmethod
+def gamepad_left_trigger(*, player: Int = Int(0)) -> Float64
 ```
 
 How far the left trigger of player `player`'s gamepad is pulled, from 0 (released) to 1. A trigger is also a button, `Gamepad.LEFT_TRIGGER`, down from `GAMEPAD_TRIGGER_PRESS` and up again below `GAMEPAD_TRIGGER_RELEASE`. A negative `player` stops the program.
@@ -252,7 +324,8 @@ How far the left trigger of player `player`'s gamepad is pulled, from 0 (release
 ### `gamepad_right_trigger`
 
 ```mojo
-def gamepad_right_trigger(self, *, player: Int = Int(0)) -> Float64
+@staticmethod
+def gamepad_right_trigger(*, player: Int = Int(0)) -> Float64
 ```
 
 How far the right trigger of player `player`'s gamepad is pulled, from 0 (released) to 1, as `gamepad_left_trigger` reads the left. A negative `player` stops the program.
@@ -260,7 +333,8 @@ How far the right trigger of player `player`'s gamepad is pulled, from 0 (releas
 ### `gamepad_button`
 
 ```mojo
-def gamepad_button(self, *, player: Int = Int(0)) -> Gamepad
+@staticmethod
+def gamepad_button(*, player: Int = Int(0)) -> Gamepad
 ```
 
 The most recent button pressed on player `player`'s gamepad (`Gamepad.NONE` before any). Kept until the next press. A negative `player` stops the program.
@@ -268,8 +342,8 @@ The most recent button pressed on player `player`'s gamepad (`Gamepad.NONE` befo
 ### `rumble`
 
 ```mojo
+@staticmethod
 def rumble(
-    mut self,
     seconds: Number,
     low_frequency: Number = 1,
     high_frequency: Number = 1,
@@ -282,27 +356,28 @@ Shake player `player`'s gamepad for `seconds`.
 
 Most pads have two motors: `low_frequency` is the heavy one, a thud
 or an engine, and `high_frequency` the light buzz; each is 0 (off) to
-1 (full). Both at full by default, so `app.input.rumble(0.2)` is
+1 (full). Both at full by default, so `Input.rumble(0.2)` is
 a short jolt. A new rumble replaces the one running, so
-`app.input.rumble(0, 0, 0)` stops it early. Sent after `update`
+`Input.rumble(0, 0, 0)` stops it early. Sent after `update`
 returns; a pad without motors, an empty slot, and a headless run
 ignore it. A negative `player` stops the program.
 
 ### `bind`
 
 ```mojo
-def bind(mut self, action: Action, *bindings: Binding, *, player: Int = Int(0))
+@staticmethod
+def bind(action: Action, *bindings: Binding, *, player: Int = Int(0))
 ```
 
 Bind each of `bindings` to player `player`'s `action`, beside any it already has, to read it with `is_pressed`, `just_pressed`, and `just_released`. A binding it already has is not added twice.
 
 ```mojo
 # In `__init__`:
-app.input.bind("jump", Key.SPACE, Key.W, Gamepad.SOUTH)
+Input.bind("jump", Key.SPACE, Key.W, Gamepad.SOUTH)
 
 # In `update`:
-if app.input.just_pressed("jump"):
-    self.jump()
+if Input.just_pressed("jump"):
+    _input()[].jump()
 ```
 
 An action is read as a device is: `is_pressed` is true every frame one
@@ -332,8 +407,8 @@ than it is bound already, and a negative `player`.
 ### `bind_axis`
 
 ```mojo
+@staticmethod
 def bind_axis(
-    mut self,
     action: Action,
     *,
     negative: Binding = Binding(Key.NONE, ctrl=False, shift=False, alt=False, super=False),
@@ -347,7 +422,7 @@ Bind player `player`'s `action` as an axis, read with `axis` as a number from -1
 
 ```mojo
 # In `__init__`: Q and E, or the right stick's sideways push, turn.
-app.input.bind_axis(
+Input.bind_axis(
     "turn", negative=Key.Q, positive=Key.E, gamepad_axis=GamepadAxis.RIGHT_X
 )
 ```
@@ -355,8 +430,8 @@ app.input.bind_axis(
 ### `bind_vector`
 
 ```mojo
+@staticmethod
 def bind_vector(
-    mut self,
     action: Action,
     *,
     left: Binding = Binding(Key.NONE, ctrl=False, shift=False, alt=False, super=False),
@@ -372,10 +447,10 @@ Bind player `player`'s `action` as a vector, read with `vector` as a `Vector` in
 
 ```mojo
 # In `__init__`: WASD, the arrows or the left stick move.
-app.input.bind_vector(
+Input.bind_vector(
     "move", left=Key.A, right=Key.D, down=Key.S, up=Key.W, stick=Stick.LEFT
 )
-app.input.bind_vector(
+Input.bind_vector(
     "move", left=Key.LEFT, right=Key.RIGHT, down=Key.DOWN, up=Key.UP
 )
 ```
@@ -383,21 +458,23 @@ app.input.bind_vector(
 ### `unbind`
 
 ```mojo
-def unbind(mut self, action: Action, *, player: Int = Int(0))
+@staticmethod
+def unbind(action: Action, *, player: Int = Int(0))
 ```
 
 Remove every binding from player `player`'s `action`, which then reads as never down, or as zero. Binding it again starts from none, in any way (a built-in action only as buttons), which is how a program changes an action's keys.
 
 ```mojo
 # In `__init__`: the jump key, read from a settings file.
-app.input.unbind("jump")
-app.input.bind("jump", Key.from_name(name).or_else(Key.SPACE))
+Input.unbind("jump")
+Input.bind("jump", Key.from_name(name).or_else(Key.SPACE))
 ```
 
 ### `bindings`
 
 ```mojo
-def bindings(self, action: Action, *, player: Int = Int(0)) -> List[Binding]
+@staticmethod
+def bindings(action: Action, *, player: Int = Int(0)) -> List[Binding]
 ```
 
 The keys and buttons bound to player `player`'s `action`, in the order they were bound; empty for an action that was never bound. A stick or a gamepad axis is not a `Binding`, so it isn't listed.
@@ -405,7 +482,8 @@ The keys and buttons bound to player `player`'s `action`, in the order they were
 ### `axis`
 
 ```mojo
-def axis(self, action: Action, *, player: Int = Int(0)) -> Float64
+@staticmethod
+def axis(action: Action, *, player: Int = Int(0)) -> Float64
 ```
 
 The axis player `player`'s `action` reads this frame, from -1 to 1: the keys held and the gamepad axes added up, and capped at -1 and 1. Opposite keys held together cancel out. An action never bound, or not bound as an axis, stops the program.
@@ -413,15 +491,17 @@ The axis player `player`'s `action` reads this frame, from -1 to 1: the keys hel
 ### `vector`
 
 ```mojo
-def vector(self, action: Action, *, player: Int = Int(0)) -> Vector
+@staticmethod
+def vector(action: Action, *, player: Int = Int(0)) -> Vector
 ```
 
-The vector player `player`'s `action` reads this frame: the keys held and the sticks added up, and shortened to a magnitude of 1 if longer, so two keys held on a diagonal move no faster than one. Use it as a velocity's direction: `position + app.input.vector("move") * speed * delta`. An action never bound, or not bound as a vector, stops the program.
+The vector player `player`'s `action` reads this frame: the keys held and the sticks added up, and shortened to a magnitude of 1 if longer, so two keys held on a diagonal move no faster than one. Use it as a velocity's direction: `position + Input.vector("move") * speed * delta`. An action never bound, or not bound as a vector, stops the program.
 
 ### `is_mouse_locked`
 
 ```mojo
-def is_mouse_locked(self) -> Bool
+@staticmethod
+def is_mouse_locked() -> Bool
 ```
 
 Whether the program has asked to lock the mouse pointer. Starts off and reads back as soon as `set_mouse_locked` returns. The loop applies the request to the window with the frame it was made in.
@@ -429,7 +509,8 @@ Whether the program has asked to lock the mouse pointer. Starts off and reads ba
 ### `set_mouse_locked`
 
 ```mojo
-def set_mouse_locked(mut self, enabled: Bool)
+@staticmethod
+def set_mouse_locked(enabled: Bool)
 ```
 
 Lock the pointer to the window, for a first-person camera or an endless drag: it is hidden and held in place, and the mouse reports only `mouse_movement`, which keeps counting where a free pointer would stop at the screen's edge. `False` lets it go.
@@ -442,7 +523,8 @@ driver without a pointer, ignore it. For a fixed choice,
 ### `lock_mouse`
 
 ```mojo
-def lock_mouse(mut self)
+@staticmethod
+def lock_mouse()
 ```
 
 Lock the pointer to the window: it is hidden and held in place, and the mouse reports only `mouse_movement`. Applied with the frame it is set in. See `set_mouse_locked`.
@@ -450,7 +532,8 @@ Lock the pointer to the window: it is hidden and held in place, and the mouse re
 ### `unlock_mouse`
 
 ```mojo
-def unlock_mouse(mut self)
+@staticmethod
+def unlock_mouse()
 ```
 
 Let the pointer go again, as it is by default: shown, and free to leave the window. Applied with the frame it is set in.
@@ -458,7 +541,8 @@ Let the pointer go again, as it is by default: shown, and free to leave the wind
 ### `is_text_input_enabled`
 
 ```mojo
-def is_text_input_enabled(self) -> Bool
+@staticmethod
+def is_text_input_enabled() -> Bool
 ```
 
 Whether the window is asked to take typed text. Starts off.
@@ -466,7 +550,8 @@ Whether the window is asked to take typed text. Starts off.
 ### `set_text_input_enabled`
 
 ```mojo
-def set_text_input_enabled(mut self, enabled: Bool)
+@staticmethod
+def set_text_input_enabled(enabled: Bool)
 ```
 
 Take typed text, or stop.
@@ -484,7 +569,8 @@ there, text is whatever the program feeds in. For a fixed choice,
 ### `enable_text_input`
 
 ```mojo
-def enable_text_input(mut self)
+@staticmethod
+def enable_text_input()
 ```
 
 Take typed text, to read `typed_text` in a windowed run. Applied with the frame it is set in. See `set_text_input_enabled`.
@@ -492,7 +578,8 @@ Take typed text, to read `typed_text` in a windowed run. Applied with the frame 
 ### `disable_text_input`
 
 ```mojo
-def disable_text_input(mut self)
+@staticmethod
+def disable_text_input()
 ```
 
 Stop taking typed text, as by default. A `TextField` with focus still takes it. Applied with the frame it is set in.
@@ -500,7 +587,8 @@ Stop taking typed text, as by default. A `TextField` with focus still takes it. 
 ### `clipboard`
 
 ```mojo
-def clipboard(self) -> String
+@staticmethod
+def clipboard() -> String
 ```
 
 The system clipboard's text, empty when it holds none.
@@ -512,7 +600,8 @@ a clipboard of its own, empty to start.
 ### `set_clipboard`
 
 ```mojo
-def set_clipboard(mut self, text: String)
+@staticmethod
+def set_clipboard(text: String)
 ```
 
 Put `text` on the system clipboard, for pasting anywhere.

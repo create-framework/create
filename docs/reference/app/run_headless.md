@@ -25,8 +25,8 @@ window maps 1:1 and leaves no bars. The returned image is that size.
 
 Time is synthetic and the input is empty, so the result depends only on
 the program. Every frame runs and is drawn, whatever
-`app.time.set_frame_mode` asks for: there are no events to wait for. A
-program that feeds `app.input` itself (a test
+`Time.set_frame_mode` asks for: there are no events to wait for. A
+program that feeds `Input` itself (a test
 pressing keys) gets the windowed loops' frame boundaries: a press,
 release, or typed text lasts the frame it was fed in, while a key held
 down stays down.
@@ -57,7 +57,7 @@ Run `P` without a window with `settings`, and return the last frame as an `Image
 The design size, the frame limit, the backend, the antialiasing, the
 autoscale, and the colour scheme are the settings'; `headless` and the window settings are
 ignored. `RenderBackend.AUTO` is the CPU here, so the image is the same
-on every machine. A run whose `frames` is `None` lasts until `app.window.close()`.
+on every machine. A run whose `frames` is `None` lasts until `Window.close()`.
 `window_size` is the pixel size of the window the run stands in for, as
 in the other form.
 

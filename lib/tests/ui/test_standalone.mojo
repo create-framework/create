@@ -14,19 +14,19 @@ from create.ui._standalone import (
     _SettleLook,
     _UpdateWidget,
 )
+from create.app._run_state import _reset_run
 
 
 def _update(mut button: Button, layout: Int) raises -> Tuple[Bool, String]:
     """Call `create_widget_update` on `button` as a program compiled with
     `layout` would: whether it updated, and the error it wrote."""
-    var app = App()
+    _reset_run()
     var canvas = Canvas(200, 100)
     var location = Slot(call_location())
     var error = Slot(String())
     var ok = entry[_UpdateWidget, "create_widget_update"]()(
         Button._KIND,
         address(button),
-        address(app),
         address(canvas),
         location.address(),
         layout,
@@ -34,7 +34,6 @@ def _update(mut button: Button, layout: Int) raises -> Tuple[Bool, String]:
     )
     # Passed by address only, so kept alive past the call by hand.
     _ = location^
-    _ = app^
     _ = canvas^
     return (ok, error^.take())
 
@@ -86,7 +85,7 @@ def test_a_widget_is_built_with_its_look() raises -> None:
 def test_every_kind_updates_and_draws_on_its_own() raises -> None:
     # Each kind's own `update` and `draw_to` cross into the library with
     # its kind's number, which the library dispatches on.
-    var app = App()
+    _reset_run()
     var canvas = Canvas(200, 100)
     var button = Button("OK")
     var checkbox = Checkbox("Sound")
@@ -100,18 +99,18 @@ def test_every_kind_updates_and_draws_on_its_own() raises -> None:
     var number = NumberField(3, 0, 10)
     var dropdown = Dropdown(["Red", "Blue"])
     var progress = ProgressBar(0.5)
-    button.update(app, canvas)
-    checkbox.update(app, canvas)
-    switch.update(app, canvas)
-    choices.update(app, canvas)
-    tabs.update(app, canvas)
-    label.update(app, canvas)
-    panel.update(app, canvas)
-    slider.update(app, canvas)
-    field.update(app, canvas)
-    number.update(app, canvas)
-    dropdown.update(app, canvas)
-    progress.update(app, canvas)
+    button.update(canvas)
+    checkbox.update(canvas)
+    switch.update(canvas)
+    choices.update(canvas)
+    tabs.update(canvas)
+    label.update(canvas)
+    panel.update(canvas)
+    slider.update(canvas)
+    field.update(canvas)
+    number.update(canvas)
+    dropdown.update(canvas)
+    progress.update(canvas)
     canvas.draw(button)
     canvas.draw(checkbox)
     canvas.draw(switch)

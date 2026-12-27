@@ -4,7 +4,6 @@ from std.memory import ArcPointer
 from std.reflection import call_location
 
 from create.color import Color
-from create.app import App
 from create.geometry import Align, Rectangle
 from create.math import OptionalNumber
 from create.drawing.style import _ResolvedStyle
@@ -33,7 +32,7 @@ struct Panel(Copyable, Movable, Widget, _Framed, _Kind, _Looked):
     var card = Panel(Rectangle((0, 0), 320, 200))
 
     # In `update`: the card, then what sits on it.
-    self.card.update(app, canvas)
+    self.card.update(canvas)
     canvas.draw(self.card)
     ```
 
@@ -96,16 +95,14 @@ struct Panel(Copyable, Movable, Widget, _Framed, _Kind, _Looked):
         self._look = ArcPointer(_Theme.default().panel(self.style))
 
     @always_inline
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         """Work out its look from its fields: call it before drawing it.
 
         It is drawn in the canvas's colours,
         `canvas.color_scheme()`."""
-        _update_through_library(self, app, canvas, call_location())
+        _update_through_library(self, canvas, call_location())
 
-    def _update(
-        mut self, mut app: App, mut canvas: Canvas, theme: _Theme
-    ) raises:
+    def _update(mut self, mut canvas: Canvas, theme: _Theme) raises:
         """`update` in `theme`, as a `UI` updates it."""
         _replace_look(self._look, theme.panel(self.style))
 

@@ -26,25 +26,25 @@ struct Strokes(Program):
     var ui: UI
     var tabs: WidgetHandle[Tabs]
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         var ui = UI()
         var tabs = ui.add(Tabs(["Caps", "Joins", "Alignment", "Dashes"], TABS))
         self.ui = ui^
         self.tabs = tabs
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        self.ui.update(app, canvas)
+    def update(mut self, mut canvas: Canvas) raises:
+        self.ui.update(canvas)
         canvas.draw(self.ui)
 
         var page = self.ui[self.tabs].selected
         if page == 0:
             draw_caps(canvas)
         elif page == 1:
-            draw_joins(canvas, app.time.elapsed)
+            draw_joins(canvas, Time.elapsed())
         elif page == 2:
             draw_alignment(canvas)
         else:
-            draw_dashes(canvas, app.time.elapsed)
+            draw_dashes(canvas, Time.elapsed())
 
 
 def main() raises:

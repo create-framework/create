@@ -24,7 +24,7 @@ struct Circles(Program):
     def __init__(out self):
         self.count = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         _ = Image.load("assets/ball.png")  # the _ discards the image
 '''
 

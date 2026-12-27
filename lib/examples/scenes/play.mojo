@@ -45,14 +45,14 @@ struct Play(Movable):
         self.until_spawn = 0
         self.dots.clear()
 
-    def update(mut self, app: App, mut canvas: Canvas) raises -> Scene:
-        var delta = app.time.delta
+    def update(mut self, mut canvas: Canvas) raises -> Scene:
+        var delta = Time.delta()
         self.time_left -= delta
 
         # The paddle follows the mouse along the bottom, kept on screen.
         var half = PADDLE_WIDTH / 2
         var x = clamp(
-            app.input.mouse_position.x,
+            Input.mouse_position().x,
             canvas.left() + half,
             canvas.right() - half,
         )
@@ -86,7 +86,7 @@ struct Play(Movable):
 
         if self.time_left <= 0:
             return Scene.OVER
-        if app.input.just_pressed(Key.ESCAPE):
+        if Input.just_pressed(Key.ESCAPE):
             return Scene.PAUSE
         return Scene.PLAY
 

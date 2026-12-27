@@ -146,7 +146,7 @@ def number_params(api):
 # The types that hold state over time, whose methods change them in place.
 STATEFUL = {
     "Tween", "Animator", "Audio", "Microphone", "UI", "Random", "Table", "TableRow",
-    "PixelBuffer", "Canvas", "Camera", "App", "Window", "Time", "Input",
+    "PixelBuffer", "Canvas", "Camera", "Window", "Time", "Input",
 }
 
 
@@ -255,7 +255,7 @@ NOT_PRINTABLE = {
     "Image", "PixelBuffer", "Sound", "Audio", "Playback", "Microphone",
     "Animation", "Drawing",
     # The run's state and its drawing.
-    "App", "Window", "Input", "Canvas", "Random",
+    "Window", "Time", "Input", "Canvas", "Random",
     # A UI and the layout pieces that hold its widgets.
     "UI", "Column", "Row", "ScrollArea", "Space",
     # Containers.

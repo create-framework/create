@@ -18,7 +18,7 @@ var map = Drawing.load("europe.svg")
 # In `update`:
 canvas.draw(self.logo, (0, 0), width=300)  # 300 units wide, sharp
 for country in self.map.shapes():
-    if country.contains(app.input.mouse_position):
+    if country.contains(Input.mouse_position()):
         with canvas.style(fill=Color.YELLOW):
             canvas.draw(country)
 var france = self.map["france"]  # by the element's id

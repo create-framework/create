@@ -32,10 +32,10 @@ def _folder(name: String) raises -> String:
 struct Saves(Program):
     """Saves twice in one frame: before and after its second circle."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         pass
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         var folder = _ROOT + "saves/"
         canvas.background(Color.WHITE)
         canvas.fill(Color.RED)
@@ -73,10 +73,10 @@ def test_it_writes_what_is_drawn_when_it_is_called() raises -> None:
 
 
 struct IntoNoFolder(Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         pass
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.save_svg(_ROOT + "not/there.svg")
 
 
@@ -94,12 +94,12 @@ def test_a_missing_folder_raises() raises -> None:
 struct Trail(Program):
     """One circle a frame, over what the last frame left."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.disable_autoclear()
         canvas.disable_stroke()
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        var frame = app.time.frame_count()
+    def update(mut self, mut canvas: Canvas) raises:
+        var frame = Time.frame_count()
         if frame == 1:
             canvas.background(Color.WHITE)
         canvas.fill(Color.BLUE)

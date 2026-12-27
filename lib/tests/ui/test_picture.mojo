@@ -4,6 +4,7 @@ when disabled."""
 from std.testing import TestSuite, assert_equal, assert_true
 
 from create import *
+from create.app._run_state import _reset_run
 
 comptime _IMAGE = "../fixtures/test_2x2.png"
 
@@ -27,13 +28,13 @@ def _assert_same(mut a: Canvas, mut b: Canvas, what: String) raises:
 
 def test_a_stretched_picture_draws_what_canvas_image_draws() raises -> None:
     var image = Image.load(_IMAGE)
-    var app = App()
+    _reset_run()
     var drawn = _canvas()
     var named = _canvas()
     var picture = Picture(
         image, Rectangle((10, -10), 40, 30), scaling=Scaling.STRETCH
     )
-    picture.update(app, drawn)
+    picture.update(drawn)
     drawn.draw(picture)
     named.image(image, (10, -10), 40, 30)
     _assert_same(drawn, named, "picture")
@@ -41,12 +42,12 @@ def test_a_stretched_picture_draws_what_canvas_image_draws() raises -> None:
 
 def test_its_style_tints_and_fades_it() raises -> None:
     var image = Image.load(_IMAGE)
-    var app = App()
+    _reset_run()
     var drawn = _canvas()
     var named = _canvas()
     var tinted = Style(tint=Color.RED, opacity=0.5)
     var picture = Picture(image, Rectangle((0, 0), 50, 50), style=tinted)
-    picture.update(app, drawn)
+    picture.update(drawn)
     drawn.draw(picture)
     with named.style(tinted):
         named.image(image, (0, 0), 50, 50)
@@ -58,14 +59,14 @@ def test_a_turned_rect_puts_each_pixel_where_the_turn_takes_it() raises -> None:
     # middle is at (-10, 5). A quarter turn counter-clockwise takes that to
     # (-5, -10), and its top right pixel's, at (10, 5), to (-5, 10).
     var image = Image.load(_IMAGE)
-    var app = App()
+    _reset_run()
     var canvas = Canvas(80, 80, antialiasing=Antialiasing.OFF)
     var picture = Picture(
         image,
         Rectangle((0, 0), 40, 20, rotation=PI / 2),
         scaling=Scaling.STRETCH,
     )
-    picture.update(app, canvas)
+    picture.update(canvas)
     canvas.draw(picture)
     assert_equal(canvas.color_at((-5, -10)), image.pixel(0, 0))
     assert_equal(canvas.color_at((-5, 10)), image.pixel(1, 0))
@@ -74,9 +75,9 @@ def test_a_turned_rect_puts_each_pixel_where_the_turn_takes_it() raises -> None:
 
 
 def _drawn(var picture: Picture) raises -> Canvas:
-    var app = App()
+    _reset_run()
     var canvas = _canvas()
-    picture.update(app, canvas)
+    picture.update(canvas)
     canvas.draw(picture)
     return canvas^
 
@@ -151,9 +152,9 @@ def test_a_picture_stretched_across_a_column_keeps_its_shape() raises -> None:
     var ui = UI()
     var column = ui.add(Column(Rectangle((0, 0), 100, 10)))
     var picture = ui.add(Picture(Image.solid(20, 10, Color.RED)), column)
-    var app = App()
+    _reset_run()
     var canvas = _canvas()
-    ui.update(app, canvas)
+    ui.update(canvas)
     canvas.draw(ui)
     assert_equal(ui[picture].rect.width, 100.0)
     assert_equal(canvas.color_at((5, 0)), Color.RED)
@@ -171,9 +172,9 @@ def test_scaling_prints_as_written() raises -> None:
 def test_with_no_rect_a_ui_gives_it_its_images_size() raises -> None:
     var ui = UI()
     var picture = ui.add(Picture(Image.solid(30, 20, Color.RED)))
-    var app = App()
+    _reset_run()
     var canvas = _canvas()
-    ui.update(app, canvas)
+    ui.update(canvas)
     assert_equal(ui[picture].rect.width, 30.0)
     assert_equal(ui[picture].rect.height, 20.0)
 
@@ -184,9 +185,9 @@ def test_set_style_styles_every_picture() raises -> None:
         Picture(Image.solid(4, 4, Color.WHITE), Rectangle((0, 0), 40, 40))
     )
     ui.set_style(picture=Style(tint=Color.RED))
-    var app = App()
+    _reset_run()
     var canvas = _canvas()
-    ui.update(app, canvas)
+    ui.update(canvas)
     canvas.draw(ui)
     assert_equal(canvas.color_at((0, 0)), Color.RED)
 
@@ -201,9 +202,9 @@ def test_a_picture_in_a_disabled_part_of_the_tree_is_faded() raises -> None:
     _ = ui.add(Picture(red, Rectangle((0, 0), 20, 20)), row)
     _ = ui.add(Picture(red, Rectangle((30, 0), 20, 20)))
     ui.disable(column)
-    var app = App()
+    _reset_run()
     var canvas = _canvas()
-    ui.update(app, canvas)
+    ui.update(canvas)
     canvas.draw(ui)
     var faded = canvas.color_at((-30, 0))
     assert_true(faded.alpha > 0 and faded.alpha < 255)  # drawn, but see-through
@@ -213,11 +214,11 @@ def test_a_picture_in_a_disabled_part_of_the_tree_is_faded() raises -> None:
 def test_a_picture_in_a_ui_ignores_the_canvas_style() raises -> None:
     var ui = UI()
     _ = ui.add(Picture(Image.solid(4, 4, Color.RED), Rectangle((0, 0), 40, 40)))
-    var app = App()
+    _reset_run()
     var canvas = _canvas()
     canvas.tint(Color.BLUE)
     canvas.opacity(0.5)
-    ui.update(app, canvas)
+    ui.update(canvas)
     canvas.draw(ui)
     assert_equal(canvas.color_at((0, 0)), Color.RED)
 

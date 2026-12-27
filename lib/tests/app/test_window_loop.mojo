@@ -21,6 +21,9 @@ from create.app._window_loop import (
 )
 from create.drawing._viewport import Viewport
 from create.app._platform import SYSTEM_CURSOR_ARROW, SYSTEM_CURSOR_CROSSHAIR
+from create.time._time_state import _time
+from create.input._input_state import _input
+from create.app._run_state import _reset_run, _count_frame
 
 
 struct CountingWindow(NativeWindow):
@@ -206,13 +209,13 @@ def test_an_unpaced_frame_is_held_to_the_display() raises -> None:
 
 
 def test_an_unchanged_dial_is_not_sent() raises -> None:
-    var app = App()
-    app.window.set_title("Game")
-    var applied = _AppliedWindow(app)
+    _reset_run()
+    Window.set_title("Game")
+    var applied = _AppliedWindow()
     var win = CountingWindow()
     for _ in range(3):
-        app.window.set_title("Game")
-        _apply_window_dials(win, applied, app)
+        Window.set_title("Game")
+        _apply_window_dials(win, applied)
     assert_equal(win.titles, 0)
     assert_equal(win.resizes, 0)
     assert_equal(win.cursors, 0)
@@ -220,12 +223,12 @@ def test_an_unchanged_dial_is_not_sent() raises -> None:
 
 
 def test_a_changed_cursor_is_sent_once() raises -> None:
-    var app = App()
-    var applied = _AppliedWindow(app)
+    _reset_run()
+    var applied = _AppliedWindow()
     var win = CountingWindow()
     for _ in range(3):
-        app.window.set_cursor(Cursor.CROSSHAIR)
-        _apply_window_dials(win, applied, app)
+        Window.set_cursor(Cursor.CROSSHAIR)
+        _apply_window_dials(win, applied)
     assert_equal(win.cursors, 1)
     assert_equal(win.cursor, SYSTEM_CURSOR_CROSSHAIR)
     assert_equal(win.visibility_changes, 0, "it was never hidden")
@@ -234,17 +237,17 @@ def test_a_changed_cursor_is_sent_once() raises -> None:
 def test_a_hidden_cursor_is_hidden_and_shown_again_with_its_shape() raises -> (
     None
 ):
-    var app = App()
-    var applied = _AppliedWindow(app)
+    _reset_run()
+    var applied = _AppliedWindow()
     var win = CountingWindow()
-    app.window.set_cursor(Cursor.HIDDEN)
-    _apply_window_dials(win, applied, app)
-    _apply_window_dials(win, applied, app)
+    Window.set_cursor(Cursor.HIDDEN)
+    _apply_window_dials(win, applied)
+    _apply_window_dials(win, applied)
     assert_equal(win.visibility_changes, 1)
     assert_equal(win.cursor_visible, False)
     assert_equal(win.cursors, 0, "hiding sets no shape")
-    app.window.set_cursor(Cursor.CROSSHAIR)
-    _apply_window_dials(win, applied, app)
+    Window.set_cursor(Cursor.CROSSHAIR)
+    _apply_window_dials(win, applied)
     assert_equal(win.visibility_changes, 2)
     assert_equal(win.cursor_visible, True)
     assert_equal(win.cursors, 1)
@@ -252,24 +255,24 @@ def test_a_hidden_cursor_is_hidden_and_shown_again_with_its_shape() raises -> (
 
 
 def test_an_unnamed_cursor_falls_back_to_the_arrow() raises -> None:
-    var app = App()
-    var applied = _AppliedWindow(app)
+    _reset_run()
+    var applied = _AppliedWindow()
     var win = CountingWindow()
     win.cursor = -1
-    app.window.set_cursor(Cursor(99))
-    _apply_window_dials(win, applied, app)
+    Window.set_cursor(Cursor(99))
+    _apply_window_dials(win, applied)
     assert_equal(win.cursor, SYSTEM_CURSOR_ARROW)
 
 
 def test_a_changed_dial_is_sent_once() raises -> None:
-    var app = App()
-    app.window.set_title("Game")
-    var applied = _AppliedWindow(app)
+    _reset_run()
+    Window.set_title("Game")
+    var applied = _AppliedWindow()
     var win = CountingWindow()
-    app.window.set_title("Game — level 2")
-    app.window.disable_resizing()
-    _apply_window_dials(win, applied, app)
-    _apply_window_dials(win, applied, app)
+    Window.set_title("Game — level 2")
+    Window.disable_resizing()
+    _apply_window_dials(win, applied)
+    _apply_window_dials(win, applied)
     assert_equal(win.titles, 1)
     assert_equal(win.title, "Game — level 2")
     assert_equal(win.resizes, 1)
@@ -277,90 +280,88 @@ def test_a_changed_dial_is_sent_once() raises -> None:
 
 
 def test_a_mode_change_is_sent_once_and_only_by_the_mode_step() raises -> None:
-    var app = App()
-    var applied = _AppliedWindow(app)
+    _reset_run()
+    var applied = _AppliedWindow()
     var win = CountingWindow()
-    app.window.set_mode(WindowMode.FULLSCREEN)
-    _apply_window_dials(win, applied, app)
+    Window.set_mode(WindowMode.FULLSCREEN)
+    _apply_window_dials(win, applied)
     assert_equal(win.modes, 0, "not before presenting")
     assert_equal(win.settles, 0, "nor settled")
     assert_equal(
-        _apply_window_mode(win, applied, app),
+        _apply_window_mode(win, applied),
         250_000_000,
         "the switch and the wait for the window, which the clock leaves out",
     )
-    assert_equal(_apply_window_mode(win, applied, app), 0)
+    assert_equal(_apply_window_mode(win, applied), 0)
     assert_equal(win.modes, 1)
     assert_equal(win.settles, 1, "settled once, after the change")
     assert_equal(win.fullscreen, True)
 
 
 def test_a_mouse_lock_is_sent_once_and_released() raises -> None:
-    var app = App()
-    var applied = _AppliedWindow(app)
+    _reset_run()
+    var applied = _AppliedWindow()
     var win = CountingWindow()
-    assert_equal(app.input.is_mouse_locked(), False)
-    _apply_window_dials(win, applied, app)
+    assert_equal(Input.is_mouse_locked(), False)
+    _apply_window_dials(win, applied)
     assert_equal(win.locks, 0, "a new window's pointer is already free")
     for _ in range(3):
-        app.input.lock_mouse()
-        assert_equal(app.input.is_mouse_locked(), True)
-        _apply_window_dials(win, applied, app)
+        Input.lock_mouse()
+        assert_equal(Input.is_mouse_locked(), True)
+        _apply_window_dials(win, applied)
     assert_equal(win.locks, 1)
     assert_equal(win.mouse_locked, True)
-    app.input.unlock_mouse()
-    assert_equal(app.input.is_mouse_locked(), False)
-    _apply_window_dials(win, applied, app)
+    Input.unlock_mouse()
+    assert_equal(Input.is_mouse_locked(), False)
+    _apply_window_dials(win, applied)
     assert_equal(win.locks, 2)
     assert_equal(win.mouse_locked, False)
 
 
 def test_text_input_is_switched_only_when_changed() raises -> None:
-    var app = App()
-    var applied = _AppliedWindow(app)
+    _reset_run()
+    var applied = _AppliedWindow()
     var win = CountingWindow()
-    _apply_window_dials(win, applied, app)
+    _apply_window_dials(win, applied)
     assert_equal(win.text_input_changes, 0, "a new window leaves text off")
-    assert_equal(app.input.is_text_input_enabled(), False)
+    assert_equal(Input.is_text_input_enabled(), False)
     assert_equal(win.text_input, False)
     for _ in range(3):
-        app.input.enable_text_input()
-        _apply_window_dials(win, applied, app)
+        Input.enable_text_input()
+        _apply_window_dials(win, applied)
     assert_equal(win.text_input_changes, 1)
     assert_equal(win.text_input, True)
-    app.input.disable_text_input()
-    _apply_window_dials(win, applied, app)
+    Input.disable_text_input()
+    _apply_window_dials(win, applied)
     assert_equal(win.text_input_changes, 2)
     assert_equal(win.text_input, False)
 
 
 def test_a_widgets_text_input_request_lasts_its_frame() raises -> None:
-    var app = App()
-    var applied = _AppliedWindow(app)
+    _reset_run()
+    var applied = _AppliedWindow()
     var win = CountingWindow()
-    app._count_frame()
-    app.input._request_text_input()  # a text field with focus
-    _apply_window_dials(win, applied, app)
+    _count_frame()
+    _input()[]._request_text_input()  # a text field with focus
+    _apply_window_dials(win, applied)
     assert_equal(win.text_input, True)
-    assert_equal(
-        app.input.is_text_input_enabled(), False
-    )  # still the program's
-    app._count_frame()  # the field lost focus, so asks no more
-    _apply_window_dials(win, applied, app)
+    assert_equal(Input.is_text_input_enabled(), False)  # still the program's
+    _count_frame()  # the field lost focus, so asks no more
+    _apply_window_dials(win, applied)
     assert_equal(win.text_input, False)
     assert_equal(win.text_input_changes, 2)
 
 
 def test_a_reset_window_is_as_a_new_one() raises -> None:
     var win = CountingWindow()
-    var app = App()
-    var applied = _AppliedWindow(app)
-    app.window.set_cursor(Cursor.CROSSHAIR)
-    _apply_window_dials(win, applied, app)
-    app.window.set_cursor(Cursor.HIDDEN)
-    app.input.lock_mouse()
-    app.input.enable_text_input()
-    _apply_window_dials(win, applied, app)
+    _reset_run()
+    var applied = _AppliedWindow()
+    Window.set_cursor(Cursor.CROSSHAIR)
+    _apply_window_dials(win, applied)
+    Window.set_cursor(Cursor.HIDDEN)
+    Input.lock_mouse()
+    Input.enable_text_input()
+    _apply_window_dials(win, applied)
     _reset_window(win)
     assert_true(win.cursor_visible)
     assert_equal(win.cursor, SYSTEM_CURSOR_ARROW)
@@ -370,49 +371,48 @@ def test_a_reset_window_is_as_a_new_one() raises -> None:
 
 
 def test_each_clipboard_write_is_sent_once() raises -> None:
-    var app = App()
-    var applied = _AppliedWindow(app)
+    _reset_run()
+    var applied = _AppliedWindow()
     var win = CountingWindow()
-    _apply_window_dials(win, applied, app)
+    _apply_window_dials(win, applied)
     assert_equal(win.clipboard_writes, 0)
-    app.input.set_clipboard("copied")
-    _apply_window_dials(win, applied, app)
-    _apply_window_dials(win, applied, app)
+    Input.set_clipboard("copied")
+    _apply_window_dials(win, applied)
+    _apply_window_dials(win, applied)
     assert_equal(win.clipboard_writes, 1)
     assert_equal(win.clipboard_text, "copied")
 
 
-def _on_demand() -> App:
-    var app = App()
-    app.time._start(1_000_000_000)
-    app.time.set_frame_mode(FrameMode.ON_DEMAND)
-    return app^
+def _on_demand():
+    _reset_run()
+    _time()[]._start(1_000_000_000)
+    Time.set_frame_mode(FrameMode.ON_DEMAND)
 
 
 def test_a_continuous_loop_never_waits() raises -> None:
     var win = CountingWindow()
-    var app = App()
-    var applied = _AppliedWindow(app)
-    assert_equal(_wait_if_idle(win, applied, app, False), 0)
+    _reset_run()
+    var applied = _AppliedWindow()
+    assert_equal(_wait_if_idle(win, applied, False), 0)
     assert_equal(len(win.waits), 0)
 
 
 def test_an_idle_loop_waits_for_an_event() raises -> None:
     var win = CountingWindow()
     win.now = 1_000_000_000
-    var app = _on_demand()
-    var applied = _AppliedWindow(app)
-    assert_equal(_wait_if_idle(win, applied, app, False), 5_000_000)
+    _on_demand()
+    var applied = _AppliedWindow()
+    assert_equal(_wait_if_idle(win, applied, False), 5_000_000)
     assert_equal(win.waits, [-1])
 
 
 def test_an_idle_loop_waits_until_the_time_asked_for() raises -> None:
     var win = CountingWindow()
     win.now = 1_200_000_000  # 0.2 s on the real clock
-    var app = _on_demand()
-    var applied = _AppliedWindow(app)
-    app.time._request_frame_at(0.5)
-    assert_equal(_wait_if_idle(win, applied, app, False), 300_000_000)
+    _on_demand()
+    var applied = _AppliedWindow()
+    _time()[]._request_frame_at(0.5)
+    assert_equal(_wait_if_idle(win, applied, False), 300_000_000)
     assert_equal(win.waits, [300])
 
 
@@ -420,59 +420,59 @@ def test_an_idle_loop_shows_how_the_build_goes() raises -> None:
     var announcement = String("/tmp/create_test_window_loop_announcement")
     var progress = announcement + ".progress"
     var win = CountingWindow()
-    var app = _on_demand()
-    app.window.set_title("Game")
-    var applied = _AppliedWindow(app)
+    _on_demand()
+    Window.set_title("Game")
+    var applied = _AppliedWindow()
     ref reload = _reload()[]
     reload.begin(announcement, "old.so")
     with open(progress, "w") as file:
         file.write("building\n")
-    app.time._request_frame_at(0.3)
+    _time()[]._request_frame_at(0.3)
     # Until the time asked for: the title alone doesn't run a frame.
     win.now = 1_000_000_000
-    assert_equal(_wait_if_idle(win, applied, app, False), 300_000_000)
+    assert_equal(_wait_if_idle(win, applied, False), 300_000_000)
     assert_equal(win.title, "Game (building.)")
-    assert_equal(app.window.title(), "Game")
+    assert_equal(Window.title(), "Game")
     with open(progress, "w") as file:
         file.write("failed\n")
     reload.checked = 0
     win.now = 1_000_000_000
-    _ = _wait_if_idle(win, applied, app, False)
+    _ = _wait_if_idle(win, applied, False)
     assert_equal(win.title, "Game (build failed)")
     # As for the other tests, whose programs can't reload.
     remove(progress)
     reload.begin("", "")
-    _apply_window_dials(win, applied, app)
+    _apply_window_dials(win, applied)
     assert_equal(win.title, "Game")
 
 
 def test_a_time_already_past_does_not_wait() raises -> None:
     var win = CountingWindow()
     win.now = 2_000_000_000
-    var app = _on_demand()
-    var applied = _AppliedWindow(app)
-    app.time._request_frame_at(0.5)
-    assert_equal(_wait_if_idle(win, applied, app, False), 0)
+    _on_demand()
+    var applied = _AppliedWindow()
+    _time()[]._request_frame_at(0.5)
+    assert_equal(_wait_if_idle(win, applied, False), 0)
     assert_equal(len(win.waits), 0)
 
 
 def test_a_request_or_every_frame_does_not_wait() raises -> None:
     # Every frame runs while a recording runs or a frame limit is set.
     var win = CountingWindow()
-    var app = _on_demand()
-    var applied = _AppliedWindow(app)
-    assert_equal(_wait_if_idle(win, applied, app, True), 0)
-    app.time.request_frame()
-    assert_equal(_wait_if_idle(win, applied, app, False), 0)
+    _on_demand()
+    var applied = _AppliedWindow()
+    assert_equal(_wait_if_idle(win, applied, True), 0)
+    Time.request_frame()
+    assert_equal(_wait_if_idle(win, applied, False), 0)
     assert_equal(len(win.waits), 0)
 
 
 def test_a_quitting_loop_does_not_wait() raises -> None:
     var win = CountingWindow()
-    var app = _on_demand()
-    var applied = _AppliedWindow(app)
-    app.window.close()
-    assert_equal(_wait_if_idle(win, applied, app, False), 0)
+    _on_demand()
+    var applied = _AppliedWindow()
+    Window.close()
+    assert_equal(_wait_if_idle(win, applied, False), 0)
     assert_equal(len(win.waits), 0)
 
 

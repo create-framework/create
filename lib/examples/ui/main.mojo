@@ -53,8 +53,8 @@ struct Menu(Program):
     var lists: ListsPage
     var message: WidgetHandle[Label]
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
-        app.time.set_frame_mode(FrameMode.ON_DEMAND)
+    def __init__(out self, mut canvas: Canvas):
+        Time.set_frame_mode(FrameMode.ON_DEMAND)
         self.ui = UI()
         self.panel = self.ui.add(Panel(PANEL, style=RAISED))
         self.ui.set_tooltip(
@@ -93,7 +93,7 @@ struct Menu(Program):
         )
         self.ui.set_tooltip(self.message, LABEL)
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         # The dark theme switch picks the colours of the canvas, which the
         # background, the menu, and everything styled with a `ColorRole`
         # follow.
@@ -102,7 +102,7 @@ struct Menu(Program):
             ColorScheme.dark() if dark else ColorScheme.light()
         )
 
-        self.ui.update(app, canvas)
+        self.ui.update(canvas)
         canvas.draw(self.ui)
 
         # Each page reports what the player did to it, if anything.
@@ -120,7 +120,7 @@ struct Menu(Program):
         self.ui.set_tooltips_enabled(self.toggles.tooltips_shown(self.ui))
 
         if self.buttons.quit(self.ui):
-            app.window.close()
+            Window.close()
 
 
 def main() raises:

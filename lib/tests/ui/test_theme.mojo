@@ -4,6 +4,7 @@ from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
 from create.ui._theme import _Theme, _faded
+from create.app._run_state import _reset_run
 
 
 def test_the_default_theme_is_a_fresh_uis() raises -> None:
@@ -76,9 +77,9 @@ def test_a_fade_past_either_end_stays_in_range() raises -> None:
     var ui = UI()
     ui.set_state_layers(layers)
     var button = ui.add(Button("B", Rectangle((0, 0), 100, 40), enabled=False))
-    var app = App()
+    _reset_run()
     var canvas = Canvas(400, 300)
-    ui.update(app, canvas)
+    ui.update(canvas)
     assert_equal(ui[button]._look[].text.text_color.alpha, 255)
     assert_equal(_faded(Color(10, 20, 30, 200), -0.5).alpha, 0)
     assert_equal(_faded(Color(10, 20, 30, 200), 0.5).alpha, 100)

@@ -38,28 +38,28 @@ struct Sectors(Program):
     var bites: Int
     """How many times the mouth has shut."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         self.ball = Circle(BALL_HOME, 40)
         self.respawn_in = 0
         self.dragging = False
         self.bites = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         # The camera never moves, so the mouse is in the space the shapes
         # are in.
-        var mouse = app.input.mouse_position
+        var mouse = Input.mouse_position()
 
         # A pac-man wider than a half turn: its mouth is the missing wedge,
         # outside it, so the mouse there touches nothing. The mouth is a
         # sector of its own, the rest of the turn.
-        var chew = app.time.elapsed * CHEW
+        var chew = Time.elapsed() * CHEW
         var gape = 0.4 + 0.35 * abs(sin(chew))
         var pacman = Sector(PACMAN, 150, gape, TAU - 2 * gape)
         var mouth = Sector(pacman.position, pacman.radius, -gape, 2 * gape)
 
         # A swallowed ball comes back home after RESPAWN seconds.
         if self.respawn_in > 0:
-            self.respawn_in -= app.time.delta
+            self.respawn_in -= Time.delta()
             if self.respawn_in <= 0:
                 self.respawn_in = 0
                 self.ball = self.ball.move_to(BALL_HOME)
@@ -67,9 +67,9 @@ struct Sectors(Program):
         var eaten = self.respawn_in > 0
 
         if not eaten:
-            if app.input.just_pressed(Mouse.LEFT) and self.ball.contains(mouse):
+            if Input.just_pressed(Mouse.LEFT) and self.ball.contains(mouse):
                 self.dragging = True
-            if app.input.just_released(Mouse.LEFT):
+            if Input.just_released(Mouse.LEFT):
                 self.dragging = False
             if self.dragging:
                 self.ball = self.ball.move_to(mouse)

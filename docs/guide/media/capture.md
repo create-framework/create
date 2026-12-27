@@ -14,7 +14,7 @@ frame:
 
 ```mojo
 # At the end of `update`: S saves the frame at twice the design size, as image-0001.png, …
-if app.input.just_pressed(Key.S):
+if Input.just_pressed(Key.S):
     canvas.save_image(pixel_scale=2.0)
 ```
 
@@ -24,7 +24,7 @@ such as the scene without the score drawn over it:
 ```mojo
 # In `update`, with a `draw_scene` method and a `score` field: P saves the scene without the score.
 self.draw_scene(canvas)
-if app.input.just_pressed(Key.P):
+if Input.just_pressed(Key.P):
     canvas.save_image("scene.png")
 canvas.text("Score: " + String(self.score), (0, canvas.top() - 20))
 ```
@@ -56,7 +56,7 @@ stays sharp at any size, and a drawing program such as Inkscape or Illustrator c
 
 ```mojo
 # At the end of `update`: V saves the frame as an SVG.
-if app.input.just_pressed(Key.V):
+if Input.just_pressed(Key.V):
     canvas.save_svg("poster.svg")
 ```
 
@@ -95,7 +95,7 @@ without the score beside it. The rectangle is in screen space, as `snapshot`'s i
 
 ```mojo
 # In `update`, once the frame is drawn: P saves the left half of the screen at twice its size.
-if app.input.just_pressed(Key.P):
+if Input.just_pressed(Key.P):
     var left_half = Rectangle(
         (canvas.left(), 0), canvas.width() / 2, canvas.height(), anchor=Align.LEFT
     )
@@ -118,7 +118,7 @@ rather than end the program (see [Errors](../basics/mojo.md#errors)):
 
 ```mojo
 # At the end of `update`, with a `message: String` field drawn on the screen:
-if app.input.just_pressed(Key.S):
+if Input.just_pressed(Key.S):
     try:
         canvas.save_image("out/picture.png")
         self.message = "Saved"
@@ -151,7 +151,7 @@ So a path of your own can be numbered too:
 
 ```mojo
 # In `update`: P saves posters/poster-0001.png, posters/poster-0002.png, …
-if app.input.just_pressed(Key.P):
+if Input.just_pressed(Key.P):
     canvas.save_image("posters/poster.png", naming=FileNaming.NUMBERED)
 ```
 
@@ -170,7 +170,7 @@ ffmpeg -framerate 60 -i frames/frame-%04d.png -pix_fmt yuv420p video.mp4
 ```
 
 Saving a PNG every frame is slow, so the program runs slower than usual while it saves. Motion that
-moves by `app.time.delta` then moves further each frame, and the video plays faster than the program
+moves by `Time.delta()` then moves further each frame, and the video plays faster than the program
 looked.
 
 ## Recording
@@ -182,7 +182,7 @@ only format, so the path must end in `.gif`. Without a path, it records `recordi
 
 ```mojo
 # In `update`: R records the next five seconds.
-if app.input.just_pressed(Key.R):
+if Input.just_pressed(Key.R):
     canvas.start_recording("capture.gif", seconds=5)
 ```
 
@@ -240,7 +240,7 @@ See [lib/examples/capture](../../../lib/examples/capture/main.mojo).
 
   ```mojo
   # In `update`, with a `panel: Rectangle` field: R records the panel for three seconds.
-  if app.input.just_pressed(Key.R):
+  if Input.just_pressed(Key.R):
       canvas.start_recording(self.panel, "panel.gif", seconds=3)
   ```
 - **It keeps to the run's clock:** it captures a frame `fps` times a second of the run's time (at

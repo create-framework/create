@@ -13,27 +13,25 @@ from create.drawing._surface import MemorySurface
 from create.app.headless import run_headless
 from create.drawing.canvas import _PersistentCanvasState
 from create.drawing.render_backend import RenderBackend
+from create.app._window_state import _window
+from create.app._run_state import _reset_run, _new_canvas
 
 comptime _CLEARED = ColorScheme.light().background
 
 
-def _canvas(
-    mut app: App, pixel_w: Int = 200, pixel_h: Int = 100
-) raises -> Canvas:
+def _canvas(pixel_w: Int = 200, pixel_h: Int = 100) raises -> Canvas:
     var state = _PersistentCanvasState()
-    app.window.set_design_size(200, 100)
-    app.window._set_viewport(state, pixel_w, pixel_h)
-    return app._new_canvas(state^)
+    Window.set_design_size(200, 100)
+    _window()[]._set_viewport(state, pixel_w, pixel_h)
+    return _new_canvas(state^)
 
 
-def _present(
-    mut app: App, var canvas: Canvas, mut mem: MemorySurface
-) raises -> Canvas:
+def _present(var canvas: Canvas, mut mem: MemorySurface) raises -> Canvas:
     """Finish the frame onto `mem` and start the next one."""
     var state = canvas^._release()
     state._backend[].present(mem.surface(), state._view.scale)
-    app.window._set_viewport(state, mem.width, mem.height)
-    return app._new_canvas(state^)
+    _window()[]._set_viewport(state, mem.width, mem.height)
+    return _new_canvas(state^)
 
 
 def _square(mut canvas: Canvas, position: Point, color: Color):
@@ -42,8 +40,8 @@ def _square(mut canvas: Canvas, position: Point, color: Color):
 
 
 def test_pixel_reads_what_is_drawn_so_far() raises -> None:
-    var app = App()
-    var canvas = _canvas(app)
+    _reset_run()
+    var canvas = _canvas()
     assert_equal(canvas.color_at((0, 0)), _CLEARED, "the autoclear")
     canvas.background(Color.RED)
     assert_equal(canvas.color_at((0, 0)), Color.RED)
@@ -55,8 +53,8 @@ def test_pixel_reads_what_is_drawn_so_far() raises -> None:
 
 
 def test_pixel_is_in_screen_space_and_transparent_off_it() raises -> None:
-    var app = App()
-    var canvas = _canvas(app)
+    _reset_run()
+    var canvas = _canvas()
     with canvas.transform(Transform(translation=Vector(50.0, 20.0))):
         _square(canvas, (0, 0), Color.BLUE)
         # The transform moves what is drawn, not where a read looks.
@@ -67,8 +65,8 @@ def test_pixel_is_in_screen_space_and_transparent_off_it() raises -> None:
 
 
 def test_a_read_is_at_design_size_on_a_bigger_window() raises -> None:
-    var app = App()
-    var canvas = _canvas(app, 400, 200)
+    _reset_run()
+    var canvas = _canvas(400, 200)
     canvas.background(Color.RED)
     _square(canvas, (0, 0), Color.BLUE)
     var shot = canvas.snapshot()
@@ -82,8 +80,8 @@ def test_a_read_is_at_design_size_on_a_bigger_window() raises -> None:
 
 
 def test_a_region_snapshot_is_upright_and_clear_off_screen() raises -> None:
-    var app = App()
-    var canvas = _canvas(app)
+    _reset_run()
+    var canvas = _canvas()
     canvas.background(Color.RED)
     _square(canvas, (50, 0), Color.BLUE)
     var tile = canvas.snapshot(Rectangle((50, 0), 40, 40))
@@ -102,8 +100,8 @@ def test_a_region_snapshot_is_upright_and_clear_off_screen() raises -> None:
 
 
 def test_a_snapshot_keeps_what_it_read() raises -> None:
-    var app = App()
-    var canvas = _canvas(app)
+    _reset_run()
+    var canvas = _canvas()
     canvas.background(Color.RED)
     var before = canvas.snapshot()
     canvas.background(Color.BLUE)
@@ -112,15 +110,15 @@ def test_a_snapshot_keeps_what_it_read() raises -> None:
 
 
 def test_a_snapshot_drawn_back_lines_up_with_the_frame() raises -> None:
-    var app = App()
-    var canvas = _canvas(app, 400, 200)
+    _reset_run()
+    var canvas = _canvas(400, 200)
     canvas.background(Color.RED)
     _square(canvas, (30, -10), Color.BLUE)
     var shot = canvas.snapshot()
     canvas.background(Color.GREEN)
     canvas.image(shot, (0, 0), canvas.width(), canvas.height())
     var mem = MemorySurface(400, 200)
-    _ = _present(app, canvas^, mem)
+    _ = _present(canvas^, mem)
     # Screen (30, -10) is window pixel (260, 120) at 2x.
     assert_equal(mem.pixel(260, 120), Color.BLUE)
     assert_equal(mem.pixel(10, 10), Color.RED)
@@ -129,37 +127,37 @@ def test_a_snapshot_drawn_back_lines_up_with_the_frame() raises -> None:
 def test_with_the_autoclear_off_reads_start_from_the_last_frame() raises -> (
     None
 ):
-    var app = App()
+    _reset_run()
     var mem = MemorySurface(200, 100)
-    var canvas = _canvas(app)
+    var canvas = _canvas()
     canvas.disable_autoclear()
     canvas.background(Color.RED)
     # The first read switches keeping frames on; it sees only this frame.
     assert_equal(canvas.color_at((0, 0)), Color.RED)
-    canvas = _present(app, canvas^, mem)
+    canvas = _present(canvas^, mem)
     # Nothing drawn yet, but the frame starts from the red one, and so does
     # the read.
     assert_equal(canvas.color_at((0, 0)), Color.RED)
     _square(canvas, (0, 0), Color.BLUE)
     assert_equal(canvas.color_at((0, 0)), Color.BLUE)
     assert_equal(canvas.color_at((50, 0)), Color.RED)
-    canvas = _present(app, canvas^, mem)
+    canvas = _present(canvas^, mem)
     assert_equal(canvas.snapshot().pixel(100, 50), Color.BLUE)
 
 
 def test_with_the_autoclear_on_reads_start_clear() raises -> None:
-    var app = App()
+    _reset_run()
     var mem = MemorySurface(200, 100)
-    var canvas = _canvas(app)
+    var canvas = _canvas()
     canvas.background(Color.RED)
     _ = canvas.color_at((0, 0))
-    canvas = _present(app, canvas^, mem)
+    canvas = _present(canvas^, mem)
     assert_equal(canvas.color_at((0, 0)), _CLEARED)
 
 
 def test_clear_starts_the_frame_over() raises -> None:
-    var app = App()
-    var canvas = _canvas(app)
+    _reset_run()
+    var canvas = _canvas()
     canvas.background(Color.RED)
     _square(canvas, (0, 0), Color.BLUE)
     canvas.clear()
@@ -171,15 +169,15 @@ def test_clear_starts_the_frame_over() raises -> None:
 def test_with_the_autoclear_off_clear_returns_to_the_last_frame() raises -> (
     None
 ):
-    var app = App()
+    _reset_run()
     var mem = MemorySurface(200, 100)
-    var canvas = _canvas(app)
+    var canvas = _canvas()
     canvas.disable_autoclear()
     canvas.background(Color.RED)
-    canvas = _present(app, canvas^, mem)
+    canvas = _present(canvas^, mem)
     _square(canvas, (0, 0), Color.BLUE)
     canvas.clear()
-    _ = _present(app, canvas^, mem)
+    _ = _present(canvas^, mem)
     assert_equal(mem.pixel(100, 50), Color.RED)
 
 
@@ -195,8 +193,8 @@ def test_image_pixels_read_in_image_coordinates() raises -> None:
 
 
 def test_images_built_from_buffers_draw_their_own_pixels() raises -> None:
-    var app = App()
-    var canvas = _canvas(app)
+    _reset_run()
+    var canvas = _canvas()
     var red = PixelBuffer(10, 10)
     var blue = PixelBuffer(10, 10)
     for y in range(10):
@@ -210,23 +208,23 @@ def test_images_built_from_buffers_draw_their_own_pixels() raises -> None:
 
 
 def test_an_image_drawn_every_frame_is_interned_once() raises -> None:
-    var app = App()
+    _reset_run()
     var mem = MemorySurface(200, 100)
-    var canvas = _canvas(app)
+    var canvas = _canvas()
     var image = Image.solid(10, 10, Color(255, 0, 0))
     for _ in range(3):
         canvas.image(image, (0, 0))
-        canvas = _present(app, canvas^, mem)
+        canvas = _present(canvas^, mem)
     assert_equal(len(canvas._state._backend[].resources.images), 1)
 
 
 struct DrawsASnapshotBack(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.RED)
         _square(canvas, (30, -10), Color.BLUE)
         var shot = canvas.snapshot()

@@ -4,6 +4,8 @@
 from std.testing import TestSuite
 
 from _stops import assert_stops
+from create.time.time import Time
+from create.app.window import Window
 
 
 def test_time_scale_must_not_be_negative() raises:

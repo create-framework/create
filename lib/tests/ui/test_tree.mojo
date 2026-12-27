@@ -6,6 +6,7 @@ from std.testing import TestSuite, assert_equal, assert_false, assert_true
 from create import *
 from create.ui._theme import _Styles
 from _input import next_frame, point_at, press, release
+from create.app._run_state import _reset_run
 
 
 def _canvas() raises -> Canvas:
@@ -36,14 +37,14 @@ def test_a_handle_prints_where_its_widget_is() raises -> None:
 def test_a_click_reaches_a_button_in_the_tree() raises -> None:
     var ui = UI()
     var play = ui.add(Button("Play", Rectangle((0, 0), 100, 40)))
-    var app = App()
+    _reset_run()
     var canvas = _canvas()
-    point_at(app, (0, 0))
-    press(app, (0, 0))
-    ui.update(app, canvas)
-    next_frame(app)
-    release(app, (0, 0))
-    ui.update(app, canvas)
+    point_at((0, 0))
+    press((0, 0))
+    ui.update(canvas)
+    next_frame()
+    release((0, 0))
+    ui.update(canvas)
     assert_true(ui[play].just_clicked())
 
 
@@ -53,14 +54,14 @@ def test_only_the_topmost_of_two_overlapping_buttons_is_hovered() raises -> (
     var ui = UI()
     var below = ui.add(Button("Below", Rectangle((0, 0), 100, 40)))
     var above = ui.add(Button("Above", Rectangle((30, 0), 100, 40)))
-    var app = App()
+    _reset_run()
     var canvas = _canvas()
-    point_at(app, (10, 0))  # over both
-    ui.update(app, canvas)
+    point_at((10, 0))  # over both
+    ui.update(canvas)
     assert_true(ui[above].is_hovered())
     assert_false(ui[below].is_hovered())
-    point_at(app, (-40, 0))  # over the one below alone
-    ui.update(app, canvas)
+    point_at((-40, 0))  # over the one below alone
+    ui.update(canvas)
     assert_true(ui[below].is_hovered())
 
 
@@ -68,13 +69,13 @@ def test_a_panel_covers_what_is_beneath_it_and_text_does_not() raises -> None:
     var ui = UI()
     var under = ui.add(Button("Under", Rectangle((0, 0), 100, 40)))
     _ = ui.add(Label("Text", Rectangle((0, 0), 100, 40)))
-    var app = App()
+    _reset_run()
     var canvas = _canvas()
-    point_at(app, (0, 0))
-    ui.update(app, canvas)
+    point_at((0, 0))
+    ui.update(canvas)
     assert_true(ui[under].is_hovered())  # through the label
     _ = ui.add(Panel(Rectangle((0, 0), 200, 100)))
-    ui.update(app, canvas)
+    ui.update(canvas)
     assert_false(ui[under].is_hovered())  # under the panel
 
 
@@ -82,10 +83,10 @@ def test_a_widget_in_a_panel_is_drawn_on_it_and_hovered() raises -> None:
     var ui = UI()
     var card = ui.add(Panel(Rectangle((0, 0), 200, 100)))
     var ok = ui.add(Button("OK", Rectangle((0, 0), 80, 40)), card)
-    var app = App()
+    _reset_run()
     var canvas = _canvas()
-    point_at(app, (0, 0))
-    ui.update(app, canvas)
+    point_at((0, 0))
+    ui.update(canvas)
     assert_true(ui[ok].is_hovered())
     canvas.draw(ui)
     assert_true(
@@ -99,10 +100,10 @@ def test_text_on_a_dark_panel_takes_its_content_color() raises -> None:
         Panel(Rectangle((0, 0), 200, 100), style=Style(fill=Color.BLACK))
     )
     _ = ui.add(Label("Hi", Rectangle((0, 0), 100, 40), Align.CENTER), card)
-    var app = App()
-    point_at(app, (140, 90))
+    _reset_run()
+    point_at((140, 90))
     var canvas = _canvas()
-    ui.update(app, canvas)
+    ui.update(canvas)
     canvas.draw(ui)
     var lightest = 0
     for x in range(-15, 15):
@@ -117,17 +118,17 @@ def test_the_shared_style_and_colors_reach_every_widget() raises -> None:
     _ = ui.add(
         Button("B", Rectangle((60, 0), 80, 40), style=Style(fill=Color.BLUE))
     )
-    var app = App()
-    point_at(app, (140, 90))
+    _reset_run()
+    point_at((140, 90))
     var canvas = _canvas()
-    ui.update(app, canvas)
+    ui.update(canvas)
     canvas.draw(ui)
     assert_equal(canvas.color_at((-95, 0)), Color.RED)
     assert_equal(canvas.color_at((25, 0)), Color.BLUE)  # its own style wins
     ui.set_color_scheme(ColorScheme.dark())
     ui.set_style(button=Style())  # cleared
     var dark = _canvas()
-    ui.update(app, dark)
+    ui.update(dark)
     dark.draw(ui)
     assert_equal(dark.color_at((-95, 0)), ColorScheme.dark().primary)
 
@@ -135,18 +136,18 @@ def test_the_shared_style_and_colors_reach_every_widget() raises -> None:
 def test_it_follows_the_canvas_colours_unless_given_its_own() raises -> None:
     var ui = UI()
     _ = ui.add(Button("A", Rectangle((0, 0), 80, 40)))
-    var app = App()
-    point_at(app, (140, 90))
+    _reset_run()
+    point_at((140, 90))
     var canvas = _canvas()
     canvas.set_color_scheme(ColorScheme.dark())
-    ui.update(app, canvas)
+    ui.update(canvas)
     canvas.draw(ui)
     assert_equal(canvas.color_at((-35, 0)), ColorScheme.dark().primary)
     assert_equal(ui.color_scheme().primary, ColorScheme.dark().primary)
     ui.set_color_scheme(ColorScheme.light())  # its own, whatever the canvas's
     var light = _canvas()
     light.set_color_scheme(ColorScheme.dark())
-    ui.update(app, light)
+    ui.update(light)
     light.draw(ui)
     assert_equal(light.color_at((-35, 0)), ColorScheme.light().primary)
     ui.set_color_scheme(None)  # the canvas's again
@@ -156,11 +157,11 @@ def test_it_follows_the_canvas_colours_unless_given_its_own() raises -> None:
 def test_under_a_camera_the_tree_is_hit_where_it_is_drawn() raises -> None:
     var ui = UI()
     var play = ui.add(Button("Play", Rectangle((300, 0), 100, 40)))
-    var app = App()
+    _reset_run()
     var canvas = _canvas()
     canvas.camera = Camera(Point(300, 0))
-    point_at(app, (0, 0))
-    ui.update(app, canvas)
+    point_at((0, 0))
+    ui.update(canvas)
     assert_true(ui[play].is_hovered())
 
 
@@ -176,12 +177,12 @@ def test_one_update_and_draw_run_every_kind_of_widget() raises -> None:
         Picture(Image.solid(4, 4, Color.RED), Rectangle((120, -80), 4, 4)),
         card,
     )
-    var app = App()
+    _reset_run()
     var canvas = _canvas()
-    point_at(app, (-100, -25))
-    press(app, (-100, -25))
-    release(app, (-100, -25))
-    ui.update(app, canvas)
+    point_at((-100, -25))
+    press((-100, -25))
+    release((-100, -25))
+    ui.update(canvas)
     canvas.draw(ui)
     assert_true(ui[music].checked)
     assert_false(ui[name].is_focused())
@@ -238,15 +239,15 @@ def test_the_verbs_switch_what_is_visible_and_enabled_read_back() raises -> (
 def test_a_hidden_widget_shown_again_reacts_again() raises -> None:
     var ui = UI()
     var play = ui.add(Button("Play", Rectangle((0, 0), 100, 40)))
-    var app = App()
+    _reset_run()
     var canvas = _canvas()
-    point_at(app, (0, 0))
+    point_at((0, 0))
     ui.hide(play)
-    ui.update(app, canvas)
+    ui.update(canvas)
     assert_false(ui[play].is_hovered())
     ui.show(play)
-    next_frame(app)
-    ui.update(app, canvas)
+    next_frame()
+    ui.update(canvas)
     assert_true(ui[play].is_hovered())
 
 

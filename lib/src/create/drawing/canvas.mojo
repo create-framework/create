@@ -23,7 +23,7 @@ from create.text.font_weight import FontWeight
 from ._surface import MemorySurface
 from ._viewport import Viewport
 from .camera import Camera
-from create.time._run_clock import _scaled_now
+from create.time._time_state import _scaled_now
 from create.geometry.bezier import Bezier
 from create.geometry.spline import Spline
 from create.geometry import Geometry, Region
@@ -181,7 +181,7 @@ struct _PersistentCanvasState(Movable):
     `Program.update` says, so what `__init__` drew is its picture."""
     var letterbox_color: Color
     """The window's letterbox colour as the frame began, handed over by
-    `App._new_canvas`: what a `save_screenshot` paints the bars in, since
+    `app`'s `_new_canvas`: what a `save_screenshot` paints the bars in, since
     the bars themselves are only recorded once `update` returns."""
 
     def __init__(out self) raises:
@@ -366,7 +366,7 @@ struct Canvas(Movable, _GeometryTarget):
     A `mut` parameter because the program renders on it, and the recording it
     appends to is the frame's whole output. What it does *not* carry is a
     setting, the clock, or input: everything that outlives a frame is in
-    `App`, handed to `update` beside it. A `Canvas` that carried a dial would be offering to
+    `Window`, `Time`, and `Input`. A `Canvas` that carried a dial would be offering to
     change something it is not around to see the effect of.
 
     The canvas the loop hands to `__init__` and `update` is built fresh each
@@ -440,7 +440,7 @@ struct Canvas(Movable, _GeometryTarget):
     # `_user` is the composition of the matrices the program pushed, mapping
     # local coordinates to world. `_base` maps screen to pixels, `camera`
     # world to screen. Rendering uses the full product; `to_local`/`to_screen`
-    # stop at screen space, the space of `app.input.mouse_position` and `color_at`, so a
+    # stop at screen space, the space of `Input.mouse_position()` and `color_at`, so a
     # program never sees the window's pixel mapping it did not ask for.
     var _user: Transform
     var _user_inv: Transform
@@ -1078,9 +1078,9 @@ struct Canvas(Movable, _GeometryTarget):
         )
 
     def to_local(self, screen: Point) -> Point:
-        """A screen-space point (`app.input.mouse_position`, say) in the current
+        """A screen-space point (`Input.mouse_position()`, say) in the current
         transform's frame: back through the camera (none inside `overlay`),
-        then the transform. So `canvas.to_local(app.input.mouse_position)` picks
+        then the transform. So `canvas.to_local(Input.mouse_position())` picks
         in the frame a shape is drawn in, with or without a camera.
 
         A transform that can't be undone, such as `canvas.scale(0)`, squashes
@@ -1193,7 +1193,7 @@ struct Canvas(Movable, _GeometryTarget):
 
         ```mojo
         # In `update`:
-        canvas.fill(Ripple(app.time.elapsed, (0, 0)))
+        canvas.fill(Ripple(Time.elapsed(), (0, 0)))
         canvas.circle((0, 0), 120)
         ```
         """
@@ -1461,7 +1461,7 @@ struct Canvas(Movable, _GeometryTarget):
 
         ```mojo
         # In `update`, after drawing the scene:
-        canvas.filter(Ripple(app.time.elapsed, app.input.mouse_position))
+        canvas.filter(Ripple(Time.elapsed(), Input.mouse_position()))
         ```
         """
         self._state._backend[].buffer.record(
@@ -1680,7 +1680,7 @@ struct Canvas(Movable, _GeometryTarget):
 
         ```mojo
         # In `update`, once the frame is drawn:
-        if app.input.just_pressed(Key.S):
+        if Input.just_pressed(Key.S):
             canvas.save_svg("poster.svg")
         ```
         """
@@ -1802,7 +1802,7 @@ struct Canvas(Movable, _GeometryTarget):
 
         `position` is in screen space, whatever the camera or transform
         (a read is of the screen, not the scene), so
-        `canvas.color_at(app.input.mouse_position)` picks under the mouse as it is.
+        `canvas.color_at(Input.mouse_position())` picks under the mouse as it is.
         Outside the screen it is `Color.TRANSPARENT`.
 
         Reads what is drawn *so far*: a render call after this one does not

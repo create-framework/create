@@ -10,7 +10,7 @@ struct RenderBackend(
 
     Fixed for the run. Both draw the same frame, apart from tiny differences
     along antialiased edges. `AUTO` picks one of the two as the run starts,
-    and `app.window.backend()` says which. Compare backends with `==`. The
+    and `Window.backend()` says which. Compare backends with `==`. The
     command line can choose it, `--gpu` or `--cpu`, through
     `RunSettings.from_arguments`.
     """

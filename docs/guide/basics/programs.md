@@ -12,15 +12,15 @@ use.
 
 A program has two methods, and can leave out the second:
 
-- `__init__(out self, mut app, mut canvas)`, the program's constructor, called once, at the start of
-  the first frame. It builds the program: it gives each of the program's fields its starting value.
-- `update(mut self, mut app, mut canvas)`, called once for every frame, the first included. It reads
-  input, changes the program's state, and draws the frame. A program that only shows a [still
+- `__init__(out self, mut canvas)`, the program's constructor, called once, at the start of the
+  first frame. It builds the program: it gives each of the program's fields its starting value.
+- `update(mut self, mut canvas)`, called once for every frame, the first included. It reads input,
+  changes the program's state, and draws the frame. A program that only shows a [still
   picture](#still-pictures) leaves it out.
 
-Both are handed the same two things: `app`, the run's state, with the window, the time, and the
-input in it (`app.window`, `app.time`, and `app.input`), and `canvas`, the frame to draw on.
-[Parameters and fields](#parameters-and-fields) says more about each.
+Both are handed `canvas`, the frame to draw on. The run's window, time, and input are not handed to
+them: a program reads them from anywhere, through `Window`, `Time`, and `Input`. [The canvas, the
+run, and fields](#the-canvas-the-run-and-fields) says more about each.
 
 ## Example program
 
@@ -32,16 +32,16 @@ from create import *
 
 
 struct Example(Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         pass
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         canvas.background(Color.WHITE)
-        if app.input.is_pressed(Mouse.LEFT):  # held this frame
+        if Input.is_pressed(Mouse.LEFT):  # held this frame
             canvas.fill(Color.ORANGE)
         else:
             canvas.fill(Color.BLUE)
-        canvas.circle(app.input.mouse_position, 40)
+        canvas.circle(Input.mouse_position(), 40)
 
 
 def main() raises:
@@ -92,13 +92,13 @@ frame. There are three choices:
 run[Example](backend=RenderBackend.CPU)
 ```
 
-`app.window.backend()` is the backend that draws the run's frames, `RenderBackend.GPU` or
+`Window.backend()` is the backend that draws the run's frames, `RenderBackend.GPU` or
 `RenderBackend.CPU`, so a program can tell which one `AUTO` picked:
 
 ```mojo
 # In `__init__`:
-if app.window.backend() == RenderBackend.CPU:
-    app.window.set_pixel_density(1)  # fewer pixels to draw
+if Window.backend() == RenderBackend.CPU:
+    Window.set_pixel_density(1)  # fewer pixels to draw
 ```
 
 **On Linux, the graphics card needs a Vulkan driver.** Without one, `AUTO` draws on the CPU.
@@ -147,7 +147,7 @@ The title can be left out here too, so `run[Game](development)` opens a window t
 
 - **`headless=True`** runs the program without a window, as `run_headless` does: time advances 16 ms
   a frame, there is no input, and the window's settings are ignored. The run lasts until the program
-  calls `app.window.close()`.
+  calls `Window.close()`.
 - **`frames=N`** quits after N frames, the first included, with a window or without one. It is
   `None` by default, for a run with no limit.
 
@@ -212,8 +212,8 @@ run[Game](
 
 **The first frame is `__init__` followed by the first `update`.** `__init__` runs once, at the start
 of frame 1, like Processing's `setup`, and the first `update` draws frame 1 straight after it, on
-the same canvas. The frame is shown once both have run. In both, `app.time.frame_count()` is 1,
-`app.time.delta` is 0, and no key or button is down. (Read the window's size every frame rather than
+the same canvas. The frame is shown once both have run. In both, `Time.frame_count()` is 1,
+`Time.delta()` is 0, and no key or button is down. (Read the window's size every frame rather than
 keeping it from `__init__`; see [The window's size](#the-windows-size).)
 
 - **Draw in `update`, if the program has one.** It runs in the first frame too, so the program draws
@@ -242,7 +242,7 @@ from create import *
 
 
 struct Rings(Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         canvas.disable_fill()
         for i in range(10):
             canvas.circle((0, 0), 30 * (i + 1))
@@ -269,24 +269,28 @@ mode](../motion/time.md#waiting-for-something-to-happen).
 **If the window is empty when it shouldn't be, check how `update` is declared.** An `update` with a
 misspelt name or other parameters is a method of your own, which Create never calls, so the program
 counts as having none. When its `__init__` draws nothing either, Create prints a warning. The
-declaration is `def update(mut self, mut app: App, mut canvas: Canvas)`, with `raises` after it if
-it calls something that raises.
+declaration is `def update(mut self, mut canvas: Canvas)`, with `raises` after it if it calls
+something that raises.
 
-## Parameters and fields
+## The canvas, the run, and fields
 
-What the loop hands `__init__` and every `update` is a parameter:
+What a program works with lives in three places:
 
-- **`App`** is the run's state and outlives the frame. It holds three groups: `app.window`, the
-  window's settings; `app.time`, the clock; and `app.input`, the input devices. Its *readings*, the
-  time and the input, are filled in by the loop before each `update`: it advances `app.time` and
-  records what happened to the keyboard, the mouse, and the gamepads in `app.input`. Read them, but
-  don't change them: the loop works out the next frame's readings from them. Input only arrives this
-  way; there are no event callbacks. See [Input](../interaction/input.md).
-- **`Canvas`** is where this frame is drawn. The loop builds a fresh one every frame, so don't keep
-  it in a field; draw on the one each call receives.
+- **The canvas is a parameter.** The `Canvas` handed to `__init__` and every `update` is where this
+  frame is drawn. The loop builds a fresh one every frame, so don't keep it in a field; draw on the
+  one each call receives. It is handed over because a program can have several: a helper that takes
+  a `mut canvas: Canvas` draws on the frame or on an offscreen canvas, whichever it is given.
+- **The run is read from anywhere.** There is one window, one clock, and one set of input devices,
+  so `Window`, `Time`, and `Input` are called on the type, in any method or function:
+  `Time.delta()`, `Input.is_pressed(Key.SPACE)`. The loop fills in the time and the input before
+  each `update`, and they stay the same for the whole frame. Input only arrives this way; there are
+  no event callbacks. See [Input](../interaction/input.md). Each run starts all three afresh, so a
+  setting made before `run` is lost: make it in `__init__`, or pass it to `run`.
+- **Everything else is a field,** described below.
 
-Everything else the program keeps from frame to frame is a field: an `Image`, `Font`, `Sound`,
-`Audio`, `Animator`, `Camera`, `Tween`, `Noise`, a `Table` or `JSON`, or an offscreen `Canvas(width,
+
+What the program itself keeps from frame to frame is a field: an `Image`, `Font`, `Sound`, `Audio`,
+`Animator`, `Camera`, `Tween`, `Noise`, a `Table` or `JSON`, or an offscreen `Canvas(width,
 height)`, which, unlike the frame's canvas, is the program's own to keep (see [Drawing into an
 image](../media/images.md#drawing-into-an-image)).
 
@@ -303,13 +307,13 @@ struct Ball(Program):
     var velocity: Vector
     var color: Color
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         self.position = Point(0, 0)
         self.velocity = Vector(240, 180)
         self.color = Color.ORANGE
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
-        self.position = self.position + self.velocity * app.time.delta
+    def update(mut self, mut canvas: Canvas):
+        self.position = self.position + self.velocity * Time.delta()
         canvas.fill(self.color)
         canvas.circle(self.position, 20)
 
@@ -342,37 +346,34 @@ Some things reset every frame, some last until a `with` block ends, and some las
 | The transform set with `canvas.translate`, `rotate`, and `scale` | Until the end of the frame, or of the `with canvas.transform():` block around it | [Transforms](../math/transforms.md#transforming-what-you-draw) |
 | Anything set by a `with` block: `canvas.style(...)`, `transform`, `overlay`, `clip` | Until the block ends | [The canvas](../drawing/canvas.md#transforms-and-guards) |
 | The canvas settings: `autoclear`, `antialiasing`, `color_scheme` | Until changed; `color_scheme` from the call on, the others for the whole frame they are set in | [The canvas](../drawing/canvas.md#settings-that-outlive-the-frame) |
-| The run's settings on `app.window`, `app.time`, and `app.input`: `title`, `design_size`, `letterbox_color`, `cursor`, … | Until changed; when each takes effect is [below](#when-a-change-applies) | [The run's settings](#the-runs-settings) |
+| The run's settings, on `Window`, `Time`, and `Input`: `title`, `design_size`, `letterbox_color`, `cursor`, … | Until changed; when each takes effect is [below](#when-a-change-applies) | [The run's settings](#the-runs-settings) |
 | A recording | Until it stops, or the run ends | [Recording](../media/capture.md#recording) |
-| The program's own fields | The whole run | [Parameters and fields](#parameters-and-fields) |
+| The program's own fields | The whole run | [The canvas, the run, and fields](#the-canvas-the-run-and-fields) |
 
 So set the style that never changes and the lasting settings once, in `__init__`, and change the
 style in `update` only where one frame needs it.
 
 ## The run's settings
 
-`App` holds the run's settings in its three groups: the window's in `app.window`, such as the design
-size, the title, and the letterbox colour; the time's in `app.time`, such as the time scale; and the
-input's in `app.input`, such as the mouse lock. Write a setting with a `set_` method. Read it with
-the setting's name, or an `is_` method for a setting that is on or off. A setting that is on or off
-also has a pair of verbs, such as `app.window.disable_resizing()` for
-`app.window.set_resizable(False)`, which read better when the choice is fixed; `set_` takes a
-condition.
+The run's settings are in three groups: the window's in `Window`, such as the design size, the
+title, and the letterbox colour; the time's in `Time`, such as the time scale; and the input's in
+`Input`, such as the mouse lock. Write a setting with a `set_` method. Read it with the setting's
+name, or an `is_` method for a setting that is on or off. A setting that is on or off also has a
+pair of verbs, such as `Window.disable_resizing()` for `Window.set_resizable(False)`, which read
+better when the choice is fixed; `set_` takes a condition.
 
 ```mojo
 # In `__init__`:
-app.window.set_autoscale(Autoscale.EXTEND)
-app.window.set_title("Level 1")
-app.window.disable_resizing()
-var mode = app.window.autoscale()  # Autoscale.EXTEND
-var resizable = app.window.is_resizable()  # False
+Window.set_autoscale(Autoscale.EXTEND)
+Window.set_title("Level 1")
+Window.disable_resizing()
+var mode = Window.autoscale()  # Autoscale.EXTEND
+var resizable = Window.is_resizable()  # False
 ```
 
-`App`'s only fields are these three groups, `window`, `time`, and `input`.
-
 You can change the settings passed to `run` from the program. Antialiasing is set through
-`canvas.set_antialiasing`, and the others are on `App`'s groups. The backend is chosen at launch,
-and `app.window.backend()` reads it.
+`canvas.set_antialiasing`, and the others are on `Window`. The backend is chosen at launch, and
+`Window.backend()` reads it.
 
 Set the [pixel density](coordinates.md#pixel-density), [cursor](../interaction/mouse.md#the-cursor),
 [mouse lock](../interaction/mouse.md#locking-the-mouse), [text
@@ -390,7 +391,7 @@ Each setting takes effect at one of three points:
   in.
 - Design size, autoscale, pixel density, and window mode change the next frame's size or shape. A
   change to the time scale or pause also applies from the next frame, since the current frame
-  already has its `delta`. Some desktops take an extra frame to report the new size after a change
+  already has its `delta()`. Some desktops take an extra frame to report the new size after a change
   of window mode.
 - The frame-rate cap, the frame mode, `request_frame()`, `close()`, and `rumble()` take effect when
   `update` returns.
@@ -401,8 +402,7 @@ ignore the window settings and `rumble`.
 ## The window
 
 A program runs in a window, which `run` opens with the title and size it is given. How the window
-presents itself is its **mode**, set with `run(..., mode=)` or later with
-`app.window.set_mode(mode)`:
+presents itself is its **mode**, set with `run(..., mode=)` or later with `Window.set_mode(mode)`:
 
 | Mode | The window |
 |---|---|
@@ -422,23 +422,23 @@ to another key, or unbind it:
 
 ```mojo
 # In `__init__`: full screen on F12 instead of F11 and Alt+Enter.
-app.input.unbind(Action.FULLSCREEN)
-app.input.bind(Action.FULLSCREEN, Key.F12)
+Input.unbind(Action.FULLSCREEN)
+Input.bind(Action.FULLSCREEN, Key.F12)
 ```
 
-`app.window.set_title(text)` changes the text in the window's title bar, such as to show the level
-being played, and `app.window.disable_resizing()` stops the player from dragging the window's edges
-to resize it. Both show from the frame they are set in, and cost nothing to set every frame, since
-the window is only told when they change.
+`Window.set_title(text)` changes the text in the window's title bar, such as to show the level being
+played, and `Window.disable_resizing()` stops the player from dragging the window's edges to resize
+it. Both show from the frame they are set in, and cost nothing to set every frame, since the window
+is only told when they change.
 
 **Ending the run.** The run ends in two ways: when the player closes the window, and when the
-program calls `app.window.close()`, once the current `update` returns. Escape is an ordinary key,
-free for a pause menu, so a program that should quit on it says so. The built-in action
-`Action.QUIT` quits the run when pressed, and is bound to nothing until the program binds it:
+program calls `Window.close()`, once the current `update` returns. Escape is an ordinary key, free
+for a pause menu, so a program that should quit on it says so. The built-in action `Action.QUIT`
+quits the run when pressed, and is bound to nothing until the program binds it:
 
 ```mojo
 # In `__init__`: Escape quits.
-app.input.bind(Action.QUIT, Key.ESCAPE)
+Input.bind(Action.QUIT, Key.ESCAPE)
 ```
 
 Neither built-in acts while the player is typing, such as into a `TextField`, or on a key a `UI`
@@ -448,10 +448,10 @@ A game with a pause menu gives the player a way out from it, such as a Quit butt
 
 ```mojo
 # In `update`:
-if app.input.just_pressed(Key.ESCAPE):
+if Input.just_pressed(Key.ESCAPE):
     self.paused = not self.paused
-if self.paused and self.quit_button.contains(app.input.mouse_position) and app.input.just_pressed(Mouse.LEFT):
-    app.window.close()
+if self.paused and self.quit_button.contains(Input.mouse_position()) and Input.just_pressed(Mouse.LEFT):
+    Window.close()
 ```
 
 When the run ends, `run` returns, a recording still running is finished and saved, and `main`
@@ -472,7 +472,7 @@ terminal, and the program runs on with its old code until you save a version tha
 
 **The window's title shows how the build is going.** It ends in `(building...)` while the new code
 is built, and in `(build failed)` while the program runs on with old code because the new code
-didn't build or couldn't start. `app.window.title()` returns the title without it. Once the new code
+didn't build or couldn't start. `Window.title()` returns the title without it. Once the new code
 runs with the state kept, the terminal says how long that took, such as `Updated in 2.4 s`.
 
 **The program's state is kept.** Its fields keep their values, so a ball in flight flies on, and the
@@ -494,11 +494,11 @@ comptime SPEED = 240  # change it and save: the ball speeds up
 struct Ball(Program):
     var x: Float64
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         self.x = -600  # change it, save, and press Ctrl+Shift+R
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
-        self.x += SPEED * app.time.delta
+    def update(mut self, mut canvas: Canvas):
+        self.x += SPEED * Time.delta()
         canvas.circle((self.x, 0), 20)
 
 
@@ -565,7 +565,7 @@ you see can be pasted straight back into the program:
 
 ```mojo
 # In `update`:
-print(app.input.mouse_position)  # Point(-120.0, 45.5)
+print(Input.mouse_position())  # Point(-120.0, 45.5)
 print(Rectangle((0, 0), 100, 50))  # Rectangle(position=Point(0.0, 0.0), width=100.0, height=50.0)
 print(Color.RED)  # Color(255, 0, 0, 255)
 ```
@@ -590,17 +590,17 @@ showing, and each scene's `update` returns the scene to show next, its own to st
 
 ```mojo
 # From lib/examples/scenes: `Title`, `Play`, `Pause` and `Over` are plain structs.
-def update(mut self, mut app: App, mut canvas: Canvas) raises:
+def update(mut self, mut canvas: Canvas) raises:
     var next: Scene
     if self.scene == Scene.TITLE:
-        next = self.title.update(app, canvas, self.best)
+        next = self.title.update(canvas, self.best)
     elif self.scene == Scene.PLAY:
-        next = self.play.update(app, canvas)
+        next = self.play.update(canvas)
     elif self.scene == Scene.PAUSE:
         self.play.draw(canvas)  # the game shows through, frozen
-        next = self.pause.update(app, canvas)
+        next = self.pause.update(canvas)
     else:
-        next = self.over.update(app, canvas)
+        next = self.over.update(canvas)
     if next != self.scene:
         self.switch(next)
 ```
@@ -621,20 +621,21 @@ program is compiled.
   the game with `play.draw`, which moves nothing on, then dims it and adds its buttons on top. Since
   the game's `update` isn't called, the game stays where it was.
 
-A scene's `update` takes only what it uses: `app` to read input or time, `canvas` to draw, and
-anything else it needs from the root. There is no scene trait, on purpose: a trait would force the
-same `update` and `enter` signatures on every scene, and they need to differ. So each scene has a
-field of its own type. To keep values of different types in one field or list instead, use `Variant`
-from `std.utils`, and check which type it holds with `isa[T]()`. A field typed by a trait can't do
-this, since Mojo 1.2 has no dynamic trait dispatch: a field holds one type, fixed when the program
-is compiled. See [lib/examples/scenes](../../../lib/examples/scenes/main.mojo).
+A scene's `update` takes only what it uses: `canvas` to draw, and anything else it needs from the
+root. It reads the input and the time itself, through `Input` and `Time`. There is no scene trait,
+on purpose: a trait would force the same `update` and `enter` signatures on every scene, and they
+need to differ. So each scene has a field of its own type. To keep values of different types in one
+field or list instead, use `Variant` from `std.utils`, and check which type it holds with
+`isa[T]()`. A field typed by a trait can't do this, since Mojo 1.2 has no dynamic trait dispatch: a
+field holds one type, fixed when the program is compiled. See
+[lib/examples/scenes](../../../lib/examples/scenes/main.mojo).
 
 ## The window's size
 
 **Read the screen's size every frame rather than keeping it.** Before the first frame, and after
-every `app.window.set_mode`, Create waits a short time for the window to take the size its mode
-gives it, so `__init__`'s frame is usually drawn at the window's full screen or maximized size. A
-slow window manager can still take longer, and the size then changes a frame or more later. The size
-also changes while the program runs: the user can resize the window, and under `EXTEND` the canvas
-grows and shrinks with it. So read `canvas.width()`, `canvas.right()`, and the like every frame
-instead of storing them.
+every `Window.set_mode`, Create waits a short time for the window to take the size its mode gives
+it, so `__init__`'s frame is usually drawn at the window's full screen or maximized size. A slow
+window manager can still take longer, and the size then changes a frame or more later. The size also
+changes while the program runs: the user can resize the window, and under `EXTEND` the canvas grows
+and shrinks with it. So read `canvas.width()`, `canvas.right()`, and the like every frame instead of
+storing them.

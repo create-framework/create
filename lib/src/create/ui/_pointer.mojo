@@ -1,7 +1,6 @@
 """Internal: `_Pointer`, what the mouse did to a widget, kept between its
 `update`s, and `_Clickable`, which answers `Clickable`'s queries from it."""
 
-from create.app import App
 from create.geometry import Rectangle, Region
 from create.input import Input, Mouse
 from create.drawing import Canvas
@@ -40,7 +39,6 @@ struct _Pointer(Copyable, ImplicitlyCopyable, Movable):
 
     def update(
         mut self,
-        input: Input,
         inside: Bool,
         *,
         free: Bool,
@@ -62,14 +60,14 @@ struct _Pointer(Copyable, ImplicitlyCopyable, Movable):
             self.held = False
             return
         self.hovered = inside and free
-        if self.hovered and input.just_pressed(Mouse.LEFT):
+        if self.hovered and Input.just_pressed(Mouse.LEFT):
             self.just_pressed = True
             self.held = True
         self.dragged = self.held
-        if self.held and input.just_released(Mouse.LEFT):
+        if self.held and Input.just_released(Mouse.LEFT):
             self.just_released = self.hovered
             self.held = False
-        elif self.held and not input.is_pressed(Mouse.LEFT):
+        elif self.held and not Input.is_pressed(Mouse.LEFT):
             self.held = False  # let go where its release wasn't seen
 
     def update_over[
@@ -78,7 +76,6 @@ struct _Pointer(Copyable, ImplicitlyCopyable, Movable):
         mut self,
         frame: Rectangle,
         shape: S,
-        app: App,
         canvas: Canvas,
         *,
         free: Bool,
@@ -89,8 +86,7 @@ struct _Pointer(Copyable, ImplicitlyCopyable, Movable):
         `shape`, given in the frame where the widget's rect, `frame`, is
         upright."""
         self.update(
-            app.input,
-            shape.contains(_pointer_in(frame, app, canvas)),
+            shape.contains(_pointer_in(frame, canvas)),
             free=free,
             enabled=enabled,
             activated=activated,

@@ -13,7 +13,7 @@ internals](#package-internals).
 |---|---|---|
 | root | `lib/src/create/__init__.mojo` | Star-imports the fourteen subpackages below, and has no names of its own |
 | `ui` | `lib/src/create/ui/` | The widgets, and `UI`, the tree that lays them out, scrolls them, moves focus between them, and draws popups over them |
-| `app` | `lib/src/create/app/` | Running a program: `Program`, `run` and its `RunSettings`, `App` and its `Window`, and the loops that drive each frame |
+| `app` | `lib/src/create/app/` | Running a program: `Program`, `run` and its `RunSettings`, `Window`, and the loops that drive each frame |
 | `_platform` | `lib/src/create/app/_platform/` | `app`'s internal platform layer: `CPUWindow`, `GPUWindow`, typed `Event`s, SDL3 video bindings |
 | `input` | `lib/src/create/input/` | What the user did: `Input`, the keyboard, mouse, and gamepads, and the actions bound to them |
 | `drawing` | `lib/src/create/drawing/` | Turning what a program draws into pixels: `Canvas`, `Style`, `Camera`, `Gradient`, `Pattern`, `Drawing` (SVG files, read with `data`'s `XML`), text layout, the command buffer, both backends (the CPU's, and the GPU's through SDL's GPU API), and the writer that turns the commands into an SVG |
@@ -25,7 +25,7 @@ internals](#package-internals).
 | `files` | `lib/src/create/files/` | A program's own files: reading and saving text, folders, `save_path`, and `source_path` |
 | `math` | `lib/src/create/math/` | `Point`, `Vector`, `Transform`, `Number`, `Random`, `Noise`, easing, and the maths functions, which take a `Number`; and `Point32`, `Vector32`, and `Number32`, their `Float32` forms, for a `Shader` |
 | `color` | `lib/src/create/color/` | `Color`, `BlendMode`, and the colour schemes and roles a style can name |
-| `time` | `lib/src/create/time/` | `Time` (the frame clock), `Clock`, the run clock that playheads read, and `DateTime` (the wall clock) |
+| `time` | `lib/src/create/time/` | `Time` (the frame clock, which playheads read too), `Clock`, and `DateTime` (the wall clock) |
 | `geometry` | `lib/src/create/geometry/` | Shapes and curves as values, and the tests between them (`overlaps`, `contains`, `intersects`). How a shape is drawn is `drawing`'s |
 | `_bytes` | `lib/src/create/_bytes.mojo` | Internal leaf: little-endian integers, C strings, base64 |
 | `_library` | `lib/src/create/_library.mojo` | Internal leaf: how an FFI binding opens a shared library (see [Shared libraries](src/CONTRIBUTING.md#shared-libraries)) |
@@ -38,16 +38,17 @@ internals](#package-internals).
 A program's frame passes through three packages: `app` runs the loop, `input` holds what the user
 did, and `drawing` turns what the program draws into pixels.
 
-1. **`run[P]` starts the run** (`app`). It seeds the `App` from its arguments, and branches once on
-   `backend` into the CPU loop or the GPU one, trying the GPU one first for `RenderBackend.AUTO`;
-   `run_headless`, and `run` with `headless` set, run a loop of each kind too.
+1. **`run[P]` starts the run** (`app`). It starts the run's state afresh and seeds it from its
+   arguments, and branches once on `backend` into the CPU loop or the GPU one, trying the GPU one
+   first for `RenderBackend.AUTO`; `run_headless`, and `run` with `headless` set, run a loop of each
+   kind too.
 2. **Frame 1 starts with `__init__`.** The loop derives the viewport (the design size mapped onto
    the window), then `first_step` builds the program with its `__init__` and runs frame 1's `update`
    on the same canvas, presents what they drew, and starts the clock.
 3. **Every later frame**, the loop pumps the window's events (from `_platform`) and folds them into
-   `app.input` with `apply_events`, ticks `app.time`, then calls `step`. `step` reads every player's
-   actions from the devices, builds a fresh `Canvas`, and calls `update`. Once `update` returns, it
-   acts on the built-in actions the run handles itself: full screen and quit.
+   `Input` with `apply_events`, ticks `Time`, then calls `step`. `step` reads every player's actions
+   from the devices, builds a fresh `Canvas`, and calls `update`. Once `update` returns, it acts on
+   the built-in actions the run handles itself: full screen and quit.
 4. **A render call records, never paints** (`drawing`). Each `Canvas` call appends a command to the
    frame's `Backend`, carrying the style and transform as they were when the call was made.
 5. **Presenting replays the frame**: on the CPU, the commands are rasterised onto the window's
@@ -57,7 +58,7 @@ did, and `drawing` turns what the program draws into pixels.
 
 ```mermaid
 flowchart LR
-    run["run[P]: seed the App, pick the backend"] --> viewport["Derive the viewport"]
+    run["run[P]: seed the run's state, pick the backend"] --> viewport["Derive the viewport"]
     viewport --> first["first_step: __init__, then frame 1's update"]
     first --> record["Render calls record commands<br/>into the frame's Backend"]
     record --> present{"Present"}
@@ -65,8 +66,8 @@ flowchart LR
     present -->|GPU| gpu["Plan triangles and draws,<br/>carry them out through SDL's GPU API"]
     raster --> pump["Pump the window's events"]
     gpu --> pump
-    pump --> apply["apply_events: fold them<br/>into app.input"]
-    apply --> tick["Tick app.time"]
+    pump --> apply["apply_events: fold them<br/>into Input"]
+    apply --> tick["Tick Time"]
     tick --> step["step: read the actions, fresh Canvas,<br/>call update, act on the built-ins"]
     step --> record
 ```
@@ -160,6 +161,7 @@ and so is `files`, which imports only those leaves and which no package here imp
 flowchart TD
     ui --> app
     ui --> input
+    ui --> time
     ui --> drawing
     ui --> image
     ui --> text
@@ -198,17 +200,19 @@ The rules behind it, and what each one buys:
 - **`_platform`** is `app`'s platform layer, inside it as `app/_platform`. It imports nothing from
   `create` but `_library`, nothing outside `app` uses it, and nothing re-exports it.
 - **`input`** sits in the application layer beside `app`, the code that fills it, so nothing in
-  drawing, media and data or Core can depend on what the user did. `Input` is plain state: `app`'s
-  `apply_events` folds each window event in through one `_`-prefixed method per kind, so `input`
-  never sees an `Event` and `_platform` stays `app`'s alone.
+  drawing, media and data or Core can depend on what the user did. The state behind `Input`,
+  `_InputState`, is plain: `app`'s `apply_events` folds each window event in through one
+  `_`-prefixed method per kind, so `input` never sees an `Event` and `_platform` stays `app`'s
+  alone.
 - **`drawing` never imports `app`** (it would be a cycle), so it works without a run loop. The
   settings that map the design onto the window reach `drawing` as plain values, which `app` passes
   in when it builds the frame's canvas.
 - **`drawing` takes pixels as a pointer.** A `drawing` function that needs pixels takes a pointer
   plus a width and height, not an image type, so `image`, `animation`, and `text` appear in
   `drawing` only where a public call takes one of their types, such as `canvas.image`.
-- **`animation`** is the only package that reads the run clock, so `math` and `image` stay free of
-  time. Each playhead sits beside the asset it plays, as `audio`'s `Playback` sits beside `Sound`.
+- **`animation`** and `drawing`'s shaken camera are all that read the run's time below `app`, so
+  `math` and `image` stay free of time. Each playhead sits beside the asset it plays, as `audio`'s
+  `Playback` sits beside `Sound`.
 - **`files`** is the public home for a program's own files. The file helpers it builds on stay in
   the `_path` leaf, so a package with a loader, such as `image`, reads and writes files without
   importing `files`. It holds platform code, the folder `save_path` picks on each system, which is
@@ -223,9 +227,11 @@ The rules behind it, and what each one buys:
     can name a colour by role and the canvas can resolve it, with `ui` drawing in the same schemes.
     `Gradient` is `drawing`'s, not `color`'s: it has points, and a transform that fits it to a
     shape, so it is drawing paint, like `StrokeDash`, rather than a colour value.
-  - **`time`** holds the layer's only shared state, the run clock `_run_clock`. It is process-wide,
-    and `app` copies `App.time` into it once a frame, so a playhead can read the time without the
-    clock being passed to it as an argument.
+  - **`time`** holds the layer's only shared state, the run's time (`_time()`), which `app` ticks
+    once a frame. It is process-wide, so `Time` reads it from anywhere, and a playhead can read the
+    time without the clock being passed to it as an argument. The run's input (`_input()`, in
+    `input`) and its window's settings (`_window()`, in `app`) are kept the same way. `app`'s
+    `_RunScope` gives each run fresh ones and puts back what was there when it ends.
 - **The leaves** are re-exported by nothing.
 
 ## Imports and public surface
@@ -278,10 +284,11 @@ recording calls, is compiled into the program itself and inlined there.
   side, `_native.at[Canvas](…)` on the library's. Both allocate through the Mojo runtime's shared
   allocator, and `_Global`s are process-wide, so a value allocated on one side may be dropped on the
   other. A value whose size differs is the sign of another version, so the library refuses a program
-  whose sizes don't match its own. It checks `App`, `Canvas`, and `Backend`, the `UI` tree's types
-  (`_UI_LAYOUT`), and every widget, `Image`, `Font`, or other value it is handed or fills
-  (`layout_of`). A size can stay the same across a change of layout, so the check catches most
-  mismatches rather than every one; in a checkout, the stale-source check below catches the rest.
+  whose sizes don't match its own. It checks the run's state (`_TimeState`, `_InputState`, and
+  `_WindowState`), `Canvas`, and `Backend`, the `UI` tree's types (`_UI_LAYOUT`), and every widget,
+  `Image`, `Font`, or other value it is handed or fills (`layout_of`). A size can stay the same
+  across a change of layout, so the check catches most mismatches rather than every one; in a
+  checkout, the stale-source check below catches the rest.
 - **A call site reaches the machinery through an entry point, even in the library's own build.** It
   calls the library's entry point through `_native.entry`, which inside the library finds the
   library itself. A branch that called the machinery directly in the library alone would still cost

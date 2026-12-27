@@ -34,27 +34,26 @@ These look like Processing but behave differently, and each one catches people o
 - **There are no event callbacks** such as `keyPressed()` or `mousePressed()`. `update` asks the
   devices instead, every frame. See [Input](../interaction/input.md).
 - **`just_` means "this frame".** Processing's `mousePressed` variable, true while the button is
-  held, is `app.input.is_pressed(Mouse.LEFT)`. `app.input.just_pressed(Mouse.LEFT)` is true only in
-  the frame the button goes down, like the moment `mousePressed()` would be called.
+  held, is `Input.is_pressed(Mouse.LEFT)`. `Input.just_pressed(Mouse.LEFT)` is true only in the
+  frame the button goes down, like the moment `mousePressed()` would be called.
 - **Escape doesn't quit.** It is an ordinary key, free for a pause menu or for leaving a text field.
-  To quit on it, bind it to the built-in action: `app.input.bind(Action.QUIT, Key.ESCAPE)`. F11
-  switches full screen in every program. See [Built-in
-  actions](../interaction/actions.md#built-in-actions).
+  To quit on it, bind it to the built-in action: `Input.bind(Action.QUIT, Key.ESCAPE)`. F11 switches
+  full screen in every program. See [Built-in actions](../interaction/actions.md#built-in-actions).
 - **Fading trails need the autoclear off.** Every frame starts cleared, so a translucent
   `background()` blends over a clean frame, not over the last one. Call `canvas.disable_autoclear()`
   in `__init__` to keep the previous frame's drawing. See [The
   background](../drawing/canvas.md#the-background).
-- **Time is in seconds.** Move things by `app.time.delta`, the seconds since the last frame, rather
+- **Time is in seconds.** Move things by `Time.delta()`, the seconds since the last frame, rather
   than by a fixed step per frame, so they move at the same speed at any frame rate. See
   [Time](../motion/time.md).
 - **State lives in fields.** A program is a struct; what Processing keeps in global variables is a
   field of it, given its starting value in `__init__`, which is the struct's constructor and does
-  `setup()`'s job. See [Programs](programs.md#parameters-and-fields).
-- **The sketch's globals are on `app`.** What Processing makes global in every sketch, such as
-  `frameCount`, `mouseX`, and `keyPressed`, is on the `app` that `__init__` and `update` are handed,
-  in three groups: `app.time`, `app.input`, and `app.window`. So `frameCount` is
-  `app.time.frame_count()`, and `keyPressed()` with `keyCode == UP` is
-  `app.input.just_pressed(Key.UP)`. Drawing is on the `canvas` beside it.
+  `setup()`'s job. See [Programs](programs.md#the-canvas-the-run-and-fields).
+- **The sketch's globals are in three groups.** What Processing makes global in every sketch, such
+  as `frameCount`, `mouseX`, and `keyPressed`, is read from anywhere here too, through `Time`,
+  `Input`, and `Window`. So `frameCount` is `Time.frame_count()`, and `keyPressed()` with
+  `keyCode == UP` is `Input.just_pressed(Key.UP)`. Drawing is on the `canvas` that `__init__` and
+  `update` are handed.
 
 ## Where things are
 
@@ -67,11 +66,11 @@ These look like Processing but behave differently, and each one catches people o
 | `size(w, h)` | `run[P]("Title", width=w, height=h)`, the [design size](coordinates.md#design-size-and-autoscale) |
 | `fullScreen()` | `run[P](..., mode=WindowMode.FULLSCREEN)` |
 | `width`, `height` | `canvas.width()`, `canvas.height()`, or the edges `canvas.left()` … `canvas.top()` |
-| `frameCount` | `app.time.frame_count()` |
-| `frameRate(30)`, `frameRate` | `app.time.set_max_frame_rate(30)`, `app.time.frame_rate()` |
-| `millis()` | `app.time.elapsed`, in seconds |
-| `exit()` | `app.window.close()` |
-| `cursor(CROSS)`, `noCursor()` | `app.window.set_cursor(Cursor.CROSSHAIR)`, `app.window.set_cursor(Cursor.HIDDEN)` |
+| `frameCount` | `Time.frame_count()` |
+| `frameRate(30)`, `frameRate` | `Time.set_max_frame_rate(30)`, `Time.frame_rate()` |
+| `millis()` | `Time.elapsed()`, in seconds |
+| `exit()` | `Window.close()` |
+| `cursor(CROSS)`, `noCursor()` | `Window.set_cursor(Cursor.CROSSHAIR)`, `Window.set_cursor(Cursor.HIDDEN)` |
 
 ### Drawing and style
 
@@ -104,12 +103,12 @@ These look like Processing but behave differently, and each one catches people o
 
 | Processing | Create |
 |---|---|
-| `mouseX`, `mouseY` | `app.input.mouse_position`, measured from the centre, with y increasing upwards |
-| `pmouseX`, `pmouseY` | `app.input.mouse_position - app.input.mouse_movement`, where it was last frame |
-| `mousePressed` (variable) | `app.input.is_pressed(Mouse.LEFT)` |
-| `mousePressed()` (callback) | `if app.input.just_pressed(Mouse.LEFT):` in `update` |
-| `keyPressed()`, `keyCode` | `if app.input.just_pressed(Key.UP):` in `update` |
-| `key` (the character typed) | `app.input.typed_text`, this frame's typed characters, with [text input enabled](../interaction/typing.md#enabling-text-input) |
+| `mouseX`, `mouseY` | `Input.mouse_position()`, measured from the centre, with y increasing upwards |
+| `pmouseX`, `pmouseY` | `Input.mouse_position() - Input.mouse_movement()`, where it was last frame |
+| `mousePressed` (variable) | `Input.is_pressed(Mouse.LEFT)` |
+| `mousePressed()` (callback) | `if Input.just_pressed(Mouse.LEFT):` in `update` |
+| `keyPressed()`, `keyCode` | `if Input.just_pressed(Key.UP):` in `update` |
+| `key` (the character typed) | `Input.typed_text()`, this frame's typed characters, with [text input enabled](../interaction/typing.md#enabling-text-input) |
 
 ### Maths, images, and data
 

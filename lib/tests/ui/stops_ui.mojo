@@ -4,6 +4,7 @@ test_ui_stops.mojo (see lib/tests/README.md)."""
 from std.sys import argv
 
 from create import *
+from create.app._run_state import _reset_run
 
 
 def main() raises:
@@ -40,20 +41,20 @@ def main() raises:
         ui.remove(button)
     elif which == "zero-slider-step":
         var slider = Slider(0.5, 0, 1, step=0)
-        var app = App()
+        _reset_run()
         var canvas = Canvas(200, 100)
-        slider.update(app, canvas)
+        slider.update(canvas)
     elif which == "negative-tree-slider-step":
         var slider = ui.add(Slider(0.5, 0, 1), column)
         ui[slider].step = -2
-        var app = App()
+        _reset_run()
         var canvas = Canvas(200, 100)
-        ui.update(app, canvas)
+        ui.update(canvas)
     elif which == "nan-slider-step":
         var slider = Slider(0.5, 0, 1, step=Float64(0.0) / 0.0)
-        var app = App()
+        _reset_run()
         var canvas = Canvas(200, 100)
-        slider.update(app, canvas)
+        slider.update(canvas)
     elif which == "empty-place":
         var button = ui.add(Button("OK"), column)
         ui.place(button, Rectangle((0, 0), 0, 30))

@@ -9,13 +9,16 @@ from create.app._driver import _Driver, _Host
 from create.app._step import first_step, step
 from create.drawing._surface import MemorySurface
 from create.drawing.canvas import _PersistentCanvasState
+from create.time._time_state import _time
+from create.app._window_state import _window
+from create.app._run_state import _reset_run, _new_canvas, _advance_frame
 
 
 struct Still(Program):
     """A red square at the centre, and a blue one left of it, clipped to its
     upper half."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.disable_stroke()
         canvas.fill(Color.RED)
         canvas.rectangle((0, 0), 20, 20)
@@ -28,7 +31,7 @@ struct StillWithoutAutoclear(Program):
     """A translucent square, which would darken if it were drawn over
     itself."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.disable_autoclear()
         canvas.disable_stroke()
         canvas.fill(Color.RED.with(alpha=100))
@@ -36,25 +39,25 @@ struct StillWithoutAutoclear(Program):
 
 
 struct StillImage(Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.image(Image.solid(20, 20, Color.RED), (0, 0))
 
 
 struct StillImageFill(Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.disable_stroke()
         canvas.fill(Pattern(Image.solid(4, 4, Color.RED), width=5))
         canvas.rectangle((0, 0), 20, 20)
 
 
 struct ExtendsInInit(Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        app.window.set_autoscale(Autoscale.EXTEND)
+    def __init__(out self, mut canvas: Canvas) raises:
+        Window.set_autoscale(Autoscale.EXTEND)
         canvas.background(Color.BLUE)
 
 
 struct Empty(Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         pass
 
 
@@ -70,9 +73,9 @@ struct Everything[resized: Bool](Program):
     """One of each kind of drawing. If `resized`, it is drawn at one pixel to
     the unit, and scaled to the window from frame 2."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         comptime if Self.resized:
-            app.window.set_autoscale(Autoscale.FIT)
+            Window.set_autoscale(Autoscale.FIT)
         canvas.background(Color.WHITE)
         with canvas.transform():
             canvas.translate(Vector(-50, 40))
@@ -104,9 +107,9 @@ struct Papered[resized: Bool](Program):
     """An image covering the screen, under shapes filled with an image and
     with a pattern. If `resized`, it is 20 times larger from frame 2."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         comptime if Self.resized:
-            app.window.set_design_size(16, 9)
+            Window.set_design_size(16, 9)
         canvas.background(Image.solid(4, 4, Color.GREEN))
         canvas.disable_stroke()
         canvas.fill(Pattern(Image.solid(4, 4, Color.RED), width=2))
@@ -121,9 +124,9 @@ struct Curved[resized: Bool](Program):
     `resized`, `__init__` sets the design size, so frame 1 records it at one
     pixel to the unit, and it is 20 times larger from frame 2."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         comptime if Self.resized:
-            app.window.set_design_size(16, 9)
+            Window.set_design_size(16, 9)
         canvas.background(Gradient.linear(Color.RED, Color.YELLOW))
         canvas.disable_stroke()
         canvas.fill(Color.BLUE)
@@ -301,22 +304,22 @@ def test_an_image_outlasts_presents_that_only_show_the_kept_frame() raises:
     # As a windowed loop does when the window is uncovered again and again:
     # the last frame is kept, and presented with nothing recorded.
     var state = _PersistentCanvasState()
-    var app = App()
-    app.window.set_design_size(40, 40)
-    app.window._set_viewport(state, 40, 40)
+    _reset_run()
+    Window.set_design_size(40, 40)
+    _window()[]._set_viewport(state, 40, 40)
     var host = Slot(_Host[StillImage]())
     var driver = _Driver.of[StillImage](host.address())
-    first_step(driver, app, state)
+    first_step(driver, state)
     var small = MemorySurface(40, 40)
     state._backend[].present(small.surface(), state._view.scale)
     for _ in range(130):
         state._backend[]._keep_last_frame()
         state._backend[].present(small.surface(), state._view.scale)
 
-    app.window._set_viewport(state, 80, 80)
-    app.time._redraw_needed = True
-    app._advance_frame(16_000_000)
-    state = step(driver, app, state^)
+    _window()[]._set_viewport(state, 80, 80)
+    _time()[]._redraw_needed = True
+    _advance_frame(16_000_000)
+    state = step(driver, state^)
     var large = MemorySurface(80, 80)
     state._backend[].present(large.surface(), state._view.scale)
     assert_equal(large.pixel(22, 40), Color.RED)
@@ -328,11 +331,11 @@ def test_an_image_outlasts_presents_that_only_show_the_kept_frame() raises:
 def test_only_drawing_makes_a_picture() raises -> None:
     # Settings record a change to the frame, but leave the window empty, so
     # the warning for a program that draws nothing must still be printed.
-    var app = App()
-    app.window.set_design_size(20, 20)
+    _reset_run()
+    Window.set_design_size(20, 20)
     var state = _PersistentCanvasState()
-    app.window._set_viewport(state, 20, 20)
-    var canvas = app._new_canvas(state^)
+    _window()[]._set_viewport(state, 20, 20)
+    var canvas = _new_canvas(state^)
     assert_true(canvas._is_empty(), "the opening clear")
     canvas.set_color_scheme(ColorScheme.dark())
     assert_true(canvas._is_empty(), "a colour scheme")
@@ -355,28 +358,28 @@ def test_a_resize_draws_the_picture_at_the_new_size() raises -> None:
     # As a windowed loop runs it: frame 1 at 100x100, an idle frame, which
     # keeps the image, then one after the window has grown to 200x240.
     var state = _PersistentCanvasState()
-    var app = App()
-    app.window.set_design_size(100, 100)
-    app.window._set_viewport(state, 100, 100)
+    _reset_run()
+    Window.set_design_size(100, 100)
+    _window()[]._set_viewport(state, 100, 100)
     var host = Slot(_Host[Still]())
     var driver = _Driver.of[Still](host.address())
-    first_step(driver, app, state)
+    first_step(driver, state)
     var small = MemorySurface(100, 100)
     state._backend[].present(small.surface(), state._view.scale)
-    assert_equal(app.time.frame_mode(), FrameMode.CONTINUOUS)
-    assert_false(Bool(app.time._wake_time(False)), "frame 2 runs at once")
+    assert_equal(Time.frame_mode(), FrameMode.CONTINUOUS)
+    assert_false(Bool(_time()[]._wake_time(False)), "frame 2 runs at once")
 
-    app._advance_frame(16_000_000)
-    state = step(driver, app, state^)
-    assert_true(Bool(app.time._wake_time(False)), "then the loop waits")
-    assert_true(app.time._keeps_last_image(state.drew, False))
+    _advance_frame(16_000_000)
+    state = step(driver, state^)
+    assert_true(Bool(_time()[]._wake_time(False)), "then the loop waits")
+    assert_true(_time()[]._keeps_last_image(state.drew, False))
     state._backend[]._keep_last_frame()
 
-    app.window._set_viewport(state, 200, 240)
-    app.time._redraw_needed = True
-    app._advance_frame(32_000_000)
-    state = step(driver, app, state^)
-    assert_false(app.time._keeps_last_image(state.drew, False))
+    _window()[]._set_viewport(state, 200, 240)
+    _time()[]._redraw_needed = True
+    _advance_frame(32_000_000)
+    state = step(driver, state^)
+    assert_false(_time()[]._keeps_last_image(state.drew, False))
     var large = MemorySurface(200, 240)
     state._backend[].present(large.surface(), state._view.scale)
     # Twice the size, with 20 rows of letterbox above and below.

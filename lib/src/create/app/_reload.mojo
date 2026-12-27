@@ -31,7 +31,7 @@ kept state never runs. The windowed loops read it (`_events.mojo`).
 Nothing here does anything until the launcher calls `begin`. The environment
 alone doesn't: a program that a watched one starts inherits it.
 
-The state is process-wide, as the run clock is (`time/_run_clock.mojo`), since
+The state is process-wide, as the run's own is (`_run_state.mojo`), since
 no argument reaches from one run to the next: the program's `main` is between
 them. It names no window, since the headless loops read it too.
 """
@@ -44,9 +44,10 @@ from std.time import perf_counter_ns
 from create._library import open_library
 from create._native import Slot
 from create._path import _rename
+from create.time._time_state import _time
+from create.app.window import Window
 from ._driver import _Driver, _FrameCallback
 from ._layout import _Layout
-from .app import App
 from .run_settings import RunSettings
 
 comptime _CHECK_INTERVAL_MS = 100
@@ -288,7 +289,7 @@ def _capture(library: String) -> String:
     return message if message else "its `main` doesn't call `run`"
 
 
-def _goes_on(mut driver: _Driver, mut app: App) -> Bool:
+def _goes_on(mut driver: _Driver) -> Bool:
     """Take the build a run has seen announced. Return whether the run goes on:
     with the program's state in the new code, when that is safe, or in the old
     code when the new build's `main` fails before it calls `run`. `False` when
@@ -312,7 +313,7 @@ def _goes_on(mut driver: _Driver, mut app: App) -> Bool:
         reload.next = ""
         reload.has_failed = True
         return True
-    if app.time._still:
+    if _time()[]._still:
         return _start_again("it has no `update`")
     if driver.layout.value().unknown:
         return _start_again(_unknown(driver.layout.value()))
@@ -332,7 +333,7 @@ def _goes_on(mut driver: _Driver, mut app: App) -> Bool:
     driver.build_frame = new.build_frame
     driver.update_frame = new.update_frame
     if new.title != reload.title:
-        app.window.set_title(new.title)
+        Window.set_title(new.title)
         reload.title = new.title
     reload.library = reload.next
     reload.next = ""
@@ -341,14 +342,14 @@ def _goes_on(mut driver: _Driver, mut app: App) -> Bool:
     return True
 
 
-def _lost_update(app: App, still: Bool) -> Bool:
+def _lost_update(still: Bool) -> Bool:
     """Whether the run went on in a build that no longer has an `update`, which
     shows only once it is called: `still` is what the frame then says. The
     program starts again, since a still picture is what `__init__` draws, and
     the run is to end. Called after every frame, so it also reports an update
     once the new code's first frame has run."""
     ref reload = _reload()[]
-    if not still or app.time._still:
+    if not still or _time()[]._still:
         if reload.has_updated:
             reload.report_update()
         return False

@@ -46,10 +46,10 @@ example hello`:
 from create import *
 
 struct Hello(Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         canvas.font_size(48)
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         canvas.text("Hello, world!", (0, 0))
 
 def main() raises:
@@ -59,8 +59,9 @@ def main() raises:
 A **Create** program is a struct implementing the `Program` trait, passed to `run` in `main`, which
 starts the run loop. Its constructor, `__init__`, is called once when the run starts, to set the
 program's fields and the style every frame starts from; `update` is called for every frame, the
-first included, to handle input, change the fields, and draw. Both are handed `app`, the run's
-window, time, and input, and `canvas`, the frame to draw on. For more details, read
+first included, to handle input, change the fields, and draw. Both are handed `canvas`, the frame to
+draw on. The run's input, time, and window are read from anywhere, through `Input`, `Time`, and
+`Window`: `Input.is_pressed(Key.SPACE)`. For more details, read
 [programs.md](docs/guide/basics/programs.md) in the user guide.
 
 ## Installation and setup

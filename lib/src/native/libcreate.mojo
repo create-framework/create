@@ -30,7 +30,6 @@ from create.data.xml import XML, _XML_LAYOUT
 from create.drawing.drawing import Drawing, _DRAWING_LAYOUT
 from create.app._driver import _Driver, _RunSettings
 from create.app._launcher import _launch
-from create.app.app import App
 from create.app.headless import _run_headless
 from create.app.run import _run
 from create.geometry import Rectangle
@@ -702,14 +701,13 @@ def create_save_text(path: Int, text: Int, error: Int) abi("C") -> Bool:
 
 @export
 def create_ui_update(
-    ui: Int, app: Int, canvas: Int, location: Int, layout: Int, error: Int
+    ui: Int, canvas: Int, location: Int, layout: Int, error: Int
 ) abi("C") -> Bool:
     if layout != _UI_LAYOUT:
         at[String](error) = DIFFERENT_VERSION
         return False
     try:
         at[UI](ui)._update(
-            at[App](app),
             at[Canvas](canvas),
             at[SourceLocation](location),
         )
@@ -723,7 +721,6 @@ def create_ui_update(
 def create_widget_update(
     kind: Int,
     widget: Int,
-    app: Int,
     canvas: Int,
     location: Int,
     layout: Int,
@@ -736,7 +733,6 @@ def create_widget_update(
         _update_alone(
             kind,
             widget,
-            at[App](app),
             at[Canvas](canvas),
             at[SourceLocation](location),
         )

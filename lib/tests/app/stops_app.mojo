@@ -4,29 +4,30 @@ test_app_stops.mojo (see lib/tests/README.md)."""
 from std.sys import argv
 
 from create import *
+from create.app._run_state import _reset_run
 
 
 struct Blank(Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         pass
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         pass
 
 
 def main() raises:
     var which = String(argv()[1])
-    var app = App()
+    _reset_run()
     if which == "time-scale":
-        app.time.set_scale(-1)
+        Time.set_scale(-1)
     elif which == "time-scale-nan":
-        app.time.set_scale(Float64(0.0) / 0.0)
+        Time.set_scale(Float64(0.0) / 0.0)
     elif which == "pixel-density":
-        app.window.set_pixel_density(0)
+        Window.set_pixel_density(0)
     elif which == "max-frame-rate":
-        app.time.set_max_frame_rate(-5)
+        Time.set_max_frame_rate(-5)
     elif which == "design-size":
-        app.window.set_design_size(0, -10)
+        Window.set_design_size(0, -10)
     elif which == "run-size":
         run[Blank]("Blank", width=0)
     elif which == "run-settings-size":

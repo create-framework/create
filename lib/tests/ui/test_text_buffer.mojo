@@ -1,24 +1,26 @@
 from std.sys.info import CompilationTarget
 from std.testing import TestSuite, assert_equal
 
-from create.app.app import App
 from create.ui._text_buffer import _TextBuffer
 from create.input.key import Key
 from create.app._events import apply_events
 from create.drawing._viewport import Viewport
 from create.app._platform.event import Event, KeyDown, KeyUp, TextInput
+from create.input.input import Input
+from create.app._run_state import _reset_run
 
 
 def _type(mut field: _TextBuffer, var events: List[Event]) raises:
-    """Fold `events` as one frame and feed it to `field`."""
-    var app = App()
-    _type(field, events^, app)
+    """Fold `events` as the first frame of a new run and feed it to
+    `field`."""
+    _reset_run()
+    _type_next(field, events^)
 
 
-def _type(mut field: _TextBuffer, var events: List[Event], mut app: App) raises:
-    """Fold `events` as one frame of `app` and feed it to `field`."""
-    _ = apply_events(events, Viewport(), app)
-    field.update(app)
+def _type_next(mut field: _TextBuffer, var events: List[Event]) raises:
+    """Fold `events` as the run's next frame and feed it to `field`."""
+    _ = apply_events(events, Viewport())
+    field.update()
 
 
 comptime _MACOS = CompilationTarget.is_macos()
@@ -96,11 +98,11 @@ def test_caret_moves_by_characters_and_stops_at_the_ends() raises -> None:
 def test_held_backspace_keeps_deleting() raises -> None:
     # A second KeyDown while held is an auto-repeat, which repeats the edit.
     var field = _TextBuffer("abc")
-    var app = App()
+    _reset_run()
     for _ in range(2):
         var events: List[Event] = [KeyDown(Key.BACKSPACE.value)]
-        _ = apply_events(events, Viewport(), app)
-        field.update(app)
+        _ = apply_events(events, Viewport())
+        field.update()
     assert_equal(field.text, "a")
 
 
@@ -200,22 +202,22 @@ def test_home_and_end_with_shift_select() raises -> None:
 
 
 def test_copy_cut_and_paste_go_through_the_clipboard() raises -> None:
-    var app = App()
+    _reset_run()
     var field = _TextBuffer("hello world")
-    _type(field, _with(_COMMAND, Key.A), app)
+    _type_next(field, _with(_COMMAND, Key.A))
     assert_equal(field.selected_text(), "hello world")
-    _type(field, _with(_COMMAND, Key.C), app)
-    assert_equal(app.input.clipboard(), "hello world")
+    _type_next(field, _with(_COMMAND, Key.C))
+    assert_equal(Input.clipboard(), "hello world")
 
     field.move_to_end()
     field.move_word_left(select=True)
-    _type(field, _with(_COMMAND, Key.X), app)
-    assert_equal(app.input.clipboard(), "world")
+    _type_next(field, _with(_COMMAND, Key.X))
+    assert_equal(Input.clipboard(), "world")
     assert_equal(field.text, "hello ")
     field.select_all()
 
-    app.input.set_clipboard("two\nlines")
-    _type(field, _with(_COMMAND, Key.V), app)
+    Input.set_clipboard("two\nlines")
+    _type_next(field, _with(_COMMAND, Key.V))
     assert_equal(field.text, "two lines")
 
 
@@ -228,18 +230,18 @@ def test_shortcuts_follow_the_label_on_the_key() raises -> None:
 
 
 def test_max_length_cuts_typing_and_pasting_short() raises -> None:
-    var app = App()
+    _reset_run()
     var field = _TextBuffer("ab", max_length=4)
-    _type(field, [TextInput("cdef")], app)
+    _type_next(field, [TextInput("cdef")])
     assert_equal(field.text, "abcd")
-    _type(field, [TextInput("x")], app)
+    _type_next(field, [TextInput("x")])
     assert_equal(field.text, "abcd")
 
     # Replacing a selection frees its room first.
     field.move_left(select=True)
     field.move_left(select=True)
-    app.input.set_clipboard("éèê")
-    field.paste(app)
+    Input.set_clipboard("éèê")
+    field.paste()
     assert_equal(field.text, "abéè")
 
 

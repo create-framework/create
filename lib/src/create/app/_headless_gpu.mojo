@@ -19,7 +19,6 @@ from create.drawing.autoscale import Autoscale
 from create.drawing.render_backend import RenderBackend
 from create.drawing._gpu_renderer import GPURenderer
 from create.drawing.canvas import _PersistentCanvasState
-from create.app.app import App
 from create.drawing._surface import MemorySurface
 
 from ._step import first_step, step
@@ -27,6 +26,10 @@ from .headless import _FRAME_NANOSECONDS
 from ._driver import _Driver
 from ._reload import _goes_on, _lost_update, _reload
 from .run_settings import _more
+from create.time._time_state import _time
+from create.app._window_state import _window
+from create.app.window import Window
+from ._run_state import _RunScope, _new_input_frame, _advance_frame
 
 
 def _run_headless_gpu(
@@ -64,40 +67,40 @@ def _run_headless_gpu(
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
     state.color_scheme = color_scheme
-    var app = App()
-    app.window._backend = RenderBackend.GPU
-    app.time._presents_every_frame = True
-    app.window.set_design_size(width, height)
-    app.window.set_autoscale(autoscale)
+    var scope = _RunScope()
+    _window()[]._backend = RenderBackend.GPU
+    _time()[]._presents_every_frame = True
+    Window.set_design_size(width, height)
+    Window.set_autoscale(autoscale)
     # Before `__init__`, from the arguments, as in the windowed loops.
-    app.window._set_viewport(state, pw, ph)
-    first_step(driver, app, state)
+    _window()[]._set_viewport(state, pw, ph)
+    first_step(driver, state)
     state._backend[].present_gpu(renderer, pw, ph, state._view.scale)
     var now = 0
-    app.time._start(now)
+    _time()[]._start(now)
     # Frame 1, `__init__` and its `update`, ran in `first_step`.
     var frames_run = 1
-    while not app.window._closing and _more(frames_run, frames):
+    while not _window()[]._closing and _more(frames_run, frames):
         # A run with a frame limit ends by itself, and its last frame may be
         # what the program is after, so only one without makes way for newer
         # code.
         if reloads and not frames and _reload()[].check():
-            if not _goes_on(driver, app):
+            if not _goes_on(driver):
                 break
         frames_run += 1
         # Re-derived every frame, as the windowed loops do, so a dial turned
         # in `__init__` or a previous `update` reaches this one.
-        app.window._set_viewport(state, pw, ph)
+        _window()[]._set_viewport(state, pw, ph)
         # This frame's presses, releases, and typed text start empty, as
         # apply_events starts them in the windowed loops: there are no events
-        # here, but a program may feed the app's devices itself.
-        app._new_input_frame()
+        # here, but a program may feed the devices itself.
+        _new_input_frame()
         now += _FRAME_NANOSECONDS
-        app._advance_frame(now)
+        _advance_frame(now)
         # every frame drawn, whatever the frame mode: nothing to wait for
         state._backend[].lend_renderer(renderer, pw, ph)
-        state = step(driver, app, state^)
-        if _lost_update(app, state.still):
+        state = step(driver, state^)
+        if _lost_update(state.still):
             break
         # No window holds the frames back to what the graphics card keeps up
         # with, and SDL keeps the memory of each that waits.
@@ -115,4 +118,5 @@ def _run_headless_gpu(
     # The device is closed before SDL's video.
     _ = renderer^
     _ = video^
+    _ = scope^  # the run's state, kept until here
     return mem^

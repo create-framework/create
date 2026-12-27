@@ -1,4 +1,4 @@
-"""The one translation from SDL events to the devices in `app.input`.
+"""The one translation from SDL events to the devices in `Input`.
 
 Both run loops pump events and both have to fold them into the same place,
 so the arms live here rather than once per loop: a key handled in
@@ -34,24 +34,26 @@ from create.app._platform.event import (
 from create.math.point import Point
 from create.math.vector import Vector
 
-from create.app.app import App
 from create.input.gamepad import Gamepad
 from create.input.key import Key
 from create.input.mouse import Mouse
 from create.drawing._viewport import Viewport
+from create.time._time_state import _time
+from create.input._input_state import _input
+from create.app._window_state import _window
+from create.app._run_state import _new_input_frame
 from ._reload import _reload
 
 
 def apply_events(
     events: List[Event],
     view: Viewport,
-    mut app: App,
     pointer_scale: Float64 = 1.0,
 ) -> Bool:
-    """Fold a frame's events into `app`'s keyboard, mouse, and gamepads;
+    """Fold a frame's events into the run's keyboard, mouse, and gamepads;
     True means quit.
 
-    Takes the viewport and the app rather than a `Canvas` because this
+    Takes the viewport rather than a `Canvas` because this
     runs *before* the canvas is built: pointer positions have to be mapped with
     this frame's mapping, which the loop has just re-derived.
 
@@ -60,34 +62,34 @@ def apply_events(
     over SDL's width for the window. It isn't the pixel density where SDL
     sizes windows in pixels (X11), and is 1 when the two agree.
     """
-    app._new_input_frame()
+    _new_input_frame()
     var quit = False
     var restart = False
     for event in events:
         if event.isa[Quit]():
             quit = True
         elif event.isa[Exposed]():
-            app.window._exposed = True
+            _window()[]._exposed = True
         elif event.isa[KeyDown]():
             ref down = event[KeyDown]
             if _reload()[].is_on() and _is_restart_key(down):
                 # Held down, it repeats, which the program doesn't see either.
                 restart = restart or not down.repeat
                 continue
-            app.input._key_down(
+            _input()[]._key_down(
                 Key(down.scancode),
                 down.keycode,
-                app.time._seconds_at(down.timestamp),
+                _time()[]._seconds_at(down.timestamp),
             )
         elif event.isa[KeyUp]():
             ref up = event[KeyUp]
-            app.input._key_up(
-                Key(up.scancode), app.time._seconds_at(up.timestamp)
+            _input()[]._key_up(
+                Key(up.scancode), _time()[]._seconds_at(up.timestamp)
             )
         elif event.isa[TextInput]():
             ref typed = event[TextInput]
-            app.input._type_text(
-                typed.text, app.time._seconds_at(typed.timestamp)
+            _input()[]._type_text(
+                typed.text, _time()[]._seconds_at(typed.timestamp)
             )
         elif event.isa[MouseMoved]():
             var e = event[MouseMoved]
@@ -99,62 +101,62 @@ def apply_events(
             var origin = _to_screen(
                 view, e.x - e.x_motion, e.y - e.y_motion, pointer_scale
             )
-            app.input._mouse_move(
+            _input()[]._mouse_move(
                 position,
                 position - origin,
-                app.time._seconds_at(e.timestamp),
+                _time()[]._seconds_at(e.timestamp),
             )
         elif event.isa[MouseButtonDown]():
             var e = event[MouseButtonDown]
-            app.input._mouse_button_down(
+            _input()[]._mouse_button_down(
                 Mouse(e.button),
                 _to_screen(view, e.x, e.y, pointer_scale),
-                app.time._seconds_at(e.timestamp),
+                _time()[]._seconds_at(e.timestamp),
             )
         elif event.isa[MouseButtonUp]():
             var e = event[MouseButtonUp]
-            app.input._mouse_button_up(
+            _input()[]._mouse_button_up(
                 Mouse(e.button),
                 _to_screen(view, e.x, e.y, pointer_scale),
-                app.time._seconds_at(e.timestamp),
+                _time()[]._seconds_at(e.timestamp),
             )
         elif event.isa[MouseWheel]():
             var e = event[MouseWheel]
-            app.input._mouse_scroll(
-                Vector(e.x, e.y), app.time._seconds_at(e.timestamp)
+            _input()[]._mouse_scroll(
+                Vector(e.x, e.y), _time()[]._seconds_at(e.timestamp)
             )
         elif event.isa[GamepadAdded]():
             ref added = event[GamepadAdded]
-            app.input._gamepads._connect(added.id, added.name)
+            _input()[]._gamepads._connect(added.id, added.name)
         elif event.isa[GamepadRemoved]():
             ref removed = event[GamepadRemoved]
-            app.input._gamepads._disconnect(
-                removed.id, app.time._seconds_at(removed.timestamp)
+            _input()[]._gamepads._disconnect(
+                removed.id, _time()[]._seconds_at(removed.timestamp)
             )
         elif event.isa[GamepadAxisMoved]():
             var e = event[GamepadAxisMoved]
-            app.input._gamepads._axis_moved(
-                e.id, e.axis, e.value, app.time._seconds_at(e.timestamp)
+            _input()[]._gamepads._axis_moved(
+                e.id, e.axis, e.value, _time()[]._seconds_at(e.timestamp)
             )
         elif event.isa[GamepadButtonDown]():
             var e = event[GamepadButtonDown]
-            app.input._gamepads._button_down(
+            _input()[]._gamepads._button_down(
                 e.id,
                 Gamepad(e.button),
-                app.time._seconds_at(e.timestamp),
+                _time()[]._seconds_at(e.timestamp),
             )
         elif event.isa[GamepadButtonUp]():
             var e = event[GamepadButtonUp]
-            app.input._gamepads._button_up(
+            _input()[]._gamepads._button_up(
                 e.id,
                 Gamepad(e.button),
-                app.time._seconds_at(e.timestamp),
+                _time()[]._seconds_at(e.timestamp),
             )
         elif event.isa[ClipboardChanged]():
-            app.input._clipboard = event[ClipboardChanged].text
+            _input()[]._clipboard = event[ClipboardChanged].text
         elif event.isa[FocusLost]():
-            app.input._release_held(
-                app.time._seconds_at(event[FocusLost].timestamp)
+            _input()[]._release_held(
+                _time()[]._seconds_at(event[FocusLost].timestamp)
             )
         elif event.isa[Resized]():
             pass  # The viewport is re-derived every frame regardless.

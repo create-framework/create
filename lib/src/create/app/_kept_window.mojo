@@ -8,7 +8,7 @@ from create.drawing.render_backend import RenderBackend
 from ._platform import CPUWindow, GPUWindow, NativeWindow
 from ._window_loop import _reset_window
 from .run_settings import RunSettings
-from .window import Window
+from ._window_state import _window
 from .window_mode import WindowMode
 
 
@@ -33,16 +33,16 @@ struct _KeptWindow[W: Deinitable & Movable & NativeWindow](Movable):
         self.mode = settings.mode
         self.mode_before_fullscreen = WindowMode.WINDOWED
 
-    def give_mode(self, mut window: Window, mode: WindowMode):
-        """Start a run's `app.window` in `mode`, the window's, with the mode
-        to return to from fullscreen."""
-        window.set_mode(mode)
-        window._mode_before_fullscreen = self.mode_before_fullscreen
+    def give_mode(self, mode: WindowMode):
+        """Start a run's `Window` in `mode`, the window's, with the mode to
+        return to from fullscreen."""
+        _window()[]._window_mode = mode
+        _window()[]._mode_before_fullscreen = self.mode_before_fullscreen
 
-    def note_mode(mut self, window: Window):
-        """Note the modes a run left its `app.window` with, for the next."""
-        self.mode = window._window_mode
-        self.mode_before_fullscreen = window._mode_before_fullscreen
+    def note_mode(mut self):
+        """Note the modes a run left its `Window` with, for the next."""
+        self.mode = _window()[]._window_mode
+        self.mode_before_fullscreen = _window()[]._mode_before_fullscreen
 
     def fit(
         mut self, title: String, settings: RunSettings

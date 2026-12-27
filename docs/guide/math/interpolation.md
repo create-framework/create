@@ -52,8 +52,8 @@ canvas.camera.position = canvas.camera.position.lerp(self.player, 0.1)
 
 That version follows faster at a higher frame rate, since it takes more steps a second. To make it
 the same at every frame rate, base the fraction on the time that passed: `1 - exp(-5 *
-app.time.delta)` closes the gap at the same rate however often it runs. A camera has this built in:
-`canvas.camera.follow(target, app.time.delta)` (see
+Time.delta())` closes the gap at the same rate however often it runs. A camera has this built in:
+`canvas.camera.follow(target, Time.delta())` (see
 [Coordinates](../basics/coordinates.md#following)).
 
 `lerp` for numbers doesn't stop at 0 and 1: a `t` of 2 goes as far past `b` again, and -1 as far
@@ -87,7 +87,7 @@ spread proportionally. It is `inverse_lerp` and `lerp` in one step:
 ```mojo
 # In `update`: the mouse's x position, from the left edge to the right one, sets
 # the volume from 0 to 1.
-var volume = map(app.input.mouse_position.x, canvas.left(), canvas.right(), 0, 1)
+var volume = map(Input.mouse_position().x, canvas.left(), canvas.right(), 0, 1)
 ```
 
 Like `lerp`, `map` doesn't stop at the ends of the range: a value beyond `in_high` maps beyond

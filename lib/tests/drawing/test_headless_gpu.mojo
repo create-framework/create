@@ -13,10 +13,10 @@ from create.drawing.render_backend import RenderBackend
 struct GPURect(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color(10, 20, 30))
         canvas.disable_stroke()
         canvas.fill(Color.RED)
@@ -38,10 +38,10 @@ def test_the_gpu_backend_paints_a_filled_rectangle() raises -> None:
 struct GPUMover(Program):
     var x: Float64
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.x = -20.0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         self.x += 20.0
 
         canvas.background(Color(10, 20, 30))
@@ -90,10 +90,10 @@ def test_the_gpu_backend_paints_letterbox_bars() raises -> None:
 struct GPURoundedRect(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color(10, 20, 30))
         canvas.disable_stroke()
         canvas.fill(Color.RED)
@@ -124,10 +124,10 @@ def test_the_gpu_backend_rounds_rectangle_corners() raises -> None:
 struct GPURoundedTriangle(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color(10, 20, 30))
         canvas.disable_stroke()
         canvas.fill(Color.RED)
@@ -160,10 +160,10 @@ def test_the_gpu_backend_rounds_triangle_corners() raises -> None:
 struct GPUTextWithoutFill(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_fill()
         canvas.text_color(Color.WHITE)
@@ -192,10 +192,10 @@ def test_the_gpu_backend_renders_text_with_fill_disabled() raises -> None:
 struct GPUCircle(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         canvas.fill(Color.WHITE)

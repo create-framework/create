@@ -18,7 +18,7 @@ struct Loaders(Program):
     var scores: Table
     var words: String
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.image = Image.load("hero.png")
         self.walk = Animation.from_folder("walk")
         self.font = Font.load("title.ttf")
@@ -29,7 +29,7 @@ struct Loaders(Program):
         self.scores = Table.load("scores.csv")
         self.words = load_text("words.txt")
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.image(self.image, (0, 0))
         canvas.draw(self.logo, (0, 0), width=100)
         canvas.font(self.font)

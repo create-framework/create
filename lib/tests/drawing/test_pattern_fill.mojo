@@ -98,11 +98,11 @@ struct Scene[n: Int](Program):
     var blocks: Image
     var smooth: Image
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.blocks = _blocks()
         self.smooth = _smooth()
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         # Each block of the image is 20 units, each texel 10.

@@ -57,6 +57,9 @@ from create.app._step import step
 from create.drawing._gpu_renderer import GPURenderer
 from create.drawing.canvas import _PersistentCanvasState
 from create.app._platform import HeadlessVideo
+from create.time._time_state import _time
+from create.app._window_state import _window
+from create.app._run_state import _reset_run
 
 comptime _DESIGN_W = 200
 comptime _DESIGN_H = 150
@@ -702,16 +705,16 @@ struct _Parity(Program):
     resamples the image itself."""
     var shape: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        self = Self(app, _SHAPE_RECT)
+    def __init__(out self, mut canvas: Canvas) raises:
+        self = Self(_SHAPE_RECT)
 
-    def __init__(out self, mut app: App, shape: Int) raises:
-        app.window.set_design_size(_DESIGN_W, _DESIGN_H)
+    def __init__(out self, shape: Int) raises:
+        Window.set_design_size(_DESIGN_W, _DESIGN_H)
         self.image = Image.load("../fixtures/test_2x2.png")
         self.block = Image.solid(30, 30, Color(0xE0, 0x90, 0x40))
         self.shape = shape
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(_BACKGROUND)
 
         if self.shape >= _SHAPE_PATHS:
@@ -1599,9 +1602,7 @@ def _flat(pixels: List[UInt8], x: Int, y: Int) -> Bool:
     return True
 
 
-def _build(
-    mut app: App, mut state: _PersistentCanvasState, shape: Int
-) raises -> _Parity:
+def _build(mut state: _PersistentCanvasState, shape: Int) raises -> _Parity:
     """`_Parity` built with the extra `shape` argument, then the mapping.
 
     Hand-rolled rather than the trait's own `__init__` because this one
@@ -1609,14 +1610,13 @@ def _build(
     after it returns, exactly as the loops do it — `__init__` is where the
     design size is pinned.
     """
-    var program = _Parity(app, shape)
-    app.window._set_viewport(state, _PIXEL_W, _PIXEL_H)
+    var program = _Parity(shape)
+    _window()[]._set_viewport(state, _PIXEL_W, _PIXEL_H)
     return program^
 
 
 def _step(
     var program: _Parity,
-    mut app: App,
     var state: _PersistentCanvasState,
 ) raises -> _PersistentCanvasState:
     """`step` for `program`, through a `_Driver` as the library's loops call
@@ -1624,7 +1624,7 @@ def _step(
     var host = Slot(_Host[_Parity]())
     at[_Host[_Parity]](host.address()).program = program^
     var driver = _Driver.of[_Parity](host.address())
-    var stepped = step(driver, app, state^)
+    var stepped = step(driver, state^)
     _ = driver^
     _ = host^
     return stepped^
@@ -1639,11 +1639,11 @@ def _cpu_frame(shape: Int, antialiasing: Antialiasing) raises -> MemorySurface:
     var mem = MemorySurface(_PIXEL_W, _PIXEL_H)
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
-    var app = App()
-    var program = _build(app, state, shape)
-    app.time._start(0)
-    app.time._tick(16_000_000)
-    state = _step(program^, app, state^)
+    _reset_run()
+    var program = _build(state, shape)
+    _time()[]._start(0)
+    _time()[]._tick(16_000_000)
+    state = _step(program^, state^)
     state._backend[].present(mem.surface(), state._view.scale)
     return mem^
 
@@ -1655,11 +1655,11 @@ def _gpu_frame(
     `MemorySurface`'s."""
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
-    var app = App()
-    var program = _build(app, state, shape)
-    app.time._start(0)
-    app.time._tick(16_000_000)
-    state = _step(program^, app, state^)
+    _reset_run()
+    var program = _build(state, shape)
+    _time()[]._start(0)
+    _time()[]._tick(16_000_000)
+    state = _step(program^, state^)
     state._backend[].present_gpu(
         renderer, _PIXEL_W, _PIXEL_H, state._view.scale
     )

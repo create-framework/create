@@ -1,9 +1,8 @@
-from std.reflection import SourceLocation, call_location
+from std.reflection import call_location
 
 from create.math import Number
 from create.math.point import Point
 from create.math.vector import Vector
-from create._stop import _stop
 from .action import Action
 from .binding import Binding
 from .gamepad_axis import GamepadAxis
@@ -13,30 +12,20 @@ from .key import Key
 from .keyboard_event import KeyboardEvent
 from .mouse import Mouse
 from .mouse_event import MouseEvent
-from .mouse_event_kind import MouseEventKind
 from .stick import Stick
-from ._keyboard import _KeyboardState
-from ._mouse import _MouseState
-from ._gamepad import _GamepadState, _GamepadSlots
-from ._action_map import _ActionMapState
+from ._gamepad import _GamepadState
+from ._input_state import _Rumble, _input
 
 
-@fieldwise_init
-struct _Rumble(ImplicitlyCopyable, Movable):
-    """One `rumble` call, addressed to the pad by SDL's id rather than its
-    slot, so the slot it named when called is the one that rumbles."""
-
-    var id: Int
-    var low_frequency: Float64
-    var high_frequency: Float64
-    var seconds: Float64
-
-
-struct Input(Copyable, Movable):
+struct Input:
     """The run's input: every key, mouse button, gamepad button, and action,
     the mouse's and the gamepads' readings, the typed text, and the input
-    settings, such as the mouse lock, text input, and the clipboard. Read as
-    `app.input`.
+    settings, such as the mouse lock, text input, and the clipboard.
+
+    Its methods are called on the type, from anywhere:
+    `Input.just_pressed(Key.SPACE)`. There is one input, the run's, and each
+    run starts it afresh. Outside a run nothing is down, and a binding or a
+    setting made there is gone when the run starts.
 
     Before each `update`, the loop folds the frame's events in and reads
     every player's actions, so all of it is settled for the whole frame.
@@ -45,8 +34,8 @@ struct Input(Copyable, Movable):
     `just_pressed` and `just_released` report it going down or coming up
     in this frame. Each takes a `Key`, a `Mouse`, a `Gamepad`,
     or an `Action`, so one call reads any of them:
-    `app.input.just_pressed(Key.SPACE)`,
-    `app.input.is_pressed(Mouse.LEFT)`. A gamepad button and an
+    `Input.just_pressed(Key.SPACE)`,
+    `Input.is_pressed(Mouse.LEFT)`. A gamepad button and an
     action are read for player one unless `player=` says otherwise.
 
     **Readings.** What belongs to one device starts with its name: the
@@ -61,8 +50,7 @@ struct Input(Copyable, Movable):
     `vector`.
 
     Held keys and buttons persist from frame to frame, and the edges, the
-    movement, the wheel, the typed text, and the events clear. Read it and
-    don't write it: the loop carries it into the next frame.
+    movement, the wheel, the typed text, and the events clear.
     """
 
     comptime GAMEPAD_STICK_DEAD_ZONE = _GamepadState.STICK_DEAD_ZONE
@@ -78,184 +66,182 @@ struct Input(Copyable, Movable):
     `GAMEPAD_TRIGGER_PRESS`, so a pull resting near the line stays one
     press."""
 
-    var keyboard_key: Key
-    """The most recent key pressed (`Key.NONE` before any). Kept until the
-    next press; auto-repeat of a held key does not count as one."""
-    var typed_text: String
-    """The text typed this frame, UTF-8, as characters rather than keys:
-    the shift, the keyboard layout, and any input method already applied.
-    Empty on most frames, several characters when typing outpaces the frame
-    rate. A windowed run takes typed text while `is_text_input_enabled()`,
-    or while a `TextField` has focus."""
-    var mouse_position: Point
-    """Where the pointer is, in screen space: origin at the centre, y up.
-    It doesn't follow the camera, since the loop reads a frame's events
-    before the `Canvas` exists. Convert it with `camera.to_world`, or
-    `canvas.to_local` for the frame a shape is drawn in."""
-    var mouse_button: Mouse
-    """The most recent mouse button pressed (`Mouse.NONE` before any).
-    Kept until the next press."""
-    var mouse_movement: Vector
-    """How far the pointer moved this frame, in screen units, y up: zero on
-    a frame it stayed still. It keeps counting where `mouse_position` stops
-    (at the screen's edge, and while the pointer is locked with
-    `lock_mouse()`), so it is what a first-person camera or an endless drag
-    turns by."""
-    var mouse_wheel: Vector
-    """This frame's scroll, zero on a frame without any."""
-    var mouse_press_position: Point
-    """Where the most recent mouse press happened, in screen space.
-    Captured from the press itself, so a move later in the same frame
-    doesn't overwrite where a click started, and kept until the next press,
-    so a drag is `mouse_position - mouse_press_position` for as long as the
-    button is down."""
-    var _keyboard: _KeyboardState
-    var _mouse: _MouseState
-    var _gamepads: _GamepadSlots
-    var _no_pad: _GamepadState
-    """What a slot no pad holds reads as: all zero and not connected."""
-    var _actions: List[_ActionMapState]
-    """Each player's actions, by player; grown by binding a player's."""
-    var _lock_mouse: Bool
-    var _text_input: Bool
-    var _text_input_requested: Bool
-    """Whether a widget with focus asked for text input this frame; see
-    `_takes_text_input`."""
-    var _keys_used: Bool
-    """Whether a widget acted on a key this frame, such as Escape leaving a
-    text field, so the built-in actions leave that key alone."""
-    var _clipboard: String
-    # Counts `set_clipboard` calls, so the windowed loops send each one
-    # once, without the dial-sending code needing to write to the input.
-    var _clipboard_writes: Int
-    # This frame's `rumble` calls, sent by the windowed loops after `update`
-    # and dropped at the next frame's start either way.
-    var _rumbles: List[_Rumble]
-    # How many claimant numbers have been handed out: each reader that
-    # shares the devices, such as a `UI`, takes one.
-    var _claimants: Int
+    @staticmethod
+    def keyboard_key() -> Key:
+        """The most recent key pressed (`Key.NONE` before any). Kept until the
+        next press; auto-repeat of a held key does not count as one."""
+        return _input()[].keyboard_key
 
-    def __init__(out self):
-        self.keyboard_key = Key.NONE
-        self.typed_text = ""
-        self.mouse_position = Point(0, 0)
-        self.mouse_button = Mouse.NONE
-        self.mouse_movement = Vector(0, 0)
-        self.mouse_wheel = Vector(0, 0)
-        self.mouse_press_position = Point(0, 0)
-        self._keyboard = _KeyboardState()
-        self._mouse = _MouseState()
-        self._gamepads = _GamepadSlots()
-        self._no_pad = _GamepadState()
-        self._actions = [_ActionMapState._for_player(0)]
-        self._lock_mouse = False
-        self._text_input = False
-        self._text_input_requested = False
-        self._keys_used = False
-        self._clipboard = ""
-        self._clipboard_writes = 0
-        self._rumbles = []
-        self._claimants = 0
+    @staticmethod
+    def typed_text() -> String:
+        """The text typed this frame, UTF-8, as characters rather than keys:
+        the shift, the keyboard layout, and any input method already applied.
+        Empty on most frames, several characters when typing outpaces the frame
+        rate. A windowed run takes typed text while `is_text_input_enabled()`,
+        or while a `TextField` has focus."""
+        return _input()[].typed_text
+
+    @staticmethod
+    def mouse_position() -> Point:
+        """Where the pointer is, in screen space: origin at the centre, y up.
+        It doesn't follow the camera, since the loop reads a frame's events
+        before the `Canvas` exists. Convert it with `camera.to_world`, or
+        `canvas.to_local` for the frame a shape is drawn in."""
+        return _input()[].mouse_position
+
+    @staticmethod
+    def mouse_button() -> Mouse:
+        """The most recent mouse button pressed (`Mouse.NONE` before any).
+        Kept until the next press."""
+        return _input()[].mouse_button
+
+    @staticmethod
+    def mouse_movement() -> Vector:
+        """How far the pointer moved this frame, in screen units, y up: zero on
+        a frame it stayed still. It keeps counting where `mouse_position` stops
+        (at the screen's edge, and while the pointer is locked with
+        `lock_mouse()`), so it is what a first-person camera or an endless drag
+        turns by."""
+        return _input()[].mouse_movement
+
+    @staticmethod
+    def mouse_wheel() -> Vector:
+        """This frame's scroll, zero on a frame without any."""
+        return _input()[].mouse_wheel
+
+    @staticmethod
+    def mouse_press_position() -> Point:
+        """Where the most recent mouse press happened, in screen space.
+        Captured from the press itself, so a move later in the same frame
+        doesn't overwrite where a click started, and kept until the next press,
+        so a drag is `mouse_position - mouse_press_position` for as long as the
+        button is down."""
+        return _input()[].mouse_press_position
 
     # Presses: a key, a mouse button, a gamepad button, or an action.
 
-    def is_pressed(self, key: Key) -> Bool:
+    @staticmethod
+    def is_pressed(key: Key) -> Bool:
         """Whether `key` is held right now: true every frame it stays down."""
-        return self._keyboard.is_pressed(key)
+        return _input()[]._keyboard.is_pressed(key)
 
-    def is_pressed(self, button: Mouse) -> Bool:
+    @staticmethod
+    def is_pressed(button: Mouse) -> Bool:
         """Whether the mouse's `button` is held right now."""
-        return self._mouse.is_pressed(button)
+        return _input()[]._mouse.is_pressed(button)
 
+    @staticmethod
     @always_inline
-    def is_pressed(self, button: Gamepad, *, player: Int = 0) -> Bool:
+    def is_pressed(button: Gamepad, *, player: Int = 0) -> Bool:
         """Whether player `player`'s gamepad holds `button` right now. A
         slot no pad holds reads as nothing down. A negative `player` stops
         the program."""
-        return self._pad(
-            player, "Input.is_pressed", call_location()
-        ).is_pressed(button)
+        return (
+            _input()[]
+            ._pad(player, "Input.is_pressed", call_location())
+            .is_pressed(button)
+        )
 
+    @staticmethod
     @always_inline
-    def is_pressed(self, action: Action, *, player: Int = 0) -> Bool:
+    def is_pressed(action: Action, *, player: Int = 0) -> Bool:
         """Whether one of player `player`'s bindings of `action` is held
         right now: true every frame it stays down. An action never bound,
         or bound as an axis or a vector, stops the program."""
         comptime subject = "Input.is_pressed"
         var at = call_location()
-        return self._map(player, subject, at)._buttons(action, subject, at).held
+        return (
+            _input()[]
+            ._map(player, subject, at)
+            ._buttons(action, subject, at)
+            .held
+        )
 
-    def just_pressed(self, key: Key) -> Bool:
+    @staticmethod
+    def just_pressed(key: Key) -> Bool:
         """Whether `key` went down this frame: true once per press."""
-        return self._keyboard.just_pressed(key)
+        return _input()[]._keyboard.just_pressed(key)
 
-    def just_pressed(self, button: Mouse) -> Bool:
+    @staticmethod
+    def just_pressed(button: Mouse) -> Bool:
         """Whether the mouse's `button` went down this frame: true once per
         click. `mouse_press_position` is where it happened."""
-        return self._mouse.just_pressed(button)
+        return _input()[]._mouse.just_pressed(button)
 
+    @staticmethod
     @always_inline
-    def just_pressed(self, button: Gamepad, *, player: Int = 0) -> Bool:
+    def just_pressed(button: Gamepad, *, player: Int = 0) -> Bool:
         """Whether `button` went down on player `player`'s gamepad this
         frame: true once per press. A negative `player` stops the
         program."""
-        return self._pad(
-            player, "Input.just_pressed", call_location()
-        ).just_pressed(button)
+        return (
+            _input()[]
+            ._pad(player, "Input.just_pressed", call_location())
+            .just_pressed(button)
+        )
 
+    @staticmethod
     @always_inline
-    def just_pressed(self, action: Action, *, player: Int = 0) -> Bool:
+    def just_pressed(action: Action, *, player: Int = 0) -> Bool:
         """Whether player `player`'s `action` started this frame: true once,
         however many of its bindings went down. An action never bound, or
         bound as an axis or a vector, stops the program."""
         comptime subject = "Input.just_pressed"
         var at = call_location()
         return (
-            self._map(player, subject, at)
+            _input()[]
+            ._map(player, subject, at)
             ._buttons(action, subject, at)
             .just_pressed
         )
 
-    def just_released(self, key: Key) -> Bool:
+    @staticmethod
+    def just_released(key: Key) -> Bool:
         """Whether `key` came up this frame: true once per release."""
-        return self._keyboard.just_released(key)
+        return _input()[]._keyboard.just_released(key)
 
-    def just_released(self, button: Mouse) -> Bool:
+    @staticmethod
+    def just_released(button: Mouse) -> Bool:
         """Whether the mouse's `button` came up this frame: true once."""
-        return self._mouse.just_released(button)
+        return _input()[]._mouse.just_released(button)
 
+    @staticmethod
     @always_inline
-    def just_released(self, button: Gamepad, *, player: Int = 0) -> Bool:
+    def just_released(button: Gamepad, *, player: Int = 0) -> Bool:
         """Whether `button` came up on player `player`'s gamepad this frame:
         true once per release. A negative `player` stops the program."""
-        return self._pad(
-            player, "Input.just_released", call_location()
-        ).just_released(button)
+        return (
+            _input()[]
+            ._pad(player, "Input.just_released", call_location())
+            .just_released(button)
+        )
 
+    @staticmethod
     @always_inline
-    def just_released(self, action: Action, *, player: Int = 0) -> Bool:
+    def just_released(action: Action, *, player: Int = 0) -> Bool:
         """Whether player `player`'s `action` ended this frame: the last of
         its held bindings came up. An action never bound, or bound as an
         axis or a vector, stops the program."""
         comptime subject = "Input.just_released"
         var at = call_location()
         return (
-            self._map(player, subject, at)
+            _input()[]
+            ._map(player, subject, at)
             ._buttons(action, subject, at)
             .just_released
         )
 
-    def just_typed(self, key: Key) -> Bool:
+    @staticmethod
+    def just_typed(key: Key) -> Bool:
         """Whether `key` went down or auto-repeated this frame: true once
         per press, then at the system's repeat rate while held, so an
         editing key such as Backspace keeps acting."""
-        return self._keyboard.just_typed(key)
+        return _input()[]._keyboard.just_typed(key)
 
     # The devices' event logs.
 
-    def keyboard_events(
-        self,
-    ) -> ref[self._keyboard._events] List[KeyboardEvent]:
+    @staticmethod
+    def keyboard_events() -> ref[ImmUntrackedOrigin] List[KeyboardEvent]:
         """This frame's keyboard events, in the order they came: every
         press, repeat, and release, and the text typed, each with its time.
         Empty on a frame nothing happened.
@@ -265,9 +251,10 @@ struct Input(Copyable, Movable):
         though `just_pressed` is true once, and two keys pressed in the
         same frame come in the order they went down.
         """
-        return self._keyboard._events
+        return _input()[]._keyboard._events
 
-    def mouse_events(self) -> ref[self._mouse._events] List[MouseEvent]:
+    @staticmethod
+    def mouse_events() -> ref[ImmUntrackedOrigin] List[MouseEvent]:
         """This frame's mouse events, in the order they came: every move,
         press, release, and scroll, each with the pointer's position and its
         time. Empty on a frame nothing happened.
@@ -277,14 +264,13 @@ struct Input(Copyable, Movable):
         `mouse_position` holds only the last, and two clicks in one frame
         are two `PRESS`es, each where it happened.
         """
-        return self._mouse._events
+        return _input()[]._mouse._events
 
+    @staticmethod
     @always_inline
     def gamepad_events(
-        self, *, player: Int = 0
-    ) -> ref[self._gamepads._slots[0]._events, self._no_pad._events] List[
-        GamepadEvent
-    ]:
+        *, player: Int = 0
+    ) -> ref[ImmUntrackedOrigin] List[GamepadEvent]:
         """This frame's events for player `player`'s gamepad, in the order
         they came: every press, release, and axis move, each with its time.
         Empty on a frame nothing happened.
@@ -293,14 +279,17 @@ struct Input(Copyable, Movable):
         `just_pressed` is true once, and an `AXIS` event holds the reading
         before the dead zone. A negative `player` stops the program.
         """
-        return self._pad(
-            player, "Input.gamepad_events", call_location()
-        )._events
+        return (
+            _input()[]
+            ._pad(player, "Input.gamepad_events", call_location())
+            ._events
+        )
 
     # The gamepads, by player.
 
+    @staticmethod
     @always_inline
-    def is_gamepad_connected(self, *, player: Int = 0) -> Bool:
+    def is_gamepad_connected(*, player: Int = 0) -> Bool:
         """Whether a gamepad is in player `player`'s slot.
 
         Each pad takes the lowest free slot as it connects and keeps it until
@@ -309,88 +298,116 @@ struct Input(Copyable, Movable):
         program can read player two's pad before one is plugged in. A
         negative `player` stops the program.
         """
-        return self._pad(
-            player, "Input.is_gamepad_connected", call_location()
-        ).connected
+        return (
+            _input()[]
+            ._pad(player, "Input.is_gamepad_connected", call_location())
+            .connected
+        )
 
+    @staticmethod
     @always_inline
-    def gamepad_just_connected(self, *, player: Int = 0) -> Bool:
+    def gamepad_just_connected(*, player: Int = 0) -> Bool:
         """Whether a gamepad arrived in player `player`'s slot this frame:
         the frame to show "Player 2 joined". A negative `player` stops the
         program."""
-        return self._pad(
-            player, "Input.gamepad_just_connected", call_location()
-        ).connected_this_frame
+        return (
+            _input()[]
+            ._pad(player, "Input.gamepad_just_connected", call_location())
+            .connected_this_frame
+        )
 
+    @staticmethod
     @always_inline
-    def gamepad_just_disconnected(self, *, player: Int = 0) -> Bool:
+    def gamepad_just_disconnected(*, player: Int = 0) -> Bool:
         """Whether the gamepad left player `player`'s slot this frame: the
         frame to pause. Its `gamepad_name` stays for the frame, so a message
         can say which pad left. A negative `player` stops the program."""
-        return self._pad(
-            player, "Input.gamepad_just_disconnected", call_location()
-        ).disconnected_this_frame
+        return (
+            _input()[]
+            ._pad(player, "Input.gamepad_just_disconnected", call_location())
+            .disconnected_this_frame
+        )
 
+    @staticmethod
     @always_inline
-    def gamepad_name(self, *, player: Int = 0) -> String:
+    def gamepad_name(*, player: Int = 0) -> String:
         """The product name of player `player`'s gamepad, such as "Xbox
         Series X Controller": for showing, not for telling layouts apart.
         Empty when the pad reports none, or no pad is there. A negative
         `player` stops the program."""
-        return self._pad(player, "Input.gamepad_name", call_location()).name
+        return (
+            _input()[]._pad(player, "Input.gamepad_name", call_location()).name
+        )
 
+    @staticmethod
     @always_inline
-    def gamepad_left_stick(self, *, player: Int = 0) -> Vector:
+    def gamepad_left_stick(*, player: Int = 0) -> Vector:
         """Where the left stick of player `player`'s gamepad points: y up,
         inside the unit circle, so
-        `position += input.gamepad_left_stick() * speed * time.delta` moves
+        `position += Input.gamepad_left_stick() * speed * Time.delta()` moves
         at `speed` at full tilt and never faster on a diagonal. A radial dead
         zone of `GAMEPAD_STICK_DEAD_ZONE` is cut out and the rest stretched,
         so a resting stick reads exactly `Vector.ZERO` and still eases up
         from zero past it. A negative `player` stops the program."""
-        return self._pad(
-            player, "Input.gamepad_left_stick", call_location()
-        ).left_stick
+        return (
+            _input()[]
+            ._pad(player, "Input.gamepad_left_stick", call_location())
+            .left_stick
+        )
 
+    @staticmethod
     @always_inline
-    def gamepad_right_stick(self, *, player: Int = 0) -> Vector:
+    def gamepad_right_stick(*, player: Int = 0) -> Vector:
         """Where the right stick of player `player`'s gamepad points, as
         `gamepad_left_stick` reads the left. A negative `player` stops the
         program."""
-        return self._pad(
-            player, "Input.gamepad_right_stick", call_location()
-        ).right_stick
+        return (
+            _input()[]
+            ._pad(player, "Input.gamepad_right_stick", call_location())
+            .right_stick
+        )
 
+    @staticmethod
     @always_inline
-    def gamepad_left_trigger(self, *, player: Int = 0) -> Float64:
+    def gamepad_left_trigger(*, player: Int = 0) -> Float64:
         """How far the left trigger of player `player`'s gamepad is pulled,
         from 0 (released) to 1. A trigger is also a button,
         `Gamepad.LEFT_TRIGGER`, down from `GAMEPAD_TRIGGER_PRESS` and
         up again below `GAMEPAD_TRIGGER_RELEASE`. A negative `player` stops
         the program."""
-        return self._pad(
-            player, "Input.gamepad_left_trigger", call_location()
-        ).left_trigger
+        return (
+            _input()[]
+            ._pad(player, "Input.gamepad_left_trigger", call_location())
+            .left_trigger
+        )
 
+    @staticmethod
     @always_inline
-    def gamepad_right_trigger(self, *, player: Int = 0) -> Float64:
+    def gamepad_right_trigger(*, player: Int = 0) -> Float64:
         """How far the right trigger of player `player`'s gamepad is pulled,
         from 0 (released) to 1, as `gamepad_left_trigger` reads the left.
         A negative `player` stops the program."""
-        return self._pad(
-            player, "Input.gamepad_right_trigger", call_location()
-        ).right_trigger
+        return (
+            _input()[]
+            ._pad(player, "Input.gamepad_right_trigger", call_location())
+            .right_trigger
+        )
 
+    @staticmethod
     @always_inline
-    def gamepad_button(self, *, player: Int = 0) -> Gamepad:
+    def gamepad_button(*, player: Int = 0) -> Gamepad:
         """The most recent button pressed on player `player`'s gamepad
         (`Gamepad.NONE` before any). Kept until the next press. A
         negative `player` stops the program."""
-        return self._pad(player, "Input.gamepad_button", call_location()).button
+        return (
+            _input()[]
+            ._pad(player, "Input.gamepad_button", call_location())
+            .button
+        )
 
+    @staticmethod
     @always_inline
     def rumble(
-        mut self,
         seconds: Number,
         low_frequency: Number = 1.0,
         high_frequency: Number = 1.0,
@@ -401,15 +418,15 @@ struct Input(Copyable, Movable):
 
         Most pads have two motors: `low_frequency` is the heavy one, a thud
         or an engine, and `high_frequency` the light buzz; each is 0 (off) to
-        1 (full). Both at full by default, so `app.input.rumble(0.2)` is
+        1 (full). Both at full by default, so `Input.rumble(0.2)` is
         a short jolt. A new rumble replaces the one running, so
-        `app.input.rumble(0, 0, 0)` stops it early. Sent after `update`
+        `Input.rumble(0, 0, 0)` stops it early. Sent after `update`
         returns; a pad without motors, an empty slot, and a headless run
         ignore it. A negative `player` stops the program.
         """
-        ref pad = self._pad(player, "Input.rumble", call_location())
+        ref pad = _input()[]._pad(player, "Input.rumble", call_location())
         if pad.connected:
-            self._rumbles.append(
+            _input()[]._rumbles.append(
                 _Rumble(
                     pad._id,
                     Float64(low_frequency),
@@ -420,19 +437,20 @@ struct Input(Copyable, Movable):
 
     # Actions.
 
+    @staticmethod
     @always_inline
-    def bind(mut self, action: Action, *bindings: Binding, player: Int = 0):
+    def bind(action: Action, *bindings: Binding, player: Int = 0):
         """Bind each of `bindings` to player `player`'s `action`, beside any
         it already has, to read it with `is_pressed`, `just_pressed`, and
         `just_released`. A binding it already has is not added twice.
 
         ```mojo
         # In `__init__`:
-        app.input.bind("jump", Key.SPACE, Key.W, Gamepad.SOUTH)
+        Input.bind("jump", Key.SPACE, Key.W, Gamepad.SOUTH)
 
         # In `update`:
-        if app.input.just_pressed("jump"):
-            self.jump()
+        if Input.just_pressed("jump"):
+            _input()[].jump()
         ```
 
         An action is read as a device is: `is_pressed` is true every frame one
@@ -464,11 +482,13 @@ struct Input(Copyable, Movable):
         var list = List[Binding]()
         for binding in bindings:
             list.append(binding)
-        self._map_to_bind(player, subject, at)._bind(action, list, subject, at)
+        _input()[]._map_to_bind(player, subject, at)._bind(
+            action, list, subject, at
+        )
 
+    @staticmethod
     @always_inline
     def bind_axis(
-        mut self,
         action: Action,
         *,
         negative: Binding = Key.NONE,
@@ -486,20 +506,20 @@ struct Input(Copyable, Movable):
 
         ```mojo
         # In `__init__`: Q and E, or the right stick's sideways push, turn.
-        app.input.bind_axis(
+        Input.bind_axis(
             "turn", negative=Key.Q, positive=Key.E, gamepad_axis=GamepadAxis.RIGHT_X
         )
         ```
         """
         comptime subject = "Input.bind_axis"
         var at = call_location()
-        self._map_to_bind(player, subject, at)._bind_axis(
+        _input()[]._map_to_bind(player, subject, at)._bind_axis(
             action, negative, positive, gamepad_axis, subject, at
         )
 
+    @staticmethod
     @always_inline
     def bind_vector(
-        mut self,
         action: Action,
         *,
         left: Binding = Key.NONE,
@@ -519,22 +539,23 @@ struct Input(Copyable, Movable):
 
         ```mojo
         # In `__init__`: WASD, the arrows or the left stick move.
-        app.input.bind_vector(
+        Input.bind_vector(
             "move", left=Key.A, right=Key.D, down=Key.S, up=Key.W, stick=Stick.LEFT
         )
-        app.input.bind_vector(
+        Input.bind_vector(
             "move", left=Key.LEFT, right=Key.RIGHT, down=Key.DOWN, up=Key.UP
         )
         ```
         """
         comptime subject = "Input.bind_vector"
         var at = call_location()
-        self._map_to_bind(player, subject, at)._bind_vector(
+        _input()[]._map_to_bind(player, subject, at)._bind_vector(
             action, left, right, down, up, stick, subject, at
         )
 
+    @staticmethod
     @always_inline
-    def unbind(mut self, action: Action, *, player: Int = 0):
+    def unbind(action: Action, *, player: Int = 0):
         """Remove every binding from player `player`'s `action`, which then
         reads as never down, or as zero. Binding it again starts from none,
         in any way (a built-in action only as buttons), which is how a
@@ -542,54 +563,61 @@ struct Input(Copyable, Movable):
 
         ```mojo
         # In `__init__`: the jump key, read from a settings file.
-        app.input.unbind("jump")
-        app.input.bind("jump", Key.from_name(name).or_else(Key.SPACE))
+        Input.unbind("jump")
+        Input.bind("jump", Key.from_name(name).or_else(Key.SPACE))
         ```
         """
-        self._map_to_bind(player, "Input.unbind", call_location())._unbind(
-            action
-        )
+        _input()[]._map_to_bind(
+            player, "Input.unbind", call_location()
+        )._unbind(action)
 
+    @staticmethod
     @always_inline
-    def bindings(self, action: Action, *, player: Int = 0) -> List[Binding]:
+    def bindings(action: Action, *, player: Int = 0) -> List[Binding]:
         """The keys and buttons bound to player `player`'s `action`, in the
         order they were bound; empty for an action that was never bound. A
         stick or a gamepad axis is not a `Binding`, so it isn't listed."""
-        return self._map(player, "Input.bindings", call_location())._bindings(
-            action
+        return (
+            _input()[]
+            ._map(player, "Input.bindings", call_location())
+            ._bindings(action)
         )
 
+    @staticmethod
     @always_inline
-    def axis(self, action: Action, *, player: Int = 0) -> Float64:
+    def axis(action: Action, *, player: Int = 0) -> Float64:
         """The axis player `player`'s `action` reads this frame, from -1 to
         1: the keys held and the gamepad axes added up, and capped at -1 and
         1. Opposite keys held together cancel out. An action never bound,
         or not bound as an axis, stops the program."""
         comptime subject = "Input.axis"
         var at = call_location()
-        return self._map(player, subject, at)._axis(action, subject, at)
+        return _input()[]._map(player, subject, at)._axis(action, subject, at)
 
+    @staticmethod
     @always_inline
-    def vector(self, action: Action, *, player: Int = 0) -> Vector:
+    def vector(action: Action, *, player: Int = 0) -> Vector:
         """The vector player `player`'s `action` reads this frame: the keys
         held and the sticks added up, and shortened to a magnitude of 1 if
         longer, so two keys held on a diagonal move no faster than one. Use
         it as a velocity's direction:
-        `position + app.input.vector("move") * speed * delta`. An action
+        `position + Input.vector("move") * speed * delta`. An action
         never bound, or not bound as a vector, stops the program."""
         comptime subject = "Input.vector"
         var at = call_location()
-        return self._map(player, subject, at)._vector(action, subject, at)
+        return _input()[]._map(player, subject, at)._vector(action, subject, at)
 
     # The input settings.
 
-    def is_mouse_locked(self) -> Bool:
+    @staticmethod
+    def is_mouse_locked() -> Bool:
         """Whether the program has asked to lock the mouse pointer. Starts
         off and reads back as soon as `set_mouse_locked` returns. The loop
         applies the request to the window with the frame it was made in."""
-        return self._lock_mouse
+        return _input()[]._lock_mouse
 
-    def set_mouse_locked(mut self, enabled: Bool):
+    @staticmethod
+    def set_mouse_locked(enabled: Bool):
         """Lock the pointer to the window, for a first-person camera or an
         endless drag: it is hidden and held in place, and the mouse reports
         only `mouse_movement`, which keeps counting where a free pointer
@@ -600,24 +628,28 @@ struct Input(Copyable, Movable):
         driver without a pointer, ignore it. For a fixed choice,
         `lock_mouse()` and `unlock_mouse()` read better.
         """
-        self._lock_mouse = enabled
+        _input()[]._lock_mouse = enabled
 
-    def lock_mouse(mut self):
+    @staticmethod
+    def lock_mouse():
         """Lock the pointer to the window: it is hidden and held in place,
         and the mouse reports only `mouse_movement`. Applied with the frame
         it is set in. See `set_mouse_locked`."""
-        self.set_mouse_locked(True)
+        Input.set_mouse_locked(True)
 
-    def unlock_mouse(mut self):
+    @staticmethod
+    def unlock_mouse():
         """Let the pointer go again, as it is by default: shown, and free to
         leave the window. Applied with the frame it is set in."""
-        self.set_mouse_locked(False)
+        Input.set_mouse_locked(False)
 
-    def is_text_input_enabled(self) -> Bool:
+    @staticmethod
+    def is_text_input_enabled() -> Bool:
         """Whether the window is asked to take typed text. Starts off."""
-        return self._text_input
+        return _input()[]._text_input
 
-    def set_text_input_enabled(mut self, enabled: Bool):
+    @staticmethod
+    def set_text_input_enabled(enabled: Bool):
         """Take typed text, or stop.
 
         Off by default. Switch it on to read `typed_text` in a windowed run.
@@ -630,209 +662,36 @@ struct Input(Copyable, Movable):
         there, text is whatever the program feeds in. For a fixed choice,
         `enable_text_input()` and `disable_text_input()` read better.
         """
-        self._text_input = enabled
+        _input()[]._text_input = enabled
 
-    def enable_text_input(mut self):
+    @staticmethod
+    def enable_text_input():
         """Take typed text, to read `typed_text` in a windowed run. Applied
         with the frame it is set in. See `set_text_input_enabled`."""
-        self.set_text_input_enabled(True)
+        Input.set_text_input_enabled(True)
 
-    def disable_text_input(mut self):
+    @staticmethod
+    def disable_text_input():
         """Stop taking typed text, as by default. A `TextField` with focus
         still takes it. Applied with the frame it is set in."""
-        self.set_text_input_enabled(False)
+        Input.set_text_input_enabled(False)
 
-    def clipboard(self) -> String:
+    @staticmethod
+    def clipboard() -> String:
         """The system clipboard's text, empty when it holds none.
 
         Read as it changes, so this costs nothing and is the same all frame:
         another program's copy shows from the next frame. A headless run has
         a clipboard of its own, empty to start.
         """
-        return self._clipboard
+        return _input()[]._clipboard
 
-    def set_clipboard(mut self, text: String):
+    @staticmethod
+    def set_clipboard(text: String):
         """Put `text` on the system clipboard, for pasting anywhere.
 
         Reads back at once; the windowed loops hand it to the system with
         the frame it is set in.
         """
-        self._clipboard = text
-        self._clipboard_writes += 1
-
-    # Internal: the players' pads and maps.
-
-    def _pad(
-        self, player: Int, subject: StaticString, at: SourceLocation
-    ) -> ref[self._gamepads._slots[0], self._no_pad] _GamepadState:
-        """Player `player`'s pad, or the empty one when no pad is in that
-        slot. A negative `player` stops the program, naming `subject`."""
-        if player < 0:
-            _stop(
-                subject,
-                String("player must be 0 or more, got ", player),
-                at,
-            )
-        if player < len(self._gamepads._slots):
-            return self._gamepads._slots[player]
-        return self._no_pad
-
-    def _map(
-        self, player: Int, subject: StaticString, at: SourceLocation
-    ) -> ref[self._actions[0]] _ActionMapState:
-        """Player `player`'s actions, to read. A negative `player`, or one
-        whose actions nothing has made yet (no binding and no pad), stops
-        the program, naming `subject`."""
-        if player < 0:
-            _stop(
-                subject,
-                String("player must be 0 or more, got ", player),
-                at,
-            )
-        if player >= len(self._actions):
-            _stop(
-                subject,
-                String(
-                    "player ",
-                    player,
-                    " has no actions yet; bind them first with Input.bind",
-                ),
-                at,
-            )
-        return self._actions[player]
-
-    def _map_to_bind(
-        mut self, player: Int, subject: StaticString, at: SourceLocation
-    ) -> ref[self._actions[0]] _ActionMapState:
-        """Player `player`'s actions, to bind: made with the built-ins if
-        they aren't yet. A negative `player` stops the program."""
-        if player < 0:
-            _stop(
-                subject,
-                String("player must be 0 or more, got ", player),
-                at,
-            )
-        self._grow_actions(player + 1)
-        return self._actions[player]
-
-    # Internal: what the loop and a `UI` call.
-
-    def _request_text_input(mut self):
-        """Take typed text for this frame only, over the program's own
-        setting: a `TextField` with focus asks every frame. It lapses when
-        the frame ends, so text input goes back to the program's setting by
-        itself, and `is_text_input_enabled()` keeps reading the program's."""
-        self._text_input_requested = True
-
-    def _takes_text_input(self) -> Bool:
-        """Whether the window takes typed text this frame: the program
-        switched it on, or a widget with focus asked for it."""
-        return self._text_input or self._text_input_requested
-
-    def _use_keys(mut self):
-        """Say a widget acted on this frame's keys, such as Escape leaving a
-        text field, so the built-in actions don't act on them too."""
-        self._keys_used = True
-
-    def _new_claimant(mut self) -> Int:
-        """A number no other reader of these devices has, to claim the
-        keyboard and mouse with."""
-        self._claimants += 1
-        return self._claimants
-
-    def _start_frame(mut self):
-        """Drop last frame's requests as a frame is counted: its rumbles,
-        which the windowed loops sent already and the headless one has
-        nowhere to send, a widget's request for text input and its use of
-        the keys."""
-        self._rumbles.clear()
-        self._text_input_requested = False
-        self._keys_used = False
-
-    def _new_frame(mut self):
-        """Clear every device's edges, the movement, the wheel, and the typed
-        text, keeping what is held, before a frame's events are folded in."""
-        self._keyboard._new_frame()
-        self._mouse._new_frame()
-        self._gamepads._new_frame()
-        self.typed_text = ""
-        self.mouse_movement = Vector(0, 0)
-        self.mouse_wheel = Vector(0, 0)
-
-    def _release_held(mut self, time: Float64 = 0.0):
-        """Let go of every key and button on every device, each with its
-        released edge and a release event at `time`: the window lost focus,
-        and what is released while it is away is never reported to it."""
-        self._keyboard._release_all(time)
-        self._mouse._release_all(self.mouse_position, time)
-        self._gamepads._release_all(time)
-
-    def _grow_actions(mut self, players: Int):
-        """Make sure the first `players` players have their actions, with
-        the built-ins' gamepad buttons, so a `UI` that every pad moves is
-        moved by a pad whose player the program never named."""
-        while len(self._actions) < players:
-            self._actions.append(
-                _ActionMapState._for_player(len(self._actions))
-            )
-
-    def _read_actions(mut self):
-        """Read every player's actions from the devices, once they hold this
-        frame's events, before `update`. Every connected pad's player has
-        actions, with the built-ins. The pads are read in place: a copy of a
-        pad copies its list of events."""
-        self._grow_actions(len(self._gamepads._slots))
-        ref slots = self._gamepads._slots
-        for player in range(len(self._actions)):
-            if player < len(slots):
-                self._actions[player]._read(
-                    self._keyboard, self._mouse, slots[player]
-                )
-            else:
-                self._actions[player]._read(
-                    self._keyboard, self._mouse, self._no_pad
-                )
-
-    # Internal: folding the window's events in.
-
-    def _key_down(mut self, key: Key, label: Int = 0, time: Float64 = 0.0):
-        """A key went down, or auto-repeated if it is held already."""
-        if not self._keyboard.is_pressed(key):
-            self.keyboard_key = key
-        self._keyboard._key_down(key, label, time)
-
-    def _key_up(mut self, key: Key, time: Float64 = 0.0):
-        self._keyboard._key_up(key, time)
-
-    def _type_text(mut self, text: String, time: Float64 = 0.0):
-        self.typed_text += text
-        self._keyboard._type_text(text, time)
-
-    def _mouse_move(
-        mut self,
-        position: Point,
-        movement: Vector = Vector.ZERO,
-        time: Float64 = 0.0,
-    ):
-        self.mouse_position = position
-        self.mouse_movement += movement
-        self._mouse._move(position, movement, time)
-
-    def _mouse_button_down(
-        mut self, button: Mouse, position: Point, time: Float64 = 0.0
-    ):
-        self.mouse_button = button
-        self.mouse_position = position
-        self.mouse_press_position = position
-        self._mouse._button_down(button, position, time)
-
-    def _mouse_button_up(
-        mut self, button: Mouse, position: Point, time: Float64 = 0.0
-    ):
-        self.mouse_position = position
-        self._mouse._button_up(button, position, time)
-
-    def _mouse_scroll(mut self, delta: Vector, time: Float64 = 0.0):
-        # Added up: a fast flick or a trackpad sends several in a frame.
-        self.mouse_wheel += delta
-        self._mouse._scroll(delta, self.mouse_position, time)
+        _input()[]._clipboard = text
+        _input()[]._clipboard_writes += 1

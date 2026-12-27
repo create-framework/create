@@ -16,7 +16,7 @@ struct Data(Program):
     var text: Color
     var show_level: Bool
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         var scores = Table.load("assets/scores.csv")
         scores.sort("score", descending=True)
 
@@ -35,7 +35,7 @@ struct Data(Program):
         canvas.text_color(self.text)
         canvas.disable_stroke()
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(self.background)
 
         canvas.font_size(32)

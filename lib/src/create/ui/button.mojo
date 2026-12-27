@@ -2,7 +2,6 @@
 
 from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
-from create.app import App
 from create.geometry import Rectangle
 from create.drawing import Canvas, Style, Text
 from create.drawing.style import _ResolvedStyle
@@ -60,7 +59,7 @@ struct Button(
     var play = Button("Play", Rectangle((0, 0), 160, 48))
 
     # In `update`:
-    self.play.update(app, canvas)
+    self.play.update(canvas)
     canvas.draw(self.play)
     if self.play.just_clicked():
         self.start()
@@ -143,17 +142,16 @@ struct Button(
         )
 
     @always_inline
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         """Read what the mouse did to it this frame, and work out its look:
         call it before drawing it.
 
         It is drawn in the canvas's colours,
         `canvas.color_scheme()`."""
-        _update_through_library(self, app, canvas, call_location())
+        _update_through_library(self, canvas, call_location())
 
     def _update(
         mut self,
-        mut app: App,
         mut canvas: Canvas,
         theme: _Theme,
         *,
@@ -170,7 +168,6 @@ struct Button(
         self._pointer.update_over(
             self.rect,
             self._hit_shape(),
-            app,
             canvas,
             free=free,
             enabled=enabled,

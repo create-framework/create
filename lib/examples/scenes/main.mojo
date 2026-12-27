@@ -29,7 +29,7 @@ struct Scenes(Program):
     var pause: Pause
     var over: Over
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         self.scene = Scene.TITLE
         self.best = 0
         self.title = Title()
@@ -37,17 +37,17 @@ struct Scenes(Program):
         self.pause = Pause()
         self.over = Over()
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         var next: Scene
         if self.scene == Scene.TITLE:
-            next = self.title.update(app, canvas, self.best)
+            next = self.title.update(canvas, self.best)
         elif self.scene == Scene.PLAY:
-            next = self.play.update(app, canvas)
+            next = self.play.update(canvas)
         elif self.scene == Scene.PAUSE:
             self.play.draw(canvas)  # the game shows through, frozen
-            next = self.pause.update(app, canvas)
+            next = self.pause.update(canvas)
         else:
-            next = self.over.update(app, canvas)
+            next = self.over.update(canvas)
 
         if next != self.scene:
             self.switch(next)

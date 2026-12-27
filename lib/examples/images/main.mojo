@@ -37,7 +37,7 @@ struct Images(Program):
     var masked: Image
     """The PNG picture, cut to a soft-edged circle."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         var pictures = List[Image]()
         for format in formats():
             pictures.append(Image.load("assets/sprite." + format))
@@ -52,14 +52,14 @@ struct Images(Program):
         )
         self.masked = picture.mask(soft_circle())
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         # The colour under the mouse on the wheel tints the pictures; off
         # the wheel, white leaves them as they are.
         var tint = Color.WHITE
 
         # Off the wheel, and outside its circle, the pixel is transparent.
         var color = self.wheel.pixel(
-            app.input.mouse_position,
+            Input.mouse_position(),
             drawn_at=WHEEL_POSITION,
             width=WHEEL_SIZE,
             height=WHEEL_SIZE,

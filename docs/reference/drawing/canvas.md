@@ -16,7 +16,7 @@ not the geometry of the screen.
 A `mut` parameter because the program renders on it, and the recording it
 appends to is the frame's whole output. What it does *not* carry is a
 setting, the clock, or input: everything that outlives a frame is in
-`App`, handed to `update` beside it. A `Canvas` that carried a dial would be offering to
+`Window`, `Time`, and `Input`. A `Canvas` that carried a dial would be offering to
 change something it is not around to see the effect of.
 
 The canvas the loop hands to `__init__` and `update` is built fresh each
@@ -379,7 +379,7 @@ for tree in self.trees:
 def to_local(self, screen: Point) -> Point
 ```
 
-A screen-space point (`app.input.mouse_position`, say) in the current transform's frame: back through the camera (none inside `overlay`), then the transform. So `canvas.to_local(app.input.mouse_position)` picks in the frame a shape is drawn in, with or without a camera.
+A screen-space point (`Input.mouse_position()`, say) in the current transform's frame: back through the camera (none inside `overlay`), then the transform. So `canvas.to_local(Input.mouse_position())` picks in the frame a shape is drawn in, with or without a camera.
 
 A transform that can't be undone, such as `canvas.scale(0)`, squashes
 every local point onto a line or a point, so no local point answers
@@ -466,7 +466,7 @@ again. Holds until another `fill` replaces it or the frame ends.
 
 ```mojo
 # In `update`:
-canvas.fill(Ripple(app.time.elapsed, (0, 0)))
+canvas.fill(Ripple(Time.elapsed(), (0, 0)))
 canvas.circle((0, 0), 120)
 ```
 
@@ -710,7 +710,7 @@ canvas, plus a copy of it.
 
 ```mojo
 # In `update`, after drawing the scene:
-canvas.filter(Ripple(app.time.elapsed, app.input.mouse_position))
+canvas.filter(Ripple(Time.elapsed(), Input.mouse_position()))
 ```
 
 ### `save_image`
@@ -849,7 +849,7 @@ this on one stops the program.
 
 ```mojo
 # In `update`, once the frame is drawn:
-if app.input.just_pressed(Key.S):
+if Input.just_pressed(Key.S):
     canvas.save_svg("poster.svg")
 ```
 
@@ -887,7 +887,7 @@ The colour at `position` in what this frame has drawn so far.
 
 `position` is in screen space, whatever the camera or transform
 (a read is of the screen, not the scene), so
-`canvas.color_at(app.input.mouse_position)` picks under the mouse as it is.
+`canvas.color_at(Input.mouse_position())` picks under the mouse as it is.
 Outside the screen it is `Color.TRANSPARENT`.
 
 Reads what is drawn *so far*: a render call after this one does not

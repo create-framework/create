@@ -12,6 +12,8 @@ from _input import (
     press_pad,
     release,
 )
+from create.input._input_state import _input
+from create.app._run_state import _reset_run
 
 comptime _RECT = Rectangle((0, 0), 216, 40)
 """Its text from 108 left of the centre to 12 right of it, then the −
@@ -25,36 +27,35 @@ struct _Driver:
     """A number field on its own, and the input that drives it."""
 
     var field: NumberField
-    var app: App
 
     def __init__(out self, var field: NumberField):
         self.field = field^
-        self.app = App()
-        point_at(self.app, (300, 300))
+        _reset_run()
+        point_at((300, 300))
 
     def frame(mut self) raises:
         var canvas = Canvas(400, 300)
-        self.field.update(self.app, canvas)
+        self.field.update(canvas)
 
     def click(mut self, at: Point) raises:
-        next_frame(self.app)
-        point_at(self.app, at)
-        press(self.app, at)
+        next_frame()
+        point_at(at)
+        press(at)
         self.frame()
-        next_frame(self.app)
-        release(self.app, at)
+        next_frame()
+        release(at)
         self.frame()
 
     def type(mut self, text: String) raises:
-        next_frame(self.app)
-        self.app.input._type_text(text)
+        next_frame()
+        _input()[]._type_text(text)
         self.frame()
 
     def key(mut self, key: Key) raises:
-        next_frame(self.app)
-        press_key(self.app, key)
+        next_frame()
+        press_key(key)
         self.frame()
-        self.app.input._key_up(key)
+        _input()[]._key_up(key)
 
 
 def test_a_typed_number_counts_on_enter() raises -> None:
@@ -117,19 +118,19 @@ def test_the_arrows_and_a_gamepad_step_it_in_a_ui() raises -> None:
     var ui = UI()
     var players = ui.add(NumberField(2, 1, 8, _RECT))
     ui.focus(players)
-    var app = App()
-    point_at(app, (300, 300))
-    connect_pad(app)
+    _reset_run()
+    point_at((300, 300))
+    connect_pad()
     var canvas = Canvas(400, 300)
-    next_frame(app)
-    press_key(app, Key.UP)
-    ui.update(app, canvas)
-    app.input._key_up(Key.UP)
+    next_frame()
+    press_key(Key.UP)
+    ui.update(canvas)
+    _input()[]._key_up(Key.UP)
     assert_equal(ui[players].value, 3.0)
     assert_true(ui.is_focused(players))  # the arrow didn't move focus
-    next_frame(app)
-    press_pad(app, Gamepad.DPAD_DOWN)
-    ui.update(app, canvas)
+    next_frame()
+    press_pad(Gamepad.DPAD_DOWN)
+    ui.update(canvas)
     assert_equal(ui[players].value, 2.0)
     assert_true(ui.is_focused(players))
 

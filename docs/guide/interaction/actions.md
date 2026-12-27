@@ -8,8 +8,8 @@ buttons to an action, how to read it, and how each player has actions of their o
 
 ## Binding and reading
 
-`app.input` holds the actions. Bind keys and buttons to an action once, in `__init__`, with `bind`,
-and read the action in `update` with the same three questions asked of a key or a button (see
+`Input` holds the actions. Bind keys and buttons to an action once, in `__init__`, with `bind`, and
+read the action in `update` with the same three questions asked of a key or a button (see
 [Input](input.md#held-pressed-and-released)): `is_pressed`, `just_pressed`, and `just_released`.
 
 ```mojo
@@ -20,25 +20,25 @@ struct Jumper(Program):
     var position: Point
     var velocity: Vector
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
-        app.input.bind("jump", Key.SPACE, Key.W, Gamepad.SOUTH)
-        app.input.bind("left", Key.A, Key.LEFT, Gamepad.DPAD_LEFT)
-        app.input.bind("right", Key.D, Key.RIGHT, Gamepad.DPAD_RIGHT)
+    def __init__(out self, mut canvas: Canvas):
+        Input.bind("jump", Key.SPACE, Key.W, Gamepad.SOUTH)
+        Input.bind("left", Key.A, Key.LEFT, Gamepad.DPAD_LEFT)
+        Input.bind("right", Key.D, Key.RIGHT, Gamepad.DPAD_RIGHT)
         self.position = (0, canvas.bottom() + 20)
         self.velocity = Vector.ZERO
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         canvas.background(Color.WHITE)
         var on_ground = self.position.y <= canvas.bottom() + 20
-        if on_ground and app.input.just_pressed("jump"):
+        if on_ground and Input.just_pressed("jump"):
             self.velocity.y = 500
         self.velocity.x = 0
-        if app.input.is_pressed("left"):
+        if Input.is_pressed("left"):
             self.velocity.x -= 300
-        if app.input.is_pressed("right"):
+        if Input.is_pressed("right"):
             self.velocity.x += 300
-        self.velocity.y -= 1200 * app.time.delta  # gravity
-        self.position = self.position + self.velocity * app.time.delta
+        self.velocity.y -= 1200 * Time.delta()  # gravity
+        self.position = self.position + self.velocity * Time.delta()
         if self.position.y < canvas.bottom() + 20:
             self.position.y = canvas.bottom() + 20
             self.velocity.y = 0
@@ -59,12 +59,10 @@ def main() raises:
   Space while W already holds "jump" is not a second jump.
 - **Actions are read once a frame, before `update`.** An action bound or unbound in `update` reads
   its new bindings from the next frame.
-- **Reading needs no `mut`.** A function that takes `app` without `mut`, such as a `draw(self, app:
-  App, mut canvas: Canvas)` method, can read an action; binding and unbinding need `mut`.
 - **A `UI` doesn't keep the keys from an action.** Typing a name with W in it into a text field
-  still holds an action bound to W, as `app.input.is_pressed(Key.W)` would read. Check
-  `ui.wants_keyboard(app)` or `ui.wants_mouse(app)` before acting on one (see [Keeping the game's
-  input apart](../ui/focus.md#keeping-the-games-input-apart)).
+  still holds an action bound to W, as `Input.is_pressed(Key.W)` would read. Check
+  `ui.wants_keyboard()` or `ui.wants_mouse()` before acting on one (see [Keeping the game's input
+  apart](../ui/focus.md#keeping-the-games-input-apart)).
 - `bind` adds to the bindings an action already has, and adds none twice. `bindings(action)` lists
   them, in the order they were bound, such as to show the controls on a settings screen.
 
@@ -76,15 +74,15 @@ read with `vector`, so a program moves by it the same way whichever the player u
 
 ```mojo
 # In `__init__`: WASD, the arrows or the left stick move.
-app.input.bind_vector(
+Input.bind_vector(
     "move", left=Key.A, right=Key.D, down=Key.S, up=Key.W, stick=Stick.LEFT
 )
-app.input.bind_vector(
+Input.bind_vector(
     "move", left=Key.LEFT, right=Key.RIGHT, down=Key.DOWN, up=Key.UP
 )
 
 # In `update`: move at up to 300 units a second.
-self.position = self.position + app.input.vector("move") * 300 * app.time.delta
+self.position = self.position + Input.vector("move") * 300 * Time.delta()
 ```
 
 - **Each key held pulls the vector its way, by 1,** and the stick adds where it points. Opposite
@@ -103,14 +101,14 @@ stick, such as `GamepadAxis.LEFT_X`, its sideways push, or a trigger, which read
 
 ```mojo
 # In `__init__`: Q and E, or the right stick pushed sideways, turn the ship.
-app.input.bind_axis(
+Input.bind_axis(
     "turn", negative=Key.Q, positive=Key.E, gamepad_axis=GamepadAxis.RIGHT_X
 )
 # The right trigger, or W, accelerates.
-app.input.bind_axis("throttle", positive=Key.W, gamepad_axis=GamepadAxis.RIGHT_TRIGGER)
+Input.bind_axis("throttle", positive=Key.W, gamepad_axis=GamepadAxis.RIGHT_TRIGGER)
 
 # In `update`:
-self.heading -= app.input.axis("turn") * 3 * app.time.delta
+self.heading -= Input.axis("turn") * 3 * Time.delta()
 ```
 
 **An action is one kind,** buttons, an axis, or a vector, set by the first call that binds it.
@@ -126,9 +124,9 @@ PC, Command on a Mac). Each matches the key on either side of the keyboard, as `
 
 ```mojo
 # In `__init__`: Ctrl+S saves, S on its own walks down.
-app.input.bind("save", Binding(Key.S, ctrl=True))
-app.input.bind("down", Key.S, Key.DOWN)
-app.input.bind("redo", Binding(Key.Z, ctrl=True, shift=True))
+Input.bind("save", Binding(Key.S, ctrl=True))
+Input.bind("down", Key.S, Key.DOWN)
+Input.bind("redo", Binding(Key.Z, ctrl=True, shift=True))
 ```
 
 **The binding that needs the most modifiers wins.** When the player holds Ctrl and presses S, both
@@ -158,10 +156,10 @@ the constant everywhere:
 comptime JUMP = Action("jump")
 
 # In `__init__`:
-app.input.bind(JUMP, Key.SPACE, Gamepad.SOUTH)
+Input.bind(JUMP, Key.SPACE, Gamepad.SOUTH)
 
 # In `update`:
-if app.input.just_pressed(JUMP):
+if Input.just_pressed(JUMP):
     self.jump()
 ```
 
@@ -174,8 +172,8 @@ this reads the controls from a settings file the player can edit:
 ```mojo
 # In `__init__`: the jump key, read from a settings file, Space if it isn't a key.
 var settings = JSON.load("settings.json")
-app.input.unbind("jump")
-app.input.bind("jump", Key.from_name(settings["jump"].string()).or_else(Key.SPACE))
+Input.unbind("jump")
+Input.bind("jump", Key.from_name(settings["jump"].string()).or_else(Key.SPACE))
 ```
 
 ## Players
@@ -187,8 +185,8 @@ players can bind "jump" to the same button and each jumps with their own pad:
 
 ```mojo
 # In `__init__`: two players, each on their own pad, the first also on the keyboard.
-app.input.bind("jump", Key.SPACE, Gamepad.SOUTH)
-app.input.bind("jump", Gamepad.SOUTH, player=1)
+Input.bind("jump", Key.SPACE, Gamepad.SOUTH)
+Input.bind("jump", Gamepad.SOUTH, player=1)
 ```
 
 A key or mouse button binding reads the keyboard or the mouse, whichever player's actions hold it,
@@ -207,7 +205,7 @@ in every player's:
 | Action | What it does | Bound to |
 |---|---|---|
 | `Action.FULLSCREEN` | Switches the window to `FULLSCREEN`, and back to the mode it was in (see [The window](../basics/programs.md#the-window)) | F11 and Alt+Enter |
-| `Action.QUIT` | Quits the run, as `app.window.close()` does | Nothing, until the program binds it |
+| `Action.QUIT` | Quits the run, as `Window.close()` does | Nothing, until the program binds it |
 | `Action.UI_UP`, `UI_DOWN`, `UI_LEFT`, `UI_RIGHT` | Move a `UI`'s focus, or step the focused widget (see [Focus and navigation](../ui/focus.md#the-keys-and-buttons)) | The arrows; the d-pad |
 | `Action.UI_ACCEPT` | Presses a `UI`'s focused widget | Enter and Space; south |
 | `Action.UI_BACK` | Takes a `UI`'s focus away, or closes an open dropdown | Escape; east |
@@ -215,9 +213,9 @@ in every player's:
 
 ```mojo
 # In `__init__`: Escape quits, and F12 switches full screen instead of F11 and Alt+Enter.
-app.input.bind(Action.QUIT, Key.ESCAPE)
-app.input.unbind(Action.FULLSCREEN)
-app.input.bind(Action.FULLSCREEN, Key.F12)
+Input.bind(Action.QUIT, Key.ESCAPE)
+Input.unbind(Action.FULLSCREEN)
+Input.bind(Action.FULLSCREEN, Key.F12)
 ```
 
 **`FULLSCREEN` and `QUIT` are quiet while the player types,** and for a key a `UI` acts on. While
@@ -228,6 +226,5 @@ cancels an edit rather than ending the program, and typing never switches full s
 The program still reads them as it reads any action.
 
 **The run acts on them from every player's map,** so binding `Action.QUIT` to player 2's Start
-button lets player 2 quit too: `app.input.bind(Action.QUIT, Gamepad.START, player=1)`. Every
-built-in action is bound as buttons, so binding one with `bind_axis` or `bind_vector` stops the
-program.
+button lets player 2 quit too: `Input.bind(Action.QUIT, Gamepad.START, player=1)`. Every built-in
+action is bound as buttons, so binding one with `bind_axis` or `bind_vector` stops the program.

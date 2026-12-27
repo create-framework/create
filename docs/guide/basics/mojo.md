@@ -53,15 +53,15 @@ into text, which is how a number reaches the screen: `canvas.text("Score: " + St
 value it was called on:
 
 ```mojo
-def distance_to_mouse(position: Point, app: App) -> Float64:
-    return position.distance(app.input.mouse_position)
+def center_text(mut canvas: Canvas, text: String):
+    canvas.text(text, (0, 0))
 ```
 
 **A function can't change its arguments, unless they are marked `mut`.** By default, an argument is
 only lent to the function to read. `mut` lends it for changing, and the changes reach the caller's
-value. That is why `update` is written `update(mut self, mut app: App, mut canvas: Canvas)`: it
-changes the program's own fields through `self`, draws on the `canvas`, and may change the run's
-settings through the `app`. A helper that only reads its arguments leaves `mut` out.
+value. That is why `update` is written `update(mut self, mut canvas: Canvas)`: it changes the
+program's own fields through `self`, and draws on the `canvas`. A helper that only reads its
+arguments leaves `mut` out.
 
 ## Structs
 
@@ -73,17 +73,17 @@ struct Game(Program):
     var player: Point
     var score: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         self.player = Point(0, 0)
         self.score = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         self.score += 1
 ```
 
 - **`__init__`** is the struct's **constructor**, the method that builds a new value of it. Mojo
-  calls it whenever one is made: `Game(app, canvas)` would call this one, and `run` makes the
-  program that way, so a program never calls its own `__init__`.
+  calls it whenever one is made: `Game(canvas)` would call this one, and `run` makes the program
+  that way, so a program never calls its own `__init__`.
 - **`out self`** says that `__init__` starts with no value at all and must set every field before it
   returns. Each field is set by name, `self.score = 0`, and until the last one is set, `self` can't
   be used in any other way: a method of the program can't be called on it yet, since it would read a
@@ -240,7 +240,7 @@ Instead of the star, a program can import each name it uses from the subpackage 
 [API reference](../../reference/README.md) lists every name under its subpackage:
 
 ```mojo
-from create.app import Program, App, run
+from create.app import Program, run
 from create.drawing import Canvas
 from create.color import Color
 from create.math import Point, sin

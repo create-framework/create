@@ -26,11 +26,11 @@ struct Rings(Shader):
 
 
 struct Sketch(Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         pass
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
-        canvas.fill(Rings(Float32(app.time.elapsed * 3)))
+    def update(mut self, mut canvas: Canvas):
+        canvas.fill(Rings(Float32(Time.elapsed() * 3)))
         canvas.circle((0, 0), 150)
 
 
@@ -60,10 +60,10 @@ choosing a colour. It is also the kind of number graphics cards are built for, s
 this way will be ready to run on one. In practice:
 
 - **A number field is a `Float32`.** The time so far is a `Float64`, so `Rings` is given
-  `Float32(app.time.elapsed * 3)`, which rounds it. A number written out, such as the 2 in
-  `Split(2)` below, needs nothing.
+  `Float32(Time.elapsed() * 3)`, which rounds it. A number written out, such as the 2 in `Split(2)`
+  below, needs nothing.
 - **Points and vectors are `Point32`s and `Vector32`s.** They do everything a `Point` and a `Vector`
-  do. `Point32(point)` turns a `Point` into one, such as `Point32(app.input.mouse_position)`.
+  do. `Point32(point)` turns a `Point` into one, such as `Point32(Input.mouse_position())`.
 - **The maths functions follow what they are given.** `sin`, `lerp`, `smoothstep`, and the others
   give a `Float32` when given one, and so work as they do elsewhere.
 - **To read a colour, use the methods that end in 32:** `luminance32()`, `to_hsv32()`, and

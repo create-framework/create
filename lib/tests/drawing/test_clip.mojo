@@ -36,10 +36,10 @@ comptime _SCENES = 8
 struct Clipped[scene: Int](Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.disable_stroke()
         canvas.fill(Color.RED)
         comptime if Self.scene == _RECT:
@@ -100,10 +100,10 @@ struct EdgeOf[clipped: Bool](Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         var disc = Circle((3.3, 1.7), 20.4)
         comptime if Self.clipped:
             with canvas.clip(disc):

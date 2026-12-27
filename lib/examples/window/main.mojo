@@ -33,40 +33,40 @@ struct WindowDemo(Program):
     var cursor: Int
     """Which of `cursors()` is set."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         # Window settings set in `__init__` show from the first frame.
-        app.window.set_letterbox_color(canvas.color_scheme()[BARS])
-        app.window.set_cursor(Cursor.CROSSHAIR)
+        Window.set_letterbox_color(canvas.color_scheme()[BARS])
+        Window.set_cursor(Cursor.CROSSHAIR)
 
         self.x = 100
         self.dir = 1
         self.cap = 0
         self.cursor = 1
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         # Each key changes one of the window's settings. F11 needs no code:
         # it is the built-in `Action.FULLSCREEN`.
-        if app.input.just_pressed(Key.SPACE):
-            var mode = app.window.autoscale()
+        if Input.just_pressed(Key.SPACE):
+            var mode = Window.autoscale()
             if mode == Autoscale.FIT:
-                app.window.set_autoscale(Autoscale.EXTEND)
+                Window.set_autoscale(Autoscale.EXTEND)
             elif mode == Autoscale.EXTEND:
-                app.window.set_autoscale(Autoscale.OFF)
+                Window.set_autoscale(Autoscale.OFF)
             else:
-                app.window.set_autoscale(Autoscale.FIT)
+                Window.set_autoscale(Autoscale.FIT)
 
-        if app.input.just_pressed(Key.R):
-            app.window.set_resizable(not app.window.is_resizable())
+        if Input.just_pressed(Key.R):
+            Window.set_resizable(not Window.is_resizable())
 
-        if app.input.just_pressed(Key.F):
+        if Input.just_pressed(Key.F):
             self.cap = (self.cap + 1) % len(frame_caps())
-            app.time.set_max_frame_rate(frame_caps()[self.cap])
+            Time.set_max_frame_rate(frame_caps()[self.cap])
 
-        if app.input.just_pressed(Key.C):
+        if Input.just_pressed(Key.C):
             self.cursor = (self.cursor + 1) % len(cursors())
-            app.window.set_cursor(cursors()[self.cursor])
+            Window.set_cursor(cursors()[self.cursor])
 
-        self.x += self.dir * 200 * app.time.delta
+        self.x += self.dir * 200 * Time.delta()
 
         # Set the sign rather than flip it: under EXTEND/OFF a shrinking
         # window can move canvas.right()/left() past the ball between frames,
@@ -85,10 +85,10 @@ struct WindowDemo(Program):
 
         # The origin is the middle of the design area and y grows upward, so
         # the lines below centre sit at negative y.
-        var cap = app.time.max_frame_rate()
+        var cap = Time.max_frame_rate()
         var lines: List[String] = [
             String(
-                app.window.autoscale(),
+                Window.autoscale(),
                 "   Scale ",
                 round(canvas.pixel_scale(), 2),
             ),
@@ -98,15 +98,15 @@ struct WindowDemo(Program):
                 " x ",
                 Int(canvas.height()),
                 "   Resizable ",
-                app.window.is_resizable(),
+                Window.is_resizable(),
             ),
             String(
                 "Frame rate ",
-                Int(round(app.time.frame_rate())),
+                Int(round(Time.frame_rate())),
                 "   Cap ",
                 String(cap) if cap > 0 else "none",
             ),
-            String(app.window.cursor()),
+            String(Window.cursor()),
         ]
 
         with canvas.style(font_size=24):

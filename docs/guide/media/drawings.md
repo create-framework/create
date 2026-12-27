@@ -17,10 +17,10 @@ from create import *
 struct Logos(Program):
     var logo: Drawing
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.logo = Drawing.load("assets/logo.svg")
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         canvas.draw(self.logo)  # centred on the origin, at its own size
         canvas.draw(self.logo, (-300, 0), width=100)  # 100 wide, in proportion
         canvas.draw(self.logo, (300, 0), width=100, height=300)  # stretched
@@ -88,7 +88,7 @@ shows.
 # In `update`, with a `map: Drawing` field: the country under the mouse,
 # filled in.
 for country in self.map.shapes():
-    if country.contains(app.input.mouse_position):
+    if country.contains(Input.mouse_position()):
         with canvas.style(fill=Color.YELLOW):
             canvas.draw(country)
 var france = self.map["france"]

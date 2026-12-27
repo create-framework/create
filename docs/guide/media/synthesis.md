@@ -18,16 +18,16 @@ struct Theremin(Program):
     var audio: Audio
     var note: Playback
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.audio = Audio()
         self.note = Playback.NONE
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        var pitch = map(app.input.mouse_position.x, canvas.left(), canvas.right(), 220, 880)
+    def update(mut self, mut canvas: Canvas) raises:
+        var pitch = map(Input.mouse_position().x, canvas.left(), canvas.right(), 220, 880)
         pitch = clamp(pitch, 110, 1760)
-        if app.input.just_pressed(Key.SPACE):
+        if Input.just_pressed(Key.SPACE):
             self.note = self.audio.play(Oscillator.sine(pitch), volume=0.5)
-        if app.input.just_released(Key.SPACE):
+        if Input.just_released(Key.SPACE):
             self.audio.release(self.note)
         self.audio.set_frequency(self.note, pitch)  # does nothing once the note has ended
         canvas.text("Hold Space and move the mouse", (0, 0))
@@ -102,7 +102,7 @@ var jump = Sound.synthesize(
 )
 
 # In `update`:
-if app.input.just_pressed(Key.SPACE):
+if Input.just_pressed(Key.SPACE):
     _ = self.audio.play(self.jump)
 ```
 
@@ -125,9 +125,9 @@ needs no release, like a plucked string.
 
 ```mojo
 # In `update`, with `audio: Audio` and `note: Playback` fields:
-if app.input.just_pressed(Key.SPACE):
+if Input.just_pressed(Key.SPACE):
     self.note = self.audio.play(Synth(Oscillator.sawtooth(110), Envelope(release=0.5)))
-if app.input.just_released(Key.SPACE):
+if Input.just_released(Key.SPACE):
     self.audio.release(self.note)
 ```
 
@@ -213,7 +213,7 @@ Each frame schedules the notes due a little ahead, so a note is always scheduled
 arrives, even after a slow frame. A time already past starts the playback at once. The program stops
 unless `at` is finite.
 
-**The audio clock isn't `app.time`.** `app.time` can be paused and scaled (see
-[Time](../motion/time.md)), and the frames it counts arrive unevenly, but the audio clock runs at
-the speakers' pace and never stops. Schedule sound by the audio clock, and to draw something on the
-beat, compare the audio clock with the beat's time, as `lib/examples/synth` does.
+**The audio clock isn't `Time`.** `Time` can be paused and scaled (see [Time](../motion/time.md)),
+and the frames it counts arrive unevenly, but the audio clock runs at the speakers' pace and never
+stops. Schedule sound by the audio clock, and to draw something on the beat, compare the audio clock
+with the beat's time, as `lib/examples/synth` does.

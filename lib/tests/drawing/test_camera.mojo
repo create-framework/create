@@ -11,16 +11,16 @@ from std.testing import (
 from create import *
 from create.app.headless import run_headless
 from create.math.point import Point
-from create.time._run_clock import _set_run_clock
+from create.time._time_state import _set_run_clock
 
 
 struct IdentityCameraRect(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.camera = Camera()
         canvas.disable_stroke()
@@ -41,10 +41,10 @@ def test_identity_camera_matches_no_camera() raises -> None:
 struct PannedCameraRect(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.camera = Camera(Point(20.0, 0.0), 1.0)
         canvas.disable_stroke()
@@ -63,10 +63,10 @@ def test_camera_position_pans_world_content() raises -> None:
 struct ZoomedCameraRect(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.camera = Camera(Point(0.0, 0.0), 2.0)
         canvas.disable_stroke()
@@ -85,10 +85,10 @@ def test_camera_zoom_scales_world_content() raises -> None:
 struct OverlayIgnoresCamera(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.camera = Camera(Point(50.0, 0.0), 1.0)
         canvas.disable_stroke()
@@ -108,10 +108,10 @@ def test_overlay_ignores_the_active_camera() raises -> None:
 struct OverlayRestoresCamera(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.camera = Camera(Point(20.0, 0.0), 1.0)
         canvas.disable_stroke()
@@ -165,11 +165,11 @@ struct CameraSetInInit(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
         canvas.camera = Camera(Point(20.0, 0.0), 1.0)
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         canvas.fill(Color.RED)
@@ -187,10 +187,10 @@ def test_a_camera_set_in_init_lasts_into_later_frames() raises -> None:
 struct CameraMovedMidFrame(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         canvas.fill(Color.RED)
@@ -214,10 +214,10 @@ def test_moving_the_camera_mid_frame_moves_only_what_follows() raises -> None:
 struct OverlayRestoresAMovedCamera(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         canvas.fill(Color.RED)
@@ -280,10 +280,10 @@ def test_a_quarter_turn_turns_the_world_clockwise_on_screen() raises:
 struct TurnedCameraRect(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.camera = Camera(rotation=PI / 2)
         canvas.disable_stroke()

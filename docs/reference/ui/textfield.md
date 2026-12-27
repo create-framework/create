@@ -10,7 +10,7 @@ A click gives it focus and places the caret under the pointer; while it
 has focus, typing and the editing keys change its text, Enter submits
 it, and a click elsewhere or Escape (`Action.UI_BACK`) takes its focus
 away. While it has focus it takes typed text, whatever
-`app.input.set_text_input_enabled` last set; when it loses focus, text
+`Input.set_text_input_enabled` last set; when it loses focus, text
 input goes back to that setting.
 
 ```mojo
@@ -20,7 +20,7 @@ var name = TextField(
 )
 
 # In `update`:
-self.name.update(app, canvas)
+self.name.update(canvas)
 canvas.draw(self.name)
 if self.name.just_submitted():
     self.start_game(self.name.text())
@@ -82,7 +82,7 @@ def __init__(
 ### `update`
 
 ```mojo
-def update(mut self, mut app: App, mut canvas: Canvas) raises
+def update(mut self, mut canvas: Canvas) raises
 ```
 
 Read what the mouse and keyboard did to it this frame, taking focus on a click and typing while it has it, and work out its look: call it before drawing it.
@@ -288,10 +288,18 @@ def select_all(mut self)
 
 Select the whole text, as Ctrl+A does (Cmd+A on macOS).
 
-### `cut`
+### `copy_selection`
 
 ```mojo
-def cut(mut self, mut app: App)
+def copy_selection(self)
+```
+
+Put the selection on the clipboard, if there is one.
+
+### `cut_selection`
+
+```mojo
+def cut_selection(mut self)
 ```
 
 Put the selection on the clipboard and delete it.
@@ -299,7 +307,7 @@ Put the selection on the clipboard and delete it.
 ### `paste`
 
 ```mojo
-def paste(mut self, app: App)
+def paste(mut self)
 ```
 
 Insert the clipboard's text, as if typed.

@@ -256,7 +256,7 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         it. Outside the image it is `Color.TRANSPARENT`.
 
         `point` is in the units the image was drawn in: under a transform,
-        pass `canvas.to_local(app.input.mouse_position)` rather than the
+        pass `canvas.to_local(Input.mouse_position())` rather than the
         mouse position itself."""
         return self.pixel(
             point,
@@ -274,7 +274,7 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         less, it is `Color.TRANSPARENT`.
 
         `point` is in the units the image was drawn in: under a transform,
-        pass `canvas.to_local(app.input.mouse_position)` rather than the
+        pass `canvas.to_local(Input.mouse_position())` rather than the
         mouse position itself. Each pixel covers its left and top edges but
         not its right and bottom ones."""
         var w = Float64(width)

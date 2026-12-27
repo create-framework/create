@@ -20,7 +20,7 @@ work=$(cd "$work" && pwd -P)
 # the project template a Create package installs.
 template="$work/prefix/share/create/template"
 mkdir -p "$template/assets"
-printf '# A template\nstruct MyApp(Program):\n    def __init__(out self, mut app: App, mut canvas: Canvas):\nrun[MyApp](title="{{name}}")\n' \
+printf '# A template\nstruct MyApp(Program):\n    def __init__(out self, mut canvas: Canvas):\nrun[MyApp](title="{{name}}")\n' \
     >"$template/main.mojo"
 printf 'not really a png\n' >"$template/assets/logo.png"
 logo="$template/assets/logo.png"

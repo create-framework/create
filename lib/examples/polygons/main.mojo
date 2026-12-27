@@ -34,7 +34,7 @@ struct Polygons(Program):
     var grab: Vector
     """From the mouse to the pentagram's centre, while dragging."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         self.inner_ratio = 0.45
         self.pentagram = pentagram(PENTAGRAM_HOME, 55)
         self.dragging = False
@@ -43,25 +43,23 @@ struct Polygons(Program):
         # The style every frame starts from.
         canvas.disable_stroke()
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         # The camera never moves, so the mouse is in the space the shapes
         # are in.
-        var mouse = app.input.mouse_position
+        var mouse = Input.mouse_position()
 
-        if app.input.is_pressed(Key.UP):
-            self.inner_ratio = min(self.inner_ratio + app.time.delta, 1)
-        if app.input.is_pressed(Key.DOWN):
-            self.inner_ratio = max(self.inner_ratio - app.time.delta, 0.1)
+        if Input.is_pressed(Key.UP):
+            self.inner_ratio = min(self.inner_ratio + Time.delta(), 1)
+        if Input.is_pressed(Key.DOWN):
+            self.inner_ratio = max(self.inner_ratio - Time.delta(), 0.1)
 
         # Held where it was grabbed, so the pentagram doesn't jump to put
         # its middle under the cursor.
-        if app.input.just_pressed(Mouse.LEFT) and self.pentagram.contains(
-            mouse
-        ):
+        if Input.just_pressed(Mouse.LEFT) and self.pentagram.contains(mouse):
             self.dragging = True
             self.grab = self.pentagram.center() - mouse
 
-        if app.input.just_released(Mouse.LEFT):
+        if Input.just_released(Mouse.LEFT):
             self.dragging = False
         if self.dragging:
             self.pentagram = self.pentagram.move_to(mouse + self.grab)
@@ -88,7 +86,7 @@ struct Polygons(Program):
 
         # Stars turning either way. Every star's first tip points up at
         # rest; `start_angle` turns it.
-        var turn = app.time.elapsed * SPIN
+        var turn = Time.elapsed() * SPIN
         for i in range(3):
             var tips = 5 + i
             var direction = 1.0 if i % 2 == 0 else -1.0

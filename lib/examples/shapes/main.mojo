@@ -26,11 +26,11 @@ struct Shapes(Program):
     var fill_rule: FillRule
     """How every shape is filled; F switches it."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         self.fill_rule = FillRule.EVEN_ODD
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
-        if app.input.just_pressed(Key.F):
+    def update(mut self, mut canvas: Canvas):
+        if Input.just_pressed(Key.F):
             if self.fill_rule == FillRule.EVEN_ODD:
                 self.fill_rule = FillRule.NONZERO
             else:
@@ -43,7 +43,7 @@ struct Shapes(Program):
             star(Point(400, -20)).with(fill_rule=self.fill_rule),
         ]
         var colors: List[Color] = [TAB, RING, STAR]
-        var mouse = app.input.mouse_position
+        var mouse = Input.mouse_position()
         var cursor = Circle(mouse, CURSOR_RADIUS)
 
         # A shape is filled by its rule, and stroked along every outline, a

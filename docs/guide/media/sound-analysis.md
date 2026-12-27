@@ -18,12 +18,12 @@ from create import *
 struct Visualiser(Program):
     var audio: Audio
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.audio = Audio()
         var drone = Synth(Oscillator.sawtooth(55), filter=Filter.low_pass(1200, resonance=4))
         _ = self.audio.play(drone, volume=0.4)
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.fill(Color.CYAN)
         canvas.circle((0, 100), 20 + self.audio.level() * 200)
 

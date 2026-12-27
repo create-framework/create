@@ -36,7 +36,7 @@ struct Synthesiser(Program):
     var step: Int
     """How many bass notes have played."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.audio = Audio()
         self.keys = [Key.A, Key.S, Key.D, Key.F, Key.G, Key.H, Key.J, Key.K]
         self.notes = List[Playback](length=len(self.keys), fill=Playback.NONE)
@@ -44,10 +44,10 @@ struct Synthesiser(Program):
         self.next_beat = self.audio.time() + LOOKAHEAD
         self.step = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         # The mouse's height opens the filter, from muffled to bright.
         var cutoff = map(
-            app.input.mouse_position.y, canvas.bottom(), canvas.top(), 300, 6000
+            Input.mouse_position().y, canvas.bottom(), canvas.top(), 300, 6000
         )
         var filter = Filter.low_pass(clamp(cutoff, 100, 12000), resonance=3)
 
@@ -55,7 +55,7 @@ struct Synthesiser(Program):
         # 2 to the power of a twelfth higher than the one below.
         var scale: List[Int] = [0, 2, 4, 5, 7, 9, 11, 12]
         for i in range(len(self.keys)):
-            if app.input.just_pressed(self.keys[i]):
+            if Input.just_pressed(self.keys[i]):
                 var pitch = MIDDLE_C * pow(2.0, Float64(scale[i]) / 12.0)
                 self.notes[i] = self.audio.play(
                     Synth(
@@ -67,11 +67,11 @@ struct Synthesiser(Program):
                     ),
                     volume=0.2,
                 )
-            if app.input.just_released(self.keys[i]):
+            if Input.just_released(self.keys[i]):
                 self.audio.release(self.notes[i])
             self.audio.set_filter(self.notes[i], filter)
 
-        if app.input.just_pressed(Key.B):
+        if Input.just_pressed(Key.B):
             self.bass_playing = not self.bass_playing
             self.next_beat = self.audio.time() + LOOKAHEAD
 

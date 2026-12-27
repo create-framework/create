@@ -34,35 +34,35 @@ def _run_in_window[P: Program](mut kept: _KeptWindow[GPUWindow]) raises:
 struct LeavesStateBehind(Program):
     """Ends its frames in a clip, and in another blend mode."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         pass
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.RED)
         with canvas.clip(Circle((0, 0), 10)):
             with canvas.style(Style(blend_mode=BlendMode.SUBTRACT)):
                 canvas.fill(Color.GREEN)
                 canvas.rectangle((0, 0), 30, 30)
-        if app.time.frame_count() == 3:
-            app.window.close()
+        if Time.frame_count() == 3:
+            Window.close()
 
 
 struct SavesTheFrame(Program):
     """Saves its second frame, which starts from the pixels of its first, as
     the graphics card drew it."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.set_autoclear_enabled(False)
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        if app.time.frame_count() == 1:
+    def update(mut self, mut canvas: Canvas) raises:
+        if Time.frame_count() == 1:
             canvas.fill(Color.WHITE)
             canvas.rectangle((0, 0), 40, 40)
             canvas.fill(Color(0, 0, 255, 128))
             canvas.rectangle((0, 0), 20, 20)
         else:
             canvas.save_image(_PICTURE)
-            app.window.close()
+            Window.close()
 
 
 def _picture() raises -> Image:

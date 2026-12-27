@@ -5,6 +5,7 @@ from std.testing import TestSuite, assert_equal, assert_true
 
 from create import *
 from create.text.font import _fallback_font
+from create.input._input_state import _input
 
 
 struct ExtendAfterFirst(Program):
@@ -12,12 +13,12 @@ struct ExtendAfterFirst(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.background(Color.BLUE)
-        app.window.set_autoscale(Autoscale.EXTEND)
+        Window.set_autoscale(Autoscale.EXTEND)
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLUE)
 
 
@@ -43,13 +44,13 @@ struct DrawsInInit(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.disable_stroke()
         canvas.fill(Color.RED)
         canvas.rectangle((0, 0), 60, 60)
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.rectangle((0, 0), 20, 20)
         canvas.fill(Color.BLUE)
         canvas.rectangle((-40, -40), 10, 10)
@@ -83,11 +84,11 @@ struct TransformsInInit(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.translate(Vector(30, 0))
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.disable_stroke()
         canvas.fill(Color.RED)
         canvas.rectangle((0, 0), 10, 10)
@@ -110,16 +111,16 @@ struct FillsByRole[toggle: Bool](Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.disable_stroke()
         canvas.fill(ColorRole.PRIMARY)
         canvas.set_color_scheme(ColorScheme.light())
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.rectangle((0, 0), 20, 20)
         comptime if Self.toggle:
-            if app.time.frame_count() == 2:
+            if Time.frame_count() == 2:
                 canvas.set_color_scheme(ColorScheme.dark())
 
 
@@ -142,11 +143,11 @@ struct StrokesByDefault(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.set_color_scheme(ColorScheme.dark())
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         with canvas.style(stroke_thickness=10):
             canvas.rectangle((0, 0), 60, 60)
 
@@ -166,14 +167,14 @@ struct CountsFrames(Program):
     var created_on: Int
     var first_update_ok: Bool
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        self.created_on = app.time.frame_count()
+    def __init__(out self, mut canvas: Canvas) raises:
+        self.created_on = Time.frame_count()
         self.first_update_ok = False
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        if app.time.frame_count() == 1:
-            self.first_update_ok = self.created_on == 1 and app.time.delta == 0
-        var ok = self.first_update_ok and app.time.frame_count() == 2
+    def update(mut self, mut canvas: Canvas) raises:
+        if Time.frame_count() == 1:
+            self.first_update_ok = self.created_on == 1 and Time.delta() == 0
+        var ok = self.first_update_ok and Time.frame_count() == 2
         canvas.background(Color.GREEN if ok else Color.RED)
 
 
@@ -188,11 +189,11 @@ struct DrawsOnce(Program):
 
     var updates: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        app.time.set_frame_mode(FrameMode.ON_DEMAND)
+    def __init__(out self, mut canvas: Canvas) raises:
+        Time.set_frame_mode(FrameMode.ON_DEMAND)
         self.updates = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         self.updates += 1
         if self.updates == 2:
             canvas.background(Color.GREEN)
@@ -209,11 +210,11 @@ struct LowersTheDensity(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        app.window.set_pixel_density(0.5)
+    def __init__(out self, mut canvas: Canvas) raises:
+        Window.set_pixel_density(0.5)
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         canvas.fill(Color.RED)
         canvas.rectangle((0, 0), 100, 50)
@@ -238,14 +239,13 @@ struct SetsTheCursor(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        app.window.set_cursor(Cursor.CROSSHAIR)
+    def __init__(out self, mut canvas: Canvas) raises:
+        Window.set_cursor(Cursor.CROSSHAIR)
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        app.window.set_cursor(
-            Cursor.HIDDEN if app.window.cursor()
-            != Cursor.HIDDEN else Cursor.HAND
+    def update(mut self, mut canvas: Canvas) raises:
+        Window.set_cursor(
+            Cursor.HIDDEN if Window.cursor() != Cursor.HIDDEN else Cursor.HAND
         )
         canvas.background(Color.GREEN)
 
@@ -261,7 +261,7 @@ struct Labelled[in_init: Bool, every_frame: Bool](Program):
 
     var font: Font
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         # The symbols face's Latin letters are hinted a little differently,
         # so the label renders differently under it.
         var symbols = _fallback_font()
@@ -269,7 +269,7 @@ struct Labelled[in_init: Bool, every_frame: Bool](Program):
             canvas.font(symbols)
         self.font = symbols
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         comptime if Self.every_frame:
             canvas.font(self.font)
@@ -305,15 +305,15 @@ struct PressesOnce(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        if app.time.frame_count() == 2:
-            app.input._key_down(Key.A)
-            app.input._type_text("a")
-        var held = app.input.is_pressed(Key.A)
-        var edge = app.input.just_pressed(Key.A) or app.input.typed_text != ""
+    def update(mut self, mut canvas: Canvas) raises:
+        if Time.frame_count() == 2:
+            _input()[]._key_down(Key.A)
+            _input()[]._type_text("a")
+        var held = Input.is_pressed(Key.A)
+        var edge = Input.just_pressed(Key.A) or Input.typed_text() != ""
         canvas.background(Color.GREEN if held and not edge else Color.RED)
 
 

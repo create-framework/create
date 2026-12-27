@@ -1,6 +1,6 @@
 from std.testing import TestSuite, assert_equal
 from create.time.clock import Clock
-from create.time._run_clock import _set_run_clock
+from create.time._time_state import _set_run_clock
 
 
 def test_each_clock_reads_its_own_time() raises -> None:

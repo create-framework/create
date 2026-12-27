@@ -5,7 +5,7 @@ from std.reflection import SourceLocation
 from std.utils import Variant
 
 from create._native import at, hand_over, layout_of, take
-from create.app import App, Cursor
+from create.app import Cursor
 from create.geometry import Align, Circle, Rectangle
 from create.math import OptionalNumber, Point
 from create.drawing import Canvas
@@ -122,7 +122,6 @@ def _take_widget(kind: Int, address: Int) -> _Widget:
 def _update_alone(
     kind: Int,
     widget: Int,
-    mut app: App,
     mut canvas: Canvas,
     location: SourceLocation,
 ) raises:
@@ -134,11 +133,9 @@ def _update_alone(
         if kind == i:
             var theme = _Theme.default(canvas.color_scheme())
             comptime if conforms_to(T, _TreeWidget):
-                at[T](widget)._update(
-                    app, canvas, theme, free=True, at=location
-                )
+                at[T](widget)._update(canvas, theme, free=True, at=location)
             elif i == Panel._KIND:
-                at[Panel](widget)._update(app, canvas, theme)
+                at[Panel](widget)._update(canvas, theme)
             return
 
 
@@ -557,7 +554,6 @@ def _draw_widget(widget: _Widget, mut canvas: Canvas):
 
 def _update_widget(
     mut widget: _Widget,
-    mut app: App,
     mut canvas: Canvas,
     theme: _Theme,
     *,
@@ -574,13 +570,12 @@ def _update_widget(
     var reply = _Reply(theme.copy(), False, False)
     if widget.isa[Panel]():
         ref panel = widget[Panel]
-        panel._update(app, canvas, theme)
+        panel._update(canvas, theme)
         reply.theme.surface = panel.surface_color()
         reply.theme.content = panel.content_color()
     elif widget.isa[ScrollArea]():
         ref area = widget[ScrollArea]
         area._update(
-            app,
             canvas,
             theme,
             free=free,
@@ -594,7 +589,6 @@ def _update_widget(
             comptime if conforms_to(T, _TreeWidget):
                 if widget.isa[T]():
                     widget[T]._update(
-                        app,
                         canvas,
                         theme,
                         free=free,

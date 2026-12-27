@@ -18,11 +18,11 @@ from create import *
 struct Wall(Program):
     var bricks: Pattern
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         var brick = Image.load("assets/brick.png")
         self.bricks = Pattern(brick, width=32)  # each tile 32 units wide
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         canvas.background(Color(150, 200, 240))
         canvas.disable_stroke()
         canvas.fill(self.bricks)

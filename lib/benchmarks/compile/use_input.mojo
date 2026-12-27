@@ -11,19 +11,18 @@ from create import *
 struct Controls(Program):
     var position: Point
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        ref input = app.input
-        input.bind("jump", Key.SPACE, Key.W, Gamepad.SOUTH)
-        input.bind("fire", Mouse.LEFT)
-        input.bind("save", Binding(Key.S, ctrl=True))
-        input.bind("redo", Binding(Key.Z, ctrl=True, shift=True))
-        input.bind_axis(
+    def __init__(out self, mut canvas: Canvas) raises:
+        Input.bind("jump", Key.SPACE, Key.W, Gamepad.SOUTH)
+        Input.bind("fire", Mouse.LEFT)
+        Input.bind("save", Binding(Key.S, ctrl=True))
+        Input.bind("redo", Binding(Key.Z, ctrl=True, shift=True))
+        Input.bind_axis(
             "turn",
             negative=Key.Q,
             positive=Key.E,
             gamepad_axis=GamepadAxis.RIGHT_X,
         )
-        input.bind_vector(
+        Input.bind_vector(
             "move",
             left=Key.A,
             right=Key.D,
@@ -31,51 +30,50 @@ struct Controls(Program):
             up=Key.W,
             stick=Stick.LEFT,
         )
-        input.bind(Action.QUIT, Key.ESCAPE)
-        input.unbind(Action.FULLSCREEN)
-        app.input.bind("jump", Gamepad.SOUTH, player=1)
-        app.input.unbind("jump", player=1)
+        Input.bind(Action.QUIT, Key.ESCAPE)
+        Input.unbind(Action.FULLSCREEN)
+        Input.bind("jump", Gamepad.SOUTH, player=1)
+        Input.unbind("jump", player=1)
         self.position = (0, 0)
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        ref input = app.input
-        if input.just_pressed("jump") or input.is_pressed("fire"):
+    def update(mut self, mut canvas: Canvas) raises:
+        if Input.just_pressed("jump") or Input.is_pressed("fire"):
             self.position = self.position + Vector.UP
-        if input.just_released("save"):
-            print(input.axis("turn"))
-        self.position = self.position + input.vector("move") * app.time.delta
+        if Input.just_released("save"):
+            print(Input.axis("turn"))
+        self.position = self.position + Input.vector("move") * Time.delta()
 
-        if input.is_pressed(Key.LEFT) or input.just_pressed(Key.SPACE):
+        if Input.is_pressed(Key.LEFT) or Input.just_pressed(Key.SPACE):
             print(
-                input.just_released(Key.CTRL),
-                input.typed_text,
-                input.just_typed(Key.A),
+                Input.just_released(Key.CTRL),
+                Input.typed_text(),
+                Input.just_typed(Key.A),
             )
-        for event in input.keyboard_events():
+        for event in Input.keyboard_events():
             if (
                 event.is_press(Key.SPACE)
                 or event.kind == KeyboardEventKind.RELEASE
             ):
                 print(event.time, event.key)
 
-        if input.is_pressed(Mouse.RIGHT) or input.just_pressed(Mouse.LEFT):
+        if Input.is_pressed(Mouse.RIGHT) or Input.just_pressed(Mouse.LEFT):
             print(
-                input.mouse_position,
-                input.mouse_movement,
-                input.mouse_wheel,
-                input.just_released(Mouse.LEFT),
+                Input.mouse_position(),
+                Input.mouse_movement(),
+                Input.mouse_wheel(),
+                Input.just_released(Mouse.LEFT),
             )
-        for event in input.mouse_events():
+        for event in Input.mouse_events():
             if event.is_press() or event.kind == MouseEventKind.MOVE:
                 print(event.position, event.time)
 
-        if input.is_pressed(Gamepad.START) or input.just_pressed(Gamepad.EAST):
+        if Input.is_pressed(Gamepad.START) or Input.just_pressed(Gamepad.EAST):
             print(
-                input.gamepad_left_stick(),
-                input.gamepad_right_stick(),
-                input.just_released(Gamepad.NORTH),
+                Input.gamepad_left_stick(),
+                Input.gamepad_right_stick(),
+                Input.just_released(Gamepad.NORTH),
             )
-        for event in input.gamepad_events():
+        for event in Input.gamepad_events():
             if (
                 event.is_press(Gamepad.SOUTH)
                 or event.kind == GamepadEventKind.AXIS

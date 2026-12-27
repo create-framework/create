@@ -105,7 +105,7 @@ def pixel(self, point: Point, *, drawn_at: Point) -> Color
 The pixel under `point` when the image is drawn centred on `drawn_at` at its own size, as `canvas.image(image, drawn_at)` draws it. Outside the image it is `Color.TRANSPARENT`.
 
 `point` is in the units the image was drawn in: under a transform,
-pass `canvas.to_local(app.input.mouse_position)` rather than the
+pass `canvas.to_local(Input.mouse_position())` rather than the
 mouse position itself.
 
 ```mojo
@@ -122,7 +122,7 @@ def pixel(
 The pixel under `point` when the image is drawn centred on `drawn_at`, stretched to `width` by `height`, as `canvas.image` draws it. Outside the image, or when the width or height is 0 or less, it is `Color.TRANSPARENT`.
 
 `point` is in the units the image was drawn in: under a transform,
-pass `canvas.to_local(app.input.mouse_position)` rather than the
+pass `canvas.to_local(Input.mouse_position())` rather than the
 mouse position itself. Each pixel covers its left and top edges but
 not its right and bottom ones.
 

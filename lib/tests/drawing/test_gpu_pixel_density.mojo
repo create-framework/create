@@ -18,6 +18,8 @@ from create.drawing._gpu import (
 from create.drawing._gpu_renderer import GPURenderer, _Target, _texture
 from create.drawing._surface import MemorySurface
 from create.drawing.canvas import _PersistentCanvasState
+from create.app._window_state import _window
+from create.app._run_state import _reset_run
 
 
 struct Halves(Program):
@@ -25,13 +27,13 @@ struct Halves(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.background(Color.RED)
         with canvas.style(fill=Color.BLUE, stroke_enabled=False):
             canvas.rectangle((8, 0), 16, 32)
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         pass
 
 
@@ -44,12 +46,12 @@ def _stretched(
     `shown`'s size: the frame read back, and the texture read into `shown`."""
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
-    var app = App()
-    app.window.set_design_size(32, 32)
-    app.window._set_viewport(state, 32, 32)
+    _reset_run()
+    Window.set_design_size(32, 32)
+    _window()[]._set_viewport(state, 32, 32)
     var host = Slot(_Host[Halves]())
     var program = _Driver.of[Halves](host.address())
-    first_step(program, app, state)
+    first_step(program, state)
     state._backend[].present_gpu(renderer, 32, 32, state._view.scale)
     _ = state^
     _ = program^

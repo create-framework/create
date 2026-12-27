@@ -4,22 +4,22 @@ from create.math import OptionalNumber
 from create._stop import _stop
 from create.color.color import Color
 from create.drawing.autoscale import Autoscale
-from create.drawing.canvas import _PersistentCanvasState
 from create.drawing.render_backend import RenderBackend
 from .window_mode import WindowMode
 from .cursor import Cursor
+from create.app._window_state import _window
 
 
-struct Window(Copyable, Movable):
+struct Window:
     """The run's window and its settings: the design size and how it maps
     onto the window, the pixel density, the title, resizing, the window
     mode, the cursor, and the letterbox colour, and `close()`, which ends the
     run.
 
     Set a setting with its `set_` method, such as
-    `app.window.set_autoscale(Autoscale.EXTEND)`, and read it back with
-    the method of its name, such as `app.window.autoscale()`, or for a
-    Boolean setting, `app.window.is_resizable()`. A headless run has no
+    `Window.set_autoscale(Autoscale.EXTEND)`, and read it back with
+    the method of its name, such as `Window.autoscale()`, or for a
+    Boolean setting, `Window.is_resizable()`. A headless run has no
     window, but keeps the settings, and its design size and autoscale map
     the frame as a window's do.
 
@@ -32,69 +32,28 @@ struct Window(Copyable, Movable):
     the new value, not the one the frame in hand was built with. The title,
     resizing, the cursor, and the letterbox colour show with the frame they
     are set in.
+
+    Its methods are called on the type, from anywhere: `Window.close()`.
+    There is one window, the run's, and each run starts its settings afresh:
+    one made outside a run is gone when the run starts.
     """
 
-    var _backend: RenderBackend
-    """The renderer the loop draws with, `CPU` or `GPU`, never `AUTO`: the
-    GPU loops set it before `__init__`."""
-    var _autoscale: Autoscale
-    var _design_w: Int
-    var _design_h: Int
-    var _pixel_density: Float64
-    """The density the program asked for, `Float64.MAX` for the display's:
-    read back and drawn at no higher than the display's."""
-    var _display_density: Float64
-    """The window's pixels per logical pixel, measured by the windowed loops
-    at the top of each frame; 1 headless."""
-    var _title: String
-    var _resizable: Bool
-    var _window_mode: WindowMode
-    var _mode_before_fullscreen: WindowMode
-    """The window mode before the last switch to `FULLSCREEN`, however it
-    was made, which `Action.FULLSCREEN` returns to."""
-    var _cursor: Cursor
-    var _cursor_request: Cursor
-    """The cursor a `UI` asked for over its widgets, this frame only, when
-    `_cursor_requested`; see `App._shown_cursor`."""
-    var _cursor_requested: Bool
-    var _letterbox_color: Color
-    var _closing: Bool
-    """Whether `close` was called: the loop ends the run after the frame."""
-    var _exposed: Bool
-    """Whether the window was exposed this frame: uncovered, or its contents
-    otherwise lost, so the last frame has to be shown again."""
-
-    def __init__(out self):
-        self._backend = RenderBackend.CPU
-        self._autoscale = Autoscale.FIT
-        self._design_w = 0
-        self._design_h = 0
-        self._pixel_density = Float64.MAX
-        self._display_density = 1.0
-        self._title = ""
-        self._resizable = True
-        self._window_mode = WindowMode.WINDOWED
-        self._mode_before_fullscreen = WindowMode.WINDOWED
-        self._cursor = Cursor.ARROW
-        self._cursor_request = Cursor.ARROW
-        self._cursor_requested = False
-        self._letterbox_color = Color.BLACK
-        self._closing = False
-        self._exposed = False
-
-    def backend(self) -> RenderBackend:
+    @staticmethod
+    def backend() -> RenderBackend:
         """Which renderer draws the run's frames: `RenderBackend.GPU` or
         `RenderBackend.CPU`. A run given `RenderBackend.AUTO` reads the one it
         picked. Fixed for the run, so it has no setter."""
-        return self._backend
+        return _window()[]._backend
 
-    def design_size(self) -> Tuple[Int, Int]:
+    @staticmethod
+    def design_size() -> Tuple[Int, Int]:
         """The width and height the program is authored in: the size passed
         to `run` unless set."""
-        return (self._design_w, self._design_h)
+        return (_window()[]._design_w, _window()[]._design_h)
 
+    @staticmethod
     @always_inline
-    def set_design_size(mut self, width: Int, height: Int):
+    def set_design_size(width: Int, height: Int):
         """Author this program in a fixed world size, scaled to any window.
 
         Overrides the size passed to `run`, so a program can pin its own
@@ -108,27 +67,31 @@ struct Window(Copyable, Movable):
         A `width` or `height` that isn't more than 0 stops the program.
         """
         _check_size("Window.set_design_size", width, height, call_location())
-        self._design_w = width
-        self._design_h = height
+        _window()[]._design_w = width
+        _window()[]._design_h = height
 
-    def autoscale(self) -> Autoscale:
+    @staticmethod
+    def autoscale() -> Autoscale:
         """How the design size maps onto the window. `FIT` unless set."""
-        return self._autoscale
+        return _window()[]._autoscale
 
-    def set_autoscale(mut self, mode: Autoscale):
+    @staticmethod
+    def set_autoscale(mode: Autoscale):
         """Choose how the design size maps onto the window: see
         `Autoscale`. Applies from the next frame."""
-        self._autoscale = mode
+        _window()[]._autoscale = mode
 
-    def pixel_density(self) -> Float64:
+    @staticmethod
+    def pixel_density() -> Float64:
         """The density asked for with `set_pixel_density`, capped at the
         display's: the display's density unless set lower. The frame's size
         is rounded to whole pixels, so its own density can differ slightly;
         a headless run draws at 1 whatever this reads."""
-        return min(self._pixel_density, self._display_density)
+        return min(_window()[]._pixel_density, _window()[]._display_density)
 
+    @staticmethod
     @always_inline
-    def set_pixel_density(mut self, density: OptionalNumber):
+    def set_pixel_density(density: OptionalNumber):
         """Draw the frame at `density` pixels to each of the window's logical
         pixels, and stretch it over the window; `None` draws at the
         display's density again.
@@ -145,7 +108,7 @@ struct Window(Copyable, Movable):
         the program.
         """
         if not density:
-            self._pixel_density = Float64.MAX
+            _window()[]._pixel_density = Float64.MAX
             return
         if not density.value() > 0.0:  # NaN included
             _stop(
@@ -153,58 +116,67 @@ struct Window(Copyable, Movable):
                 String("density must be more than 0, got ", density.value()),
                 call_location(),
             )
-        self._pixel_density = density.value()
+        _window()[]._pixel_density = density.value()
 
-    def display_density(self) -> Float64:
+    @staticmethod
+    def display_density() -> Float64:
         """How many of the display's pixels there are to each of the
         window's logical pixels: 2.0 on a display the system scales to
         200%, 1.25 at 125%, and 1.0 unscaled or headless. It follows the
         window to a display at another scale."""
-        return self._display_density
+        return _window()[]._display_density
 
-    def title(self) -> String:
+    @staticmethod
+    def title() -> String:
         """The window's title: `run`'s `title` unless set."""
-        return self._title
+        return _window()[]._title
 
-    def set_title(mut self, title: String):
+    @staticmethod
+    def set_title(title: String):
         """Retitle the window: a score, a level name, an unsaved mark.
 
         Shows with the frame it is set in: the loop applies it before
         presenting, and only when it changed, so setting it every frame
         costs nothing. A headless run has no window and ignores it.
         """
-        self._title = title
+        _window()[]._title = title
 
-    def is_resizable(self) -> Bool:
+    @staticmethod
+    def is_resizable() -> Bool:
         """Whether the user can resize the window: `run`'s `resizable`
         unless set."""
-        return self._resizable
+        return _window()[]._resizable
 
-    def set_resizable(mut self, enabled: Bool):
+    @staticmethod
+    def set_resizable(enabled: Bool):
         """Let the user drag the window's edges to resize it, or stop them.
 
         Applied with the frame it is set in, like `title`. A headless run
         ignores it. For a fixed choice, `enable_resizing()` and
         `disable_resizing()` read better.
         """
-        self._resizable = enabled
+        _window()[]._resizable = enabled
 
-    def enable_resizing(mut self):
+    @staticmethod
+    def enable_resizing():
         """Let the user drag the window's edges to resize it, as they can by
         default. Applied with the frame it is set in, like `title`."""
-        self.set_resizable(True)
+        Window.set_resizable(True)
 
-    def disable_resizing(mut self):
+    @staticmethod
+    def disable_resizing():
         """Stop the user from resizing the window by dragging its edges.
         Applied with the frame it is set in, like `title`. A headless run
         ignores it."""
-        self.set_resizable(False)
+        Window.set_resizable(False)
 
-    def mode(self) -> WindowMode:
+    @staticmethod
+    def mode() -> WindowMode:
         """How the window presents itself: `run`'s `mode` unless set."""
-        return self._window_mode
+        return _window()[]._window_mode
 
-    def set_mode(mut self, mode: WindowMode):
+    @staticmethod
+    def set_mode(mode: WindowMode):
         """Switch between windowed, fullscreen, borderless, and maximized.
 
         Applies from the next frame, like `autoscale`: the frame being drawn
@@ -217,16 +189,18 @@ struct Window(Copyable, Movable):
         """
         if (
             mode == WindowMode.FULLSCREEN
-            and self._window_mode != WindowMode.FULLSCREEN
+            and _window()[]._window_mode != WindowMode.FULLSCREEN
         ):
-            self._mode_before_fullscreen = self._window_mode
-        self._window_mode = mode
+            _window()[]._mode_before_fullscreen = _window()[]._window_mode
+        _window()[]._window_mode = mode
 
-    def cursor(self) -> Cursor:
+    @staticmethod
+    def cursor() -> Cursor:
         """The mouse cursor over the window: `ARROW` unless set."""
-        return self._cursor
+        return _window()[]._cursor
 
-    def set_cursor(mut self, cursor: Cursor):
+    @staticmethod
+    def set_cursor(cursor: Cursor):
         """Change the mouse cursor over the window (`Cursor.CROSSHAIR` for
         aiming, `HAND` over something clickable), or hide it with
         `Cursor.HIDDEN`, like Processing's `cursor()` and `noCursor()`.
@@ -239,83 +213,32 @@ struct Window(Copyable, Movable):
         Set it in `__init__` to have it from the first frame. A headless run
         ignores it, and so does a video driver without cursors.
         """
-        self._cursor = cursor
+        _window()[]._cursor = cursor
 
-    def letterbox_color(self) -> Color:
+    @staticmethod
+    def letterbox_color() -> Color:
         """The colour of the bars outside the design area. Black unless set."""
-        return self._letterbox_color
+        return _window()[]._letterbox_color
 
-    def set_letterbox_color(mut self, color: Color):
+    @staticmethod
+    def set_letterbox_color(color: Color):
         """Colour the bars outside the design area under `Autoscale.FIT`.
 
         The bars are painted after `update` returns, so this frame's bars
         take the colour wherever in the frame it is set, and it lasts until
         changed: set it once in `__init__`. A headless run paints them too.
         """
-        self._letterbox_color = color
+        _window()[]._letterbox_color = color
 
-    def close(mut self):
+    @staticmethod
+    def close():
         """End the run after the current frame, as closing the window does.
 
         Ends a headless run too. The run unwinds normally, so the window
         closes cleanly and the program's destructors run, unlike
         `std.sys.exit`, which aborts the process.
         """
-        self._closing = True
-
-    def _start_frame(mut self):
-        """Drop last frame's cursor request, before a frame's `update`."""
-        self._cursor_requested = False
-
-    def _request_cursor(mut self, cursor: Cursor):
-        """Ask for `cursor` for this frame only, over the program's own: a
-        `UI` asks for the hand or the I-beam over the widget under the
-        pointer. It lapses when the frame ends, so the program's cursor
-        comes back by itself, and `cursor()` keeps reading the program's."""
-        self._cursor_request = cursor
-        self._cursor_requested = True
-
-    def _measure_display(mut self, logical_width: Float64, drawable_width: Int):
-        """Record the display's density from the window's logical width and
-        its width in pixels, at the top of a frame."""
-        if logical_width > 0.0 and drawable_width > 0:
-            self._display_density = Float64(drawable_width) / logical_width
-
-    def _frame_size(self, drawable: Tuple[Int, Int]) -> Tuple[Int, Int]:
-        """The size in pixels to draw the frame at, for a window whose
-        drawable is `drawable`: the drawable at the display's density, and
-        scaled down by the density below it, at least 1 pixel."""
-        var density = self.pixel_density()
-        if density >= self._display_density:
-            return (max(drawable[0], 1), max(drawable[1], 1))
-        var ratio = density / self._display_density
-        return (
-            max(Int(round(Float64(drawable[0]) * ratio)), 1),
-            max(Int(round(Float64(drawable[1]) * ratio)), 1),
-        )
-
-    def _set_viewport(
-        self,
-        mut state: _PersistentCanvasState,
-        pixel_w: Int,
-        pixel_h: Int,
-        logical: Optional[Tuple[Float64, Float64]] = None,
-    ):
-        """Remap `state` onto a framebuffer of this size under the design
-        size and autoscale settings, at the top of a frame.
-
-        `logical` is the window's logical size, which the framebuffer is
-        stretched over: the windowed loops pass it, so `Autoscale.OFF`
-        measures in logical pixels whatever density the frame is drawn at,
-        and headless runs, which draw at 1, leave it out."""
-        state._set_viewport(
-            self._autoscale,
-            Float64(self._design_w),
-            Float64(self._design_h),
-            pixel_w,
-            pixel_h,
-            logical,
-        )
+        _window()[]._closing = True
 
 
 @always_inline

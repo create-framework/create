@@ -15,9 +15,7 @@ struct Title(Movable):
     def __init__(out self):
         self.menu = Menu("Play", "Quit", BUTTONS)
 
-    def update(
-        mut self, mut app: App, mut canvas: Canvas, best: Int
-    ) raises -> Scene:
+    def update(mut self, mut canvas: Canvas, best: Int) raises -> Scene:
         """`best` belongs to `Scenes`, which keeps it across every round, so it
         comes in as an argument rather than living here."""
         with canvas.style(font_size=64):
@@ -25,9 +23,9 @@ struct Title(Movable):
         with canvas.style(text_color=HINT, font_size=20):
             canvas.text("Best: " + String(best), (0, 50))
 
-        self.menu.update(app, canvas)
+        self.menu.update(canvas)
         if self.menu.second_clicked():
-            app.window.close()
+            Window.close()
         if self.menu.first_clicked():
             return Scene.PLAY
         return Scene.TITLE

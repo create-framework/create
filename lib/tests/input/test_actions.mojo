@@ -7,201 +7,203 @@ from std.testing import (
 )
 
 from create import *
+from create.input._input_state import _input
+from create.app._run_state import _reset_run, _new_input_frame
 
 
-def _next_frame(mut app: App):
+def _next_frame():
     """Clear last frame's edges, as the loop does before a frame's events."""
-    app._new_input_frame()
+    _new_input_frame()
 
 
-def _read(mut app: App):
+def _read():
     """Read the actions, as `step` does before `update`."""
-    app.input._read_actions()
+    _input()[]._read_actions()
 
 
 def test_a_key_presses_holds_and_releases_an_action() raises:
-    var app = App()
-    app.input.bind("jump", Key.SPACE)
-    _read(app)
-    assert_false(app.input.is_pressed("jump"))
+    _reset_run()
+    Input.bind("jump", Key.SPACE)
+    _read()
+    assert_false(Input.is_pressed("jump"))
 
-    _next_frame(app)
-    app.input._key_down(Key.SPACE)
-    _read(app)
-    assert_true(app.input.is_pressed("jump"))
-    assert_true(app.input.just_pressed("jump"))
-    assert_false(app.input.just_released("jump"))
+    _next_frame()
+    _input()[]._key_down(Key.SPACE)
+    _read()
+    assert_true(Input.is_pressed("jump"))
+    assert_true(Input.just_pressed("jump"))
+    assert_false(Input.just_released("jump"))
 
-    _next_frame(app)
-    _read(app)
-    assert_true(app.input.is_pressed("jump"))
-    assert_false(app.input.just_pressed("jump"))
+    _next_frame()
+    _read()
+    assert_true(Input.is_pressed("jump"))
+    assert_false(Input.just_pressed("jump"))
 
-    _next_frame(app)
-    app.input._key_up(Key.SPACE)
-    _read(app)
-    assert_false(app.input.is_pressed("jump"))
-    assert_true(app.input.just_released("jump"))
+    _next_frame()
+    _input()[]._key_up(Key.SPACE)
+    _read()
+    assert_false(Input.is_pressed("jump"))
+    assert_true(Input.just_released("jump"))
 
 
 def test_mouse_and_gamepad_buttons_bind_too() raises:
-    var app = App()
-    app.input._gamepads._connect(1, "Test pad")
-    app.input.bind("fire", Mouse.LEFT)
-    app.input.bind("jump", Gamepad.SOUTH)
-    app.input.bind("aim", Gamepad.LEFT_TRIGGER)
-    _next_frame(app)
-    app.input._mouse_button_down(Mouse.LEFT, Point(0, 0))
-    app.input._gamepads._button_down(1, Gamepad.SOUTH)
-    app.input._gamepads._axis_moved(1, 4, 0.9)  # the left trigger, pulled
-    _read(app)
-    assert_true(app.input.just_pressed("fire"))
-    assert_true(app.input.just_pressed("jump"))
-    assert_true(app.input.is_pressed("aim"))
+    _reset_run()
+    _input()[]._gamepads._connect(1, "Test pad")
+    Input.bind("fire", Mouse.LEFT)
+    Input.bind("jump", Gamepad.SOUTH)
+    Input.bind("aim", Gamepad.LEFT_TRIGGER)
+    _next_frame()
+    _input()[]._mouse_button_down(Mouse.LEFT, Point(0, 0))
+    _input()[]._gamepads._button_down(1, Gamepad.SOUTH)
+    _input()[]._gamepads._axis_moved(1, 4, 0.9)  # the left trigger, pulled
+    _read()
+    assert_true(Input.just_pressed("fire"))
+    assert_true(Input.just_pressed("jump"))
+    assert_true(Input.is_pressed("aim"))
 
 
 def test_a_second_binding_held_is_no_second_press() raises:
-    var app = App()
-    app.input.bind("jump", Key.SPACE, Key.W)
-    _next_frame(app)
-    app.input._key_down(Key.W)
-    _read(app)
-    assert_true(app.input.just_pressed("jump"))
+    _reset_run()
+    Input.bind("jump", Key.SPACE, Key.W)
+    _next_frame()
+    _input()[]._key_down(Key.W)
+    _read()
+    assert_true(Input.just_pressed("jump"))
 
-    _next_frame(app)
-    app.input._key_down(Key.SPACE)
-    _read(app)
-    assert_false(app.input.just_pressed("jump"))
+    _next_frame()
+    _input()[]._key_down(Key.SPACE)
+    _read()
+    assert_false(Input.just_pressed("jump"))
 
-    _next_frame(app)
-    app.input._key_up(Key.W)
-    _read(app)
-    assert_true(app.input.is_pressed("jump"))
-    assert_false(app.input.just_released("jump"))
+    _next_frame()
+    _input()[]._key_up(Key.W)
+    _read()
+    assert_true(Input.is_pressed("jump"))
+    assert_false(Input.just_released("jump"))
 
-    _next_frame(app)
-    app.input._key_up(Key.SPACE)
-    _read(app)
-    assert_true(app.input.just_released("jump"))
+    _next_frame()
+    _input()[]._key_up(Key.SPACE)
+    _read()
+    assert_true(Input.just_released("jump"))
 
 
 def test_one_binding_taking_over_from_another_is_no_new_press() raises:
-    var app = App()
-    app.input.bind("jump", Key.W, Key.SPACE)
-    _press(app, Key.W)
-    _next_frame(app)
-    app.input._key_up(Key.W)
-    app.input._key_down(Key.SPACE)
-    _read(app)
-    assert_true(app.input.is_pressed("jump"))
-    assert_false(app.input.just_pressed("jump"))
-    assert_false(app.input.just_released("jump"))
+    _reset_run()
+    Input.bind("jump", Key.W, Key.SPACE)
+    _press(Key.W)
+    _next_frame()
+    _input()[]._key_up(Key.W)
+    _input()[]._key_down(Key.SPACE)
+    _read()
+    assert_true(Input.is_pressed("jump"))
+    assert_false(Input.just_pressed("jump"))
+    assert_false(Input.just_released("jump"))
 
 
 def test_a_tap_within_one_frame_presses_and_releases() raises:
-    var app = App()
-    app.input.bind("jump", Key.SPACE)
-    _next_frame(app)
-    app.input._key_down(Key.SPACE)
-    app.input._key_up(Key.SPACE)
-    _read(app)
-    assert_true(app.input.just_pressed("jump"))
-    assert_true(app.input.just_released("jump"))
-    assert_false(app.input.is_pressed("jump"))
+    _reset_run()
+    Input.bind("jump", Key.SPACE)
+    _next_frame()
+    _input()[]._key_down(Key.SPACE)
+    _input()[]._key_up(Key.SPACE)
+    _read()
+    assert_true(Input.just_pressed("jump"))
+    assert_true(Input.just_released("jump"))
+    assert_false(Input.is_pressed("jump"))
 
-    _next_frame(app)
-    _read(app)
-    assert_false(app.input.just_pressed("jump"))
-    assert_false(app.input.just_released("jump"))
+    _next_frame()
+    _read()
+    assert_false(Input.just_pressed("jump"))
+    assert_false(Input.just_released("jump"))
 
 
 def test_a_key_let_go_and_pressed_between_frames_presses_again() raises:
-    var app = App()
-    app.input.bind("jump", Key.SPACE)
-    _press(app, Key.SPACE)
-    _next_frame(app)
-    app.input._key_up(Key.SPACE)
-    app.input._key_down(Key.SPACE)
-    _read(app)
-    assert_true(app.input.is_pressed("jump"))
-    assert_true(app.input.just_released("jump"))
-    assert_true(app.input.just_pressed("jump"))
+    _reset_run()
+    Input.bind("jump", Key.SPACE)
+    _press(Key.SPACE)
+    _next_frame()
+    _input()[]._key_up(Key.SPACE)
+    _input()[]._key_down(Key.SPACE)
+    _read()
+    assert_true(Input.is_pressed("jump"))
+    assert_true(Input.just_released("jump"))
+    assert_true(Input.just_pressed("jump"))
 
 
 def test_focus_loss_releases_an_action() raises:
-    var app = App()
-    app.input.bind("walk", Key.D)
-    _next_frame(app)
-    app.input._key_down(Key.D)
-    _read(app)
-    _next_frame(app)
-    app.input._release_held()
-    _read(app)
-    assert_false(app.input.is_pressed("walk"))
-    assert_true(app.input.just_released("walk"))
+    _reset_run()
+    Input.bind("walk", Key.D)
+    _next_frame()
+    _input()[]._key_down(Key.D)
+    _read()
+    _next_frame()
+    _input()[]._release_held()
+    _read()
+    assert_false(Input.is_pressed("walk"))
+    assert_true(Input.just_released("walk"))
 
 
 def test_a_gamepad_binding_reads_its_players_pad() raises:
-    var app = App()
-    app.input._gamepads._connect(1, "Pad one")
-    app.input._gamepads._connect(2, "Pad two")
-    app.input.bind("jump", Gamepad.SOUTH)
-    app.input.bind("jump", Gamepad.SOUTH, player=1)
-    _next_frame(app)
-    app.input._gamepads._button_down(2, Gamepad.SOUTH)
-    _read(app)
-    assert_false(app.input.is_pressed("jump"))
-    assert_true(app.input.is_pressed("jump", player=1))
+    _reset_run()
+    _input()[]._gamepads._connect(1, "Pad one")
+    _input()[]._gamepads._connect(2, "Pad two")
+    Input.bind("jump", Gamepad.SOUTH)
+    Input.bind("jump", Gamepad.SOUTH, player=1)
+    _next_frame()
+    _input()[]._gamepads._button_down(2, Gamepad.SOUTH)
+    _read()
+    assert_false(Input.is_pressed("jump"))
+    assert_true(Input.is_pressed("jump", player=1))
 
 
 def test_a_key_binding_reads_the_keyboard_in_any_players_map() raises:
-    var app = App()
-    app.input.bind("jump", Key.UP, player=1)
-    _next_frame(app)
-    app.input._key_down(Key.UP)
-    _read(app)
-    assert_true(app.input.just_pressed("jump", player=1))
+    _reset_run()
+    Input.bind("jump", Key.UP, player=1)
+    _next_frame()
+    _input()[]._key_down(Key.UP)
+    _read()
+    assert_true(Input.just_pressed("jump", player=1))
 
 
-def _is_jumping(app: App) -> Bool:
-    """Read an action through an immutable `App`."""
-    return app.input.is_pressed("jump")
+def _is_jumping() -> Bool:
+    """Read an action through `Input`."""
+    return Input.is_pressed("jump")
 
 
 def test_actions_read_through_an_immutable_app() raises:
-    var app = App()
-    app.input.bind("jump", Key.SPACE)
-    _next_frame(app)
-    app.input._key_down(Key.SPACE)
-    _read(app)
-    assert_true(_is_jumping(app))
+    _reset_run()
+    Input.bind("jump", Key.SPACE)
+    _next_frame()
+    _input()[]._key_down(Key.SPACE)
+    _read()
+    assert_true(_is_jumping())
 
 
 def test_unbind_leaves_the_action_never_held() raises:
-    var app = App()
-    app.input.bind("jump", Key.SPACE)
-    app.input.unbind("jump")
-    _next_frame(app)
-    app.input._key_down(Key.SPACE)
-    _read(app)
-    assert_false(app.input.is_pressed("jump"))
-    assert_equal(len(app.input.bindings("jump")), 0)
+    _reset_run()
+    Input.bind("jump", Key.SPACE)
+    Input.unbind("jump")
+    _next_frame()
+    _input()[]._key_down(Key.SPACE)
+    _read()
+    assert_false(Input.is_pressed("jump"))
+    assert_equal(len(Input.bindings("jump")), 0)
 
-    app.input.bind("jump", Key.J)
-    _read(app)
-    assert_false(app.input.is_pressed("jump"))
-    _next_frame(app)
-    app.input._key_down(Key.J)
-    _read(app)
-    assert_true(app.input.just_pressed("jump"))
+    Input.bind("jump", Key.J)
+    _read()
+    assert_false(Input.is_pressed("jump"))
+    _next_frame()
+    _input()[]._key_down(Key.J)
+    _read()
+    assert_true(Input.just_pressed("jump"))
 
 
 def test_binding_twice_adds_once() raises:
-    var app = App()
-    app.input.bind("jump", Key.SPACE, Key.SPACE)
-    app.input.bind("jump", Key.SPACE, Key.W)
-    app.input.bind("jump", Binding(Key.SPACE, alt=True))
-    var bindings = app.input.bindings("jump")
+    _reset_run()
+    Input.bind("jump", Key.SPACE, Key.SPACE)
+    Input.bind("jump", Key.SPACE, Key.W)
+    Input.bind("jump", Binding(Key.SPACE, alt=True))
+    var bindings = Input.bindings("jump")
     assert_equal(len(bindings), 3)
     assert_true(bindings[0] == Key.SPACE)
     assert_true(bindings[1] == Key.W)
@@ -209,190 +211,190 @@ def test_binding_twice_adds_once() raises:
 
 def test_an_action_in_a_constant_reads_as_its_name() raises:
     comptime JUMP = Action("jump")
-    var app = App()
-    app.input.bind(JUMP, Key.SPACE)
-    _next_frame(app)
-    app.input._key_down(Key.SPACE)
-    _read(app)
-    assert_true(app.input.just_pressed("jump"))
+    _reset_run()
+    Input.bind(JUMP, Key.SPACE)
+    _next_frame()
+    _input()[]._key_down(Key.SPACE)
+    _read()
+    assert_true(Input.just_pressed("jump"))
     assert_true(JUMP == "jump")
 
 
-def _press(mut app: App, *keys: Key):
+def _press(*keys: Key):
     """Hold `keys`, in order, in a new frame, and read the actions."""
-    _next_frame(app)
+    _next_frame()
     for key in keys:
-        app.input._key_down(key)
-    _read(app)
+        _input()[]._key_down(key)
+    _read()
 
 
 def test_the_binding_with_more_modifiers_wins() raises:
-    var app = App()
-    app.input.bind("save", Binding(Key.S, ctrl=True))
-    app.input.bind("down", Key.S)
-    _press(app, Key.LEFT_CTRL, Key.S)
-    assert_true(app.input.just_pressed("save"))
-    assert_false(app.input.is_pressed("down"))
+    _reset_run()
+    Input.bind("save", Binding(Key.S, ctrl=True))
+    Input.bind("down", Key.S)
+    _press(Key.LEFT_CTRL, Key.S)
+    assert_true(Input.just_pressed("save"))
+    assert_false(Input.is_pressed("down"))
 
 
 def test_a_key_alone_reads_as_its_plain_binding() raises:
-    var app = App()
-    app.input.bind("save", Binding(Key.S, ctrl=True))
-    app.input.bind("down", Key.S)
-    _press(app, Key.S)
-    assert_true(app.input.just_pressed("down"))
-    assert_false(app.input.is_pressed("save"))
+    _reset_run()
+    Input.bind("save", Binding(Key.S, ctrl=True))
+    Input.bind("down", Key.S)
+    _press(Key.S)
+    assert_true(Input.just_pressed("down"))
+    assert_false(Input.is_pressed("save"))
 
 
 def test_a_modifier_nothing_binds_leaves_the_plain_binding() raises:
-    var app = App()
-    app.input.bind("down", Key.S)
-    _press(app, Key.RIGHT_CTRL, Key.S)
-    assert_true(app.input.is_pressed("down"))
+    _reset_run()
+    Input.bind("down", Key.S)
+    _press(Key.RIGHT_CTRL, Key.S)
+    assert_true(Input.is_pressed("down"))
 
 
 def test_shift_tab_beats_tab() raises:
-    var app = App()
-    app.input.bind("next", Key.TAB)
-    app.input.bind("previous", Binding(Key.TAB, shift=True))
-    _press(app, Key.LEFT_SHIFT, Key.TAB)
-    assert_true(app.input.just_pressed("previous"))
-    assert_false(app.input.is_pressed("next"))
+    _reset_run()
+    Input.bind("next", Key.TAB)
+    Input.bind("previous", Binding(Key.TAB, shift=True))
+    _press(Key.LEFT_SHIFT, Key.TAB)
+    assert_true(Input.just_pressed("previous"))
+    assert_false(Input.is_pressed("next"))
 
 
 def test_a_binding_needs_all_its_modifiers() raises:
-    var app = App()
-    app.input.bind("redo", Binding(Key.Z, ctrl=True, shift=True))
-    _press(app, Key.LEFT_CTRL, Key.Z)
-    assert_false(app.input.is_pressed("redo"))
-    _press(app, Key.RIGHT_SHIFT)
-    assert_true(app.input.just_pressed("redo"))
+    _reset_run()
+    Input.bind("redo", Binding(Key.Z, ctrl=True, shift=True))
+    _press(Key.LEFT_CTRL, Key.Z)
+    assert_false(Input.is_pressed("redo"))
+    _press(Key.RIGHT_SHIFT)
+    assert_true(Input.just_pressed("redo"))
 
 
 def test_letting_go_of_a_modifier_moves_the_hold() raises:
-    var app = App()
-    app.input.bind("save", Binding(Key.S, ctrl=True))
-    app.input.bind("down", Key.S)
-    _press(app, Key.LEFT_CTRL, Key.S)
-    _next_frame(app)
-    app.input._key_up(Key.LEFT_CTRL)
-    _read(app)
-    assert_true(app.input.just_released("save"))
-    assert_true(app.input.just_pressed("down"))
+    _reset_run()
+    Input.bind("save", Binding(Key.S, ctrl=True))
+    Input.bind("down", Key.S)
+    _press(Key.LEFT_CTRL, Key.S)
+    _next_frame()
+    _input()[]._key_up(Key.LEFT_CTRL)
+    _read()
+    assert_true(Input.just_released("save"))
+    assert_true(Input.just_pressed("down"))
 
 
-def _bind_move(mut app: App):
-    app.input.bind_vector(
+def _bind_move():
+    Input.bind_vector(
         "move", left=Key.A, right=Key.D, down=Key.S, up=Key.W, stick=Stick.LEFT
     )
 
 
 def test_keys_pull_a_vector() raises:
-    var app = App()
-    _bind_move(app)
-    _read(app)
-    assert_equal(app.input.vector("move"), Vector.ZERO)
-    _press(app, Key.D)
-    assert_equal(app.input.vector("move"), Vector.RIGHT)
-    _press(app, Key.W)
-    var diagonal = app.input.vector("move")
+    _reset_run()
+    _bind_move()
+    _read()
+    assert_equal(Input.vector("move"), Vector.ZERO)
+    _press(Key.D)
+    assert_equal(Input.vector("move"), Vector.RIGHT)
+    _press(Key.W)
+    var diagonal = Input.vector("move")
     assert_almost_equal(diagonal.magnitude(), 1.0)
     assert_almost_equal(diagonal.x, diagonal.y)
 
 
 def test_opposite_keys_cancel() raises:
-    var app = App()
-    _bind_move(app)
-    _press(app, Key.A, Key.D)
-    assert_equal(app.input.vector("move"), Vector.ZERO)
+    _reset_run()
+    _bind_move()
+    _press(Key.A, Key.D)
+    assert_equal(Input.vector("move"), Vector.ZERO)
 
 
 def test_a_stick_adds_to_the_keys_within_the_unit_circle() raises:
-    var app = App()
-    app.input._gamepads._connect(1, "Test pad")
-    _bind_move(app)
-    _next_frame(app)
-    app.input._gamepads._axis_moved(1, 0, 1.0)  # the left stick, right
-    _read(app)
-    assert_almost_equal(app.input.vector("move").x, 1.0)
-    _press(app, Key.W)
-    var both = app.input.vector("move")
+    _reset_run()
+    _input()[]._gamepads._connect(1, "Test pad")
+    _bind_move()
+    _next_frame()
+    _input()[]._gamepads._axis_moved(1, 0, 1.0)  # the left stick, right
+    _read()
+    assert_almost_equal(Input.vector("move").x, 1.0)
+    _press(Key.W)
+    var both = Input.vector("move")
     assert_almost_equal(both.magnitude(), 1.0)
     assert_true(both.x > 0 and both.y > 0)
 
 
 def test_a_second_call_binds_more_keys() raises:
-    var app = App()
-    _bind_move(app)
-    app.input.bind_vector(
+    _reset_run()
+    _bind_move()
+    Input.bind_vector(
         "move", left=Key.LEFT, right=Key.RIGHT, down=Key.DOWN, up=Key.UP
     )
-    _press(app, Key.UP)
-    assert_equal(app.input.vector("move"), Vector.UP)
-    assert_equal(len(app.input.bindings("move")), 8)
+    _press(Key.UP)
+    assert_equal(Input.vector("move"), Vector.UP)
+    assert_equal(len(Input.bindings("move")), 8)
 
 
 def test_keys_and_a_trigger_pull_an_axis() raises:
-    var app = App()
-    app.input._gamepads._connect(1, "Test pad")
-    app.input.bind_axis(
+    _reset_run()
+    _input()[]._gamepads._connect(1, "Test pad")
+    Input.bind_axis(
         "throttle",
         negative=Key.Q,
         positive=Key.E,
         gamepad_axis=GamepadAxis.RIGHT_TRIGGER,
     )
-    _press(app, Key.Q)
-    assert_equal(app.input.axis("throttle"), -1.0)
-    _next_frame(app)
-    app.input._key_up(Key.Q)
-    app.input._gamepads._axis_moved(1, 5, 0.25)  # the right trigger
-    _read(app)
-    assert_almost_equal(app.input.axis("throttle"), 0.25)
-    _press(app, Key.E)
-    assert_equal(app.input.axis("throttle"), 1.0)
+    _press(Key.Q)
+    assert_equal(Input.axis("throttle"), -1.0)
+    _next_frame()
+    _input()[]._key_up(Key.Q)
+    _input()[]._gamepads._axis_moved(1, 5, 0.25)  # the right trigger
+    _read()
+    assert_almost_equal(Input.axis("throttle"), 0.25)
+    _press(Key.E)
+    assert_equal(Input.axis("throttle"), 1.0)
 
 
 def test_a_stick_axis_reads_its_direction() raises:
-    var app = App()
-    app.input._gamepads._connect(1, "Test pad")
-    app.input.bind_axis("turn", gamepad_axis=GamepadAxis.LEFT_Y)
-    _next_frame(app)
-    app.input._gamepads._axis_moved(1, 1, -1.0)  # the left stick, pushed up
-    _read(app)
-    assert_almost_equal(app.input.axis("turn"), 1.0)
+    _reset_run()
+    _input()[]._gamepads._connect(1, "Test pad")
+    Input.bind_axis("turn", gamepad_axis=GamepadAxis.LEFT_Y)
+    _next_frame()
+    _input()[]._gamepads._axis_moved(1, 1, -1.0)  # the left stick, pushed up
+    _read()
+    assert_almost_equal(Input.axis("turn"), 1.0)
 
 
 def test_an_axis_reads_its_players_pad() raises:
-    var app = App()
-    app.input._gamepads._connect(1, "Pad one")
-    app.input._gamepads._connect(2, "Pad two")
-    app.input.bind_vector("move", stick=Stick.RIGHT, player=1)
-    _next_frame(app)
-    app.input._gamepads._axis_moved(1, 2, 1.0)  # pad one's right stick
-    _read(app)
-    assert_equal(app.input.vector("move", player=1), Vector.ZERO)
-    _next_frame(app)
-    app.input._gamepads._axis_moved(2, 2, 1.0)  # pad two's
-    _read(app)
-    assert_almost_equal(app.input.vector("move", player=1).x, 1.0)
+    _reset_run()
+    _input()[]._gamepads._connect(1, "Pad one")
+    _input()[]._gamepads._connect(2, "Pad two")
+    Input.bind_vector("move", stick=Stick.RIGHT, player=1)
+    _next_frame()
+    _input()[]._gamepads._axis_moved(1, 2, 1.0)  # pad one's right stick
+    _read()
+    assert_equal(Input.vector("move", player=1), Vector.ZERO)
+    _next_frame()
+    _input()[]._gamepads._axis_moved(2, 2, 1.0)  # pad two's
+    _read()
+    assert_almost_equal(Input.vector("move", player=1).x, 1.0)
 
 
 def test_an_unbound_action_can_be_bound_another_way() raises:
-    var app = App()
-    app.input.bind("move", Key.D)
-    app.input.unbind("move")
-    _bind_move(app)
-    _press(app, Key.D)
-    assert_equal(app.input.vector("move"), Vector.RIGHT)
+    _reset_run()
+    Input.bind("move", Key.D)
+    Input.unbind("move")
+    _bind_move()
+    _press(Key.D)
+    assert_equal(Input.vector("move"), Vector.RIGHT)
 
 
 def test_a_shortcut_wins_over_a_direction() raises:
-    var app = App()
-    _bind_move(app)
-    app.input.bind("save", Binding(Key.S, ctrl=True))
-    _press(app, Key.LEFT_CTRL, Key.S)
-    assert_true(app.input.is_pressed("save"))
-    assert_equal(app.input.vector("move"), Vector.ZERO)
+    _reset_run()
+    _bind_move()
+    Input.bind("save", Binding(Key.S, ctrl=True))
+    _press(Key.LEFT_CTRL, Key.S)
+    assert_true(Input.is_pressed("save"))
+    assert_equal(Input.vector("move"), Vector.ZERO)
 
 
 def test_sticks_and_axes_by_name() raises:
@@ -407,16 +409,22 @@ def test_sticks_and_axes_by_name() raises:
 
 
 def test_a_live_reading_tells_the_keyboard_from_a_gamepad() raises:
-    var app = App()
-    app.input._gamepads._connect(1, "Test pad")
-    app.input.bind("accept", Key.ENTER, Gamepad.SOUTH)
-    _next_frame(app)
-    app.input._gamepads._button_down(1, Gamepad.SOUTH)
-    var keys = app.input._actions[0]._keyboard_reading(
-        "accept", app.input._keyboard, app.input._mouse
+    _reset_run()
+    _input()[]._gamepads._connect(1, "Test pad")
+    Input.bind("accept", Key.ENTER, Gamepad.SOUTH)
+    _next_frame()
+    _input()[]._gamepads._button_down(1, Gamepad.SOUTH)
+    var keys = (
+        _input()[]
+        ._actions[0]
+        ._keyboard_reading("accept", _input()[]._keyboard, _input()[]._mouse)
     )
-    var buttons = app.input._actions[0]._gamepad_reading(
-        "accept", app.input._keyboard, app.input._gamepads._slots[0]
+    var buttons = (
+        _input()[]
+        ._actions[0]
+        ._gamepad_reading(
+            "accept", _input()[]._keyboard, _input()[]._gamepads._slots[0]
+        )
     )
     assert_false(keys.just_pressed)
     assert_true(buttons.just_pressed)
@@ -424,12 +432,14 @@ def test_a_live_reading_tells_the_keyboard_from_a_gamepad() raises:
 
 
 def test_a_live_reading_needs_no_read_by_the_loop() raises:
-    var app = App()
-    app.input.bind("next", Key.TAB)
-    _next_frame(app)
-    app.input._key_down(Key.TAB)  # no `_read_actions` after it
-    var reading = app.input._actions[0]._keyboard_reading(
-        "next", app.input._keyboard, app.input._mouse
+    _reset_run()
+    Input.bind("next", Key.TAB)
+    _next_frame()
+    _input()[]._key_down(Key.TAB)  # no `_read_actions` after it
+    var reading = (
+        _input()[]
+        ._actions[0]
+        ._keyboard_reading("next", _input()[]._keyboard, _input()[]._mouse)
     )
     assert_true(reading.just_pressed)
     assert_true(reading.typed)
@@ -437,39 +447,47 @@ def test_a_live_reading_needs_no_read_by_the_loop() raises:
 
 
 def test_a_live_reading_repeats_with_a_held_key() raises:
-    var app = App()
-    app.input.bind("next", Key.TAB)
-    _press(app, Key.TAB)
-    _next_frame(app)
-    app.input._key_down(Key.TAB)  # the system's auto-repeat
-    var reading = app.input._actions[0]._keyboard_reading(
-        "next", app.input._keyboard, app.input._mouse
+    _reset_run()
+    Input.bind("next", Key.TAB)
+    _press(Key.TAB)
+    _next_frame()
+    _input()[]._key_down(Key.TAB)  # the system's auto-repeat
+    var reading = (
+        _input()[]
+        ._actions[0]
+        ._keyboard_reading("next", _input()[]._keyboard, _input()[]._mouse)
     )
     assert_false(reading.just_pressed)
     assert_true(reading.typed)
 
 
 def test_a_live_reading_keeps_the_most_specific_binding() raises:
-    var app = App()
-    app.input.bind("next", Key.TAB)
-    app.input.bind("previous", Binding(Key.TAB, shift=True))
-    _next_frame(app)
-    app.input._key_down(Key.LEFT_SHIFT)
-    app.input._key_down(Key.TAB)
-    var next = app.input._actions[0]._keyboard_reading(
-        "next", app.input._keyboard, app.input._mouse
+    _reset_run()
+    Input.bind("next", Key.TAB)
+    Input.bind("previous", Binding(Key.TAB, shift=True))
+    _next_frame()
+    _input()[]._key_down(Key.LEFT_SHIFT)
+    _input()[]._key_down(Key.TAB)
+    var next = (
+        _input()[]
+        ._actions[0]
+        ._keyboard_reading("next", _input()[]._keyboard, _input()[]._mouse)
     )
-    var previous = app.input._actions[0]._keyboard_reading(
-        "previous", app.input._keyboard, app.input._mouse
+    var previous = (
+        _input()[]
+        ._actions[0]
+        ._keyboard_reading("previous", _input()[]._keyboard, _input()[]._mouse)
     )
     assert_false(next.typed)
     assert_true(previous.typed)
 
 
 def test_a_live_reading_of_an_unknown_action_reads_nothing() raises:
-    var app = App()
-    var reading = app.input._actions[0]._keyboard_reading(
-        "nothing", app.input._keyboard, app.input._mouse
+    _reset_run()
+    var reading = (
+        _input()[]
+        ._actions[0]
+        ._keyboard_reading("nothing", _input()[]._keyboard, _input()[]._mouse)
     )
     assert_false(reading.held or reading.just_pressed or reading.typed)
 

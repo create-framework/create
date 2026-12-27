@@ -18,6 +18,9 @@ from _input import (
     press_pad,
     release,
 )
+from create.time._time_state import _time
+from create.input._input_state import _input
+from create.app._run_state import _reset_run
 
 # A quarter turn: the 200 x 40 bar stands upright, 40 wide and 200 tall, its
 # upright left end at the bottom.
@@ -31,27 +34,26 @@ def _canvas() raises -> Canvas:
     return canvas^
 
 
-def _away() -> App:
-    """A app with the pointer away from every widget."""
-    var app = App()
-    point_at(app, (500, 500))
-    return app^
+def _away():
+    """A run with the pointer away from every widget."""
+    _reset_run()
+    point_at((500, 500))
 
 
 def _click[W: Widget](mut widget: W, at: Point) raises:
     """Point at `at`, press and let go there, updating `widget` each frame."""
-    var app = _away()
+    _away()
     var canvas = _canvas()
-    widget.update(app, canvas)
-    next_frame(app)
-    point_at(app, at)
-    widget.update(app, canvas)
-    next_frame(app)
-    press(app, at)
-    widget.update(app, canvas)
-    next_frame(app)
-    release(app, at)
-    widget.update(app, canvas)
+    widget.update(canvas)
+    next_frame()
+    point_at(at)
+    widget.update(canvas)
+    next_frame()
+    press(at)
+    widget.update(canvas)
+    next_frame()
+    release(at)
+    widget.update(canvas)
 
 
 def _ringed[W: Copyable](var widget: W) raises -> Canvas:
@@ -59,9 +61,9 @@ def _ringed[W: Copyable](var widget: W) raises -> Canvas:
     var ui = UI()
     var handle = ui.add(widget^)
     ui.focus(handle)
-    var app = _away()
+    _away()
     var canvas = _canvas()
-    ui.update(app, canvas)
+    ui.update(canvas)
     canvas.draw(ui)
     return canvas^
 
@@ -72,12 +74,12 @@ def _keyed[W: Copyable](var widget: W, key: Key) raises -> W:
     var ui = UI()
     var handle = ui.add(widget^)
     ui.focus(handle)
-    var app = _away()
+    _away()
     var canvas = _canvas()
-    ui.update(app, canvas)
-    next_frame(app)
-    press_key(app, key)
-    ui.update(app, canvas)
+    ui.update(canvas)
+    next_frame()
+    press_key(key)
+    ui.update(canvas)
     return ui[handle].copy()
 
 
@@ -96,10 +98,10 @@ def _inked(
 
 
 def test_a_turned_button_is_drawn_along_its_turned_length() raises -> None:
-    var app = _away()
+    _away()
     var canvas = _canvas()
     var button = Button("Up", _UP, style=Style(fill=Color.RED))
-    button.update(app, canvas)
+    button.update(canvas)
     canvas.draw(button)
     assert_equal(canvas.color_at((0, 90)), Color.RED)
     assert_equal(canvas.color_at((0, -90)), Color.RED)
@@ -107,12 +109,12 @@ def test_a_turned_button_is_drawn_along_its_turned_length() raises -> None:
 
 
 def test_a_turned_buttons_text_turns_with_it() raises -> None:
-    var app = _away()
+    _away()
     var canvas = _canvas()
     var button = Button(
         "WWWWWWWW", _UP, style=Style(fill=Color.WHITE, text_color=Color.BLACK)
     )
-    button.update(app, canvas)
+    button.update(canvas)
     canvas.draw(button)
     # The text runs up the bar's middle, and not out across its sides, where
     # the upright text would reach.
@@ -123,17 +125,17 @@ def test_a_turned_buttons_text_turns_with_it() raises -> None:
 
 def test_a_turned_button_is_clicked_where_it_is_drawn() raises -> None:
     var button = Button("Up", _UP)
-    var app = App()
+    _reset_run()
     var canvas = _canvas()
-    point_at(app, (0, 90))
-    button.update(app, canvas)
+    point_at((0, 90))
+    button.update(canvas)
     assert_true(button.is_hovered())
-    next_frame(app)
-    press(app, (0, 90))
-    button.update(app, canvas)
-    next_frame(app)
-    release(app, (0, 90))
-    button.update(app, canvas)
+    next_frame()
+    press((0, 90))
+    button.update(canvas)
+    next_frame()
+    release((0, 90))
+    button.update(canvas)
     assert_true(button.just_clicked())
 
 
@@ -141,9 +143,9 @@ def test_a_turned_buttons_ring_runs_round_it() raises -> None:
     var ui = UI()
     var button = ui.add(Button("Up", _UP))
     ui.focus(button)
-    var app = _away()
+    _away()
     var canvas = _canvas()
-    ui.update(app, canvas)
+    ui.update(canvas)
     canvas.draw(ui)
     var ring = ColorScheme.light().primary
     # 2 out from the button and 2 thick: beside its long side and past its
@@ -157,12 +159,12 @@ def test_a_turned_buttons_ring_runs_round_it() raises -> None:
 
 
 def test_a_turned_labels_text_starts_at_its_turned_left_end() raises -> None:
-    var app = App()
+    _reset_run()
     var canvas = _canvas()
     var label = Label(
         "WWWW", _UP, Align.LEFT, style=Style(text_color=Color.BLACK)
     )
-    label.update(app, canvas)
+    label.update(canvas)
     canvas.draw(label)
     # Against the upright left end, now at the bottom, and running up.
     assert_true(_inked(canvas, Point(0, -98), Vector(0, 1), 40) > 10)
@@ -170,10 +172,10 @@ def test_a_turned_labels_text_starts_at_its_turned_left_end() raises -> None:
 
 
 def test_a_turned_panel_is_drawn_turned() raises -> None:
-    var app = App()
+    _reset_run()
     var canvas = _canvas()
     var panel = Panel(_UP, style=Style(fill=Color.RED))
-    panel.update(app, canvas)
+    panel.update(canvas)
     canvas.draw(panel)
     assert_equal(canvas.color_at((0, 90)), Color.RED)
     assert_equal(canvas.color_at((90, 0)), Color.WHITE)
@@ -181,10 +183,10 @@ def test_a_turned_panel_is_drawn_turned() raises -> None:
 
 def test_a_turned_progress_bar_fills_from_its_turned_left_end() raises -> None:
     var colors = ColorScheme.light()
-    var app = App()
+    _reset_run()
     var canvas = _canvas()
     var bar = ProgressBar(0.25, _UP)
-    bar.update(app, canvas)
+    bar.update(canvas)
     canvas.draw(bar)
     assert_equal(canvas.color_at((0, -80)), colors.primary)
     assert_equal(canvas.color_at((0, 80)), colors.outline_variant)
@@ -195,12 +197,12 @@ def test_a_turned_progress_bar_fills_from_its_turned_left_end() raises -> None:
 
 
 def test_a_turned_checkboxs_box_sits_at_its_turned_left_end() raises -> None:
-    var app = _away()
+    _away()
     var canvas = _canvas()
     var box = Checkbox(
         "Box", _UP, checked=True, checked_box=Style(fill=Color.RED)
     )
-    box.update(app, canvas)
+    box.update(canvas)
     canvas.draw(box)
     # 18 wide, against the upright left end, which is now at the bottom
     assert_equal(canvas.color_at((0, -91)), Color.RED)
@@ -215,10 +217,10 @@ def test_a_turned_checkboxs_ring_runs_round_its_box() raises -> None:
 
 
 def test_a_turned_switchs_track_and_ring_turn_with_it() raises -> None:
-    var app = _away()
+    _away()
     var canvas = _canvas()
     var switch = Switch("On", _UP, track=Style(fill=Color.RED))
-    switch.update(app, canvas)
+    switch.update(canvas)
     canvas.draw(switch)
     # 44 long, against the upright left end, and clear of its handle there
     assert_equal(canvas.color_at((0, -62)), Color.RED)
@@ -289,16 +291,16 @@ comptime _TRACK = Rectangle((0, 0), 220, 32, rotation=PI / 2)
 def _dragged(var slider: Slider, to: Point) raises -> Float64:
     """`slider`'s value after it is pressed at its centre and dragged to
     `to`."""
-    var app = _away()
+    _away()
     var canvas = _canvas()
-    slider.update(app, canvas)
-    next_frame(app)
-    point_at(app, slider.rect.position)
-    press(app, slider.rect.position)
-    slider.update(app, canvas)
-    next_frame(app)
-    point_at(app, to)
-    slider.update(app, canvas)
+    slider.update(canvas)
+    next_frame()
+    point_at(slider.rect.position)
+    press(slider.rect.position)
+    slider.update(canvas)
+    next_frame()
+    point_at(to)
+    slider.update(canvas)
     return slider.value
 
 
@@ -352,14 +354,14 @@ def test_right_steps_a_slider_turned_upside_down_towards_its_minimum() raises ->
 def test_a_gamepad_steps_a_turned_slider_along_its_axis() raises -> None:
     var ui = UI()
     var slider = ui.add(Slider(0.5, 0, 1, _TRACK, step=0.1))
-    var app = _away()
-    connect_pad(app)
+    _away()
+    connect_pad()
     var canvas = _canvas()
     ui.focus(slider)
-    ui.update(app, canvas)
-    next_frame(app)
-    press_pad(app, Gamepad.DPAD_UP)
-    ui.update(app, canvas)
+    ui.update(canvas)
+    next_frame()
+    press_pad(Gamepad.DPAD_UP)
+    ui.update(canvas)
     assert_almost_equal(ui[slider].value, 0.6)
     assert_true(ui.is_focused(slider))
 
@@ -413,12 +415,12 @@ def test_a_click_in_a_turned_field_places_the_caret_there() raises -> None:
 
 
 def test_a_turned_fields_text_runs_along_it() raises -> None:
-    var app = _away()
+    _away()
     var canvas = _canvas()
     var field = TextField(
         "WWWWWWWW", _UP, text_style=Style(text_color=Color.BLACK)
     )
-    field.update(app, canvas)
+    field.update(canvas)
     canvas.draw(field)
     assert_true(_inked(canvas, Point(0, -90), Vector(0, 1), 100) > 20)
     assert_equal(_inked(canvas, Point(21, -80), Vector(1, 0), 60), 0)
@@ -447,12 +449,12 @@ def test_up_still_steps_a_turned_number_field() raises -> None:
 
 
 def test_a_turned_dropdowns_text_runs_along_it() raises -> None:
-    var app = _away()
+    _away()
     var canvas = _canvas()
     var dropdown = Dropdown(
         ["WWWWWWWW"], _UP, field=Style(text_color=Color.BLACK)
     )
-    dropdown.update(app, canvas)
+    dropdown.update(canvas)
     canvas.draw(dropdown)
     assert_true(_inked(canvas, Point(0, -90), Vector(0, 1), 100) > 20)
     assert_equal(_inked(canvas, Point(21, -80), Vector(1, 0), 60), 0)
@@ -506,14 +508,14 @@ def test_the_arrow_along_a_turned_dropdown_marks_the_next_item() raises -> None:
         Dropdown(["A", "B", "C"], Rectangle((-60, 0), 200, 40, rotation=PI / 2))
     )
     ui.focus(dropdown)
-    var app = _away()
+    _away()
     var canvas = _canvas()
-    ui.update(app, canvas)
+    ui.update(canvas)
     for key in [Key.ENTER, Key.RIGHT, Key.RIGHT, Key.LEFT, Key.ENTER]:
-        next_frame(app)
-        press_key(app, key)
-        ui.update(app, canvas)
-        app.input._key_up(key)
+        next_frame()
+        press_key(key)
+        ui.update(canvas)
+        _input()[]._key_up(key)
     assert_equal(ui[dropdown].selected, 1)
 
 
@@ -533,24 +535,24 @@ def test_a_turned_picture_in_a_ui_is_drawn_and_tipped_turned() raises -> None:
         )
     )
     ui.set_tooltip(picture, String("Picture"))
-    var app = _away()
-    point_at(app, (0, 90))
+    _away()
+    point_at((0, 90))
     var canvas = _canvas()
-    ui.update(app, canvas)
+    ui.update(canvas)
     canvas.draw(ui)
     assert_equal(canvas.color_at((0, 90)), Color.RED)
     assert_equal(canvas.color_at((90, 0)), Color.WHITE)
-    next_frame(app)
-    app.time.real_elapsed = 1.0
-    ui.update(app, canvas)
+    next_frame()
+    _time()[].real_elapsed = 1.0
+    ui.update(canvas)
     assert_true(Bool(ui._tip))
-    next_frame(app)
-    point_at(app, (90, 0))
-    app.time.real_elapsed = 2.0
-    ui.update(app, canvas)
-    next_frame(app)
-    app.time.real_elapsed = 3.0
-    ui.update(app, canvas)
+    next_frame()
+    point_at((90, 0))
+    _time()[].real_elapsed = 2.0
+    ui.update(canvas)
+    next_frame()
+    _time()[].real_elapsed = 3.0
+    ui.update(canvas)
     assert_true(not ui._tip)
 
 
@@ -558,9 +560,9 @@ def test_a_turned_picture_in_a_ui_is_drawn_and_tipped_turned() raises -> None:
 
 
 def _laid_out(mut ui: UI) raises:
-    var app = _away()
+    _away()
     var canvas = _canvas()
-    ui.update(app, canvas)
+    ui.update(canvas)
 
 
 def _assert_near(got: Rectangle, expected: Rectangle) raises:
@@ -590,12 +592,12 @@ def test_a_button_in_a_turned_column_is_clicked_where_it_is_drawn() raises -> (
     var column = ui.add(Column(Rectangle((0, 0), 200, 300, rotation=PI / 2)))
     _ = ui.add(Button("One"), column)
     var second = ui.add(Button("Two"), column)
-    var app = _away()
+    _away()
     var canvas = _canvas()
-    ui.update(app, canvas)
-    next_frame(app)
-    point_at(app, (-82, 60))  # along the second button, off its middle
-    ui.update(app, canvas)
+    ui.update(canvas)
+    next_frame()
+    point_at((-82, 60))  # along the second button, off its middle
+    ui.update(canvas)
     assert_true(ui[second].is_hovered())
 
 
@@ -796,32 +798,32 @@ def test_a_turned_scroll_areas_column_runs_along_it() raises -> None:
 
 def test_a_turned_scroll_area_shows_and_hits_only_its_window() raises -> None:
     var scroller = _Scroller()
-    var app = _away()
+    _away()
     var canvas = _canvas()
-    scroller.ui.update(app, canvas)
+    scroller.ui.update(canvas)
     canvas.draw(scroller.ui)
     # A shows; C, past the window's foot, is neither drawn nor hit.
     assert_equal(canvas.color_at(_in_window(-6, 26)), Color.RED)
     assert_equal(canvas.color_at(_in_window(-6, -70)), Color.WHITE)
-    next_frame(app)
-    point_at(app, _in_window(-6, -70))
-    scroller.ui.update(app, canvas)
+    next_frame()
+    point_at(_in_window(-6, -70))
+    scroller.ui.update(canvas)
     assert_true(not scroller.ui[scroller.buttons[2]].is_hovered())
-    next_frame(app)
-    point_at(app, _in_window(-6, 26))
-    scroller.ui.update(app, canvas)
+    next_frame()
+    point_at(_in_window(-6, 26))
+    scroller.ui.update(canvas)
     assert_true(scroller.ui[scroller.buttons[0]].is_hovered())
 
 
 def test_the_wheel_scrolls_a_turned_scroll_area_along_it() raises -> None:
     var scroller = _Scroller()
-    var app = _away()
+    _away()
     var canvas = _canvas()
-    scroller.ui.update(app, canvas)
-    next_frame(app)
-    point_at(app, _in_window(-6, 0))
-    app.input._mouse_scroll(Vector(0, -1))  # towards you: down the column
-    scroller.ui.update(app, canvas)
+    scroller.ui.update(canvas)
+    next_frame()
+    point_at(_in_window(-6, 0))
+    _input()[]._mouse_scroll(Vector(0, -1))  # towards you: down the column
+    scroller.ui.update(canvas)
     assert_true(scroller.ui[scroller.window].offset > 0)
     # C moved up its own frame, towards the window, not across it.
     var c = _WINDOW._to_local(scroller.ui[scroller.buttons[2]].rect.position)
@@ -833,25 +835,25 @@ def test_dragging_a_turned_scroll_areas_thumb_scrolls_it() raises -> None:
     # The thumb runs down the bar, 12 wide at the window's right edge, from
     # its top, inset by half the bar.
     var scroller = _Scroller()
-    var app = _away()
+    _away()
     var canvas = _canvas()
-    scroller.ui.update(app, canvas)
+    scroller.ui.update(canvas)
     var grab = _in_window(94, 40)
-    next_frame(app)
-    point_at(app, grab)
-    scroller.ui.update(app, canvas)
-    next_frame(app)
-    press(app, grab)
-    scroller.ui.update(app, canvas)
-    next_frame(app)
-    point_at(app, _in_window(94, 20))  # 20 down its own frame
-    scroller.ui.update(app, canvas)
+    next_frame()
+    point_at(grab)
+    scroller.ui.update(canvas)
+    next_frame()
+    press(grab)
+    scroller.ui.update(canvas)
+    next_frame()
+    point_at(_in_window(94, 20))  # 20 down its own frame
+    scroller.ui.update(canvas)
     assert_true(scroller.ui[scroller.window].offset > 0)
-    next_frame(app)
+    next_frame()
     # Back to where it was taken, though beside the bar: only how far
     # along the bar counts.
-    point_at(app, _in_window(74, 40))
-    scroller.ui.update(app, canvas)
+    point_at(_in_window(74, 40))
+    scroller.ui.update(canvas)
     assert_equal(scroller.ui[scroller.window].offset, 0)
 
 
@@ -876,13 +878,13 @@ def _tipped(var button: Button) raises -> UI:
     var ui = UI()
     var handle = ui.add(button^)
     ui.set_tooltip(handle, String("Button: a tip"))
-    var app = _away()
-    point_at(app, ui[handle].rect.position)
+    _away()
+    point_at(ui[handle].rect.position)
     var canvas = _canvas()
-    ui.update(app, canvas)
-    next_frame(app)
-    app.time.real_elapsed = 1.0
-    ui.update(app, canvas)
+    ui.update(canvas)
+    next_frame()
+    _time()[].real_elapsed = 1.0
+    ui.update(canvas)
     return ui^
 
 
@@ -915,14 +917,14 @@ def test_a_turned_tooltips_text_runs_along_its_box() raises -> None:
     var ui = UI()
     var button = ui.add(Button("Up", _UP))
     ui.set_tooltip(button, String("WWWWWWWWWWWW"))
-    var app = _away()
-    point_at(app, (0, 0))
+    _away()
+    point_at((0, 0))
     var canvas = _canvas()
     canvas.set_color_scheme(ColorScheme.light())  # a dark box
-    ui.update(app, canvas)
-    next_frame(app)
-    app.time.real_elapsed = 1.0
-    ui.update(app, canvas)
+    ui.update(canvas)
+    next_frame()
+    _time()[].real_elapsed = 1.0
+    ui.update(canvas)
     canvas.draw(ui)
     var tip = ui._tip.value().rect
     assert_almost_equal(tip.rotation, PI / 2)
@@ -951,12 +953,12 @@ def test_an_arrow_moves_focus_along_a_turned_column_as_it_looks() raises -> (
     var first = ui.add(Button("One"), column)
     var second = ui.add(Button("Two"), column)
     ui.focus(first)
-    var app = _away()
+    _away()
     var canvas = _canvas()
-    ui.update(app, canvas)
-    next_frame(app)
-    press_key(app, Key.RIGHT)
-    ui.update(app, canvas)
+    ui.update(canvas)
+    next_frame()
+    press_key(Key.RIGHT)
+    ui.update(canvas)
     assert_true(ui.is_focused(second))
 
 
@@ -989,13 +991,13 @@ def _drawn_in_ui[
     var ui = UI()
     var handle = ui.add(widget^)
     ui.focus(handle)
-    var app = _away()
+    _away()
     var canvas = _canvas()
-    ui.update(app, canvas)
-    next_frame(app)
-    point_at(app, at)
+    ui.update(canvas)
+    next_frame()
+    point_at(at)
     with canvas.transform(turn):
-        ui.update(app, canvas)
+        ui.update(canvas)
         canvas.draw(ui)
     return canvas^
 

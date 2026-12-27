@@ -50,10 +50,10 @@ def _scene(mut canvas: Canvas):
 struct Scene[n: Int](Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         _scene(canvas)
         comptime if Self.n == INVERTED:
             canvas.filter(Invert())

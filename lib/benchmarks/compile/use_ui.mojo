@@ -20,7 +20,7 @@ struct Menu(Program):
     var general: WidgetHandle[Column]
     var audio: WidgetHandle[Column]
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         var ui = UI()
         ui.set_color_scheme(ColorScheme.dark())
         ui.set_corner_radius(6)
@@ -75,8 +75,8 @@ struct Menu(Program):
         self.general = general
         self.audio = audio
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        self.ui.update(app, canvas)
+    def update(mut self, mut canvas: Canvas) raises:
+        self.ui.update(canvas)
         canvas.draw(self.ui)
         if self.ui[self.volume].just_changed():
             print(self.ui[self.volume].value)
@@ -93,12 +93,12 @@ struct Menu(Program):
             self.ui.clear_focus()
         print(self.ui.get(self.done).rect, self.ui.is_focused(self.name))
         print(
-            self.ui.wants_keyboard(app),
-            self.ui.wants_mouse(app),
+            self.ui.wants_keyboard(),
+            self.ui.wants_mouse(),
             self.ui.color_scheme().primary,
         )
         print(self.ui[self.name].text(), self.ui.is_visible(self.audio))
-        self.button.update(app, canvas)
+        self.button.update(canvas)
         canvas.draw(self.button)
         if self.button.just_pressed() or self.button.is_hovered():
             self.ui.remove(self.audio)

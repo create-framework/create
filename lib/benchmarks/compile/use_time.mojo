@@ -7,8 +7,12 @@ from create import *
 
 
 def exercise() raises:
-    var time = Time()
-    print(time.delta, time.elapsed, time.real_delta, time.real_elapsed, time)
+    print(
+        Time.delta(),
+        Time.elapsed(),
+        Time.real_delta(),
+        Time.real_elapsed(),
+    )
     var now = DateTime.now()
     print(now.year, now.month, now.day, now.hour, now.minute, now.second, now)
     print(Clock.SCALED, Clock.REAL == Clock.SCALED)

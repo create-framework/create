@@ -499,7 +499,7 @@ struct _SDLWindow(Movable):
                 self.set_content_scale(self.sdl.primary_display_content_scale())
             elif kind == SDL_EVENT_CLIPBOARD_UPDATE:
                 # Read as it changes rather than when asked, so the program
-                # reads it from its `App` with no window in reach.
+                # reads it with `Input.clipboard()`, with no window in reach.
                 events.append(
                     Event(ClipboardChanged(self.sdl.clipboard_text()))
                 )

@@ -24,18 +24,18 @@ from create.ui.ui import (
     _UI_LAYOUT,
     _UpdateUI,
 )
+from create.app._run_state import _reset_run
 
 
 def _update(mut ui: UI, layout: Int) raises -> Tuple[Bool, String]:
     """Call `create_ui_update` as a program compiled with `layout` would:
     whether it updated, and the error it wrote."""
-    var app = App()
+    _reset_run()
     var canvas = Canvas(200, 100)
     var location = Slot(call_location())
     var error = Slot(String())
     var ok = entry[_UpdateUI, "create_ui_update"]()(
         address(ui),
-        address(app),
         address(canvas),
         location.address(),
         layout,
@@ -43,7 +43,6 @@ def _update(mut ui: UI, layout: Int) raises -> Tuple[Bool, String]:
     )
     # Passed by address only, so kept alive past the call by hand.
     _ = location^
-    _ = app^
     _ = canvas^
     return (ok, error^.take())
 

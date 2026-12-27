@@ -14,13 +14,13 @@ struct InkOnce(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.disable_autoclear()
         with canvas.style(fill=Color.RED, stroke_enabled=False):
             canvas.rectangle((0, 0), 20, 20)
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         pass
 
 
@@ -48,16 +48,16 @@ struct ReadsOnTop(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.disable_autoclear()
         canvas.background(Color.RED)
         _ = canvas.color_at((0, 0))
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        if app.time.frame_count() == 1:
+    def update(mut self, mut canvas: Canvas) raises:
+        if Time.frame_count() == 1:
             return
-        if app.time.frame_count() == 2:
+        if Time.frame_count() == 2:
             assert_equal(canvas.color_at((0, 0)), Color.RED, "frame 2")
             with canvas.style(fill=Color.BLUE, stroke_enabled=False):
                 canvas.rectangle((0, 0), 10, 10)

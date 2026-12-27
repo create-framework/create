@@ -2,7 +2,6 @@
 
 from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
-from create.app import App
 from create.geometry import Line, Rectangle
 from std.math import clamp
 from create.math import Number, OptionalNumber, Point
@@ -38,7 +37,7 @@ struct ProgressBar(
 
     # In `update`: fill it as the level loads.
     self.loading.value = self.loaded / self.total
-    self.loading.update(app, canvas)
+    self.loading.update(canvas)
     canvas.draw(self.loading)
     ```
 
@@ -107,16 +106,15 @@ struct ProgressBar(
         )
 
     @always_inline
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         """Work out its look from its fields: call it before drawing it.
 
         It is drawn in the canvas's colours,
         `canvas.color_scheme()`."""
-        _update_through_library(self, app, canvas, call_location())
+        _update_through_library(self, canvas, call_location())
 
     def _update(
         mut self,
-        mut app: App,
         mut canvas: Canvas,
         theme: _Theme,
         *,

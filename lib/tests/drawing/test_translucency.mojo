@@ -266,10 +266,10 @@ def _draw(mut canvas: Canvas, kind: Int) raises:
 struct HalfRed[kind: Int, tinted: Bool = False](Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         comptime if Self.tinted:
             canvas.fill(Color.WHITE)
@@ -367,10 +367,10 @@ def test_overlapping_strokes_composite_once_without_antialiasing() raises -> (
 struct WideRect(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         canvas.fill(Color.RED)
@@ -394,10 +394,10 @@ def test_a_transformed_rectangle_covers_its_pixels_by_their_centres() raises -> 
 struct FadedImageShadow(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.opacity(0.5)
         canvas.shadow(color=Color.GREEN, offset=Vector(40, 0), blur=0)
@@ -413,10 +413,10 @@ def test_opacity_fades_a_image_and_its_shadow_once_each() raises -> None:
 struct TintedImageShadow(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.shadow(color=Color(200, 200, 200), offset=Vector(40, 0), blur=0)
         with canvas.style(tint=Color(255, 128, 0)):

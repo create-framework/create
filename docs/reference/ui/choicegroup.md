@@ -13,7 +13,7 @@ var difficulty = ChoiceGroup(
 )
 
 # In `update`:
-self.difficulty.update(app, canvas)
+self.difficulty.update(canvas)
 canvas.draw(self.difficulty)
 if self.difficulty.just_changed():
     self.start_level(self.difficulty.selected)
@@ -68,7 +68,7 @@ def __init__(
 ### `update`
 
 ```mojo
-def update(mut self, mut app: App, mut canvas: Canvas) raises
+def update(mut self, mut canvas: Canvas) raises
 ```
 
 Read what the mouse did to it this frame, choosing the option clicked, and work out its look: call it before drawing it.

@@ -13,10 +13,10 @@ from create.image.image import Image
 struct OverflowingRect(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         canvas.fill(Color.GREEN)
@@ -42,12 +42,12 @@ struct RedBarsFromInit(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        app.window.set_letterbox_color(Color.RED)
+    def __init__(out self, mut canvas: Canvas) raises:
+        Window.set_letterbox_color(Color.RED)
         canvas.background(Color.GREEN)
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.GREEN)
 
 
@@ -70,13 +70,13 @@ struct BarsChangedLate(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.GREEN)
-        assert_equal(app.window.letterbox_color(), Color.BLACK)
-        app.window.set_letterbox_color(Color.BLUE)
+        assert_equal(Window.letterbox_color(), Color.BLACK)
+        Window.set_letterbox_color(Color.BLUE)
 
 
 def test_a_letterbox_colour_set_mid_frame_paints_that_frame() raises -> None:
@@ -90,10 +90,10 @@ struct ScaledImage(Program):
     def __init__(out self, var image: Image):
         self.image = image^
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.image = Image.load("../fixtures/test_2x2.bmp")
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.image(self.image, (0.0, 0.0), 8, 8)
 

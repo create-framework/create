@@ -25,13 +25,13 @@ comptime TILT = 0.15
 struct Drawables(Program):
     var rocket: Rocket
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         self.rocket = Rocket()
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         for i in range(3):
             # Each rocket rocks a little out of step with the last.
-            var phase = app.time.elapsed * 2 + Float64(i) * 1.3
+            var phase = Time.elapsed() * 2 + Float64(i) * 1.3
             var place = Transform(
                 translation=Vector(Float64(i - 1) * SPACING, BOB * sin(phase)),
                 rotation=TILT * sin(phase * 0.7),

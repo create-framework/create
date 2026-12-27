@@ -7,9 +7,9 @@ struct Window
 The run's window and its settings: the design size and how it maps onto the window, the pixel density, the title, resizing, the window mode, the cursor, and the letterbox colour, and `close()`, which ends the run.
 
 Set a setting with its `set_` method, such as
-`app.window.set_autoscale(Autoscale.EXTEND)`, and read it back with
-the method of its name, such as `app.window.autoscale()`, or for a
-Boolean setting, `app.window.is_resizable()`. A headless run has no
+`Window.set_autoscale(Autoscale.EXTEND)`, and read it back with
+the method of its name, such as `Window.autoscale()`, or for a
+Boolean setting, `Window.is_resizable()`. A headless run has no
 window, but keeps the settings, and its design size and autoscale map
 the frame as a window's do.
 
@@ -23,21 +23,19 @@ the new value, not the one the frame in hand was built with. The title,
 resizing, the cursor, and the letterbox colour show with the frame they
 are set in.
 
-Implements `Copyable`, `Deinitable`, `Movable`.
+Its methods are called on the type, from anywhere: `Window.close()`.
+There is one window, the run's, and each run starts its settings afresh:
+one made outside a run is gone when the run starts.
 
-## Constructors
-
-```mojo
-@staticmethod
-def __init__(out self)
-```
+Implements `Deinitable`, `Movable`.
 
 ## Methods
 
 ### `backend`
 
 ```mojo
-def backend(self) -> RenderBackend
+@staticmethod
+def backend() -> RenderBackend
 ```
 
 Which renderer draws the run's frames: `RenderBackend.GPU` or `RenderBackend.CPU`. A run given `RenderBackend.AUTO` reads the one it picked. Fixed for the run, so it has no setter.
@@ -45,7 +43,8 @@ Which renderer draws the run's frames: `RenderBackend.GPU` or `RenderBackend.CPU
 ### `design_size`
 
 ```mojo
-def design_size(self) -> Tuple[Int, Int]
+@staticmethod
+def design_size() -> Tuple[Int, Int]
 ```
 
 The width and height the program is authored in: the size passed to `run` unless set.
@@ -53,7 +52,8 @@ The width and height the program is authored in: the size passed to `run` unless
 ### `set_design_size`
 
 ```mojo
-def set_design_size(mut self, width: Int, height: Int)
+@staticmethod
+def set_design_size(width: Int, height: Int)
 ```
 
 Author this program in a fixed world size, scaled to any window.
@@ -71,7 +71,8 @@ A `width` or `height` that isn't more than 0 stops the program.
 ### `autoscale`
 
 ```mojo
-def autoscale(self) -> Autoscale
+@staticmethod
+def autoscale() -> Autoscale
 ```
 
 How the design size maps onto the window. `FIT` unless set.
@@ -79,7 +80,8 @@ How the design size maps onto the window. `FIT` unless set.
 ### `set_autoscale`
 
 ```mojo
-def set_autoscale(mut self, mode: Autoscale)
+@staticmethod
+def set_autoscale(mode: Autoscale)
 ```
 
 Choose how the design size maps onto the window: see `Autoscale`. Applies from the next frame.
@@ -87,7 +89,8 @@ Choose how the design size maps onto the window: see `Autoscale`. Applies from t
 ### `pixel_density`
 
 ```mojo
-def pixel_density(self) -> Float64
+@staticmethod
+def pixel_density() -> Float64
 ```
 
 The density asked for with `set_pixel_density`, capped at the display's: the display's density unless set lower. The frame's size is rounded to whole pixels, so its own density can differ slightly; a headless run draws at 1 whatever this reads.
@@ -95,7 +98,8 @@ The density asked for with `set_pixel_density`, capped at the display's: the dis
 ### `set_pixel_density`
 
 ```mojo
-def set_pixel_density(mut self, density: OptionalNumber)
+@staticmethod
+def set_pixel_density(density: OptionalNumber)
 ```
 
 Draw the frame at `density` pixels to each of the window's logical pixels, and stretch it over the window; `None` draws at the display's density again.
@@ -114,7 +118,8 @@ the program.
 ### `display_density`
 
 ```mojo
-def display_density(self) -> Float64
+@staticmethod
+def display_density() -> Float64
 ```
 
 How many of the display's pixels there are to each of the window's logical pixels: 2.0 on a display the system scales to 200%, 1.25 at 125%, and 1.0 unscaled or headless. It follows the window to a display at another scale.
@@ -122,7 +127,8 @@ How many of the display's pixels there are to each of the window's logical pixel
 ### `title`
 
 ```mojo
-def title(self) -> String
+@staticmethod
+def title() -> String
 ```
 
 The window's title: `run`'s `title` unless set.
@@ -130,7 +136,8 @@ The window's title: `run`'s `title` unless set.
 ### `set_title`
 
 ```mojo
-def set_title(mut self, title: String)
+@staticmethod
+def set_title(title: String)
 ```
 
 Retitle the window: a score, a level name, an unsaved mark.
@@ -142,7 +149,8 @@ costs nothing. A headless run has no window and ignores it.
 ### `is_resizable`
 
 ```mojo
-def is_resizable(self) -> Bool
+@staticmethod
+def is_resizable() -> Bool
 ```
 
 Whether the user can resize the window: `run`'s `resizable` unless set.
@@ -150,7 +158,8 @@ Whether the user can resize the window: `run`'s `resizable` unless set.
 ### `set_resizable`
 
 ```mojo
-def set_resizable(mut self, enabled: Bool)
+@staticmethod
+def set_resizable(enabled: Bool)
 ```
 
 Let the user drag the window's edges to resize it, or stop them.
@@ -162,7 +171,8 @@ ignores it. For a fixed choice, `enable_resizing()` and
 ### `enable_resizing`
 
 ```mojo
-def enable_resizing(mut self)
+@staticmethod
+def enable_resizing()
 ```
 
 Let the user drag the window's edges to resize it, as they can by default. Applied with the frame it is set in, like `title`.
@@ -170,7 +180,8 @@ Let the user drag the window's edges to resize it, as they can by default. Appli
 ### `disable_resizing`
 
 ```mojo
-def disable_resizing(mut self)
+@staticmethod
+def disable_resizing()
 ```
 
 Stop the user from resizing the window by dragging its edges. Applied with the frame it is set in, like `title`. A headless run ignores it.
@@ -178,7 +189,8 @@ Stop the user from resizing the window by dragging its edges. Applied with the f
 ### `mode`
 
 ```mojo
-def mode(self) -> WindowMode
+@staticmethod
+def mode() -> WindowMode
 ```
 
 How the window presents itself: `run`'s `mode` unless set.
@@ -186,7 +198,8 @@ How the window presents itself: `run`'s `mode` unless set.
 ### `set_mode`
 
 ```mojo
-def set_mode(mut self, mode: WindowMode)
+@staticmethod
+def set_mode(mode: WindowMode)
 ```
 
 Switch between windowed, fullscreen, borderless, and maximized.
@@ -202,7 +215,8 @@ maximize; a headless run ignores it.
 ### `cursor`
 
 ```mojo
-def cursor(self) -> Cursor
+@staticmethod
+def cursor() -> Cursor
 ```
 
 The mouse cursor over the window: `ARROW` unless set.
@@ -210,7 +224,8 @@ The mouse cursor over the window: `ARROW` unless set.
 ### `set_cursor`
 
 ```mojo
-def set_cursor(mut self, cursor: Cursor)
+@staticmethod
+def set_cursor(cursor: Cursor)
 ```
 
 Change the mouse cursor over the window (`Cursor.CROSSHAIR` for aiming, `HAND` over something clickable), or hide it with `Cursor.HIDDEN`, like Processing's `cursor()` and `noCursor()`.
@@ -226,7 +241,8 @@ ignores it, and so does a video driver without cursors.
 ### `letterbox_color`
 
 ```mojo
-def letterbox_color(self) -> Color
+@staticmethod
+def letterbox_color() -> Color
 ```
 
 The colour of the bars outside the design area. Black unless set.
@@ -234,7 +250,8 @@ The colour of the bars outside the design area. Black unless set.
 ### `set_letterbox_color`
 
 ```mojo
-def set_letterbox_color(mut self, color: Color)
+@staticmethod
+def set_letterbox_color(color: Color)
 ```
 
 Colour the bars outside the design area under `Autoscale.FIT`.
@@ -246,7 +263,8 @@ changed: set it once in `__init__`. A headless run paints them too.
 ### `close`
 
 ```mojo
-def close(mut self)
+@staticmethod
+def close()
 ```
 
 End the run after the current frame, as closing the window does.

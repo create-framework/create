@@ -26,6 +26,8 @@ every node's parents together take about 0.01 ms.
 from std.time import perf_counter_ns
 
 from create import *
+from create.input._input_state import _input
+from create.app._run_state import _reset_run
 
 comptime REPS = 200
 
@@ -45,8 +47,8 @@ def build(rows: Int) -> UI:
 def time_frames(rows: Int) raises -> Tuple[Float64, Float64]:
     """The mean ms of an update, and of recording the drawing."""
     var ui = build(rows)
-    var app = App()
-    app.input._mouse_move((200, 0))
+    _reset_run()
+    _input()[]._mouse_move((200, 0))
     # one canvas throughout, as the run loop keeps one backend, with its
     # text resources, from frame to frame: a fresh canvas each frame would
     # measure text cold
@@ -55,7 +57,7 @@ def time_frames(rows: Int) raises -> Tuple[Float64, Float64]:
     var drawing = 0
     for _ in range(REPS):
         var start = perf_counter_ns()
-        ui.update(app, canvas)
+        ui.update(canvas)
         var middle = perf_counter_ns()
         canvas.draw(ui)
         var end = perf_counter_ns()

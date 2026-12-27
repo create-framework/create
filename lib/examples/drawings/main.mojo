@@ -25,17 +25,17 @@ struct Drawings(Program):
     """The map at `width`, scaled when the width changes rather than every
     frame, so its shapes are where it is drawn."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.map = Drawing.load("islands.svg")
         self.width = START_WIDTH
         self.placed = self.map.scale(
             self.width / self.map.width(), about=(0, 0)
         )
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         # Each notch of the wheel grows the map, or shrinks it, by a tenth.
-        if app.input.mouse_wheel.y != 0:
-            self.width *= GROWTH_PER_NOTCH**app.input.mouse_wheel.y
+        if Input.mouse_wheel().y != 0:
+            self.width *= GROWTH_PER_NOTCH ** Input.mouse_wheel().y
             self.width = clamp(self.width, SMALLEST, LARGEST)
             self.placed = self.map.scale(
                 self.width / self.map.width(), about=(0, 0)
@@ -44,7 +44,7 @@ struct Drawings(Program):
         canvas.draw(self.placed)
 
         # Outline the island under the mouse, and name it.
-        var mouse = app.input.mouse_position
+        var mouse = Input.mouse_position()
         for name in materialize[ISLANDS]():
             var island = self.placed[name]
             if not island.contains(mouse):

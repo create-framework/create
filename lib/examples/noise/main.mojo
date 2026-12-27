@@ -20,14 +20,14 @@ struct NoiseDemo(Program):
     call instead, which sets how fast the field evolves.
     """
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         self.terrain = Noise(7, feature_size=150)
 
         # The style every frame starts from.
         canvas.disable_stroke()
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
-        var t = app.time.elapsed
+    def update(mut self, mut canvas: Canvas):
+        var t = Time.elapsed()
 
         # A grid of cells shaded from deep water to pale grass. Anchored to the
         # edge methods, so the field fills whatever the canvas reports.

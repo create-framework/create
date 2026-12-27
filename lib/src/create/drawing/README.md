@@ -168,9 +168,9 @@ boundary:
   from. `first_step` sets it to the style `__init__` left; nothing writes a later frame's style
   back, so every frame starts the same way. The transforms and the clip are not kept: each
   `translate` builds on the last, so carried over they would pile up.
-- `App`, in `app`, owned by the loop and home to `window`, `time`, and `input`. The window's
-  settings that map the design onto the window reach `Canvas` as plain values, through
-  `_set_viewport`, and its letterbox colour as an argument of `_render_letterbox`.
+- The run's state, process-wide: `Window`, `Time`, and `Input`. The window's settings that map the
+  design onto the window reach `Canvas` as plain values, through `_set_viewport`, and its letterbox
+  colour as an argument of `_render_letterbox`.
 
 The transform stack and the frame's style deliberately don't survive it.
 
@@ -186,7 +186,7 @@ keeps a copy of the camera it built `_transform` for, and `_check_camera`, which
 back into `_PersistentCanvasState`, the one setting it writes back, since the canvas holds the live
 copy.
 
-A camera that has been shaken depends on the run clock (`create.time._run_clock`) while its value
+A camera that has been shaken depends on the run clock (`create.time._time_state`) while its value
 stays the same, so for such a camera the canvas also records the clock's time it built `_transform`
 at, and `_check_camera` rebuilds the transform when the clock has moved; an offscreen canvas
 outlives the frame. A camera that was never shaken never reads the clock. `canvas.parallax` and
@@ -801,7 +801,8 @@ needs no readback and both backends capture the same pixels.
 - `canvas.save_screenshot(path)`: what the window shows so far: the frame's pixel size, through the
   frame's own mapping, with the bars. The letterbox is only recorded once `update` returns, so
   `capture` appends the bars the canvas builds (`Canvas._letterbox`) in the window's letterbox
-  colour as the frame began (`_PersistentCanvasState.letterbox_color`, set by `App._new_canvas`).
+  colour as the frame began (`_PersistentCanvasState.letterbox_color`, set by `app`'s
+  `_new_canvas`).
 - **With the autoclear off**, an opaque save starts from the last presented frame, as the frame
   does. The loops lend the `Backend` the window's last frame for the length of `step`
   (`lend_window`, the CPU window's or headless buffer's pixels; `lend_renderer`, the GPU renderer,
@@ -835,11 +836,11 @@ needs no readback and both backends capture the same pixels.
     change keeps the colour an earlier palette gave it.
   - The recording keeps the capture's own base matrix and composes it with each frame's
     `screen_inv`, so a resize mid-recording is undone like any frame's.
-  - **Timing:** `first_step` and `step` set `Captures.clock` from `app.time.elapsed`, since render
-    never sees `App`. The clock is cut into `1/fps` slots from the first present, and a frame is
-    captured in each slot it enters. A captured frame waits in `pending` until the next one says how
-    many slots it covered, since a GIF frame's delay precedes its pixels. Delays are differences of
-    rounded slot times (`_centiseconds`), so they never drift.
+  - **Timing:** `first_step` and `step` set `Captures.clock` from `Time.elapsed()`, since the
+    captures never read `Time`. The clock is cut into `1/fps` slots from the first present, and a
+    frame is captured in each slot it enters. A captured frame waits in `pending` until the next one
+    says how many slots it covered, since a GIF frame's delay precedes its pixels. Delays are
+    differences of rounded slot times (`_centiseconds`), so they never drift.
   - Every loop calls `finish_recording` after its last frame. `GifWriter` (`_gif.mojo`) streams the
     file to `path + ".partial"`, and at `finish` renames it into place through C's `rename`, since
     the standard library has none. `cancel_recording` deletes the partial file instead.

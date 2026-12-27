@@ -10,16 +10,16 @@ A tween is a playhead, in the same sense as `Animator`: the program
 owns one per thing being animated. Nothing ticks it: a tween remembers
 when it was started and works out its value from the run's clock
 whenever it is asked. The clock is the run's scaled time,
-`app.time.elapsed`, so slowing or pausing the run's time slows or
+`Time.elapsed()`, so slowing or pausing the run's time slows or
 stops every tween with it; a tween built with `clock=Clock.REAL` runs on
 real time instead, as a pause menu's own animation must.
 
 ```mojo
-def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+def __init__(out self, mut canvas: Canvas) raises:
     self.fade = Tween(0.0, 1.0, 0.4, Easing.OUT_CUBIC)
 
-def update(mut self, mut app: App, mut canvas: Canvas) raises:
-    if app.input.just_pressed(Key.SPACE):
+def update(mut self, mut canvas: Canvas) raises:
+    if Input.just_pressed(Key.SPACE):
         self.fade.play()
     canvas.fill(Color(255, 255, 255, Int(255 * self.fade.value())))
 ```

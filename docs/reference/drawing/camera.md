@@ -64,9 +64,9 @@ Set the scale, keeping the world point under the screen point `about` where it i
 
 ```mojo
 # In `update`: the wheel zooms about the cursor.
-var zoom = canvas.camera.zoom() * pow(1.15, app.input.mouse_wheel.y)
+var zoom = canvas.camera.zoom() * pow(1.15, Input.mouse_wheel().y)
 canvas.camera.set_zoom(
-    clamp(zoom, 0.25, 4.0), about=app.input.mouse_position
+    clamp(zoom, 0.25, 4.0), about=Input.mouse_position()
 )
 ```
 
@@ -82,14 +82,14 @@ def follow(
 )
 ```
 
-Move towards `target` for `delta` seconds, smoothly: the camera closes half the gap every `half_life` seconds, so it catches up fast when far behind and gently as it closes in, at the same pace at any frame rate. Call it once a frame, with `app.time.delta`; called twice, it moves twice as far.
+Move towards `target` for `delta` seconds, smoothly: the camera closes half the gap every `half_life` seconds, so it catches up fast when far behind and gently as it closes in, at the same pace at any frame rate. Call it once a frame, with `Time.delta()`; called twice, it moves twice as far.
 
 A `half_life` that is not more than 0, or a negative `delta`, stops
 the program.
 
 ```mojo
 # In `update`:
-canvas.camera.follow(self.player.position, app.time.delta)
+canvas.camera.follow(self.player.position, Time.delta())
 ```
 
 ```mojo
@@ -109,7 +109,7 @@ Follow `target` as `follow` does, but only once it leaves `dead_zone`, a rectang
 # In `update`:
 canvas.camera.follow(
     self.player.position,
-    app.time.delta,
+    Time.delta(),
     dead_zone=Rectangle((0, 0), 200, 120),
 )
 ```
@@ -126,7 +126,7 @@ A turned `world` stops the program.
 
 ```mojo
 # In `update`:
-canvas.camera.follow(self.player.position, app.time.delta)
+canvas.camera.follow(self.player.position, Time.delta())
 canvas.camera.keep_inside(self.level, canvas.bounds())
 ```
 
@@ -183,7 +183,7 @@ The camera as a `Transform` from world space to screen space: it moves `position
 def to_world(self, screen: Point) -> Point
 ```
 
-A screen-space point (`app.input.mouse_position`, say) into world space.
+A screen-space point (`Input.mouse_position()`, say) into world space.
 
 The inverse of `transform()`, done in arithmetic rather than through a
 general matrix inverse. It includes the shake, so it says what is

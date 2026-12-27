@@ -46,7 +46,7 @@ struct CameraDemo(Program):
     var use_dead_zone: Bool
     var keep_inside: Bool
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         self.player = Point(0, 0)
         self.use_dead_zone = False
         self.keep_inside = False
@@ -54,53 +54,51 @@ struct CameraDemo(Program):
         # The style every frame starts from.
         canvas.disable_stroke()
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
-        var step = PLAYER_SPEED * app.time.delta
-        if app.input.is_pressed(Key.RIGHT):
+    def update(mut self, mut canvas: Canvas):
+        var step = PLAYER_SPEED * Time.delta()
+        if Input.is_pressed(Key.RIGHT):
             self.player += Vector(step, 0)
-        if app.input.is_pressed(Key.LEFT):
+        if Input.is_pressed(Key.LEFT):
             self.player -= Vector(step, 0)
-        if app.input.is_pressed(Key.UP):
+        if Input.is_pressed(Key.UP):
             self.player += Vector(0, step)
-        if app.input.is_pressed(Key.DOWN):
+        if Input.is_pressed(Key.DOWN):
             self.player -= Vector(0, step)
         self.player = WORLD.closest_point(self.player)
 
-        if app.input.just_pressed(Key.D):
+        if Input.just_pressed(Key.D):
             self.use_dead_zone = not self.use_dead_zone
-        if app.input.just_pressed(Key.B):
+        if Input.just_pressed(Key.B):
             self.keep_inside = not self.keep_inside
 
         # Follow the player, then pull the view back inside the world, so the
         # camera never shows past its edges.
         if self.use_dead_zone:
-            canvas.camera.follow(
-                self.player, app.time.delta, dead_zone=DEAD_ZONE
-            )
+            canvas.camera.follow(self.player, Time.delta(), dead_zone=DEAD_ZONE)
         else:
-            canvas.camera.follow(self.player, app.time.delta)
+            canvas.camera.follow(self.player, Time.delta())
         if self.keep_inside:
             canvas.camera.keep_inside(WORLD, canvas.bounds())
 
-        if app.input.just_pressed(Key.S):
+        if Input.just_pressed(Key.S):
             canvas.camera.shake(SHAKE_STRENGTH, SHAKE_SECONDS)
 
         # The wheel zooms about the cursor: the world point under it stays put.
-        if app.input.mouse_wheel.y != 0:
+        if Input.mouse_wheel().y != 0:
             var zoom = canvas.camera.zoom() * pow(
-                ZOOM_STEP, app.input.mouse_wheel.y
+                ZOOM_STEP, Input.mouse_wheel().y
             )
             canvas.camera.set_zoom(
-                clamp(zoom, 0.25, 4), about=app.input.mouse_position
+                clamp(zoom, 0.25, 4), about=Input.mouse_position()
             )
 
         # Q and E turn the view about the centre of the screen.
-        var turn = TURN_SPEED * app.time.delta
-        if app.input.is_pressed(Key.Q):
+        var turn = TURN_SPEED * Time.delta()
+        if Input.is_pressed(Key.Q):
             canvas.camera.set_rotation(canvas.camera.rotation() + turn)
-        if app.input.is_pressed(Key.E):
+        if Input.is_pressed(Key.E):
             canvas.camera.set_rotation(canvas.camera.rotation() - turn)
-        if app.input.just_pressed(Key.R):
+        if Input.just_pressed(Key.R):
             canvas.camera.set_rotation(0)
 
         # Two layers behind the world, seen through the gaps between its
@@ -165,7 +163,7 @@ struct CameraDemo(Program):
 
                 # The mouse is in screen space; the camera says where that is
                 # in the world.
-                var mouse = canvas.camera.to_world(app.input.mouse_position)
+                var mouse = canvas.camera.to_world(Input.mouse_position())
                 canvas.text(
                     String(
                         "Mouse in the world: (",

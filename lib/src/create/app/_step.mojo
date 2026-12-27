@@ -1,13 +1,17 @@
 from std.sys import stderr
 
 from create.drawing.canvas import Canvas, _PersistentCanvasState
-from create.app.app import App
 from ._driver import _Driver
+from create.time._time_state import _time
+from create.input._input_state import _input
+from create.app._window_state import _window
+from create.time.time import Time
+from create.app.window import Window
+from ._run_state import _new_canvas, _count_frame, _apply_builtin_actions
 
 
 def first_step(
     mut driver: _Driver,
-    mut app: App,
     mut state: _PersistentCanvasState,
 ) raises:
     """Build the program with `__init__`, then run frame 1's `update` on the
@@ -23,17 +27,17 @@ def first_step(
     is presented, so a slow `__init__` (loading fonts, decoding audio) does not
     land in the next frame's delta.
     """
-    app._count_frame()
-    # The clock a recording is timed by: render never sees `App`. Real
+    _count_frame()
+    # The clock a recording is timed by: a canvas never reads `Time`. Real
     # time, so a GIF plays at the speed the frames were shown.
-    state._backend[].captures.clock = app.time.real_elapsed
-    var canvas = app._new_canvas(state^)
+    state._backend[].captures.clock = Time.real_elapsed()
+    var canvas = _new_canvas(state^)
     try:
-        driver.build(app, canvas)
+        driver.build(canvas)
         # `update` starts from the style `__init__` left, as every later
         # frame does, and from no transform.
         canvas._keep_style_and_reset_transform()
-        var drew = _frame(driver, app, canvas)
+        var drew = _frame(driver, canvas)
         state = canvas^._release()
         state.drew = drew
     except e:
@@ -45,7 +49,6 @@ def first_step(
 
 def step(
     mut program: _Driver,
-    mut app: App,
     var state: _PersistentCanvasState,
 ) raises -> _PersistentCanvasState:
     """Advance `program` by one frame and hand its recorded state back.
@@ -58,9 +61,7 @@ def step(
     in the window.
 
     `state` travels in and out because a `Canvas` is a per-frame view: it is
-    built for this frame and dropped before the frame is presented. `app`
-    is borrowed rather than moved for the opposite reason: it is never a
-    `Canvas`'s to own, which is what lets `update` be handed both at once.
+    built for this frame and dropped before the frame is presented.
 
     **The caller presents.** A frame ends with the recording complete and the
     state handed back; `state._backend[].present(surface, scale)` is the caller's
@@ -71,44 +72,42 @@ def step(
     know how to build; in the windowed case that is only valid after events
     have been pumped.
     """
-    state._backend[].captures.clock = app.time.real_elapsed
-    var canvas = app._new_canvas(state^)
-    var drew = _frame(program, app, canvas)
+    state._backend[].captures.clock = Time.real_elapsed()
+    var canvas = _new_canvas(state^)
+    var drew = _frame(program, canvas)
     var released = canvas^._release()
     released.drew = drew
     return released^
 
 
-def _frame(
-    mut program: _Driver, mut app: App, mut canvas: Canvas
-) raises -> Bool:
+def _frame(mut program: _Driver, mut canvas: Canvas) raises -> Bool:
     """A frame's body, on a canvas already built: read the actions, call
     `update`, act on the built-in actions, and record the letterbox. Return
     whether `update` drew anything, which `FrameMode.ON_DEMAND` reads."""
-    app.input._read_actions()
-    var bars = app.window.letterbox_color()
-    program.update(app, canvas)
-    app._apply_builtin_actions()
+    _input()[]._read_actions()
+    var bars = Window.letterbox_color()
+    program.update(canvas)
+    _apply_builtin_actions()
     # Read before the letterbox, which the loop records, not the program. A
     # new letterbox colour is a change the frame has to show, as a draw is.
-    var drew = canvas._drew() or app.window.letterbox_color() != bars
+    var drew = canvas._drew() or Window.letterbox_color() != bars
     if (
         canvas._state.still
-        and app.time._frame_count > 1
-        and not app.time._still
+        and _time()[]._frame_count > 1
+        and not _time()[]._still
     ):
         # A reload took the program's `update` away: there is no picture to
         # show, and the loop starts the program again.
         return False
     if canvas._state.still:
-        drew = _still_frame(app, canvas)
+        drew = _still_frame(canvas)
     # Recorded last, so it doubles as the clip for anything rendered out of
     # bounds: the replay honours the buffer's order.
-    canvas._render_letterbox(app.window.letterbox_color())
+    canvas._render_letterbox(Window.letterbox_color())
     return drew
 
 
-def _still_frame(mut app: App, mut canvas: Canvas) -> Bool:
+def _still_frame(mut canvas: Canvas) -> Bool:
     """The frame of a program without an `update`; return whether it changed
     the picture, for `_frame` to report.
 
@@ -119,15 +118,15 @@ def _still_frame(mut app: App, mut canvas: Canvas) -> Bool:
     """
     ref backend = canvas._state._backend[]
     if not backend.picture:
-        if canvas._is_empty() and not app.window._closing:
+        if canvas._is_empty() and not _window()[]._closing:
             print(_NOTHING_DRAWN, file=stderr)
         canvas._keep_picture()
-        app.time._still = True
+        _time()[]._still = True
         # A design size, autoscale, or density `__init__` set applies from
         # frame 2, which would otherwise wait for an event.
-        app.time.request_frame()
+        Time.request_frame()
         return True
-    if not app.time._keeps_last_image(False, Bool(backend.captures.recording)):
+    if not _time()[]._keeps_last_image(False, Bool(backend.captures.recording)):
         canvas._record_picture()
     return False
 
@@ -135,7 +134,7 @@ def _still_frame(mut app: App, mut canvas: Canvas) -> Bool:
 comptime _NOTHING_DRAWN = (
     "create: warning: the program has no update, and its __init__ draws"
     " nothing, so it shows an empty window. If it has an update, declare it as"
-    " `def update(mut self, mut app: App, mut canvas: Canvas) raises:`"
+    " `def update(mut self, mut canvas: Canvas) raises:`"
 )
 """What a program that shows nothing prints: the likely sign of an `update`
 misspelt or declared with other parameters, which the default hides."""

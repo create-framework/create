@@ -1,6 +1,5 @@
 """`Widget`: what a widget is."""
 
-from create.app import App
 from create.drawing import Canvas, Drawable
 
 
@@ -16,13 +15,13 @@ trait Widget(Drawable):
 
     ```mojo
     # In `update`, with a `play: Button` field:
-    self.play.update(app, canvas)
+    self.play.update(canvas)
     canvas.draw(self.play)
     if self.play.just_clicked():
         self.start()
     ```
     """
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         """Read what the input did to it this frame, and keep it."""
         ...

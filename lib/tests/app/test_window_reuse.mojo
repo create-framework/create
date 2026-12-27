@@ -27,29 +27,29 @@ def _run_in_window[
 
 
 struct FillsTheWindow(Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        app.window.set_cursor(Cursor.HIDDEN)
+    def __init__(out self, mut canvas: Canvas) raises:
+        Window.set_cursor(Cursor.HIDDEN)
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.RED)
-        if app.time.frame_count() == 3:
-            app.window.close()
+        if Time.frame_count() == 3:
+            Window.close()
 
 
 struct DrawsOverTheLastFrame(Program):
     """Saves what it drew over, which is nothing at its first frame."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        assert_equal(app.time.frame_count(), 1)
-        assert_equal(app.time.real_elapsed, 0.0)
+    def __init__(out self, mut canvas: Canvas) raises:
+        assert_equal(Time.frame_count(), 1)
+        assert_equal(Time.real_elapsed(), 0.0)
         canvas.set_autoclear_enabled(False)
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.fill(Color.BLUE)
         canvas.rectangle((0, 0), 20, 20)
-        if app.time.frame_count() == 2:
+        if Time.frame_count() == 2:
             canvas.save_image(_PICTURE)
-            app.window.close()
+            Window.close()
 
 
 def _picture() raises -> Image:

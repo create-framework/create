@@ -31,30 +31,30 @@ struct Combining(Program):
     var radius: Float64
     """The brush's radius, which the scroll wheel changes."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         self.shape = Shape()
         self.area = 0
         self.last_cut = 0
         self.radius = BRUSH_RADIUS
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         # Each notch of the wheel grows the brush, or shrinks it, by a tenth.
-        self.radius *= GROWTH_PER_NOTCH**app.input.mouse_wheel.y
+        self.radius *= GROWTH_PER_NOTCH ** Input.mouse_wheel().y
         self.radius = min(max(self.radius, SMALLEST_BRUSH), LARGEST_BRUSH)
-        var brush = Circle(app.input.mouse_position, self.radius)
+        var brush = Circle(Input.mouse_position(), self.radius)
 
         # Combine only on a click, and keep the result: combining costs
         # far more than drawing. So does measuring the area.
         var changed = True
-        if app.input.just_pressed(Mouse.LEFT):
-            if app.input.is_pressed(Key.SHIFT):
+        if Input.just_pressed(Mouse.LEFT):
+            if Input.is_pressed(Key.SHIFT):
                 self.shape = self.shape.xor(brush)
             else:
                 self.shape = self.shape.merge(brush)
-        elif app.input.just_pressed(Mouse.RIGHT):
+        elif Input.just_pressed(Mouse.RIGHT):
             self.last_cut = self.shape.clip(brush).area()
             self.shape = self.shape.subtract(brush)
-        elif app.input.just_pressed(Key.C):
+        elif Input.just_pressed(Key.C):
             self.shape = Shape()
             self.last_cut = 0
         else:

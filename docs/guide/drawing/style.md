@@ -51,10 +51,10 @@ from create import *
 
 
 struct Hello(Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         canvas.font_size(48)  # lasts for every frame
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         canvas.text("Hello, world!", (0, 0))
 
 
@@ -86,11 +86,11 @@ struct Styles(Program):
     var label: Style
     var ring: Style
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         self.label = Style(text_color=Color.BLUE, font_size=32)
         self.ring = Style(fill=Color.BLUE, stroke_thickness=6)
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         canvas.background(Color.WHITE)
         canvas.fill(Color.ORANGE)  # for the rest of the frame
         canvas.circle((-225, 0), 50)

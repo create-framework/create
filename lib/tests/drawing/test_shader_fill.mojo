@@ -61,10 +61,10 @@ comptime TRANSLUCENT_BACKGROUND = 15
 struct Scene[n: Int](Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         canvas.fill(Flat(Color.RED))
@@ -220,10 +220,10 @@ comptime _SAVED = "/tmp/mojo_create_test_shader_fill.png"
 struct Saved(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.disable_stroke()
         canvas.fill(Flat(Color.GREEN))
         canvas.rectangle((0, 0), 40, 40)

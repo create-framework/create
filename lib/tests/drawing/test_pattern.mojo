@@ -4,6 +4,8 @@ from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
 from create.drawing.canvas import _PersistentCanvasState
+from create.app._window_state import _window
+from create.app._run_state import _reset_run, _new_canvas
 
 
 def _image(width: Int, height: Int) -> Image:
@@ -11,11 +13,11 @@ def _image(width: Int, height: Int) -> Image:
 
 
 def _fresh_canvas() raises -> Canvas:
-    var app = App()
+    _reset_run()
     var state = _PersistentCanvasState()
-    app.window.set_design_size(10, 10)
-    app.window._set_viewport(state, 10, 10)
-    return app._new_canvas(state^)
+    Window.set_design_size(10, 10)
+    _window()[]._set_viewport(state, 10, 10)
+    return _new_canvas(state^)
 
 
 def test_a_tile_is_the_image_size_by_default() raises -> None:

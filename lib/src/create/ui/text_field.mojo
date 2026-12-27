@@ -3,7 +3,6 @@ places its caret by."""
 
 from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
-from create.app import App
 from create.geometry import Align, Line, Rectangle
 from create.input import Action, Key, Mouse
 from create.math import Point
@@ -28,6 +27,10 @@ from ._standalone import (
     _Looked,
     _update_through_library,
 )
+from create.time._time_state import _time
+from create.input._input_state import _input
+from create.time.time import Time
+from create.input.input import Input
 
 
 comptime _PADDING = 12.0
@@ -52,7 +55,7 @@ struct TextField(
     has focus, typing and the editing keys change its text, Enter submits
     it, and a click elsewhere or Escape (`Action.UI_BACK`) takes its focus
     away. While it has focus it takes typed text, whatever
-    `app.input.set_text_input_enabled` last set; when it loses focus, text
+    `Input.set_text_input_enabled` last set; when it loses focus, text
     input goes back to that setting.
 
     ```mojo
@@ -62,7 +65,7 @@ struct TextField(
     )
 
     # In `update`:
-    self.name.update(app, canvas)
+    self.name.update(canvas)
     canvas.draw(self.name)
     if self.name.just_submitted():
         self.start_game(self.name.text())
@@ -196,18 +199,17 @@ struct TextField(
         )
 
     @always_inline
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         """Read what the mouse and keyboard did to it this frame, taking
         focus on a click and typing while it has it, and work out its look:
         call it before drawing it.
 
         It is drawn in the canvas's colours,
         `canvas.color_scheme()`."""
-        _update_through_library(self, app, canvas, call_location())
+        _update_through_library(self, canvas, call_location())
 
     def _update(
         mut self,
-        mut app: App,
         mut canvas: Canvas,
         theme: _Theme,
         *,
@@ -221,9 +223,9 @@ struct TextField(
         `UI`'s focus means for it, and `disabled` disables it as part of a
         disabled part of the `UI`, whatever its own `enabled`."""
         var enabled = self.enabled and not disabled
-        var pointer = _pointer_in(self.rect, app, canvas)
+        var pointer = _pointer_in(self.rect, canvas)
         var inside = self._hit_shape().contains(pointer)
-        self._pointer.update(app.input, inside, free=free, enabled=enabled)
+        self._pointer.update(inside, free=free, enabled=enabled)
         self._focus_request = None  # the tree has acted on it, if in one
         if focus.in_tree:
             # the tree decides focus, and asks for typing for it
@@ -233,13 +235,13 @@ struct TextField(
                 self._focused = False
             elif self._pointer.just_pressed:
                 self._focused = True
-            elif app.input.just_pressed(Mouse.LEFT) and not inside:
+            elif Input.just_pressed(Mouse.LEFT) and not inside:
                 self._focused = False
-            elif self._focused and _keys(app, Action.UI_BACK).just_pressed:
+            elif self._focused and _keys(Action.UI_BACK).just_pressed:
                 self._focused = False
-                app.input._use_keys()  # not for a built-in action too
+                _input()[]._use_keys()  # not for a built-in action too
             if self._focused:
-                app.input._request_text_input()
+                _input()[]._request_text_input()
 
         _replace_look(
             self._look,
@@ -259,7 +261,7 @@ struct TextField(
         var left = _upright(self.rect).left() + self.padding
         var inner = self.rect.width - 2 * self.padding
         # the real clock, so the caret blinks in a paused game's menu too
-        var now = app.time.real_elapsed
+        var now = Time.real_elapsed()
 
         # a press places the caret under the pointer
         if self._pointer.just_pressed:
@@ -273,13 +275,13 @@ struct TextField(
         if self._focused:
             var before = self._buffer.text
             var caret = self._buffer.before_caret()
-            self._buffer.update(app)
+            self._buffer.update()
             if (
                 self._buffer.text != before
                 or self._buffer.before_caret() != caret
             ):
                 self._buffer.last_change = now
-            self._submitted = app.input.just_pressed(Key.ENTER)
+            self._submitted = Input.just_pressed(Key.ENTER)
         self._changed = self._buffer.text != self._last_text
         self._last_text = self._buffer.text
 
@@ -315,7 +317,7 @@ struct TextField(
             # Wake an on-demand loop when the caret next turns on or off:
             # a second after the change, then every half second.
             var flips = max(2, Int(since * 2) + 1)
-            app.time._request_frame_at(buffer.last_change + Float64(flips) / 2)
+            _time()[]._request_frame_at(buffer.last_change + Float64(flips) / 2)
 
     def _place(mut self, rect: Rectangle):
         self.rect = rect
@@ -458,17 +460,17 @@ struct TextField(
         """Select the whole text, as Ctrl+A does (Cmd+A on macOS)."""
         self._buffer.select_all()
 
-    def copy(self, mut app: App):
+    def copy_selection(self):
         """Put the selection on the clipboard, if there is one."""
-        self._buffer.copy(app)
+        self._buffer.copy_selection()
 
-    def cut(mut self, mut app: App):
+    def cut_selection(mut self):
         """Put the selection on the clipboard and delete it."""
-        self._buffer.cut(app)
+        self._buffer.cut_selection()
 
-    def paste(mut self, app: App):
+    def paste(mut self):
         """Insert the clipboard's text, as if typed."""
-        self._buffer.paste(app)
+        self._buffer.paste()
 
     def _hit_shape(self) -> Rectangle:
         """The shape the pointer hits it in: its rect, rounded as its

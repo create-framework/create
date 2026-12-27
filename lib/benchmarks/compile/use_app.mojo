@@ -13,54 +13,54 @@ from create import *
 struct Settings(Program):
     var frames: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        app.window.set_title("Level 1")
-        app.window.set_design_size(800, 600)
-        app.window.set_autoscale(Autoscale.EXTEND)
-        app.window.set_mode(WindowMode.BORDERLESS)
-        app.window.disable_resizing()
-        app.window.set_resizable(True)
-        app.window.set_cursor(Cursor.HAND)
-        app.window.set_letterbox_color(Color.BLACK)
-        app.time.set_max_frame_rate(60)
-        app.time.set_frame_mode(FrameMode.ON_DEMAND)
-        app.time.set_scale(0.5)
-        app.time.pause()
-        app.time.resume()
-        app.window.set_pixel_density(1)
-        app.input.enable_text_input()
-        app.input.disable_text_input()
-        app.input.set_clipboard("copied")
+    def __init__(out self, mut canvas: Canvas) raises:
+        Window.set_title("Level 1")
+        Window.set_design_size(800, 600)
+        Window.set_autoscale(Autoscale.EXTEND)
+        Window.set_mode(WindowMode.BORDERLESS)
+        Window.disable_resizing()
+        Window.set_resizable(True)
+        Window.set_cursor(Cursor.HAND)
+        Window.set_letterbox_color(Color.BLACK)
+        Time.set_max_frame_rate(60)
+        Time.set_frame_mode(FrameMode.ON_DEMAND)
+        Time.set_scale(0.5)
+        Time.pause()
+        Time.resume()
+        Window.set_pixel_density(1)
+        Input.enable_text_input()
+        Input.disable_text_input()
+        Input.set_clipboard("copied")
         print(
-            app.window.title(),
-            app.window.design_size()[0],
-            app.window.autoscale(),
+            Window.title(),
+            Window.design_size()[0],
+            Window.autoscale(),
         )
         print(
-            app.window.mode(),
-            app.window.is_resizable(),
-            app.window.cursor(),
+            Window.mode(),
+            Window.is_resizable(),
+            Window.cursor(),
         )
-        print(app.window.letterbox_color())
-        print(app.time.max_frame_rate(), app.time.frame_mode())
+        print(Window.letterbox_color())
+        print(Time.max_frame_rate(), Time.frame_mode())
         print(
-            app.time.scale(),
-            app.time.is_paused(),
-            app.window.pixel_density(),
-        )
-        print(
-            app.window.display_density(),
-            app.input.is_text_input_enabled(),
+            Time.scale(),
+            Time.is_paused(),
+            Window.pixel_density(),
         )
         print(
-            app.time.frame_count(),
-            app.time.frame_rate(),
-            app.input.clipboard(),
+            Window.display_density(),
+            Input.is_text_input_enabled(),
         )
         print(
-            app.input.is_mouse_locked(),
-            app.time.is_redraw_needed(),
-            app.time.delta,
+            Time.frame_count(),
+            Time.frame_rate(),
+            Input.clipboard(),
+        )
+        print(
+            Input.is_mouse_locked(),
+            Time.is_redraw_needed(),
+            Time.delta(),
         )
         print(
             Cursor.from_name("crosshair").or_else(Cursor.ARROW),
@@ -68,12 +68,12 @@ struct Settings(Program):
         )
         self.frames = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         self.frames += 1
-        app.time.request_frame()
-        app.input.rumble(0.2)
+        Time.request_frame()
+        Input.rumble(0.2)
         if self.frames > 2:
-            app.window.close()
+            Window.close()
 
 
 def exercise() raises:

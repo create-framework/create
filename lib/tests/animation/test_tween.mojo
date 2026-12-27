@@ -8,7 +8,7 @@ from std.testing import (
 from create.math.easing import Easing
 from create.animation.tween import Tween
 from create.time.clock import Clock
-from create.time._run_clock import _scaled_now, _real_now, _set_run_clock
+from create.time._time_state import _scaled_now, _real_now, _set_run_clock
 
 
 def _advance(seconds: Float64):

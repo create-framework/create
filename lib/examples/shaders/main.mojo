@@ -24,7 +24,7 @@ struct Shaders(Program):
     var duotone: Image
     var crt: Bool
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         # Filtering an image works through all its pixels, so it is done
         # once here and the result kept.
         self.picture = painting(canvas.pixel_scale())
@@ -33,12 +33,12 @@ struct Shaders(Program):
         )
         self.crt = True
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
-        if app.input.just_pressed(Key.SPACE):
+    def update(mut self, mut canvas: Canvas):
+        if Input.just_pressed(Key.SPACE):
             self.crt = not self.crt
 
         # The rings move with time, so the fill is a new value every frame.
-        var rings = Rings(time=Float32(app.time.elapsed * RING_SPEED))
+        var rings = Rings(time=Float32(Time.elapsed() * RING_SPEED))
         with canvas.style(fill=rings, stroke_enabled=False):
             canvas.circle((-SPACING, 0), TILE / 2)
 

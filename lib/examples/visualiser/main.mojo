@@ -35,15 +35,15 @@ struct Visualiser(Program):
     """When the loop's next step starts, on the audio clock."""
     var step: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.audio = Audio()
         self.microphone = None
         self.listening = False
         self.next_step = self.audio.time() + LOOKAHEAD
         self.step = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        if app.input.just_pressed(Key.M):
+    def update(mut self, mut canvas: Canvas) raises:
+        if Input.just_pressed(Key.M):
             self.listening = not self.listening
             if self.listening and not self.microphone:
                 self.microphone = Microphone()

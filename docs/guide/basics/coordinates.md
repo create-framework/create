@@ -25,10 +25,10 @@ from create import *
 
 
 struct Corners(Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         pass
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         canvas.background(Color.WHITE)
         canvas.fill(Color.BLUE)
         canvas.circle((canvas.left() + 30, canvas.top() - 30), 20)  # top left
@@ -55,7 +55,7 @@ The same numbers can mean different places, depending on which **space** they ar
 are three:
 
 - **Screen space** is the screen as described above: the origin at its centre, y increasing upwards,
-  and nothing moved by a camera. `canvas.left()` to `canvas.top()`, `app.input.mouse_position`, and
+  and nothing moved by a camera. `canvas.left()` to `canvas.top()`, `Input.mouse_position()`, and
   `canvas.color_at` are all in screen space.
 - **World space** is the space of a game's world, which a [camera](#the-camera) looks at. Once a
   `Camera` is set, drawing calls take world positions, and the camera decides which part of the
@@ -110,7 +110,7 @@ rate:
 
 ```mojo
 # In `update`, with a `player` field that has a `position`:
-canvas.camera.follow(self.player.position, app.time.delta)
+canvas.camera.follow(self.player.position, Time.delta())
 ```
 
 How closely it follows is its `half_life`: the seconds the camera takes to close half the gap to the
@@ -125,7 +125,7 @@ inside it, and follows only once the target leaves, just far enough to bring it 
 # In `update`: the camera moves only once the player leaves a box about the centre.
 canvas.camera.follow(
     self.player.position,
-    app.time.delta,
+    Time.delta(),
     dead_zone=Rectangle((0, 0), 300, 200),
 )
 ```
@@ -142,8 +142,8 @@ player zoom towards whatever they point at:
 
 ```mojo
 # In `update`: the mouse wheel zooms in and out, towards the pointer.
-var zoom = canvas.camera.zoom() * pow(1.15, app.input.mouse_wheel.y)
-canvas.camera.set_zoom(clamp(zoom, 0.25, 4.0), about=app.input.mouse_position)
+var zoom = canvas.camera.zoom() * pow(1.15, Input.mouse_wheel().y)
+canvas.camera.set_zoom(clamp(zoom, 0.25, 4.0), about=Input.mouse_position())
 ```
 
 ### What the camera sees
@@ -167,7 +167,7 @@ after moving the camera:
 
 ```mojo
 # In `update`, with a `level: Rectangle` field:
-canvas.camera.follow(self.player.position, app.time.delta)
+canvas.camera.follow(self.player.position, Time.delta())
 canvas.camera.keep_inside(self.level, canvas.bounds())
 ```
 
@@ -212,19 +212,19 @@ with canvas.overlay():
     canvas.text("Score: " + String(self.score), (0, canvas.top() - 20))  # screen space
 ```
 
-`app.input.mouse_position` is in screen space, so to find what is under the mouse, convert it into
-the space things were drawn in: `canvas.camera.to_world(app.input.mouse_position)` is the point in
-the world, and `canvas.to_local(app.input.mouse_position)` the point in the current transform block,
+`Input.mouse_position()` is in screen space, so to find what is under the mouse, convert it into the
+space things were drawn in: `canvas.camera.to_world(Input.mouse_position())` is the point in the
+world, and `canvas.to_local(Input.mouse_position())` the point in the current transform block,
 camera included (see [Mouse](../interaction/mouse.md#what-is-under-the-pointer)).
 
 ## Design size and autoscale
 
 Windows come in every size, but a program is written for one: the **design size**, the `width` and
-`height` passed to `run` (or set later with `app.window.set_design_size(width, height)`). It is
-measured in **units**, not pixels. Create scales the design to fit the actual window, so a program
-written for 1280 by 720 units looks the same in a small window, a large one, or full screen. How it
-fits a window of a different shape is the **autoscale** mode, set with `run(..., autoscale=)`, or
-later with `app.window.set_autoscale(mode)`:
+`height` passed to `run` (or set later with `Window.set_design_size(width, height)`). It is measured
+in **units**, not pixels. Create scales the design to fit the actual window, so a program written
+for 1280 by 720 units looks the same in a small window, a large one, or full screen. How it fits a
+window of a different shape is the **autoscale** mode, set with `run(..., autoscale=)`, or later
+with `Window.set_autoscale(mode)`:
 
 | Mode | Effect |
 |---|---|
@@ -232,7 +232,7 @@ later with `app.window.set_autoscale(mode)`:
 | `EXTEND` | Scales the design the same way, but shows more of the world in the space left over instead of bars, so `canvas.width()` or `height()` grows with the window. Place things against the edges |
 | `OFF` | The design isn't scaled: one unit is one of the window's logical pixels, so everything appears at the size set in the system's display settings (see [Pixel density](#pixel-density)) |
 
-The bars `FIT` leaves are black unless you colour them with `app.window.set_letterbox_color(color)`.
+The bars `FIT` leaves are black unless you colour them with `Window.set_letterbox_color(color)`.
 
 The design size and autoscale mode set from `__init__` take effect from the second frame, so to
 affect the very first frame, pass them to `run` instead. A width or height that isn't more than 0
@@ -255,30 +255,30 @@ follows it.
 **Create draws at the display's full density.** The **pixel density** is how many of the frame's
 pixels there are to each logical pixel. By default it is the display's, so on a display scaled to
 200% each logical pixel is drawn with four, and text and edges are sharp, on either backend.
-`app.window.display_density()` reads the display's: 2.0 at 200%, 1.25 at 125%, and 1.0 on a display
-that isn't scaled.
+`Window.display_density()` reads the display's: 2.0 at 200%, 1.25 at 125%, and 1.0 on a display that
+isn't scaled.
 
-**Lower it to draw faster.** `app.window.set_pixel_density(density)` draws the frame at a lower
-density and stretches it over the window, so it is blurrier but has fewer pixels to draw. The CPU
-backend's work grows with the number of pixels: at 200% it draws four times as many as at 1, and at
-150% about 2.25 times as many. A heavy program on the CPU backend can draw at 1 instead, as fast as
-on a display that isn't scaled:
+**Lower it to draw faster.** `Window.set_pixel_density(density)` draws the frame at a lower density
+and stretches it over the window, so it is blurrier but has fewer pixels to draw. The CPU backend's
+work grows with the number of pixels: at 200% it draws four times as many as at 1, and at 150% about
+2.25 times as many. A heavy program on the CPU backend can draw at 1 instead, as fast as on a
+display that isn't scaled:
 
 ```mojo
 # In `__init__`: draw a quarter of the pixels on a display scaled to 200%.
-app.window.set_pixel_density(1)
+Window.set_pixel_density(1)
 ```
 
 - **The layout stays the same.** The density changes only how sharp the frame is, not where things
-  are: `canvas.width()`, `app.input.mouse_position`, and every other number in units are the same at
+  are: `canvas.width()`, `Input.mouse_position()`, and every other number in units are the same at
   any density. `canvas.pixel_scale()`, the frame's pixels to a unit, is the density times the
   design's scale.
 - **A change applies from the next frame,** which starts cleared, as after the window is resized.
   Set it in `__init__` to draw at it from the second frame.
 - **It is never more than the display's.** A higher density is drawn at the display's, and
-  `app.window.pixel_density()` reads back the density asked for, capped at the display's. The
-  frame's size is rounded to whole pixels, so at a density such as 1.1 the frame's own density can
-  differ from it slightly.
+  `Window.pixel_density()` reads back the density asked for, capped at the display's. The frame's
+  size is rounded to whole pixels, so at a density such as 1.1 the frame's own density can differ
+  from it slightly.
 - **`set_pixel_density(None)` returns to the display's density,** as it is by default, and follows
   the display from then on: a window moved to a denser display draws at that display's density.
 - **A screenshot has the frame's pixels,** so `save_screenshot` saves a smaller image at a lower

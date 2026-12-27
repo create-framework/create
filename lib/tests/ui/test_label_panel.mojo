@@ -2,6 +2,7 @@
 from std.testing import TestSuite, assert_equal, assert_true
 
 from create import *
+from create.app._run_state import _reset_run
 
 comptime _PANEL = Rectangle((0, 0), 160, 80)
 comptime _LINE = Rectangle((0, 10), 140, 24)
@@ -20,10 +21,10 @@ def _assert_same(mut a: Canvas, mut b: Canvas) raises:
 
 
 def test_a_label_is_placed_by_its_alignment() raises -> None:
-    var app = App()
+    _reset_run()
     var canvas = _canvas()
     var left = Label("Hi", _LINE, Align.LEFT, style=Style(font_size=20))
-    left.update(app, canvas)
+    left.update(canvas)
     canvas.draw(left)
     # inked near the left edge, and not at the far right
     var inked_left = False
@@ -34,10 +35,10 @@ def test_a_label_is_placed_by_its_alignment() raises -> None:
 
 
 def test_text_on_a_dark_panel_takes_its_content_color() raises -> None:
-    var app = App()
+    _reset_run()
     var canvas = _canvas()
     var panel = Panel(_PANEL, style=Style(fill=Color.BLACK))
-    panel.update(app, canvas)
+    panel.update(canvas)
     assert_equal(panel.surface_color(), Color.BLACK)
     assert_equal(panel.content_color(), Color.WHITE)
     var label = Label(
@@ -46,7 +47,7 @@ def test_text_on_a_dark_panel_takes_its_content_color() raises -> None:
         Align.CENTER,
         style=Style(text_color=panel.content_color()),
     )
-    label.update(app, canvas)
+    label.update(canvas)
     canvas.draw(panel)
     canvas.draw(label)
     var lightest = 0
@@ -57,12 +58,12 @@ def test_text_on_a_dark_panel_takes_its_content_color() raises -> None:
 
 
 def test_a_label_sits_against_its_left_edge_unless_aligned() raises -> None:
-    var app = App()
+    _reset_run()
     var left = Label("Hi", Rectangle((0, 0), 200, 40))
     var centred = Label("Hi", Rectangle((0, 0), 200, 40), Align.CENTER)
     var canvas = Canvas(300, 100, antialiasing=Antialiasing.OFF)
-    left.update(app, canvas)
-    centred.update(app, canvas)
+    left.update(canvas)
+    centred.update(canvas)
     assert_equal(left._look[].text_alignment, Align.LEFT)
     assert_equal(centred._look[].text_alignment, Align.CENTER)
 

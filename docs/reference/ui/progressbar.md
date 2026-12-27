@@ -12,7 +12,7 @@ var loading = ProgressBar(0, Rectangle((0, -100), 300, 20))
 
 # In `update`: fill it as the level loads.
 self.loading.value = self.loaded / self.total
-self.loading.update(app, canvas)
+self.loading.update(canvas)
 canvas.draw(self.loading)
 ```
 
@@ -58,7 +58,7 @@ def __init__(
 ### `update`
 
 ```mojo
-def update(mut self, mut app: App, mut canvas: Canvas) raises
+def update(mut self, mut canvas: Canvas) raises
 ```
 
 Work out its look from its fields: call it before drawing it.

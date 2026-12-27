@@ -23,10 +23,10 @@ comptime TEXT_X = 260.0
 
 
 struct Clock(Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         pass
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         # How far round each hand is, as a fraction of a turn, from the
         # seconds since midnight.
         var now = DateTime.now()

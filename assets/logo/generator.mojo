@@ -47,11 +47,11 @@ struct Generator(Program):
 
     var variants: List[Variant]
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.variants = variants()
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        var variant = self.variants[app.time.frame_count() - 1].copy()
+    def update(mut self, mut canvas: Canvas) raises:
+        var variant = self.variants[Time.frame_count() - 1].copy()
         if variant.background:
             canvas.background(variant.background.value())
         canvas.disable_stroke()

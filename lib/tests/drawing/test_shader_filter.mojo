@@ -161,10 +161,10 @@ struct Stripes(Program):
 
     var shifted: Bool
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.shifted = False
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         for row in range(_TALL):
@@ -177,11 +177,11 @@ struct Stripes(Program):
 struct Shifted(Program):
     var stripes: Stripes
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        self.stripes = Stripes(app, canvas)
+    def __init__(out self, mut canvas: Canvas) raises:
+        self.stripes = Stripes(canvas)
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        self.stripes.update(app, canvas)
+    def update(mut self, mut canvas: Canvas) raises:
+        self.stripes.update(canvas)
         # Each pixel takes the colour of the one below it.
         canvas.filter(Shift(Vector32(0, -1)))
 

@@ -234,12 +234,12 @@ def test_clear_inside_a_clip_keeps_the_clip() raises -> None:
 struct DrawsABadge(Program):
     var badge: Image
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         var badge = Canvas(40, 40, antialiasing=Antialiasing.OFF)
         _square(badge, (0, 0), Color.BLUE)
         self.badge = badge.snapshot()
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.RED)
         canvas.image(self.badge, (30, -10))
 

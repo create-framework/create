@@ -26,7 +26,7 @@ struct Poster(Program):
     var mono: Font
     var seed: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         var mono = Font.load(
             "assets/fonts/JetBrainsMono.ttf",
             italic_path="assets/fonts/JetBrainsMono-Italic.ttf",
@@ -34,8 +34,8 @@ struct Poster(Program):
         self.mono = mono
         self.seed = 1
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        if app.input.just_pressed(Key.SPACE):
+    def update(mut self, mut canvas: Canvas) raises:
+        if Input.just_pressed(Key.SPACE):
             self.seed += 1
 
         # The same seed makes the same choices, so the poster holds still until

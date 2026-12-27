@@ -4,6 +4,7 @@ stops_input.mojo."""
 from std.testing import TestSuite
 
 from _stops import assert_stops
+from create.input.input import Input
 
 
 def test_reading_an_action_never_bound_stops() raises:

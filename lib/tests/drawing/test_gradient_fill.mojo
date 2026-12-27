@@ -33,10 +33,10 @@ comptime CAMERA_BACKGROUND = 16
 struct Scene[n: Int](Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         canvas.fill(_RED_TO_BLUE)
@@ -103,12 +103,12 @@ struct LaidOut[extend: Bool](Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         comptime if Self.extend:
-            app.window.set_autoscale(Autoscale.EXTEND)
+            Window.set_autoscale(Autoscale.EXTEND)
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(
             Gradient.linear(Color.RED, Color.BLUE, direction=Vector.RIGHT)
         )
@@ -120,10 +120,10 @@ comptime _IMG_TRANSPARENT = "/tmp/mojo_create_test_gradient_fill_alpha.png"
 struct TransparentCapture(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(_RED_TO_BLUE)
         canvas.disable_stroke()
         canvas.fill(Color.GREEN)

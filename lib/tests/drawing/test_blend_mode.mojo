@@ -159,10 +159,10 @@ struct BlendModes(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(_DST)
         canvas.disable_stroke()
         canvas.fill(_SRC)
@@ -191,10 +191,10 @@ def test_the_canvas_records_the_mode_and_the_guard_restores_it() raises -> None:
 struct BackgroundUnderAdd(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(_DST)
         canvas.blend_mode(BlendMode.ADD)
         canvas.background(_SRC)

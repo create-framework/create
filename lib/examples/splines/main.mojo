@@ -36,7 +36,7 @@ struct Splines(Program):
     var travelled: Float64
     """How far along the curve the dot is."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         # Authored against the 1280x800 passed to run(): the origin is the
         # centre of the window and y grows upward.
         self.points = [
@@ -57,40 +57,40 @@ struct Splines(Program):
                 return i
         return -1
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         # The camera never moves, so the mouse is in the space the points
         # are in.
-        var mouse = app.input.mouse_position
+        var mouse = Input.mouse_position()
 
         # A press on a point grabs it; a press anywhere else adds a point there
         # and grabs that.
-        if app.input.just_pressed(Mouse.LEFT):
+        if Input.just_pressed(Mouse.LEFT):
             self.dragging = self.point_under(mouse)
             if self.dragging < 0:
                 self.points.append(mouse)
                 self.dragging = len(self.points) - 1
 
-        if app.input.just_released(Mouse.LEFT):
+        if Input.just_released(Mouse.LEFT):
             self.dragging = -1
 
         if self.dragging >= 0:
             self.points[self.dragging] = mouse
 
         # Right-clicking a point removes it.
-        if app.input.just_pressed(Mouse.RIGHT):
+        if Input.just_pressed(Mouse.RIGHT):
             var i = self.point_under(mouse)
             if i >= 0:
                 _ = self.points.pop(i)
 
         # C opens or closes the curve, and 1, 2, and 3 pick how it bends through
         # the points.
-        if app.input.just_pressed(Key.C):
+        if Input.just_pressed(Key.C):
             self.closed = not self.closed
-        if app.input.just_pressed(Key.ONE):
+        if Input.just_pressed(Key.ONE):
             self.alpha = 0
-        if app.input.just_pressed(Key.TWO):
+        if Input.just_pressed(Key.TWO):
             self.alpha = 0.5
-        if app.input.just_pressed(Key.THREE):
+        if Input.just_pressed(Key.THREE):
             self.alpha = 1
 
         var spline = Spline(self.points.copy(), self.alpha, self.closed)
@@ -98,7 +98,7 @@ struct Splines(Program):
         # `at` would move the dot faster along long stretches than short
         # ones; `at_distance` moves it the same distance every second.
         var length = spline.length()
-        self.travelled += SPEED * app.time.delta
+        self.travelled += SPEED * Time.delta()
         if self.travelled > length:
             self.travelled = 0
         var dot = spline.at_distance(self.travelled)

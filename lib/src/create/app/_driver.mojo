@@ -26,13 +26,15 @@ from create._native import (
     layout_of,
 )
 from create.drawing.canvas import Canvas
+from create.input._input_state import _InputState
+from create.time._time_state import _TimeState
+from ._window_state import _WindowState
 from .run_settings import RunSettings
 from ._layout import _Layout, _layout_of_program
-from .app import App
 from .program import Program
 
-comptime _FrameCallback = def(Int, Int, Int, Int) thin abi("C") -> Bool
-"""`__init__` or `update`, given the host's, the app's, the canvas's, and an
+comptime _FrameCallback = def(Int, Int, Int) thin abi("C") -> Bool
+"""`__init__` or `update`, given the host's, the canvas's, and an
 error `String`'s addresses; `False`, with the error written, if it raised."""
 
 
@@ -47,9 +49,9 @@ struct _Host[P: Program](Movable):
 
 def _build_frame[
     P: Program
-](host: Int, app: Int, canvas: Int, error: Int) abi("C") -> Bool:
+](host: Int, canvas: Int, error: Int) abi("C") -> Bool:
     try:
-        at[_Host[P]](host).program = P(at[App](app), at[Canvas](canvas))
+        at[_Host[P]](host).program = P(at[Canvas](canvas))
         return True
     except e:
         at[String](error) = String(e)
@@ -58,11 +60,9 @@ def _build_frame[
 
 def _update_frame[
     P: Program
-](host: Int, app: Int, canvas: Int, error: Int) abi("C") -> Bool:
+](host: Int, canvas: Int, error: Int) abi("C") -> Bool:
     try:
-        at[_Host[P]](host).program.value().update(
-            at[App](app), at[Canvas](canvas)
-        )
+        at[_Host[P]](host).program.value().update(at[Canvas](canvas))
         return True
     except e:
         at[String](error) = String(e)
@@ -96,20 +96,16 @@ struct _Driver(Movable):
             layout=layout^,
         )
 
-    def build(mut self, mut app: App, mut canvas: Canvas) raises:
+    def build(mut self, mut canvas: Canvas) raises:
         """Build the program, which draws frame 1."""
         var error = Slot(String())
-        var ok = self.build_frame(
-            self.host, address(app), address(canvas), error.address()
-        )
+        var ok = self.build_frame(self.host, address(canvas), error.address())
         check(ok, error^)
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         """Advance the program by a frame."""
         var error = Slot(String())
-        var ok = self.update_frame(
-            self.host, address(app), address(canvas), error.address()
-        )
+        var ok = self.update_frame(self.host, address(canvas), error.address())
         check(ok, error^)
 
 
@@ -149,8 +145,10 @@ struct _RunSettings(Movable):
             raise Error(DIFFERENT_VERSION)
 
 
-comptime _RUN_LAYOUT = layout_of[App, Canvas]()
-"""The sizes of `App` and `Canvas`, as one number."""
+comptime _RUN_LAYOUT = layout_of[
+    _TimeState, _InputState, _WindowState, Canvas
+]()
+"""The sizes of the run's state and `Canvas`, as one number."""
 
 
 comptime _Run = def(Int, Int, Int) thin abi("C") -> Bool

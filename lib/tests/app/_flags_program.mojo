@@ -13,12 +13,12 @@ from create import *
 struct Frames(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        print("frame", app.time.frame_count())
+    def __init__(out self, mut canvas: Canvas) raises:
+        print("frame", Time.frame_count())
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        print("frame", app.time.frame_count())
+    def update(mut self, mut canvas: Canvas) raises:
+        print("frame", Time.frame_count())
 
 
 def main() raises:

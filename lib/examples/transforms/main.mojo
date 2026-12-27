@@ -18,22 +18,20 @@ comptime WARM = Color.MAGENTA
 
 
 struct Transforms(Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         canvas.disable_stroke()
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
-        var elapsed = app.time.elapsed
+    def update(mut self, mut canvas: Canvas):
+        var elapsed = Time.elapsed()
 
         var planet_angle = elapsed * TAU / 10
         var moon_angle = elapsed * TAU / 3.5
 
         # The sun sits at the origin, so it needs no transform of its own.
         # Hit-test it in the space it is drawn in: `to_local` maps a screen
-        # position, which is what `app.input.mouse_position` is, into that space.
+        # position, which is what `Input.mouse_position()` is, into that space.
         var sun = Circle((0, 0), 40)
-        var sun_hovered = sun.contains(
-            canvas.to_local(app.input.mouse_position)
-        )
+        var sun_hovered = sun.contains(canvas.to_local(Input.mouse_position()))
 
         canvas.fill(HOVERED_SUN if sun_hovered else SUN)
         canvas.draw(sun)

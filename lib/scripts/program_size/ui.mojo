@@ -9,14 +9,14 @@ struct Menu(Program):
     var ui: UI
     var play: WidgetHandle[Button]
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         var ui = UI()
         var play = ui.add(Button("Play"))
         self.ui = ui^
         self.play = play
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        self.ui.update(app, canvas)
+    def update(mut self, mut canvas: Canvas) raises:
+        self.ui.update(canvas)
         canvas.draw(self.ui)
         if self.ui[self.play].just_clicked():
             print("play")

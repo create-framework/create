@@ -16,7 +16,7 @@ struct Arcs(Program):
     var progress: Tween
     """Walks both rings from empty to full."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         var progress = Tween(3, Easing.IN_OUT_CUBIC)
         progress.loop()
 
@@ -25,7 +25,7 @@ struct Arcs(Program):
         # The style every frame starts from.
         canvas.disable_fill()
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         # Two progress rings off one tween. Angles count counter-clockwise
         # from +x because y is up, so the clockwise ring (blue, like a
         # clock's hand) starts at the top and sweeps negatively.

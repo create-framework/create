@@ -5,6 +5,7 @@ from std.testing import TestSuite, assert_false, assert_true
 
 from create import *
 from _input import next_frame, point_at, press, release
+from create.app._run_state import _reset_run
 
 # 100 x 40 and rounded by 20: a pill. (48, 18) is inside its rect, in the
 # empty space of its top right corner.
@@ -19,16 +20,16 @@ def _canvas() raises -> Canvas:
 
 def _clicked[W: Widget](mut widget: W, at: Point) raises:
     """Point at `at`, press and let go there, updating `widget` each frame."""
-    var app = App()
+    _reset_run()
     var canvas = _canvas()
-    point_at(app, at)
-    widget.update(app, canvas)
-    next_frame(app)
-    press(app, at)
-    widget.update(app, canvas)
-    next_frame(app)
-    release(app, at)
-    widget.update(app, canvas)
+    point_at(at)
+    widget.update(canvas)
+    next_frame()
+    press(at)
+    widget.update(canvas)
+    next_frame()
+    release(at)
+    widget.update(canvas)
 
 
 def test_a_rounded_buttons_empty_corner_misses_it() raises -> None:
@@ -62,15 +63,15 @@ def test_a_rounded_corner_lets_the_widget_beneath_have_it() raises -> None:
     var ui = UI()
     var beneath = ui.add(Button("Beneath", Rectangle((0, 0), 200, 100)))
     var above = ui.add(Button("Above", _PILL, style=_ROUND))
-    var app = App()
+    _reset_run()
     var canvas = _canvas()
-    point_at(app, _CORNER)
-    ui.update(app, canvas)
+    point_at(_CORNER)
+    ui.update(canvas)
     assert_true(ui[beneath].is_hovered())
     assert_false(ui[above].is_hovered())
-    next_frame(app)
-    point_at(app, Point(40, 0))
-    ui.update(app, canvas)
+    next_frame()
+    point_at(Point(40, 0))
+    ui.update(canvas)
     assert_true(ui[above].is_hovered())
     assert_false(ui[beneath].is_hovered())
 
@@ -83,18 +84,18 @@ def test_the_gaps_between_a_number_fields_parts_miss_it() raises -> None:
     var ui = UI()
     var beneath = ui.add(Button("Beneath", Rectangle((0, 0), 300, 100)))
     _ = ui.add(NumberField(0, 0, 10, Rectangle((0, 0), 300, 40)))
-    var app = App()
+    _reset_run()
     var canvas = _canvas()
     for x in [58.0, 106.0]:
-        point_at(app, Point(x, 0))
-        ui.update(app, canvas)
+        point_at(Point(x, 0))
+        ui.update(canvas)
         assert_true(ui[beneath].is_hovered())
-        next_frame(app)
+        next_frame()
     for x in [0.0, 80.0, 130.0]:  # on the field, the minus and the plus
-        point_at(app, Point(x, 0))
-        ui.update(app, canvas)
+        point_at(Point(x, 0))
+        ui.update(canvas)
         assert_false(ui[beneath].is_hovered())
-        next_frame(app)
+        next_frame()
 
 
 def test_a_checkbox_is_still_hit_on_its_text() raises -> None:

@@ -6,10 +6,10 @@ from create import *
 
 
 struct Sizes[extent: Int](Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         pass
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         var size = Self.extent
         canvas.background(Color.BLACK)
         canvas.fill(Color.WHITE)

@@ -32,7 +32,7 @@ struct Paths(Program):
     var travelled: Float64
     """How far along the path the dot is."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         # Two straight lines meeting in a sharp corner, half a circle over
         # the top, then a quadratic and a cubic Bézier curve, one after the
         # other.
@@ -52,34 +52,34 @@ struct Paths(Program):
         self.closed = False
         self.travelled = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
-        if app.input.just_pressed(Key.C):
+    def update(mut self, mut canvas: Canvas):
+        if Input.just_pressed(Key.C):
             if self.cap == StrokeCap.BUTT:
                 self.cap = StrokeCap.ROUND
             elif self.cap == StrokeCap.ROUND:
                 self.cap = StrokeCap.SQUARE
             else:
                 self.cap = StrokeCap.BUTT
-        if app.input.just_pressed(Key.J):
+        if Input.just_pressed(Key.J):
             if self.join == StrokeJoin.MITER:
                 self.join = StrokeJoin.ROUND
             elif self.join == StrokeJoin.ROUND:
                 self.join = StrokeJoin.BEVEL
             else:
                 self.join = StrokeJoin.MITER
-        if app.input.just_pressed(Key.D):
+        if Input.just_pressed(Key.D):
             self.dashed = not self.dashed
-        if app.input.just_pressed(Key.X):
+        if Input.just_pressed(Key.X):
             self.closed = not self.closed
 
         # `at_distance` moves the dot the same distance every second, however
         # long each piece of the path is.
         self.travelled = wrap(
-            self.travelled + SPEED * app.time.delta, self.path.length()
+            self.travelled + SPEED * Time.delta(), self.path.length()
         )
         var dot = self.path.at_distance(self.travelled)
 
-        var mouse = app.input.mouse_position
+        var mouse = Input.mouse_position()
         var cursor = Circle(mouse, CURSOR_RADIUS)
         var nearest = self.path.closest_point(mouse)
 

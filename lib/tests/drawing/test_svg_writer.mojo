@@ -24,10 +24,10 @@ comptime _Scene = def(mut Canvas) thin raises -> None
 struct Written[scene: _Scene, transparent: Bool](Program):
     """Draws `scene` and writes the frame."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         pass
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         Self.scene(canvas)
         canvas.save_svg(_path(), Self.transparent)
 
@@ -37,10 +37,10 @@ struct ReadBack(Program):
 
     var drawing: Drawing
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.drawing = Drawing.load(_path())
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.draw(self.drawing)
 
 
@@ -197,10 +197,10 @@ def test_a_shape_with_no_place_is_left_out() raises -> None:
 
 
 struct RegionPastTheScreen(Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         pass
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         canvas.circle((90, 0), 30)
         canvas.save_svg(Rectangle((100, 0), 60, 50), _path())

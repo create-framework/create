@@ -308,7 +308,7 @@ struct Audio(Movable):
     def time(self) -> Float64:
         """The audio clock: the seconds of sound the device has played since
         this `Audio` was built. It runs at the speakers' pace, whatever the
-        frame rate, and neither pauses nor scales as `app.time` does, so a
+        frame rate, and neither pauses nor scales as `Time` does, so a
         sequencer that schedules notes on it with `play(..., at=)` keeps
         time to the sample."""
         return self._tap[].mixed()

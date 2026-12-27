@@ -12,6 +12,8 @@ from std.testing import TestSuite, assert_equal, assert_true
 from create import *
 from create.drawing._command import ClearPayload
 from create.drawing.canvas import Canvas, _PersistentCanvasState
+from create.app._window_state import _window
+from create.app._run_state import _reset_run, _new_canvas
 
 comptime _CLEARED = ColorScheme.light().background
 
@@ -19,47 +21,47 @@ comptime _CLEARED = ColorScheme.light().background
 struct RendersNothing(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         pass
 
 
 struct NoAutoclear(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         assert_true(canvas.is_autoclear_enabled())
         canvas.disable_autoclear()
         assert_equal(canvas.is_autoclear_enabled(), False)
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         pass
 
 
 struct InkOnFirstFrameOnly(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.disable_autoclear()
         canvas.disable_stroke()
         canvas.fill(Color.RED)
         canvas.rectangle((0, 0), 40, 40)
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         pass
 
 
 struct OwnBackground(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLUE)
 
 
@@ -73,11 +75,11 @@ struct DarkFromInit(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.set_color_scheme(ColorScheme.dark())
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         pass
 
 
@@ -98,10 +100,10 @@ def test_a_scheme_given_to_run_clears_to_its_background() raises -> None:
 struct BackgroundByRole(Program):
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(ColorRole.PRIMARY_CONTAINER)
 
 
@@ -129,10 +131,10 @@ def test_a_program_background_wins_over_the_autoclear() raises -> None:
 
 
 def test_an_opaque_background_replaces_the_autoclear() raises -> None:
-    var app = App()
+    _reset_run()
     var state = _PersistentCanvasState()
-    app.window._set_viewport(state, 200, 100)
-    var canvas = app._new_canvas(state^)
+    _window()[]._set_viewport(state, 200, 100)
+    var canvas = _new_canvas(state^)
     canvas.background(Color.BLUE)
     var out = canvas^._release()
     assert_equal(len(out._backend[].buffer.commands), 1)
@@ -140,34 +142,34 @@ def test_an_opaque_background_replaces_the_autoclear() raises -> None:
 
 def test_a_translucent_background_keeps_both() raises -> None:
     # It blends with what the clear painted, so the clear has to survive.
-    var app = App()
+    _reset_run()
     var state = _PersistentCanvasState()
-    app.window._set_viewport(state, 200, 100)
-    var canvas = app._new_canvas(state^)
+    _window()[]._set_viewport(state, 200, 100)
+    var canvas = _new_canvas(state^)
     canvas.background(Color(0x11, 0x11, 0x11, 24))
     var out = canvas^._release()
     assert_equal(len(out._backend[].buffer.commands), 2)
 
 
 def test_autoclear_records_nothing_when_off() raises -> None:
-    var app = App()
+    _reset_run()
     var state = _PersistentCanvasState()
     state.autoclear = False
-    app.window._set_viewport(state, 200, 100)
-    var canvas = app._new_canvas(state^)
+    _window()[]._set_viewport(state, 200, 100)
+    var canvas = _new_canvas(state^)
     var out = canvas^._release()
     assert_equal(len(out._backend[].buffer.commands), 0)
 
 
-def _frame(mut app: App) raises -> Canvas:
+def _frame() raises -> Canvas:
     var state = _PersistentCanvasState()
-    app.window._set_viewport(state, 200, 100)
-    return app._new_canvas(state^)
+    _window()[]._set_viewport(state, 200, 100)
+    return _new_canvas(state^)
 
 
 def test_switching_off_mid_frame_takes_the_opening_clear_out() raises -> None:
-    var app = App()
-    var canvas = _frame(app)
+    _reset_run()
+    var canvas = _frame()
     _ = canvas.color_at((0, 0))
     canvas.disable_autoclear()
     assert_true(not canvas.is_autoclear_enabled())
@@ -177,8 +179,8 @@ def test_switching_off_mid_frame_takes_the_opening_clear_out() raises -> None:
 
 
 def test_switching_off_keeps_an_opaque_background() raises -> None:
-    var app = App()
-    var canvas = _frame(app)
+    _reset_run()
+    var canvas = _frame()
     canvas.background(Color.BLUE)
     canvas.disable_autoclear()
     var out = canvas^._release()
@@ -187,8 +189,8 @@ def test_switching_off_keeps_an_opaque_background() raises -> None:
 
 
 def test_switching_off_then_on_again_clears_once() raises -> None:
-    var app = App()
-    var canvas = _frame(app)
+    _reset_run()
+    var canvas = _frame()
     canvas.set_autoclear_enabled(False)
     canvas.set_autoclear_enabled(True)
     canvas.set_autoclear_enabled(True)
@@ -198,8 +200,8 @@ def test_switching_off_then_on_again_clears_once() raises -> None:
 
 
 def test_enable_autoclear_brings_back_the_clear() raises -> None:
-    var app = App()
-    var canvas = _frame(app)
+    _reset_run()
+    var canvas = _frame()
     canvas.disable_autoclear()
     assert_true(not canvas.is_autoclear_enabled())
     canvas.enable_autoclear()
@@ -210,11 +212,11 @@ def test_enable_autoclear_brings_back_the_clear() raises -> None:
 
 
 def test_switching_on_mid_frame_clears_under_what_is_drawn() raises -> None:
-    var app = App()
+    _reset_run()
     var state = _PersistentCanvasState()
     state.autoclear = False
-    app.window._set_viewport(state, 200, 100)
-    var canvas = app._new_canvas(state^)
+    _window()[]._set_viewport(state, 200, 100)
+    var canvas = _new_canvas(state^)
     with canvas.style(fill=Color.RED, stroke_enabled=False):
         canvas.rectangle((0, 0), 20, 20)
     canvas.enable_autoclear()
@@ -223,10 +225,10 @@ def test_switching_on_mid_frame_clears_under_what_is_drawn() raises -> None:
 
 
 def _commands_after_background(gradient: Gradient) raises -> Int:
-    var app = App()
+    _reset_run()
     var state = _PersistentCanvasState()
-    app.window._set_viewport(state, 200, 100)
-    var canvas = app._new_canvas(state^)
+    _window()[]._set_viewport(state, 200, 100)
+    var canvas = _new_canvas(state^)
     canvas.background(gradient)
     var out = canvas^._release()
     return len(out._backend[].buffer.commands)
@@ -254,14 +256,14 @@ struct Dots(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.disable_autoclear()
         canvas.background(Color.BLACK)
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         with canvas.style(fill=Color.RED, stroke_enabled=False):
-            canvas.rectangle((app.time.frame_count() * 20 - 60, 0), 10, 10)
+            canvas.rectangle((Time.frame_count() * 20 - 60, 0), 10, 10)
 
 
 def test_ink_from_every_frame_accumulates() raises -> None:
@@ -279,12 +281,12 @@ struct OffPartway(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         canvas.background(Color.RED)
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        if app.time.frame_count() != 2:
+    def update(mut self, mut canvas: Canvas) raises:
+        if Time.frame_count() != 2:
             return
         assert_equal(canvas.color_at((0, 0)), _CLEARED, "cleared so far")
         canvas.disable_autoclear()

@@ -18,7 +18,7 @@ struct Gradients(Program):
     var card: Style
     var angle: Float64
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         # Built once: a gradient keeps its stops and ramp for as long as it
         # lives, so the GPU uploads it once.
         var colors = canvas.color_scheme()
@@ -43,10 +43,10 @@ struct Gradients(Program):
         self.card = card
         self.angle = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         canvas.background(self.sky)
 
-        self.angle += 0.5 * app.time.delta
+        self.angle += 0.5 * Time.delta()
 
         canvas.stroke(OUTLINE, thickness=2)
 

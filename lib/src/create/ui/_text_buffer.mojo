@@ -5,8 +5,7 @@ from std.sys.info import CompilationTarget
 from create.input.key import Key
 from create.input.keyboard_event import KeyboardEvent
 from create.input.keyboard_event_kind import KeyboardEventKind
-
-from create.app import App
+from create.input.input import Input
 
 
 struct _TextBuffer(Copyable, Movable):
@@ -67,24 +66,23 @@ struct _TextBuffer(Copyable, Movable):
 
     # ------------------------------------------------------------- update
 
-    def update(mut self, mut app: App):
-        """Apply one frame's typing, in the order it was typed. Takes the
-        whole `App` for its clipboard, which copy, cut, and paste use."""
-        # Copied, since copy and cut write to the app it lives on.
-        var events = app.input.keyboard_events().copy()
+    def update(mut self):
+        """Apply one frame's typing, in the order it was typed."""
+        # Copied, since copy and cut write to the input it lives on.
+        var events = Input.keyboard_events().copy()
         for event in events:
             if event.kind == KeyboardEventKind.TEXT:
                 self.insert(event.text)
             elif event.kind != KeyboardEventKind.RELEASE:
-                self._apply(event, app)
+                self._apply(event)
 
-    def _apply(mut self, event: KeyboardEvent, mut app: App):
+    def _apply(mut self, event: KeyboardEvent):
         comptime macos = CompilationTarget.is_macos()
         var command = event.super_key if macos else event.ctrl
         var word = event.alt if macos else event.ctrl
         var select = event.shift
         var key = event.key
-        if command and not macos and self._shortcut(event, app):
+        if command and not macos and self._shortcut(event):
             return
         if command and macos:
             if key == Key.LEFT:
@@ -92,7 +90,7 @@ struct _TextBuffer(Copyable, Movable):
             elif key == Key.RIGHT:
                 self.move_to_end(select=select)
             else:
-                _ = self._shortcut(event, app)
+                _ = self._shortcut(event)
             return
         if key == Key.BACKSPACE:
             if word:
@@ -119,18 +117,18 @@ struct _TextBuffer(Copyable, Movable):
         elif key == Key.END:
             self.move_to_end(select=select)
 
-    def _shortcut(mut self, event: KeyboardEvent, mut app: App) -> Bool:
+    def _shortcut(mut self, event: KeyboardEvent) -> Bool:
         """Select all, copy, cut, or paste, if `event` is one; whether it
         was. By the key's label, falling back to its position where no label
         came with it."""
         if _is_letter(event, "a", Key.A):
             self.select_all()
         elif _is_letter(event, "c", Key.C):
-            self.copy(app)
+            self.copy_selection()
         elif _is_letter(event, "x", Key.X):
-            self.cut(app)
+            self.cut_selection()
         elif _is_letter(event, "v", Key.V):
-            self.paste(app)
+            self.paste()
         else:
             return False
         return True
@@ -241,21 +239,21 @@ struct _TextBuffer(Copyable, Movable):
 
     # ---------------------------------------------------------- clipboard
 
-    def copy(self, mut app: App):
+    def copy_selection(self):
         """Put the selection on the clipboard, if there is one."""
         var selected = self.selected_text()
         if selected:
-            app.input.set_clipboard(selected)
+            Input.set_clipboard(selected)
 
-    def cut(mut self, mut app: App):
+    def cut_selection(mut self):
         """Put the selection on the clipboard and delete it."""
-        self.copy(app)
+        self.copy_selection()
         _ = self._delete_selection()
 
-    def paste(mut self, app: App):
+    def paste(mut self):
         """Insert the clipboard's text, as if typed. A line field takes one
         line, so a newline pastes as a space."""
-        var pasted = app.input.clipboard().replace("\r\n", " ")
+        var pasted = Input.clipboard().replace("\r\n", " ")
         self.insert(pasted.replace("\n", " ").replace("\r", " "))
 
     # ----------------------------------------------------------- internal

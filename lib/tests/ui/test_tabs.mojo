@@ -12,6 +12,8 @@ from _input import (
     press_pad,
     release,
 )
+from create.input._input_state import _input
+from create.app._run_state import _reset_run
 
 comptime _RECT = Rectangle((0, 0), 300, 40)
 """Three tabs, 100 wide each: their middles 100 left of the centre, at it,
@@ -22,21 +24,21 @@ def _tabs() -> Tabs:
     return Tabs(["General", "Audio", "Video"], _RECT)
 
 
-def _click(mut tabs: Tabs, mut app: App, at: Point) raises:
+def _click(mut tabs: Tabs, at: Point) raises:
     var canvas = Canvas(400, 300)
-    next_frame(app)
-    point_at(app, at)
-    press(app, at)
-    tabs.update(app, canvas)
-    next_frame(app)
-    release(app, at)
-    tabs.update(app, canvas)
+    next_frame()
+    point_at(at)
+    press(at)
+    tabs.update(canvas)
+    next_frame()
+    release(at)
+    tabs.update(canvas)
 
 
 def test_a_click_on_a_tab_selects_it() raises -> None:
     var tabs = _tabs()
-    var app = App()
-    _click(tabs, app, (100, 0))
+    _reset_run()
+    _click(tabs, (100, 0))
     assert_equal(tabs.selected, 2)
     assert_true(tabs.just_changed())
     assert_equal(tabs.selected_text(), "Video")
@@ -46,22 +48,22 @@ def test_the_arrows_and_a_gamepad_move_the_selection() raises -> None:
     var ui = UI()
     var tabs = ui.add(_tabs())
     ui.focus(tabs)
-    var app = App()
-    point_at(app, (300, 300))
-    connect_pad(app)
+    _reset_run()
+    point_at((300, 300))
+    connect_pad()
     var canvas = Canvas(400, 300)
     var keys = [Key.RIGHT, Key.RIGHT, Key.RIGHT, Key.LEFT]
     var expected = [1, 2, 2, 1]  # stopping at the last tab
     for i in range(len(keys)):
-        next_frame(app)
-        press_key(app, keys[i])
-        ui.update(app, canvas)
-        app.input._key_up(keys[i])
+        next_frame()
+        press_key(keys[i])
+        ui.update(canvas)
+        _input()[]._key_up(keys[i])
         assert_equal(ui[tabs].selected, expected[i])
         assert_true(ui.is_focused(tabs))
-    next_frame(app)
-    press_pad(app, Gamepad.DPAD_LEFT)
-    ui.update(app, canvas)
+    next_frame()
+    press_pad(Gamepad.DPAD_LEFT)
+    ui.update(canvas)
     assert_equal(ui[tabs].selected, 0)
     assert_true(ui[tabs].just_changed())
 
@@ -69,11 +71,11 @@ def test_the_arrows_and_a_gamepad_move_the_selection() raises -> None:
 def test_the_selected_tab_has_the_indicator() raises -> None:
     var colors = ColorScheme.light()
     var tabs = _tabs()
-    var app = App()
-    point_at(app, (300, 300))
+    _reset_run()
+    point_at((300, 300))
     var canvas = Canvas(400, 300, antialiasing=Antialiasing.OFF)
     canvas.background(Color.WHITE)
-    tabs.update(app, canvas)
+    tabs.update(canvas)
     canvas.draw(tabs)
     assert_equal(canvas.color_at((-100, -19)), colors.primary)
     assert_equal(canvas.color_at((0, -18)), Color.WHITE)
@@ -84,11 +86,11 @@ def test_the_selected_tab_has_the_indicator() raises -> None:
 
 def test_the_divider_takes_its_own_style() raises -> None:
     var tabs = Tabs(["A", "B", "C"], _RECT, divider=Style(stroke_enabled=False))
-    var app = App()
-    point_at(app, (300, 300))
+    _reset_run()
+    point_at((300, 300))
     var canvas = Canvas(400, 300, antialiasing=Antialiasing.OFF)
     canvas.background(Color.WHITE)
-    tabs.update(app, canvas)
+    tabs.update(canvas)
     canvas.draw(tabs)
     assert_equal(canvas.color_at((0, -19.5)), Color.WHITE)
 
@@ -115,10 +117,10 @@ def _settings(
 def test_the_selected_tabs_page_shows_a_gap_beneath_them() raises -> None:
     var ui = UI()
     var settings = _settings(ui)
-    var app = App()
-    point_at(app, (300, 300))
+    _reset_run()
+    point_at((300, 300))
     var canvas = Canvas(400, 300)
-    ui.update(app, canvas)
+    ui.update(canvas)
     assert_equal(ui[settings[0]].rect.top(), 104)
     assert_equal(ui[settings[0]].rect.bottom(), 64)
     assert_equal(ui[settings[2]].rect.top(), 56)
@@ -129,15 +131,15 @@ def test_the_selected_tabs_page_shows_a_gap_beneath_them() raises -> None:
 def test_a_click_on_a_tab_shows_its_page_in_the_same_frame() raises -> None:
     var ui = UI()
     var settings = _settings(ui)
-    var app = App()
+    _reset_run()
     var canvas = Canvas(400, 300)
     var audio = Point(72, 84)
-    point_at(app, audio)
-    press(app, audio)
-    ui.update(app, canvas)
-    next_frame(app)
-    release(app, audio)
-    ui.update(app, canvas)
+    point_at(audio)
+    press(audio)
+    ui.update(canvas)
+    next_frame()
+    release(audio)
+    ui.update(canvas)
     assert_true(ui[settings[0]].just_changed())
     assert_true(ui._hidden(settings[2]._index))
     assert_false(ui._hidden(settings[3]._index))
@@ -147,29 +149,29 @@ def test_a_click_on_a_tab_shows_its_page_in_the_same_frame() raises -> None:
 def test_selecting_a_tab_in_code_shows_its_page() raises -> None:
     var ui = UI()
     var settings = _settings(ui)
-    var app = App()
-    point_at(app, (300, 300))
+    _reset_run()
+    point_at((300, 300))
     var canvas = Canvas(400, 300)
-    ui.update(app, canvas)
+    ui.update(canvas)
     ui[settings[0]].selected = 1
-    next_frame(app)
-    ui.update(app, canvas)
+    next_frame()
+    ui.update(canvas)
     assert_false(ui._hidden(settings[3]._index))
 
 
 def test_a_page_belongs_to_its_tabs() raises -> None:
     var ui = UI()
     var settings = _settings(ui)
-    var app = App()
-    point_at(app, (300, 300))
+    _reset_run()
+    point_at((300, 300))
     var canvas = Canvas(400, 300)
     ui.hide(settings[0])
-    ui.update(app, canvas)
+    ui.update(canvas)
     assert_true(ui._hidden(settings[2]._index))
     ui.show(settings[0])
     ui.hide(settings[1])  # hidden by hand: stays so while selected
-    next_frame(app)
-    ui.update(app, canvas)
+    next_frame()
+    ui.update(canvas)
     assert_true(ui._hidden(settings[2]._index))
     ui.remove(settings[0])
     assert_true(ui._nodes[settings[2]._index].removed)

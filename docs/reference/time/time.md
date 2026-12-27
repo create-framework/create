@@ -8,7 +8,7 @@ The run's time: the frame clock, ticked once per frame by the run loop, its scal
 
 Two clocks run side by side. **Scaled time**, `delta` and `elapsed`, is
 the program's: the time scale slows or speeds it and pausing stops it
-(`app.time.set_scale`, `app.time.pause()`), and every
+(`Time.set_scale`, `Time.pause()`), and every
 `Animator` and `Tween` keeps time by it. Move things by `delta` and they
 slow and pause along with the animations. After a slow frame, such as
 one that loads a file, scaled time moves on by at most 0.1 s, so nothing
@@ -16,33 +16,55 @@ leaps ahead. **Real time**, `real_delta` and `real_elapsed`, is the wall
 clock's and ignores all of that, for what must keep going while the
 program's time is paused, like a pause menu.
 
-Owns the previous tick stamp so the frame delta is derived in one place.
-`_start` must seed that stamp before the first `_tick`: the window clock
-counts from process start, not from zero, so an unseeded first frame would
-report the whole uptime as its delta and spike anything integrating it.
+Its methods are called on the type, from anywhere: `Time.delta()`. There
+is one clock, the run's, and each run starts it afresh. Outside a run it
+reads zero, and a setting made there is gone when the run starts.
 
-Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
+Implements `Deinitable`, `Movable`.
 
-## Fields
+## Methods
 
-- `delta: Float64`: Seconds of scaled time since the previous frame: multiply motion by this. Zero while the run's time is paused. A frame longer than 0.1 s counts as 0.1 s, before the time scale, so a slow frame is never one huge step. A `set_max_frame_rate` below 20 raises that limit to the length of two of its frames, so they count in full.
-- `elapsed: Float64`: Seconds of scaled time accumulated since the first frame: every `delta` added up, so it falls behind `real_elapsed` after a slow frame.
-- `real_delta: Float64`: Seconds of real time since the previous frame, whatever the time scale.
-- `real_elapsed: Float64`: Seconds of real time accumulated since the first frame.
-
-## Constructors
+### `delta`
 
 ```mojo
 @staticmethod
-def __init__(out self)
+def delta() -> Float64
 ```
 
-## Methods
+Seconds of scaled time since the previous frame: multiply motion by this. Zero while the run's time is paused. A frame longer than 0.1 s counts as 0.1 s, before the time scale, so a slow frame is never one huge step. A `set_max_frame_rate` below 20 raises that limit to the length of two of its frames, so they count in full.
+
+### `elapsed`
+
+```mojo
+@staticmethod
+def elapsed() -> Float64
+```
+
+Seconds of scaled time accumulated since the first frame: every `delta` added up, so it falls behind `real_elapsed` after a slow frame.
+
+### `real_delta`
+
+```mojo
+@staticmethod
+def real_delta() -> Float64
+```
+
+Seconds of real time since the previous frame, whatever the time scale.
+
+### `real_elapsed`
+
+```mojo
+@staticmethod
+def real_elapsed() -> Float64
+```
+
+Seconds of real time accumulated since the first frame.
 
 ### `scale`
 
 ```mojo
-def scale(self) -> Float64
+@staticmethod
+def scale() -> Float64
 ```
 
 How fast scaled time runs against real time. `1.0` unless set.
@@ -50,7 +72,8 @@ How fast scaled time runs against real time. `1.0` unless set.
 ### `set_scale`
 
 ```mojo
-def set_scale(mut self, scale: Number)
+@staticmethod
+def set_scale(scale: Number)
 ```
 
 Run the program's time at `scale` times real time: `0.5` is slow motion, `2.0` double speed.
@@ -66,7 +89,8 @@ keep the scale to resume at.
 ### `is_paused`
 
 ```mojo
-def is_paused(self) -> Bool
+@staticmethod
+def is_paused() -> Bool
 ```
 
 Whether scaled time is paused. `False` unless set.
@@ -74,7 +98,8 @@ Whether scaled time is paused. `False` unless set.
 ### `set_paused`
 
 ```mojo
-def set_paused(mut self, paused: Bool)
+@staticmethod
+def set_paused(paused: Bool)
 ```
 
 Pause the program's time, or let it run on.
@@ -90,7 +115,8 @@ better.
 ### `pause`
 
 ```mojo
-def pause(mut self)
+@staticmethod
+def pause()
 ```
 
 Pause the program's time: from the next frame, `delta` is zero and `elapsed` holds, so every `Animator` and `Tween` freezes. Real time runs on. See `set_paused`.
@@ -98,7 +124,8 @@ Pause the program's time: from the next frame, `delta` is zero and `elapsed` hol
 ### `resume`
 
 ```mojo
-def resume(mut self)
+@staticmethod
+def resume()
 ```
 
 Let the program's time run on after `pause()`, at the scale that was set. Applies from the next frame's tick.
@@ -106,7 +133,8 @@ Let the program's time run on after `pause()`, at the scale that was set. Applie
 ### `frame_count`
 
 ```mojo
-def frame_count(self) -> Int
+@staticmethod
+def frame_count() -> Int
 ```
 
 Frames rendered so far: 1 in `__init__` and in the first `update`, which share frame 1.
@@ -114,7 +142,8 @@ Frames rendered so far: 1 in `__init__` and in the first `update`, which share f
 ### `frame_rate`
 
 ```mojo
-def frame_rate(self) -> Float64
+@staticmethod
+def frame_rate() -> Float64
 ```
 
 Average frames per second, refreshed about every half second of real time. The scale and pause do not affect it.
@@ -125,7 +154,8 @@ sample is complete. For one frame's duration, read `real_delta`.
 ### `frame_mode`
 
 ```mojo
-def frame_mode(self) -> FrameMode
+@staticmethod
+def frame_mode() -> FrameMode
 ```
 
 When the loop runs a frame. `FrameMode.CONTINUOUS` unless set.
@@ -133,7 +163,8 @@ When the loop runs a frame. `FrameMode.CONTINUOUS` unless set.
 ### `set_frame_mode`
 
 ```mojo
-def set_frame_mode(mut self, mode: FrameMode)
+@staticmethod
+def set_frame_mode(mode: FrameMode)
 ```
 
 Run a frame every frame (`FrameMode.CONTINUOUS`, the default), or only when something happens (`FrameMode.ON_DEMAND`).
@@ -154,7 +185,8 @@ a run limited to a number of frames (`RunSettings.frames`).
 ### `max_frame_rate`
 
 ```mojo
-def max_frame_rate(self) -> Int
+@staticmethod
+def max_frame_rate() -> Int
 ```
 
 The frame-rate cap. `0` unless set, meaning uncapped.
@@ -162,7 +194,8 @@ The frame-rate cap. `0` unless set, meaning uncapped.
 ### `set_max_frame_rate`
 
 ```mojo
-def set_max_frame_rate(mut self, fps: Int)
+@staticmethod
+def set_max_frame_rate(fps: Int)
 ```
 
 Limit the loop to at most `fps` frames per second, or lift the cap with `0`.
@@ -177,7 +210,8 @@ program.
 ### `request_frame`
 
 ```mojo
-def request_frame(mut self)
+@staticmethod
+def request_frame()
 ```
 
 Ask for another frame after this one, without waiting for an event: call it every frame while something moves, such as while a `Tween` plays. Works in `__init__` too. No effect in `FrameMode.CONTINUOUS`, which runs every frame anyway.
@@ -185,7 +219,8 @@ Ask for another frame after this one, without waiting for an event: call it ever
 ### `is_redraw_needed`
 
 ```mojo
-def is_redraw_needed(self) -> Bool
+@staticmethod
+def is_redraw_needed() -> Bool
 ```
 
 Whether this frame has to be drawn in full in `FrameMode.ON_DEMAND`: the window's size, the pixel density, the design size, or the autoscale changed since the last frame shown, as a change of window mode usually does, so the last image no longer fits. A frame that draws nothing is then cleared rather than kept. Always `False` in `FrameMode.CONTINUOUS`, where every frame is drawn.

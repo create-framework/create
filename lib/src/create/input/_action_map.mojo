@@ -13,6 +13,7 @@ from .gamepad import Gamepad
 from .stick import Stick
 from std.math import clamp
 from create.math import Vector
+from create.input.input import Input
 
 
 # What kind of action an action is: what it is bound to and read with.

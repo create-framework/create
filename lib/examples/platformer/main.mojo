@@ -42,20 +42,20 @@ struct Game(Program):
     var platforms: List[Rectangle]
     """The ground first, then the platforms."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
-        app.input.bind_axis(
+    def __init__(out self, mut canvas: Canvas):
+        Input.bind_axis(
             "run",
             negative=Key.A,
             positive=Key.D,
             gamepad_axis=GamepadAxis.LEFT_X,
         )
-        app.input.bind("jump", Key.W, Gamepad.SOUTH)
+        Input.bind("jump", Key.W, Gamepad.SOUTH)
         self.player = Player(Point(0, GROUND_TOP + Player.HEIGHT / 2))
         self.platforms = platforms()
 
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut canvas: Canvas):
         var falling = -self.player.velocity.y
-        self.player.update(app, self.platforms)
+        self.player.update(self.platforms)
         var landed = self.player.velocity.y == 0
         if landed and falling > HARD_LANDING:
             canvas.camera.shake(strength=12, seconds=0.35)
@@ -73,7 +73,7 @@ struct Game(Program):
         # the player jumps from the ground.
         canvas.camera.follow(
             self.player.position - Vector(0, CAMERA_LEAD),
-            app.time.delta,
+            Time.delta(),
             half_life=0.08,
         )
         canvas.camera.keep_inside(WORLD, canvas.bounds())

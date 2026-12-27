@@ -35,7 +35,7 @@ struct Offscreen(Program):
     """Where the brush was last stamped, so the next stamp keeps its
     distance."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         var layer = Canvas(canvas.width(), canvas.height())
         var strokes = layer.snapshot()
 
@@ -48,22 +48,22 @@ struct Offscreen(Program):
         with self.layer.style(tint=color):
             self.layer.image(self.brush, position, BRUSH_SIZE, BRUSH_SIZE)
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        var mouse = app.input.mouse_position
-        var t = app.time.elapsed
+    def update(mut self, mut canvas: Canvas) raises:
+        var mouse = Input.mouse_position()
+        var t = Time.elapsed()
 
         # The paint swings back and forth between two colours.
         var color = PAINT_FROM.lerp(PAINT_TO, 0.5 + 0.5 * sin(t * 2))
 
         # C wipes the layer clean.
-        if app.input.just_pressed(Key.C):
+        if Input.just_pressed(Key.C):
             self.layer.clear()
             self.strokes = self.layer.snapshot()
 
-        if app.input.just_pressed(Mouse.LEFT):
+        if Input.just_pressed(Mouse.LEFT):
             self.stamp(mouse, color)
             self.last_stamp = mouse
-        elif app.input.is_pressed(Mouse.LEFT):
+        elif Input.is_pressed(Mouse.LEFT):
             # Stamps evenly spaced from the last one towards the mouse, so a
             # fast drag paints a line rather than dots.
             var to_mouse = mouse - self.last_stamp
@@ -73,7 +73,7 @@ struct Offscreen(Program):
                 self.last_stamp = at
                 self.stamp(at, color)
 
-        if app.input.is_pressed(Mouse.LEFT):
+        if Input.is_pressed(Mouse.LEFT):
             # Read only while painting: a read copies the layer.
             self.strokes = self.layer.snapshot()
 
@@ -91,7 +91,7 @@ struct Offscreen(Program):
         canvas.image(self.strokes, (0, 0), canvas.width(), canvas.height())
 
         # The brush under the mouse, faint, in the colour it would paint.
-        if not app.input.is_pressed(Mouse.LEFT):
+        if not Input.is_pressed(Mouse.LEFT):
             with canvas.style(tint=color, opacity=PREVIEW_OPACITY):
                 canvas.image(self.brush, mouse, BRUSH_SIZE, BRUSH_SIZE)
 

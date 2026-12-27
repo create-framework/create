@@ -44,7 +44,7 @@ struct Hud(Program):
     var health: ProgressBar
     var badges: List[Badge]
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         var badges: List[Badge] = [
             Badge(Rectangle((0, 0), 40, 20, corner_radius=4), "1st"),
             Badge(Rectangle((0, 30), 40, 20), "2nd"),
@@ -52,8 +52,8 @@ struct Hud(Program):
         self.health = ProgressBar(0.5, Rectangle((0, -40), 100, 10))
         self.badges = badges^
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        self.health.update(app, canvas)
+    def update(mut self, mut canvas: Canvas) raises:
+        self.health.update(canvas)
         canvas.draw(self.health)
         var random = Random(1)
         random.shuffle(self.badges)

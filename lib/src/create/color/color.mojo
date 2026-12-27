@@ -387,7 +387,7 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         """Build a colour from hue in degrees (wraps) and saturation and value
         in 0..1.
 
-        Hue cycling is the point: `Color.hsv(app.time.frame_count() % 360, 1, 1)`
+        Hue cycling is the point: `Color.hsv(Time.frame_count() % 360, 1, 1)`
         sweeps the spectrum without hand-mixing channels.
         """
         return Color._hsv(hue, saturation, value)

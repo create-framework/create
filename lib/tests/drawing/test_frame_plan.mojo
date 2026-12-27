@@ -17,6 +17,9 @@ from create.drawing._frame_plan import (
 )
 from create.drawing._frame_planner import ATLAS_SIZE, FramePlanner
 from create.drawing.canvas import _PersistentCanvasState
+from create.time._time_state import _time
+from create.app._window_state import _window
+from create.app._run_state import _reset_run
 from std.testing import TestSuite, assert_equal, assert_true
 
 comptime _FLOATS = 10
@@ -48,18 +51,18 @@ def _plan[P: Program](frames: Int = 1) raises -> _Plan:
     the same planner. A filter is handed black pixels."""
     var planner = FramePlanner()
     var state = _PersistentCanvasState()
-    var app = App()
-    app.window.set_design_size(100, 100)
-    app.window._set_viewport(state, 100, 100)
+    _reset_run()
+    Window.set_design_size(100, 100)
+    _window()[]._set_viewport(state, 100, 100)
     var host = Slot(_Host[P]())
     var program = _Driver.of[P](host.address())
-    first_step(program, app, state)
-    app.time._start(0)
+    first_step(program, state)
+    _time()[]._start(0)
     var plan = _Plan()
     for i in range(frames):
         if i > 0:
-            app.time._tick(16_000_000)
-            state = step(program, app, state^)
+            _time()[]._tick(16_000_000)
+            state = step(program, state^)
         plan = _Plan()
         ref backend = state._backend[]
         planner.begin(100, 100, state._view.scale, grid=1)
@@ -107,10 +110,10 @@ struct BlurredShapes[shadows: Bool](Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         var st = Style(fill=Color.RED, stroke=Color.WHITE, stroke_thickness=3)
         st = st.with(shadow_enabled=Self.shadows, shadow_blur=8.0)
@@ -126,10 +129,10 @@ struct BlurredText[shadows: Bool](Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         var st = Style(text_color=Color.WHITE, font_size=20)
         st = st.with(shadow_enabled=Self.shadows, shadow_blur=8.0)
@@ -142,10 +145,10 @@ struct BlurredImage[shadows: Bool](Program):
 
     var image: Image
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.image = Image.solid(20, 20, Color(255, 0, 0))
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         var st = Style()
         st = st.with(shadow_enabled=Self.shadows, shadow_blur=8.0)
@@ -159,10 +162,10 @@ struct RectsAround[bezier: Bool, shadow: Bool = False](Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.fill(Color.RED)
         canvas.rectangle((-30.0, 0.0), 20.0, 20.0)
@@ -178,10 +181,10 @@ struct GradientsAmongSolids[gradients: Bool](Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
         for i in range(8):
@@ -202,10 +205,10 @@ struct SolidTextAndImage(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.rectangle((-30, 0), 20, 20)
         canvas.text("Hi", (0, 0))
@@ -218,10 +221,10 @@ struct BlendedBetween(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.rectangle((-30, 0), 20, 20)
         with canvas.style(blend_mode=BlendMode.ADD):
             canvas.rectangle((0, 0), 20, 20)
@@ -233,10 +236,10 @@ struct ClippedBetween(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.rectangle((-30, 0), 20, 20)
         with canvas.clip(Rectangle((0, 0), 10, 10)):
             canvas.rectangle((0, 0), 20, 20)
@@ -248,12 +251,12 @@ struct ManyImages[count: Int](Program):
 
     var images: List[Image]
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.images = List[Image]()
         for i in range(Self.count):
             self.images.append(Image.solid(2, 2, Color(UInt8(i), 0, 0)))
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         for ref image in self.images:
             canvas.image(image, (0, 0), 8, 8)
 
@@ -263,10 +266,10 @@ struct ManyGradients(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.disable_stroke()
         for i in range(300):
             canvas.fill(
@@ -282,10 +285,10 @@ struct ManyBlurs(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         for i in range(80):
             with canvas.style(font_size=40, shadow_blur=Float64(i + 1)):
                 canvas.text("Text casts its letters", (0, 0))
@@ -303,10 +306,10 @@ struct FilteredBetween(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.WHITE)
         canvas.rectangle((-30, 0), 20, 20)
         canvas.filter(Invert())
@@ -318,10 +321,10 @@ struct ClearAfterDrawing(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.RED)
         canvas.rectangle((0, 0), 20, 20)
         canvas.background(Color.BLUE)
@@ -333,10 +336,10 @@ struct ClippedStrokeFarFromASquare(Program):
 
     var _unused: Int
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         with canvas.clip(Rectangle((0, 0), 100, 100)):
             canvas.rectangle((-40, 0), 10, 10)
             canvas.disable_fill()

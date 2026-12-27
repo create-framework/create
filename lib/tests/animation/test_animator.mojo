@@ -3,7 +3,7 @@ from create.image import Image
 from create.animation import Animation, Animator
 from create.time import Clock
 from create.color import Color
-from create.time._run_clock import _scaled_now, _real_now, _set_run_clock
+from create.time._time_state import _scaled_now, _real_now, _set_run_clock
 
 
 def _advance(seconds: Float64):

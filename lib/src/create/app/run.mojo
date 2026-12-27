@@ -4,7 +4,6 @@ from create.drawing.antialiasing import Antialiasing
 from create.drawing.autoscale import Autoscale
 from create.drawing.render_backend import RenderBackend
 from create.drawing.canvas import _PersistentCanvasState
-from create.app.app import App
 from create.app.window import _check_size
 from std.reflection import call_location
 from ._events import apply_events
@@ -28,10 +27,15 @@ from ._reload import _MAKES_WAY, _Capture, _goes_on, _lost_update, _reload
 from .headless import _run_headless
 from .run_settings import RunSettings, _check_frames, _more
 from create._native import Slot, address, check, entry
+from create.time._time_state import _time
+from create.input._input_state import _input
+from create.app._window_state import _window
+from create.app.window import Window
+from ._run_state import _RunScope, _advance_frame
 
 
 def _update_dimensions(
-    mut win: CPUWindow, mut state: _PersistentCanvasState, mut app: App
+    mut win: CPUWindow, mut state: _PersistentCanvasState
 ) raises -> Float64:
     """Size the pixel buffer for the window and the density, and point the
     viewport at it; return what to multiply a pointer position by to have it
@@ -49,34 +53,33 @@ def _update_dimensions(
     var window = win.window_size()
     var drawable = win.drawable_size()
     if min(window[0], window[1], drawable[0], drawable[1]) < 1:
-        return app.window.pixel_density()
+        return Window.pixel_density()
     var logical = win.logical_size()
-    app.window._measure_display(logical[0], drawable[0])
-    var frame = app.window._frame_size(drawable)
+    _window()[]._measure_display(logical[0], drawable[0])
+    var frame = _window()[]._frame_size(drawable)
     win.resize(frame[0], frame[1])
-    app.window._set_viewport(state, frame[0], frame[1], logical)
+    _window()[]._set_viewport(state, frame[0], frame[1], logical)
     return Float64(frame[0]) / Float64(window[0])
 
 
 def _wait_for_dimensions(
-    mut win: CPUWindow, mut state: _PersistentCanvasState, mut app: App
+    mut win: CPUWindow, mut state: _PersistentCanvasState
 ) raises:
     # For fullscreen, SDL fires a bogus (1, 1) Resized before reporting real
     # dimensions, so pump events until the window reports a usable size.
     win.settle()
-    _ = _update_dimensions(win, state, app)
+    _ = _update_dimensions(win, state)
     while state._view.width <= 1 or state._view.height <= 1:
         _ = win.events()
-        _ = _update_dimensions(win, state, app)
+        _ = _update_dimensions(win, state)
 
 
 def _process_events(
     mut win: CPUWindow,
     state: _PersistentCanvasState,
-    mut app: App,
     pointer_scale: Float64,
 ) raises:
-    if apply_events(win.events(), state._view, app, pointer_scale):
+    if apply_events(win.events(), state._view, pointer_scale):
         win.close()
 
 
@@ -93,13 +96,12 @@ def _run_loop(
     mut driver: _Driver,
     mut win: CPUWindow,
     var state: _PersistentCanvasState,
-    mut app: App,
     var applied: _AppliedWindow,
     frames: Optional[Int],
 ) raises:
     # Seeded here rather than in run() so the program's `__init__` (which may
     # load fonts or decode audio) does not land in the first frame's delta.
-    app.time._start(win.ticks())
+    _time()[]._start(win.ticks())
     var pacer = _FramePacer()
     var shown = _ShownFrame(state._view)
     # Frame 1, `__init__` and its `update`, ran in `first_step`.
@@ -107,7 +109,7 @@ def _run_loop(
     # the nanoseconds the last frame's mode change waited for the window
     var settling = 0
     while (
-        win.is_open() and not app.window._closing and _more(frames_run, frames)
+        win.is_open() and not _window()[]._closing and _more(frames_run, frames)
     ):
         frames_run += 1
         # In `FrameMode.ON_DEMAND`, nothing runs until something happens,
@@ -116,7 +118,6 @@ def _run_loop(
             _wait_if_idle(
                 win,
                 applied,
-                app,
                 Bool(state._backend[].captures.recording) or Bool(frames),
             )
             + settling
@@ -124,13 +125,13 @@ def _run_loop(
         var reloaded = _reload()[].check()
         if reloaded:
             var start = win.ticks()
-            if not _goes_on(driver, app):
+            if not _goes_on(driver):
                 break
             waited += win.ticks() - start
         # Dimensions are refreshed before events so pointer positions are
         # mapped with this frame's scale, not the previous one's.
-        var pointer_scale = _update_dimensions(win, state, app)
-        _process_events(win, state, app, pointer_scale)
+        var pointer_scale = _update_dimensions(win, state)
+        _process_events(win, state, pointer_scale)
         if _reload()[].is_pending():
             break  # Ctrl+Shift+R
         # Re-derive after events: a resize this frame changed the window, so
@@ -139,11 +140,11 @@ def _run_loop(
         # it in a corner of the new buffer: one crooked frame, and a
         # permanent ghost in a program that never clears. A density set with
         # `set_pixel_density` in the last `update` reaches the buffer here too.
-        _ = _update_dimensions(win, state, app)
+        _ = _update_dimensions(win, state)
         var frame_start = win.ticks()
-        app._advance_frame(frame_start, waited)
+        _advance_frame(frame_start, waited)
         # New code can draw something else, so the last image doesn't stand.
-        app.time._redraw_needed = reloaded or not shown.fits(state._view)
+        _time()[]._redraw_needed = reloaded or not shown.fits(state._view)
         # The Surface is taken in `_present`, after the buffer was last
         # resized: one taken before could point at freed memory. Its extent
         # comes from the window's buffer rather than the viewport for the
@@ -151,23 +152,23 @@ def _run_loop(
         # A capture made with the autoclear off starts from the last frame,
         # which the window's pixels still hold until this one is presented.
         state._backend[].lend_window(win.pixels(), win.width(), win.height())
-        state = step(driver, app, state^)
-        if _lost_update(app, state.still):
+        state = step(driver, state^)
+        if _lost_update(state.still):
             break
-        _apply_window_dials(win, applied, app)
+        _apply_window_dials(win, applied)
         var recording = Bool(state._backend[].captures.recording)
-        var kept = app.time._keeps_last_image(state.drew, recording)
+        var kept = _time()[]._keeps_last_image(state.drew, recording)
         if kept:
             # The pixel buffer still holds the last frame: drop this one's
             # commands, and show the buffer again only if the window lost it.
             state._backend[]._keep_last_frame()
-            if app.window._exposed:
+            if _window()[]._exposed:
                 _present(win, state)
         else:
             _present(win, state)
             shown = _ShownFrame(state._view)
-        settling = _apply_window_mode(win, applied, app)
-        _finish_frame(win, app, pacer, unpaced=kept)
+        settling = _apply_window_mode(win, applied)
+        _finish_frame(win, pacer, unpaced=kept)
     # A recording still running when the window closes gets its last frame
     # and its trailer, so the file is complete.
     state._backend[].captures.finish_recording()
@@ -201,7 +202,7 @@ def run[
 
     `width`/`height` are the design size: the space the program is
     **authored** in, and the one `canvas.width()`/`height()`, the canvas edges, and
-    `app.input.mouse_position` are reported in. They are not a window size that happens to double as one: a
+    `Input.mouse_position()` are reported in. They are not a window size that happens to double as one: a
     `WINDOWED` or `BORDERLESS` launch opens a window of that size because the
     two coincide there, while `FULLSCREEN` and `MAXIMIZED` take the display or
     its work area and the design is scaled onto it. `mode=FULLSCREEN` with a
@@ -220,10 +221,10 @@ def run[
     meaning anything: the design size goes unused and coordinates become
     the window's logical pixels, which is how a program authors against the
     window rather than against a fixed space, at the size the system's
-    display settings ask for. `app.window.set_autoscale(mode)`
+    display settings ask for. `Window.set_autoscale(mode)`
     switches it later in the run.
 
-    `app.window.set_design_size(w, h)` pins the same space from inside `__init__`, which
+    `Window.set_design_size(w, h)` pins the same space from inside `__init__`, which
     is where a program with an opinion of its own states it. The size here is
     the shorthand for the common case where the window and the design agree.
 
@@ -233,7 +234,7 @@ def run[
     `RenderBackend.GPU` raises on such a machine instead, and
     `RenderBackend.CPU` always draws on the CPU. The frame is the same either
     way, apart from tiny differences along antialiased edges, and
-    `app.window.backend()` says which one draws it.
+    `Window.backend()` says which one draws it.
 
     `antialiasing` smooths the edges of shapes on either backend
     (`Antialiasing.MEDIUM` by default, `OFF` for hard pixels). See
@@ -284,7 +285,7 @@ def run[
     The settings mean what `run`'s keywords mean. A `frames` limit quits
     after that many frames, frame 1 (`__init__` and the first `update`)
     included, with a window or without one. A headless run draws as `run_headless` does, 16 ms a frame with no
-    input, and lasts until `app.window.close()` or the frame limit; its title and
+    input, and lasts until `Window.close()` or the frame limit; its title and
     window settings are ignored.
 
     ```mojo
@@ -498,23 +499,24 @@ def _run_in(
     # punishes the obvious way to write a program: laid-out coordinates that
     # break on a display the author never had. `autoscale=Autoscale.OFF` opts
     # back out.
-    var app = App()
-    app.window.set_design_size(settings.width, settings.height)
-    app.window.set_autoscale(settings.autoscale)
-    app.window.set_title(title)
-    app.window.set_resizable(settings.resizable)
-    kept.give_mode(app.window, settings.mode)
+    var scope = _RunScope()
+    Window.set_design_size(settings.width, settings.height)
+    Window.set_autoscale(settings.autoscale)
+    Window.set_title(title)
+    Window.set_resizable(settings.resizable)
+    kept.give_mode(settings.mode)
     # The mapping comes from `run`'s arguments and is in place before
     # `__init__`, so a dial `__init__` turns applies from the next frame, as it
     # does from `update`.
-    _wait_for_dimensions(win, state, app)
+    _wait_for_dimensions(win, state)
     # Later changes arrive as events; this is what was copied before.
-    app.input._clipboard = win.clipboard()
-    var applied = _AppliedWindow(app)
-    first_step(driver, app, state)
-    _apply_window_dials(win, applied, app)
+    _input()[]._clipboard = win.clipboard()
+    var applied = _AppliedWindow()
+    first_step(driver, state)
+    _apply_window_dials(win, applied)
     _present(win, state)
     # The clock starts in the loop, so a wait here never reaches a delta.
-    _ = _apply_window_mode(win, applied, app)
-    _run_loop(driver, win, state^, app, applied^, settings.frames)
-    kept.note_mode(app.window)
+    _ = _apply_window_mode(win, applied)
+    _run_loop(driver, win, state^, applied^, settings.frames)
+    kept.note_mode()
+    _ = scope^  # the run's state, kept until here

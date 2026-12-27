@@ -58,14 +58,14 @@ def test_each_image_has_its_own_identity() raises -> None:
 struct DrawsABuiltImage(Program):
     var image: Image
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         var buffer = PixelBuffer(20, 20)
         for y in range(20):
             for x in range(10):
                 buffer.set(x, y, Color.BLUE)
         self.image = Image(buffer^)
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.RED)
         canvas.image(self.image, (0, 0))
 

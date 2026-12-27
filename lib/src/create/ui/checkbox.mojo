@@ -2,7 +2,6 @@
 
 from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
-from create.app import App
 from create.geometry import Align, Circle, Line, Rectangle
 from create.math import Point, Vector
 from create.drawing.style import _ResolvedStyle
@@ -58,7 +57,7 @@ struct Checkbox(
     var music = Checkbox("Music", Rectangle((0, 0), 200, 32), checked=True)
 
     # In `update`:
-    self.music.update(app, canvas)
+    self.music.update(canvas)
     canvas.draw(self.music)
     if self.music.just_changed():
         self.audio.set_volume(1.0 if self.music.checked else 0.0)
@@ -147,17 +146,16 @@ struct Checkbox(
         )
 
     @always_inline
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         """Read what the mouse did to it this frame, ticking or unticking it
         on a click, and work out its look: call it before drawing it.
 
         It is drawn in the canvas's colours,
         `canvas.color_scheme()`."""
-        _update_through_library(self, app, canvas, call_location())
+        _update_through_library(self, canvas, call_location())
 
     def _update(
         mut self,
-        mut app: App,
         mut canvas: Canvas,
         theme: _Theme,
         *,
@@ -174,7 +172,6 @@ struct Checkbox(
         self._pointer.update_over(
             self.rect,
             _upright(self.rect),
-            app,
             canvas,
             free=free,
             enabled=enabled,

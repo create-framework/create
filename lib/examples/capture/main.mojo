@@ -48,17 +48,17 @@ struct Capture(Program):
     var recording: Bool
     """Whether a recording was running at the end of the last frame."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         # Saving into a folder that isn't there fails, so make it first.
         make_folder("out")
         self.angle = 0
         self.message = ""
         self.recording = False
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        self.angle += TURN_SPEED * app.time.delta
+    def update(mut self, mut canvas: Canvas) raises:
+        self.angle += TURN_SPEED * Time.delta()
 
-        var transparent = app.input.is_pressed(Key.SHIFT)
+        var transparent = Input.is_pressed(Key.SHIFT)
 
         # A transparent capture leaves the background out whatever its
         # colour; the window turns it black only to show that it will.
@@ -103,7 +103,7 @@ struct Capture(Program):
         # while this runs, so the error is shown rather than ending the run.
         try:
             self.check_recording(canvas)
-            self.save(app, canvas, transparent)
+            self.save(canvas, transparent)
         except e:
             self.message = String("Not saved: ", e)
         self.recording = canvas.is_recording()
@@ -139,24 +139,22 @@ struct Capture(Program):
             canvas.stop_recording()
             self.message = "Wrote recording.gif"
 
-    def save(
-        mut self, mut app: App, mut canvas: Canvas, transparent: Bool
-    ) raises:
+    def save(mut self, mut canvas: Canvas, transparent: Bool) raises:
         """Save, record, or discard, as this frame's key says."""
-        if app.input.just_pressed(Key.S):
+        if Input.just_pressed(Key.S):
             canvas.save_screenshot("out/screenshot.png")
             self.message = "Wrote screenshot.png: the window, bars included"
-        elif app.input.just_pressed(Key.I):
+        elif Input.just_pressed(Key.I):
             if transparent:
                 canvas.save_image("out/image@2x.png", 2, transparent=True)
                 self.message = "Wrote image@2x.png: 1600x1000, transparent"
             else:
                 canvas.save_image("out/image.png")
                 self.message = "Wrote image.png: 800x500, no bars"
-        elif app.input.just_pressed(Key.V):
+        elif Input.just_pressed(Key.V):
             canvas.save_svg("out/image.svg", transparent=transparent)
             self.message = "Wrote image.svg: shapes, not pixels"
-        elif app.input.just_pressed(Key.R):
+        elif Input.just_pressed(Key.R):
             # Recording runs on by itself, frame after frame, until its
             # limit or a stop; the file is complete once it ends.
             if canvas.is_recording():
@@ -169,7 +167,7 @@ struct Capture(Program):
                     transparent=transparent,
                 )
                 self.message = ""
-        elif app.input.just_pressed(Key.X) and canvas.is_recording():
+        elif Input.just_pressed(Key.X) and canvas.is_recording():
             canvas.cancel_recording()
             self.message = ""
 

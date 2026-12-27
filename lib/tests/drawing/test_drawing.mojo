@@ -398,14 +398,14 @@ def test_a_stylesheet_styles_gradient_stops() raises -> None:
 struct Scene[width: Int](Program):
     var drawing: Drawing
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         # A red square over the top-left quarter of a 40 by 40 view box.
         self.drawing = Drawing.parse(
             '<svg viewBox="0 0 40 40"><rect width="20" height="20"'
             ' fill="red"/></svg>'
         )
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         comptime if Self.width == 0:
             canvas.draw(self.drawing)
@@ -491,10 +491,10 @@ comptime GRADIENTS = [
 struct GradientScene[n: Int](Program):
     var drawing: Drawing
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.drawing = Drawing.parse(materialize[GRADIENTS]()[Self.n])
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.draw(self.drawing)
 

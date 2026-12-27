@@ -185,7 +185,7 @@ def test_typical_state_is_described() raises -> None:
 
 
 struct Still(Program):
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         pass
 
 

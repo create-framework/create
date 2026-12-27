@@ -9,13 +9,13 @@ with an input method when they write Japanese. This page explains how to take ty
 
 The keyboard has two readings for typing, and both are fresh every frame:
 
-- **`app.input.typed_text`** is the characters typed this frame, as a UTF-8 string, with Shift, the
+- **`Input.typed_text()`** is the characters typed this frame, as a UTF-8 string, with Shift, the
   keyboard's layout, and any input method already applied. Add it to your text as it is, and don't
   try to work characters out from key presses: a `Key` names a place on the keyboard, not the
   character it types (see [Keyboard](keyboard.md#keys-by-position)).
-- **`app.input.just_typed(key)`** is true when a key is pressed, and again each time it repeats
-  while held, as keys do in a text editor. It is the one to use for editing keys such as Backspace
-  and the arrows, so that holding Backspace keeps deleting.
+- **`Input.just_typed(key)`** is true when a key is pressed, and again each time it repeats while
+  held, as keys do in a text editor. It is the one to use for editing keys such as Backspace and the
+  arrows, so that holding Backspace keeps deleting.
 
 These two are enough to build a simple text field yourself, but a good one takes more work than it
 seems: a caret, a selection, deleting whole characters rather than bytes, copy and paste. A
@@ -24,19 +24,19 @@ seems: a caret, a selection, deleting whole characters rather than bytes, copy a
 ## Enabling text input
 
 Text input starts off. A `TextField` with focus takes typed text whatever the setting says, and when
-it loses focus, text input goes back to what the program set. If you read `app.input.typed_text`
+it loses focus, text input goes back to what the program set. If you read `Input.typed_text()`
 directly without a text field, switch text input on yourself:
 
 ```mojo
 # In `__init__`, to read typed text throughout the run:
-app.input.enable_text_input()
+Input.enable_text_input()
 ```
 
 For a text box that opens and closes, switch text input on when it opens and off with
-`app.input.disable_text_input()` when it closes. While text input is on, the system may open an
-input method's window or a handheld's on-screen keyboard. In a windowed run, `typed_text` stays
-empty while text input is off. You can still read keys with `is_pressed`, `just_pressed`,
-`just_released`, and `just_typed`.
+`Input.disable_text_input()` when it closes. While text input is on, the system may open an input
+method's window or a handheld's on-screen keyboard. In a windowed run, `typed_text()` stays empty
+while text input is off. You can still read keys with `is_pressed`, `just_pressed`, `just_released`,
+and `just_typed`.
 
 ## Text fields
 
@@ -49,7 +49,7 @@ clipboard. Like every widget, it is a value the program keeps, updates, and draw
 var name = TextField(rect=Rectangle((0, 0), 320, 40), placeholder="Your name")
 
 # In `update`:
-self.name.update(app, canvas)
+self.name.update(canvas)
 canvas.draw(self.name)
 if self.name.just_submitted():  # Enter was pressed
     self.start_game(self.name.text())
@@ -59,7 +59,7 @@ Clicking the field gives it focus and puts the caret where it was clicked; a cli
 Escape, takes focus away. In a `UI`, Tab reaches it from the keyboard too (see [Focus and
 navigation](../ui/focus.md)). While it has focus, it takes the frame's typing and editing keys in
 the order they came, so text and keys typed within one frame land where they were typed: the order
-`app.input.keyboard_events()` gives (see [Every key, in order](keyboard.md#every-key-in-order)). It
+`Input.keyboard_events()` gives (see [Every key, in order](keyboard.md#every-key-in-order)). It
 always moves and deletes whole characters, so an accented letter is never split in half, and it
 handles the keys people expect:
 
@@ -72,13 +72,13 @@ handles the keys people expect:
   program's to decide. Escape leaves the field.
 
 Copying and pasting go through the system clipboard, which a program can also use directly:
-`app.input.clipboard()` reads it and `app.input.set_clipboard(text)` sets it.
+`Input.clipboard()` reads it and `Input.set_clipboard(text)` sets it.
 
 `text()` is what has been typed, and `just_changed()` is true in the frame typing changed it.
 `set_text(text)` replaces it from the program, such as `self.name.set_text("")` to empty the field
 once it has been submitted; that isn't reported as a change. `max_length=` caps how many characters
 the field can hold: typing and pasting stop adding once it is full. In a `UI`, while a field has
-focus, `self.ui.wants_keyboard(app)` is true, so a game can leave the keys alone while the player
+focus, `self.ui.wants_keyboard()` is true, so a game can leave the keys alone while the player
 types.
 
 **Focus from the program.** `field.focus()` gives a field on its own focus, as a click would, and
@@ -96,6 +96,6 @@ the selection, so the program can draw the letters its own way. See
 whether it is right.
 
 **Editing from the program.** The field's editing methods are the ones typing uses: `insert`,
-`delete_backward`, `delete_forward`, the moves, `select_all`, `copy`, `cut`, and `paste`. So the
-program's own keys or buttons can drive the field. `just_changed()` reports their edits at the next
-`update`, as it does typing.
+`delete_backward`, `delete_forward`, the moves, `select_all`, `copy_selection`, `cut_selection`, and
+`paste`. So the program's own keys or buttons can drive the field. `just_changed()` reports their
+edits at the next `update`, as it does typing.

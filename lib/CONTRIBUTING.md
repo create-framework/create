@@ -129,8 +129,8 @@ time over three runs, the spread of the runs, and how many functions its LLVM IR
 - **One program for each package,** `lib/benchmarks/compile/use_<package>.mojo`, which uses the
   package as programs do: its common calls and types, and its generic calls with several types,
   since instantiating generic code is where much of the cost is. A program that needs the frame's
-  `Canvas` or an `App` runs a `Program` headless; one that would read a file or open a device keeps
-  those calls behind a branch that never runs.
+  `Canvas`, the time, or the input runs a `Program` headless; one that would read a file or open a
+  device keeps those calls behind a branch that never runs.
 - **`everything.mojo`** calls every package's program, and uses types of its own with Create's
   generics, as a real program does. Its time is a representative bound on what a program compiles,
   not the most any program can.

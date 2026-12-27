@@ -48,7 +48,7 @@ struct Shadows(Program):
     var logo: Image
     var angle: Float64
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         # The panel of widgets on the left, each setting one part of the
         # shadow. `update` places the panel, which stacks them.
         self.ui = UI()
@@ -92,8 +92,8 @@ struct Shadows(Program):
         self.ui[self.inset].checked = False
         self.ui[self.follows_transform].checked = False
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        self.angle += TURN_SPEED * app.time.delta
+    def update(mut self, mut canvas: Canvas) raises:
+        self.angle += TURN_SPEED * Time.delta()
 
         # The panel takes the left quarter of the screen, and the tiles the
         # rest.
@@ -101,7 +101,7 @@ struct Shadows(Program):
             canvas.bounds().inset(MARGIN).columns(weights=[1, 3], gap=GAP)
         )
         self.ui[self.panel].rect = halves[0]
-        self.ui.update(app, canvas)
+        self.ui.update(canvas)
         canvas.draw(self.ui)
 
         if self.ui[self.reset].just_clicked():

@@ -19,18 +19,18 @@ struct Menu(Program):
     var ui: UI
     var play: WidgetHandle[Button]
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         canvas.set_color_scheme(ColorScheme.light())
         var ui = UI()
         var play = ui.add(Button("Play", Rectangle((0, 0), 160, 40)))
         self.ui = ui^
         self.play = play
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        self.ui.update(app, canvas)
+    def update(mut self, mut canvas: Canvas) raises:
+        self.ui.update(canvas)
         canvas.draw(self.ui)
         if self.ui[self.play].just_clicked():
-            app.window.close()
+            Window.close()
 
 
 def main() raises:

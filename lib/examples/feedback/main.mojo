@@ -20,10 +20,10 @@ struct Feedback(Program):
     var last: Optional[Image]
     """The last frame, read back at its end."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas):
+    def __init__(out self, mut canvas: Canvas):
         self.last = None
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         if self.last:
             # The last frame, a little larger, faded by a translucent
             # background: a trail that drifts outwards.
@@ -35,7 +35,7 @@ struct Feedback(Program):
             )
             canvas.background(canvas.color_scheme().background.with(alpha=FADE))
 
-        var t = app.time.elapsed
+        var t = Time.elapsed()
         var colors: List[Color] = [Color.RED, Color.GREEN, Color.BLUE]
         with canvas.style(stroke_enabled=False):
             for i in range(len(colors)):

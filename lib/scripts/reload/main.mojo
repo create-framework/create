@@ -38,7 +38,7 @@ struct Reloaded(Program):
     var last: String
     """The build whose `update` ran last."""
 
-    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+    def __init__(out self, mut canvas: Canvas) raises:
         self.balls = List[Ball]()
         self.slots = Array[Int, SLOTS](fill=0)
         self.last = ""
@@ -48,12 +48,12 @@ struct Reloaded(Program):
             "starts with",
             argv()[1],
             "at frame",
-            app.time.frame_count(),
+            Time.frame_count(),
             flush=True,
         )
 
     # The script leaves this out of one build, up to the empty line.
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut canvas: Canvas) raises:
         canvas.circle((0, 0), 10)
         if exists(getenv("RELOAD_KEY")):
             remove(getenv("RELOAD_KEY"))
@@ -67,11 +67,11 @@ struct Reloaded(Program):
             for ball in self.balls:
                 names += " " + ball.name
             # A frame counts for at most 0.1 s, which `main` waits longer than.
-            var waited = ", after a wait" if app.time.delta >= 0.1 else ""
-            var title = app.window.title()
+            var waited = ", after a wait" if Time.delta() >= 0.1 else ""
+            var title = Window.title()
             print(title, " holds", names, waited, sep="", flush=True)
             if BUILD == "last":
-                app.window.close()
+                Window.close()
 
     def __deinit__(deinit self):
         print(BUILD, "drops", len(self.balls), "balls", flush=True)
