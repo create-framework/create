@@ -189,6 +189,8 @@ def _run_loop(
         var pointer_scale = _update_dimensions(win, state, app)
         if apply_events(win.events(), state._view, app, pointer_scale):
             win.close()
+        if _reload()[].is_pending():
+            break  # Ctrl+Shift+R
         # Re-read after events: a resize this frame changed the drawable, and
         # the bars have to reach the edge of the *new* one. The viewport is
         # re-derived from it too: the mapping taken before the events is one

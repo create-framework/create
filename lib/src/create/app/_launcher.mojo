@@ -38,14 +38,15 @@ def _launch() raises:
     with open(announcement, "r") as file:
         library = String(file.read().strip())
     ref reload = _reload()[]
-    reload.begin(announcement)
+    # Before the library is taken, which removes the file.
+    reload.begin(announcement, library)
     while True:
         var program = open_library(library).get_function[_ProgramMain](
             "create_program_main"
         )
         # It is taken: `create watch` waits for this.
         reload.take()
-        reload.begin(announcement)
+        reload.begin(announcement, library)
         var error = Slot(String())
         var ok = program(error.address())
         if not reload.is_pending():

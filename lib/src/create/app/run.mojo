@@ -130,6 +130,8 @@ def _run_loop(
         # mapped with this frame's scale, not the previous one's.
         var pointer_scale = _update_dimensions(win, state, app)
         _process_events(win, state, app, pointer_scale)
+        if _reload()[].is_pending():
+            break  # Ctrl+Shift+R
         # Re-derive after events: a resize this frame changed the window, so
         # the buffer is resized for it here and the mapping taken above is
         # one frame stale. Rendering that frame against the old mapping puts

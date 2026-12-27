@@ -2,14 +2,33 @@
 # lib/scripts/check_reload.sh, builds it several times, each with a build.mojo
 # of its own, and announces one build after another.
 
-from std.os import getenv
+from std.os import getenv, remove
 from std.os.path import exists
 from std.sys import argv
 from std.time import sleep
 
 from create import *
+from create.app._platform._sdl import (
+    SDL,
+    SDL_EVENT_KEY_DOWN,
+    SDL_EVENT_SIZE,
+    _OFF_KEY_KEYCODE,
+    _OFF_KEY_MOD,
+)
 
 from build import BUILD, SLOTS, Ball
+
+
+def _press_ctrl_shift_r() raises:
+    var event = Array[UInt8, SDL_EVENT_SIZE](fill=0)
+    var start = event.unsafe_ptr()
+    start.unsafe_bitcast[UInt32]()[] = SDL_EVENT_KEY_DOWN
+    start.unsafe_offset(_OFF_KEY_KEYCODE).unsafe_bitcast[UInt32]()[] = UInt32(
+        ord("r")
+    )
+    # The left Ctrl and Shift.
+    start.unsafe_offset(_OFF_KEY_MOD).unsafe_bitcast[UInt16]()[] = 0x0041
+    _ = SDL().push_event(start)
 
 
 struct Reloaded(Program):
@@ -35,6 +54,9 @@ struct Reloaded(Program):
     # The script leaves this out of one build, up to the empty line.
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.circle((0, 0), 10)
+        if exists(getenv("RELOAD_KEY")):
+            remove(getenv("RELOAD_KEY"))
+            _press_ctrl_shift_r()
         if self.last != BUILD:
             self.last = BUILD
             var ball = Ball()

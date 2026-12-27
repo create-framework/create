@@ -274,5 +274,7 @@ in `_kept_windows()` rather than drop it. The next build's `run` takes it over w
 `_KeptWindow.fit`, which resets what a program can change on a window, sets the new title, and keeps
 the size, the place, and the mode, unless `run` is given another mode than before. A `run` given
 another backend closes the window and opens its own. The `App`, the canvas state, and the
-`GPURenderer` are then always new, so nothing else of the old program reaches the new one. A headless
-run makes way too, unless it has a frame limit.
+`GPURenderer` are then always new, so nothing else of the old program reaches the new one.
+Ctrl+Shift+R starts the program again while reloading is on: `apply_events` keeps that press from
+the program, and has the library that runs started as if it had just been announced. A headless run
+makes way too, unless it has a frame limit.

@@ -42,6 +42,8 @@ from create.app._platform._sdl import (
     SDL_EVENT_WINDOW_EXPOSED,
     _OFF_KEY_SCANCODE,
     _OFF_KEY_KEYCODE,
+    _OFF_KEY_MOD,
+    _OFF_KEY_REPEAT,
     _OFF_TEXT_TEXT,
     _OFF_MOTION_X,
     _OFF_MOTION_Y,
@@ -242,6 +244,22 @@ def test_key_down_carries_its_position_and_its_label() raises -> None:
     var translated = translate_event(SDL_EVENT_KEY_DOWN, buf.unsafe_ptr())
     assert_equal(translated.value()[KeyDown].scancode, 20)
     assert_equal(translated.value()[KeyDown].keycode, 97)
+
+
+def test_key_down_carries_the_modifiers_held() raises -> None:
+    # SDL's bits: the left and right Shift, then the left and right Ctrl.
+    for shift in [0, 0x0001, 0x0002]:
+        for ctrl in [0, 0x0040, 0x0080]:
+            var buf = new_event_buffer(SDL_EVENT_KEY_DOWN)
+            write_u32(buf, _OFF_KEY_MOD, UInt32(shift | ctrl))
+            var event = translate_event(SDL_EVENT_KEY_DOWN, buf.unsafe_ptr())
+            assert_equal(event.value()[KeyDown].shift, shift != 0)
+            assert_equal(event.value()[KeyDown].ctrl, ctrl != 0)
+            assert_false(event.value()[KeyDown].repeat)
+    var buf = new_event_buffer(SDL_EVENT_KEY_DOWN)
+    write_u8(buf, _OFF_KEY_REPEAT, 1)
+    var event = translate_event(SDL_EVENT_KEY_DOWN, buf.unsafe_ptr())
+    assert_true(event.value()[KeyDown].repeat)
 
 
 def main() raises:
