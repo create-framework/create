@@ -33,6 +33,9 @@ create run
 from. Its program's struct is named after the project, `MyProject`, which is also the window's
 title, split into words: "My Project". `create run` runs it from anywhere inside the project.
 
+`create watch` runs it too, and updates it in its open window whenever you save a change. See
+[Changing a program while it runs](programs.md#changing-a-program-while-it-runs).
+
 ## Option 2: plain pixi
 
 Without `create-cli`, set up the pixi project by hand. Create it with the channels Mojo and Create

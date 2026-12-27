@@ -3,9 +3,10 @@
 A Create program is a struct that implements the `Program` trait, handed to `run`. The
 [README](../../../README.md#how-a-program-works)'s "Hello, world!" shows a simple one; this page
 explains how a program runs, where its state lives, which settings belong to the run and how long
-each one lasts, the window it runs in, and what to do when something goes wrong. If you know
-Processing, [Coming from Processing](coming-from-processing.md) lists what works differently, and if
-Mojo is new to you, [Mojo](mojo.md) explains the parts of it the examples use.
+each one lasts, the window it runs in, how to change it while it runs, and what to do when something
+goes wrong. If you know Processing, [Coming from Processing](coming-from-processing.md) lists what
+works differently, and if Mojo is new to you, [Mojo](mojo.md) explains the parts of it the examples
+use.
 
 ## `__init__` and `update`
 
@@ -455,6 +456,78 @@ if self.paused and self.quit_button.contains(app.input.mouse_position) and app.i
 
 When the run ends, `run` returns, a recording still running is finished and saved, and `main`
 carries on from the line after `run`, if it has any.
+
+## Changing a program while it runs
+
+`create watch`, from [`create-cli`](../../../cli/README.md), runs a project and updates it whenever
+you save one of its `.mojo` files:
+
+```sh
+create watch
+```
+
+The program keeps running while the new code is built, which takes several seconds. The new code
+then takes over in the same window. If the build fails, the compiler's error is printed in the
+terminal, and the program runs on with its old code until you save a version that builds.
+
+**The program's state is kept.** Its fields keep their values, so a ball in flight flies on, and the
+time, the camera, and the run's settings stay as they are too. Only the code changes: the next frame
+calls the new `update`. Change a colour, a speed, or a rule in `update`, and you see it where you
+are in the program, without playing back to that point.
+
+**`__init__` doesn't run again,** since its work is what the kept state holds. After you change a
+starting value there, press **Ctrl+Shift+R** in the program's window to start the program again. The
+program doesn't receive that key press. A number you want to adjust as the program runs is easier to
+change when `update` reads it from a constant than when `__init__` copies it into a field:
+
+```mojo
+from create import *
+
+comptime SPEED = 240  # change it and save: the ball speeds up
+
+
+struct Ball(Program):
+    var x: Float64
+
+    def __init__(out self, mut app: App, mut canvas: Canvas):
+        self.x = -600  # change it, save, and press Ctrl+Shift+R
+
+    def update(mut self, mut app: App, mut canvas: Canvas):
+        self.x += SPEED * app.time.delta
+        canvas.circle((self.x, 0), 20)
+
+
+def main() raises:
+    run[Ball]()
+```
+
+### When the program starts again
+
+Some changes make the old state unusable for the new code. The program then starts again from
+`__init__`, in the same window, and the terminal says why. That happens when:
+
+- **What the program holds changed.** A field was added, removed, renamed, moved, or given another
+  type, in the program's struct or in any struct it holds, such as the `Enemy` in a `List[Enemy]`.
+- **The program holds something Create can't compare,** such as a function, a pointer, or a
+  `Variant`. Such a program starts again at every save.
+- **An argument of `run` changed,** other than the title. The window's size and place stay as they
+  are, but a program given another `backend` opens a new window.
+- **The program has no `update`.** A [still picture](#still-pictures) is what `__init__` draws, so
+  it is drawn again.
+- **`main` calls `run` more than once.**
+
+### What to know about a kept state
+
+- **`main` runs at every save,** to find out what it now gives `run`. Code in it before and after
+  `run`, such as a `print`, runs each time, and twice when the program starts again.
+- **A shader set as the fill in `__init__` goes on with its old code.** Press Ctrl+Shift+R after
+  changing it. A shader that `update` passes to `canvas.fill` changes at once.
+- **The program ends with the code it started with.** Its `__deinit__`, and the lines after `run` in
+  `main`, are those of the build that last ran `__init__`.
+- **Only `.mojo` files are watched.** A changed image or sound is loaded when the program next
+  starts.
+- **A crash ends the program,** as it does without `create watch`. It starts again after the next
+  save.
 
 ## When something goes wrong
 
