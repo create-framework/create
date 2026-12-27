@@ -514,7 +514,9 @@ Some changes make the old state unusable for the new code. The program then star
   are, but a program given another `backend` opens a new window.
 - **The program has no `update`.** A [still picture](#still-pictures) is what `__init__` draws, so
   it is drawn again.
-- **`main` calls `run` more than once.**
+- **`main` calls `run` more than once.** The old `main` then ends at its next `run`, so nothing
+  after that runs.
+- **Mojo or Create was updated.** The program then opens a new window.
 
 ### What to know about a kept state
 
