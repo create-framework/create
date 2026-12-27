@@ -119,9 +119,11 @@ check_run() {
     wait "$launcher" || status=$?
     launcher=
 
-    # The system words why it can't open a library, so that isn't compared.
+    # The system words why it can't open a library, so that isn't compared, and
+    # neither are the Vulkan driver's own warnings.
     sed 's/\(could not load.*goes on:\).*/\1/' "$out/output" \
-        | grep -v "stack trace" > "$out/printed" || true
+        | grep -v -e "stack trace" -e "^MESA" > "$out/printed" \
+        || true
     cat > "$out/expected" <<EOF
 first starts with $2 at frame 1
 first holds first

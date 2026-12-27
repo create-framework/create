@@ -57,8 +57,9 @@ jobs:
             run: pixi run test --shard 4/4 | tee test.log && ! grep -q SKIP test.log
     steps:
       - uses: actions/checkout@v7
+      # As in ci.yml: for the GPU tests and check-reload.
       - name: Install Mesa's Vulkan drivers
-        if: ${{ inputs.vulkan && startsWith(matrix.name, 'tests') }}
+        if: ${{ inputs.vulkan && (startsWith(matrix.name, 'tests') || matrix.name == 'examples-2') }}
         run: |
           sudo apt-get update
           sudo apt-get install -y mesa-vulkan-drivers
