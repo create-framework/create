@@ -407,13 +407,25 @@ struct GPURenderer(Movable):
     def show_in(mut self, window: _Address, waits: Bool = True) raises:
         """Make `present` show frames in `window`, an `SDL_Window`. Raises when
         the graphics card can't. `present` waits for the display if `waits`.
-        Otherwise the caller waits for it before each `present`, and a frame that
-        comes early takes the place of one that hasn't shown yet."""
+        Otherwise the caller waits for it before each `present`, and it raises
+        too when the graphics card can only show frames by waiting itself."""
         self.gpu.claim_window(window)
         self.window = window
-        if not waits:
-            # Refused, the driver waits too, as a claimed window's does.
-            _ = self.gpu.set_present_mode(window, SDL_GPU_PRESENTMODE_MAILBOX)
+        # A frame that comes early takes the place of one that hasn't shown yet
+        # (mailbox), or else shows at once (immediate).
+        if (
+            not waits
+            and not self.gpu.set_present_mode(
+                window, SDL_GPU_PRESENTMODE_MAILBOX
+            )
+            and not self.gpu.set_present_mode(
+                window, SDL_GPU_PRESENTMODE_IMMEDIATE
+            )
+        ):
+            raise Error(
+                "the graphics card can't show frames without waiting for the"
+                " display, which never ends while the window is out of sight"
+            )
 
     def set_vsync(mut self, enabled: Bool) -> Bool:
         """Whether `present` waits for the display. False when the graphics

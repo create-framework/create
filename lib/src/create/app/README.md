@@ -200,7 +200,8 @@ another workspace, so the driver would never return and the program would freeze
 at most, before each `present`, and `show_in(window, waits=False)` tells the driver not to wait. A
 program whose window is out of sight goes on at about 20 frames a second. SDL does the same for an
 OpenGL window, but not for one its GPU API draws in, and its call that acquires a frame without
-waiting can wait for the server too.
+waiting can wait for the server too. A graphics card that can only show frames by waiting itself
+makes `show_in` raise, so `AUTO` draws on the CPU rather than risk the freeze.
 
 **Rumble flows the other way.** `app.input.rumble` queues a request addressed by SDL's id; both
 windowed loops send the queue after presenting (`_finish_frame`), and `_advance_frame` empties it,
