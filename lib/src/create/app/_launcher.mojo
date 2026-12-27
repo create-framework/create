@@ -35,13 +35,16 @@ def _launch() raises:
             "there is no program to run: start it with `create watch`, which"
             " names one in CREATE_RELOAD"
         )
-    var library: String
-    with open(announcement, "r") as file:
-        library = String(file.read().strip())
     ref reload = _reload()[]
-    reload.begin(announcement, library)
-    # `create watch` waits for this. A run takes the builds that follow.
-    reload.take()
+    reload.begin(announcement, "")
+    # A run takes the builds that follow.
+    var library: String
+    try:
+        library = reload.take()
+    except e:
+        raise Error(
+            "could not read which program to run from ", announcement, ": ", e
+        )
     while True:
         var program = open_library(library).get_function[_ProgramMain](
             "create_program_main"

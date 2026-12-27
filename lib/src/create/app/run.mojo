@@ -467,20 +467,21 @@ def _run(settings: _RunSettings, mut driver: _Driver) raises:
             ),
             run,
         )
-    kept.mode = _run_in(kept.window, driver, title, run)
+    _run_in(kept, driver, title, run)
     if _reload()[].is_pending():
         windows.cpu = kept^
 
 
 def _run_in(
-    mut win: CPUWindow,
+    mut kept: _KeptWindow[CPUWindow],
     mut driver: _Driver,
     title: String,
     settings: RunSettings,
-) raises -> WindowMode:
+) raises:
     """Run the program `driver` calls on the CPU backend, in a window already
-    open, which is still open when this returns unless it was closed. Return
-    the mode the program left the window in."""
+    open, which is still open when this returns unless it was closed. `kept`
+    then has the mode the program left it in."""
+    ref win = kept.window
     # Style and loaded fonts live here rather than in the Canvas, which is
     # rebuilt every frame; the transform stack deliberately does not, so each
     # frame starts unrotated and untranslated.
@@ -501,7 +502,7 @@ def _run_in(
     app.window.set_autoscale(settings.autoscale)
     app.window.set_title(title)
     app.window.set_resizable(settings.resizable)
-    app.window.set_mode(settings.mode)
+    kept.give_mode(app.window, settings.mode)
     # The mapping comes from `run`'s arguments and is in place before
     # `__init__`, so a dial `__init__` turns applies from the next frame, as it
     # does from `update`.
@@ -515,4 +516,4 @@ def _run_in(
     # The clock starts in the loop, so a wait here never reaches a delta.
     _ = _apply_window_mode(win, applied, app)
     _run_loop(driver, win, state^, app, applied^, settings.frames)
-    return app.window._window_mode
+    kept.note_mode(app.window)

@@ -144,8 +144,8 @@ trait NativeWindow:
 
     def start_over(mut self) raises:
         """Forget what the window holds of the run that used it: the events
-        waiting and the pixels. The next `events()` announces the gamepads
-        already connected, as a new window's does."""
+        waiting, the pixels, and the gamepads' rumble. The next `events()`
+        announces the gamepads already connected, as a new window's does."""
         ...
 
     def settle(mut self) raises:
@@ -331,6 +331,7 @@ struct _SDLWindow(Movable):
         # them still counts.
         _ = self.events()
         for id in self.sdl.open_gamepads():
+            self.sdl.rumble_gamepad(id, 0, 0, 0)
             self.announced.append(
                 Event(GamepadAdded(Int(id), self.sdl.gamepad_name(id)))
             )

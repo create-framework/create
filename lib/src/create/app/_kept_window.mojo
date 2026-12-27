@@ -8,6 +8,7 @@ from create.drawing.render_backend import RenderBackend
 from ._platform import CPUWindow, GPUWindow, NativeWindow
 from ._window_loop import _reset_window
 from .run_settings import RunSettings
+from .window import Window
 from .window_mode import WindowMode
 
 
@@ -21,6 +22,8 @@ struct _KeptWindow[W: Deinitable & Movable & NativeWindow](Movable):
     """The mode the run was asked for."""
     var mode: WindowMode
     """The mode the window is in, which the program can have changed."""
+    var mode_before_fullscreen: WindowMode
+    """The mode `Action.FULLSCREEN` returns a fullscreen window to."""
 
     def __init__(out self, var window: Self.W, settings: RunSettings):
         """A window just opened with `settings`."""
@@ -28,6 +31,18 @@ struct _KeptWindow[W: Deinitable & Movable & NativeWindow](Movable):
         self.backend = settings.backend
         self.asked_mode = settings.mode
         self.mode = settings.mode
+        self.mode_before_fullscreen = WindowMode.WINDOWED
+
+    def give_mode(self, mut window: Window, mode: WindowMode):
+        """Start a run's `app.window` in `mode`, the window's, with the mode
+        to return to from fullscreen."""
+        window.set_mode(mode)
+        window._mode_before_fullscreen = self.mode_before_fullscreen
+
+    def note_mode(mut self, window: Window):
+        """Note the modes a run left its `app.window` with, for the next."""
+        self.mode = window._window_mode
+        self.mode_before_fullscreen = window._mode_before_fullscreen
 
     def fit(
         mut self, title: String, settings: RunSettings
@@ -47,6 +62,7 @@ struct _KeptWindow[W: Deinitable & Movable & NativeWindow](Movable):
             )
         if settings.mode != self.asked_mode:
             self.mode = settings.mode
+            self.mode_before_fullscreen = WindowMode.WINDOWED
         self.asked_mode = settings.mode
         var fitted = settings
         fitted.mode = self.mode

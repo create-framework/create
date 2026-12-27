@@ -98,6 +98,14 @@ def test_a_reload_takes_a_mode_the_program_now_asks_for() raises -> None:
     )
 
 
+def test_fullscreen_returns_to_the_mode_before_the_reload() raises -> None:
+    var output = _run_under("dummy", "fullscreen --cpu")
+    assert_true(
+        "WindowMode.FULLSCREEN\nreturns to WindowMode.MAXIMIZED\n" in output,
+        output,
+    )
+
+
 def test_an_idle_program_makes_way() raises -> None:
     _assert_reloaded(
         _run_under("dummy", "idle --cpu"), mode="WindowMode.WINDOWED"
@@ -197,6 +205,7 @@ def test_a_library_that_opens_is_news() raises -> None:
     reload.checked = 0
     assert_true(reload.check())
     assert_equal(reload.next, library)
+    assert_false(exists(_ANNOUNCEMENT + ".taken"))
     # Before the library runs, since its `main` can take long.
     assert_false(exists(_ANNOUNCEMENT))
     reload.begin(_ANNOUNCEMENT, "old.so")

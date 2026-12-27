@@ -5,6 +5,7 @@
 from std.os import setenv
 from std.time import sleep
 from std.testing import TestSuite, assert_true, assert_false, assert_equal
+from create._native import Slot
 from create.app._platform import (
     CPUWindow,
     SYSTEM_CURSOR_ARROW,
@@ -91,17 +92,59 @@ def test_a_window_starts_over_as_a_new_one() raises -> None:
     _ = w._native.sdl.lib.call["SDL_DetachVirtualJoystick", Bool](UInt32(id))
 
 
-def _attach_gamepad(window: CPUWindow) raises -> Int:
-    """Connect a gamepad that exists only in SDL, and return its id."""
+comptime _RumbleCallback = def(Int, UInt16, UInt16) thin abi("C") -> Bool
+
+
+def _note_rumble(
+    strengths: Int, low_frequency: UInt16, high_frequency: UInt16
+) abi("C") -> Bool:
+    """SDL's call to run a pad's motors: note both strengths at the address
+    the pad was attached with."""
+    Pointer[Tuple[Int, Int], MutUntrackedOrigin](
+        unsafe_from_address=strengths
+    )[] = (Int(low_frequency), Int(high_frequency))
+    return True
+
+
+def test_starting_over_stops_a_rumble() raises -> None:
+    var strengths = Slot((-1, -1))
+    var running = Pointer[Tuple[Int, Int], MutUntrackedOrigin](
+        unsafe_from_address=strengths.address()
+    )
+    var w = CPUWindow("t", 8, 8)
+    var id = _attach_gamepad(w, strengths.address())
+    _ = w.events()
+    w.rumble_gamepad(id, 1, 1, 60)
+    assert_equal(running[][0], 65535)
+    assert_equal(running[][1], 65535)
+
+    w.start_over()
+
+    assert_equal(running[][0], 0)
+    assert_equal(running[][1], 0)
+    _ = w._native.sdl.lib.call["SDL_DetachVirtualJoystick", Bool](UInt32(id))
+    _ = strengths^
+
+
+def _attach_gamepad(window: CPUWindow, strengths: Int = 0) raises -> Int:
+    """Connect a gamepad that exists only in SDL, and return its id. With
+    `strengths`, the address of two `Int`s, it has motors, whose strengths
+    are kept there."""
     # An `SDL_VirtualJoystickDesc`, which begins with its own size and says
     # what the pad is at byte 4, and how many axes and buttons it has at 12
-    # and 14. The rest may be 0.
+    # and 14. What its callbacks are given is at 64, and the one that runs its
+    # motors at 88. The rest may be 0.
     var description = Array[UInt64, 17](fill=0)
     var bytes = description.unsafe_ptr().unsafe_bitcast[UInt8]()
     bytes.unsafe_bitcast[UInt32]()[] = 136
     bytes.unsafe_offset(4).unsafe_bitcast[UInt16]()[] = 1
     bytes.unsafe_offset(12).unsafe_bitcast[UInt16]()[] = 6
     bytes.unsafe_offset(14).unsafe_bitcast[UInt16]()[] = 15
+    if strengths:
+        bytes.unsafe_offset(64).unsafe_bitcast[Int]()[] = strengths
+        bytes.unsafe_offset(88).unsafe_bitcast[
+            _RumbleCallback
+        ]()[] = _note_rumble
     ref sdl = window._native.sdl
     var id = sdl.lib.call["SDL_AttachVirtualJoystick", UInt32](bytes)
     assert_true(id != 0, sdl.get_error())

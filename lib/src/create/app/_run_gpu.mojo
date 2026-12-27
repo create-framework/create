@@ -307,7 +307,7 @@ def _run_and_keep(
     vsync: Bool,
 ) raises:
     """`_run_in`, then keep the window open if a reload ended the run."""
-    kept.mode = _run_in(kept.window, renderer^, driver, title, settings, vsync)
+    _run_in(kept, renderer^, driver, title, settings, vsync)
     if _reload()[].is_pending():
         _kept_windows()[].gpu = kept^
 
@@ -371,16 +371,17 @@ def _holds_frames(
 
 
 def _run_in(
-    mut win: GPUWindow,
+    mut kept: _KeptWindow[GPUWindow],
     var renderer: GPURenderer,
     mut driver: _Driver,
     title: String,
     settings: RunSettings,
     vsync: Bool,
-) raises -> WindowMode:
+) raises:
     """`run_gpu`, in a window already open and with its renderer built. The
     renderer is gone when this returns, and the window still open, unless it
-    was closed. Return the mode the program left the window in."""
+    was closed. `kept` then has the mode the program left it in."""
+    ref win = kept.window
     var mode = settings.mode
     var width = settings.width
     var height = settings.height
@@ -398,7 +399,7 @@ def _run_in(
     app.window.set_autoscale(settings.autoscale)
     app.window.set_title(title)
     app.window.set_resizable(resizable)
-    app.window.set_mode(mode)
+    kept.give_mode(app.window, mode)
     # Before `__init__`, from `run`'s arguments, as in the CPU loop.
     _wait_for_dimensions(win, state, app)
     app.input._clipboard = win.clipboard()
@@ -418,4 +419,4 @@ def _run_in(
         settings.frames,
         refused,
     )
-    return app.window._window_mode
+    kept.note_mode(app.window)

@@ -39,6 +39,7 @@ from std.time import perf_counter_ns
 
 from create._library import open_library
 from create._native import Slot
+from create._path import _rename
 from ._driver import _Driver, _FrameCallback
 from ._layout import _Layout
 from .app import App
@@ -112,12 +113,20 @@ struct _Reload(Movable):
         announced: the run is to end."""
         self.next = self.library
 
-    def take(mut self):
-        """Say that the build announced is taken, by removing the file."""
-        try:
-            remove(self.announcement)
-        except:
-            pass  # announced again at the next check
+    def take(self) raises -> String:
+        """Take the build announced, and return its library's path. Raise when
+        none is announced.
+
+        The file is moved away before it is read, which also tells `create
+        watch` that the build is taken: a build announced from then on has a
+        file of its own, so it is never removed unread."""
+        var taken = self.announcement + ".taken"
+        _rename(self.announcement, taken)
+        var library: String
+        with open(taken, "r") as file:
+            library = String(file.read().strip())
+        remove(taken)
+        return library
 
     def is_on(self) -> Bool:
         return Bool(self.announcement)
@@ -138,11 +147,9 @@ struct _Reload(Movable):
         self.checked = now
         var newest: String
         try:
-            with open(self.announcement, "r") as file:
-                newest = String(file.read().strip())
+            newest = self.take()
         except:
             return False  # nothing is announced
-        self.take()
         try:
             # Opened while the running program can still go on without it.
             # The launcher opens it again to run it, which costs nothing.
