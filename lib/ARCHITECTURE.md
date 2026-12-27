@@ -14,9 +14,9 @@ internals](#package-internals).
 | root | `lib/src/create/__init__.mojo` | Star-imports the fourteen subpackages below, and has no names of its own |
 | `ui` | `lib/src/create/ui/` | The widgets, and `UI`, the tree that lays them out, scrolls them, moves focus between them, and draws popups over them |
 | `app` | `lib/src/create/app/` | Running a program: `Program`, `run` and its `RunSettings`, `App` and its `Window`, and the loops that drive each frame |
-| `_platform` | `lib/src/create/app/_platform/` | `app`'s internal platform layer: `CPUWindow`, `GLWindow`, typed `Event`s, SDL3 video bindings |
+| `_platform` | `lib/src/create/app/_platform/` | `app`'s internal platform layer: `CPUWindow`, `GPUWindow`, typed `Event`s, SDL3 video bindings |
 | `input` | `lib/src/create/input/` | What the user did: `Input`, the keyboard, mouse, and gamepads, and the actions bound to them |
-| `drawing` | `lib/src/create/drawing/` | Turning what a program draws into pixels: `Canvas`, `Style`, `Camera`, `Gradient`, `Pattern`, `Drawing` (SVG files, read with `data`'s `XML`), text layout, the command buffer, both backends (CPU and OpenGL 3.3), and the writer that turns the commands into an SVG |
+| `drawing` | `lib/src/create/drawing/` | Turning what a program draws into pixels: `Canvas`, `Style`, `Camera`, `Gradient`, `Pattern`, `Drawing` (SVG files, read with `data`'s `XML`), text layout, the command buffer, both backends (the CPU's, and the GPU's through SDL's GPU API), and the writer that turns the commands into an SVG |
 | `image` | `lib/src/create/image/` | `Image` (BMP/PNG/JPEG), its filters (`blur`, `gray`, `threshold`, …), cropping, masking, and blending, and the PNG writer that saves it and the canvas's captures, `PixelBuffer`; the `Shader` trait and the `Pixel` it shades; the Gaussian blur passes the shadows share |
 | `text` | `lib/src/create/text/` | `Font`, `FontWeight`, and the packaged Noto faces |
 | `audio` | `lib/src/create/audio/` | `Sound` (WAV/OGG/FLAC/MP3), `Audio` (the device, its audio clock, and what it plays measured), `Playback`, `Microphone`, and synthesis: `Synth`, `Oscillator`, `Envelope`, `Filter` |
@@ -39,7 +39,7 @@ A program's frame passes through three packages: `app` runs the loop, `input` ho
 did, and `drawing` turns what the program draws into pixels.
 
 1. **`run[P]` starts the run** (`app`). It seeds the `App` from its arguments, and branches once on
-   `backend` into the CPU loop or the GL one, trying the GL one first for `RenderBackend.AUTO`;
+   `backend` into the CPU loop or the GPU one, trying the GPU one first for `RenderBackend.AUTO`;
    `run_headless`, and `run` with `headless` set, run a loop of each kind too.
 2. **Frame 1 starts with `__init__`.** The loop derives the viewport (the design size mapped onto
    the window), then `first_step` builds the program with its `__init__` and runs frame 1's `update`
@@ -51,8 +51,9 @@ did, and `drawing` turns what the program draws into pixels.
 4. **A render call records, never paints** (`drawing`). Each `Canvas` call appends a command to the
    frame's `Backend`, carrying the style and transform as they were when the call was made.
 5. **Presenting replays the frame**: on the CPU, the commands are rasterised onto the window's
-   pixels; on the GPU, they are tessellated into one vertex buffer and drawn through OpenGL 3.3.
-   Pixel reads and captures replay on the CPU either way, so both backends read the same pixels.
+   pixels; on the GPU, they are planned as triangles and draws, and carried out through SDL's GPU
+   API: Vulkan on Linux and Metal on macOS. Pixel reads and captures replay on the CPU either way,
+   so both backends read the same pixels.
 
 ```mermaid
 flowchart LR
@@ -61,9 +62,9 @@ flowchart LR
     first --> record["Render calls record commands<br/>into the frame's Backend"]
     record --> present{"Present"}
     present -->|CPU| raster["Rasterise onto the window's pixels"]
-    present -->|GPU| gl["Tessellate, draw through OpenGL 3.3"]
+    present -->|GPU| gpu["Plan triangles and draws,<br/>carry them out through SDL's GPU API"]
     raster --> pump["Pump the window's events"]
-    gl --> pump
+    gpu --> pump
     pump --> apply["apply_events: fold them<br/>into app.input"]
     apply --> tick["Tick app.time"]
     tick --> step["step: read the actions, fresh Canvas,<br/>call update, act on the built-ins"]

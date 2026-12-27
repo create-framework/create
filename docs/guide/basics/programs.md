@@ -74,16 +74,16 @@ Every setting but `backend` is only a starting value, changed later through a se
 settings](#the-runs-settings)).
 
 **The backend** is the part of the computer that draws the frames, and it is fixed for the run. The
-graphics card (the GPU) draws them through OpenGL 3.3, and the computer's main processor (the CPU)
-draws them with Create's own code. The two draw the same frame, apart from tiny differences along
-smoothed (antialiased) edges. The graphics card is faster at a large or busy frame. There are three
-choices:
+graphics card (the GPU) draws them through Vulkan on Linux and Metal on macOS, and the computer's
+main processor (the CPU) draws them with Create's own code. The two draw the same frame, apart from
+tiny differences along smoothed (antialiased) edges. The graphics card is faster at a large or busy
+frame. There are three choices:
 
 - **`RenderBackend.AUTO`**, the default, draws on the graphics card where there is one, and on the
-  CPU elsewhere. It also picks the CPU where OpenGL is available but only imitates a graphics card
-  on the CPU, as on many virtual machines, since that is slower than Create's own code.
-- **`RenderBackend.GPU`** always draws through OpenGL, even one that imitates a graphics card, and
-  `run` raises an error on a machine where OpenGL 3.3 isn't available.
+  CPU elsewhere. It also picks the CPU where the graphics driver only imitates a graphics card on
+  the CPU, as on many virtual machines, since that is slower than Create's own code.
+- **`RenderBackend.GPU`** always draws through Vulkan or Metal, even with a driver that imitates a
+  graphics card, and `run` raises an error on a machine where neither is available.
 - **`RenderBackend.CPU`** always draws on the CPU.
 
 ```mojo
@@ -99,6 +99,10 @@ run[Example](backend=RenderBackend.CPU)
 if app.window.backend() == RenderBackend.CPU:
     app.window.set_pixel_density(1)  # fewer pixels to draw
 ```
+
+**On Linux, the graphics card needs a Vulkan driver.** Without one, `AUTO` draws on the CPU.
+NVIDIA's own driver includes one. For an AMD or Intel card, install the package
+`mesa-vulkan-drivers` on Ubuntu, Debian, or Fedora. Other distributions may name it differently.
 
 **A run without a window draws on the CPU** unless it is given `RenderBackend.GPU`, so it gives the
 same pixels on every machine.

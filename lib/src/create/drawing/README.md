@@ -2,9 +2,10 @@
 
 `create.drawing` turns what a program draws into pixels. A `Canvas` render call records a command
 and touches no pixels. When the frame is presented, a `Backend` replays the frame's commands, on the
-CPU rasteriser or through OpenGL 3.3. Pixel reads and captures replay on the CPU either way. This
-page is for working on the package: the [user guide](../../../../docs/guide/README.md) covers using
-it, and [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layering rules.
+CPU rasteriser or on the graphics card, through SDL's GPU API: Vulkan on Linux and Metal on macOS.
+Pixel reads and captures replay on the CPU either way. This page is for working on the package: the
+[user guide](../../../../docs/guide/README.md) covers using it, and
+[ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layering rules.
 
 ## Files
 
@@ -28,13 +29,13 @@ it, and [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layeri
 | `_svg_scan.mojo` | `_Scanner`, the numbers, flags, and words every SVG parser reads |
 | `_geometry_target.mojo` | `_GeometryTarget`, what takes one primitive per kind of shape, and `draw_geometry`, the one place a generic `Geometry` is matched to its kind |
 | `_shape_command.mojo` | `shape_command` (one overload per kind) and `curves_command`: a shape as the command that records it, ellipses, capsules, and rounded polygons and sectors flattened; `RegionCapture`, the geometry target a clip draws its region into |
-| `_backend.mojo` | `Backend`: the command buffer, reads, and captures, and the window's last frame the loop lends it during `update`; replays commands via `present` (CPU) or `present_gpu` (through the GL loop's `GLRenderer`) |
+| `_backend.mojo` | `Backend`: the command buffer, reads, and captures, and the window's last frame the loop lends it during `update`; replays commands via `present` (CPU) or `present_gpu` (through the GPU loop's `GPURenderer`) |
 | `_backend_handle.mojo` | `BackendHandle`: how `_PersistentCanvasState` holds its `Backend`: on the heap, built and dropped by the compiled library, reached through `handle[]` |
 | `_resources.mojo` | `Resources`: the text renderer and the interned images, which every replay draws from |
 | `_command_buffer.mojo` | `CommandBuffer`: the frame being recorded: its commands, its `canvas.clip` levels, the record count reads are cached against, and the opening clear `autoclear` switches |
 | `_still_picture.mojo` | `_StillPicture`: what `__init__` drew in a program without an `update`, kept as commands and recorded again under a new window mapping |
 | `_captures.mojo` | `Captures`: the recording's state (GIF writer, slot timing) and a failure that stopped it; the backend does its replays |
-| `_cpu_replay.mojo` | `CpuReplay`: commands rasterised onto a `Surface`: the CPU backend's presents and every capture and read; shadows, clips, and antialiasing around the rasterisers. Handed the images, clips, and antialiasing by `Backend.replay`, as `GLRenderer.render` is |
+| `_cpu_replay.mojo` | `CpuReplay`: commands rasterised onto a `Surface`: the CPU backend's presents and every capture and read; shadows, clips, and antialiasing around the rasterisers. Handed the images, clips, and antialiasing by `Backend.replay`, as `GPURenderer.render` is |
 | `_raster.mojo` | CPU rasteriser over a `Surface`; called only from `_cpu_replay.mojo` |
 | `_lanes.mojo` | Four RGBA pixels in 16 SIMD lanes: the helpers the CPU's four-pixel loops share |
 | `_rows.mojo` | `shape_rows`, the device rows a shape or an image can write, for skipping the commands a tile of rows doesn't reach |
@@ -42,11 +43,9 @@ it, and [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layeri
 | `_surface.mojo` | `Surface`, the borrowed RGBA view the rasteriser writes, and `MemorySurface`, an owned buffer (headless runs, pixel reads, offscreen canvases); `run_headless` hands its pixels over as an `Image` |
 | `_gif.mojo` | The GIF writer behind `canvas.start_recording`: per-frame quantising (exact up to 256 colours, else median cut, optional Floyd-Steinberg, optionally a transparent index for pixels under half alpha), LZW, frames covering a rectangle of the image with a disposal (`DISPOSE_KEEP`, `DISPOSE_BACKGROUND`), and `GifWriter`, which streams frames to the file |
 | `_gpu.mojo` | `GPU`: a graphics device opened through SDL's GPU API, its functions, and the structs they take; `is_software_renderer` |
-| `_gpu_renderer.mojo` | `GPURenderer`: carries a frame's segments out through SDL's GPU API: pipelines, textures, buffers, and the frame's targets. The loops don't use it yet |
-| `_gl.mojo` | GL entry points resolved at runtime; the only file that talks to the driver |
+| `_gpu_renderer.mojo` | `GPURenderer`: carries a frame's segments out through SDL's GPU API: pipelines, textures, buffers, and the frame's targets; shows the frame in a window |
 | `_text.mojo` | `TextRenderer`: the glyph cache and layout both backends place text with; faces are `create.text.Font` |
 | `_frame_planner.mojo` | `FramePlanner`: a frame's commands turned into segments of uploads and draws: batching, clips, the glyph atlas, ramps, and which texture holds what. Calls no graphics API |
-| `_gl_backend.mojo` | `GLRenderer`: carries a frame's segments out: shader, buffers, textures, and the frame's targets |
 | `_frame_plan.mojo` | How the GPU draws, as values: `DrawState`, how a batch blends and what it does with the stencil (`StencilUse`), `TextureUpload`, the pixels a texture is given, `Draw`, a draw call, and `Segment`, a part of a frame |
 | `_tessellate.mojo` | `RenderCommand` to triangles for the GPU |
 | `shaders/`, `_shaders.mojo` | The GPU's shaders for SDL's GPU API, in GLSL 450, and what `pixi run embed-shaders` compiles them to: SPIR-V for Vulkan and Metal's language, embedded in the library |
@@ -68,8 +67,7 @@ it, and [ARCHITECTURE.md](../../../ARCHITECTURE.md) where it sits and the layeri
 | `_clip.mojo` | `_Clip` (one `canvas.clip` level: region command, invert, parent) and `_ClipRows`, the CPU replay's per-row runs of a clip, each with its coverage |
 | `_blur.mojo` | Gaussian blur of an alpha mask, for text and image shadows, through the box passes in `image/_blur.mojo` that `Image.blur` shares; `PlacedMask`, a mask placed on the device; the blurred-mask cache limit and key |
 | `_transform.mojo` | Shared by both replay paths (split out to avoid an import cycle, so both agree on the numbers) |
-| `_image_mapping.mojo` | Where an image lands, for both replays: `upright` (the plain blit's device rect, `upright_rect`) or not (`image_mapping`, the device-to-texel inverse; `image_corners`, the GL quad) |
-| `_gl_target.mojo` | Offscreen FBO of an exact size, for the parity test and headless GPU |
+| `_image_mapping.mojo` | Where an image lands, for both replays: `upright` (the plain blit's device rect, `upright_rect`) or not (`image_mapping`, the device-to-texel inverse; `image_corners`, the GPU's quad) |
 
 Corner rounding's maths (the clamps, `corner_fillet`, `rounded_vertices`, `rounded_sector_vertices`)
 lives in `create/geometry/_fillet.mojo`, so the geometry's `contains`/`overlaps` and both replays
@@ -195,17 +193,17 @@ outlives the frame. A camera that was never shaken never reads the clock. `canva
 the saved one back on exit.
 
 **The loop picks the replay, not the backend.** `run` branches on its `backend` argument once, into
-the CPU loop or the GL one (for `AUTO`, see [../app/README.md](../app/README.md)), and only the GL
-loops (`_run_gl`, `_headless_gl`) own a `GLRenderer`: built after their window, since its GL
-resources need a current context, and dropped before it. They pass it to `Backend.present_gpu(gl,
-…)`; the CPU loops call `present(surface, …)`. So a `Backend` never holds GPU state, and there is no
-backend kind to get wrong. Everything a canvas needs, whichever loop presents it, is on the
-`Backend`: recording, text measurement, images, reads, and captures. Reads and captures replay on
-the CPU either way.
+the CPU loop or the GPU one (for `AUTO`, see [../app/README.md](../app/README.md)), and only the GPU
+loops (`_run_gpu`, `_headless_gpu`) own a `GPURenderer`: built after their window or
+`HeadlessVideo`, since a graphics device needs SDL's video running, and dropped before it. They pass
+it to `Backend.present_gpu(renderer, …)`; the CPU loops call `present(surface, …)`. So a `Backend`
+never holds GPU state, and there is no backend kind to get wrong. Everything a canvas needs,
+whichever loop presents it, is on the `Backend`: recording, text measurement, images, reads, and
+captures. Reads and captures replay on the CPU either way.
 
-The autoclear is a recorded `ClearPayload`, so every path handles it: the GPU turns it into
-`glClear` when nothing is drawn before it, an opaque `canvas.background()` replaces it via
-`CommandBuffer.record_clear` (`_fill_is_opaque`), and a transparent `save_image` masks it out.
+The autoclear is a recorded `ClearPayload`, so every path handles it: the GPU clears its target as
+the render pass begins when nothing is drawn before it, an opaque `canvas.background()` replaces it
+via `CommandBuffer.record_clear` (`_fill_is_opaque`), and a transparent `save_image` masks it out.
 `Canvas`'s constructor records it through `CommandBuffer.open_with_clear`, which sets
 `autoclear_head` when the clear is the frame's first command: the flag then says the first command
 is still that clear. It is left unset when commands were recorded before it, as when a canvas is
@@ -223,7 +221,7 @@ the program's: a draw, a `background()`, `set_autoclear`, and `set_antialiasing`
 `recorded`. The loop's `_frame` counts a change of the window's letterbox colour as drawing too.
 `step` reads it before `_render_letterbox`, which is the loop's own. A frame that drew nothing is
 dropped with `Backend._keep_last_frame()`, which clears the commands and clips as a present does,
-without replaying them and without expiring images, so the window's pixels, or the GL renderer's
+without replaying them and without expiring images, so the window's pixels, or the GPU renderer's
 frame target, keep the last frame.
 
 ## Gradients
@@ -258,14 +256,14 @@ rect, in `fill_pixels`), never per pixel; a solid `FillPaint` is a colour and fo
 **GPU:** the fill emitters take a `fill_slot`; after emitting a fill, `_shade_fill` rewrites that
 run of vertices to `MODE_GRADIENT` with the mapping's value at each vertex, the same post-pass
 `emit_inset_shadow` uses. So a fill's vertices must be one contiguous run (`emit_circle` emits its
-fan, then its ring). The ramp texture (256x256 RGBA, unit 2) holds one ramp per row, cached by
+fan, then its ring). The ramp texture (256x256 RGBA) holds one ramp per row, cached by
 `_stops_key` + `_same_stops` across frames; full, it ends the segment and starts over. Linear
 filtering along the row is the CPU's read between entries; the shader indexes `BAYER` by device
 pixel counted from the top, as the CPU does.
 
 **Background:** `background(gradient)` records a `ClearPayload` sized to the design area, with the
 canvas's base matrix, so `_fill_box` and the mapping work as for a rect, and a capture's `pre` maps
-it like any command. The CPU shades every row; the GPU draws a framebuffer quad (never `glClear`,
+it like any command. The CPU shades every row; the GPU draws a quad over the frame (never a clear,
 which takes one colour).
 
 Parity is checked per pixel, not just structurally: `test_gradient_fill.mojo` renders each scene on
@@ -287,7 +285,7 @@ holds what both replays share:
   `Float64`, since they grow with the distance from the shape's origin, and the mix in `Float32`
   lanes. `_sample` is lane 0 of four, so one pixel and a run agree exactly.
 
-**Interning:** the GL backend keys an image's texture by its backend id, so the image is interned
+**Interning:** the GPU backend keys an image's texture by its backend id, so the image is interned
 when the command is recorded, in `Canvas._record`, which every region and clear that can carry a
 fill goes through. Interning on every record also keeps an image that is only a fill from being
 dropped after `IMAGE_KEEP_FRAMES`. The CPU reads the pixels from the `Image` the fill holds, shared
@@ -300,8 +298,8 @@ rather than copied.
 fill breaks a batch only as an image does, and `_shade_fill` rewrites the fill's vertices to
 `MODE_IMAGE_FILL`. A tiled fill's texel coordinates are counted from the tile under the shape's
 centre, since a vertex's `Float32`s are too coarse for them far from the origin. The fragment
-shader's `image_fill` does `_sample`'s sums with `texelFetch`, rather than through `GL_REPEAT` and
-`texture`: a wrap mode belongs to a texture, and the same image may be drawn clamped by
+shader's `image_fill` does `_sample`'s sums with `texelFetch`, rather than through a repeating
+sampler and `texture`: a slot has one sampler, and the same image may be drawn clamped by
 `canvas.image` in the same batch. Parity is checked per pixel in `test_pattern_fill.mojo`, as for
 gradients.
 
@@ -340,16 +338,15 @@ other field when the program is compiled, both where `_ShaderPaint.of` wraps a s
   hands it to `_shade_groups` as a `_ShaderRun`, as every other per-pixel fill is composited. An
   antialiased edge reads one pixel at a time through `FillPaint._at`. The shader runs on the pool's
   threads with everything else in the tile.
-- **GPU:** the GL backend can't run the program's code, so it draws the CPU's colours.
+- **GPU:** the GPU backend can't run the program's code, so it draws the CPU's colours.
   `FramePlanner._shader_fill` emits the fill as a white one, inset to the stroke's inner edge
   (`emit_fill`), and `_shade_vertices` finds the device box its vertices cover, clamped to the
-  framebuffer, shades it with `shade_rect`, uploads it as a texture for this frame
-  (`_frame_texture`), and turns the vertices to `MODE_TEXTURE` on its slot, their `uv` the position
-  in the box, so each texel lands on its device pixel and nearest sampling reads it exactly. The
-  stroke follows as its own emit, around the fill. A shader background is a framebuffer quad shaded
-  the same way. Each shader fill costs a texture upload of its box a frame, so many small ones batch
-  less well than solid fills. `test_gl_shader_fill.mojo` checks the two backends per pixel away from
-  edges.
+  frame, shades it with `shade_rect`, uploads it as a texture for this frame (`_frame_texture`), and
+  turns the vertices to `MODE_TEXTURE` on its slot, their `uv` the position in the box, so each
+  texel lands on its device pixel and nearest sampling reads it exactly. The stroke follows as its
+  own emit, around the fill. A shader background is a quad over the frame, shaded the same way. Each
+  shader fill costs a texture upload of its box a frame, so many small ones batch less well than
+  solid fills. `test_gpu_shader_fill.mojo` checks the two backends per pixel away from edges.
 
 **A filter is a barrier.** `canvas.filter` records a `FilterPayload` with the shader as its paint
 and the canvas's base matrix, so its `position` is in screen space and its `local` spans the design
@@ -361,15 +358,14 @@ straight, or mixed by the clip's cover inside a `canvas.clip`. Then the commands
 `_draw` skips a filter, so a frame drawn as windows of rows, as `test_tiled_replay.mojo` draws them,
 can't hold one.
 
-On the GL backend, `FramePlanner.advance` stops at a filter. `GLRenderer` draws what is planned so
-far and reads the frame target back (resolving it first into a single-sampled target when it is
-multisampled), and `FramePlanner._filter` shades the whole frame from it with `shade_rect`, uploads
-the result for this frame, and draws it as one quad (`emit_silhouette_mask`, `MODE_TEXTURE`) with
-blending off, so the pixels the stencil's clip keeps are replaced. The readback stalls the GPU until
-everything before it is drawn, and the upload costs a frame's worth of pixels, so a filter costs
-more there than a fill: about what the CPU shading costs, plus a round trip.
-`test_gl_shader_filter.mojo` checks it against the CPU. `pixi run benchmark gpu --scene shaders`, 40
-shader circles and a filter at 1920x1080, measures about 20 ms a frame (on 12 threads and an RTX
+On the GPU backend, `FramePlanner.advance` stops at a filter. `GPURenderer` draws what is planned so
+far and reads the frame back, and `FramePlanner._filter` shades the whole frame from it with
+`shade_rect`, uploads the result for this frame, and draws it as one quad (`emit_silhouette_mask`,
+`MODE_TEXTURE`) with blending off, so the pixels the stencil's clip keeps are replaced. The readback
+stalls the GPU until everything before it is drawn, and the upload costs a frame's worth of pixels,
+so a filter costs more there than a fill: about what the CPU shading costs, plus a round trip.
+`test_gpu_shader_filter.mojo` checks it against the CPU. `pixi run benchmark gpu --scene shaders`,
+40 shader circles and a filter at 1920x1080, measures about 22 ms a frame (on 12 threads and an RTX
 2070).
 
 A shader fill's texture goes on an image slot, and binding it must not flush the batch between
@@ -685,16 +681,13 @@ the same shape cover the same pixels:
   with colour writes off. Every clear of the stencil within a frame is a quad over the box its
   writes since the last clear cover (`stencil_box`, grown by each batch drawn into it), rather than
   the whole frame. What each batch does with the stencil is a `StencilUse` (`_frame_plan.mojo`),
-  which `_apply_stencil` turns into OpenGL's settings. Level `d` increments the pixels at `d − 1`
-  that its region covers. An inverted level increments everything at `d − 1`, then decrements its
-  region. Draws then test `EQUAL` to the depth. `glClear` ignores the stencil, so a clipped opaque
-  clear is a quad. The window requests 8 stencil bits; `_GLTarget` and the multisampled target
-  attach a depth-stencil renderbuffer. Under multisampling the stencil is per sample, so a GPU
-  clip's edge is antialiased like a shape's, as the CPU's is by coverage. The levels use the
-  stencil's low 7 bits: its top bit marks what a stroke that overlaps itself has painted (see
-  Curves). Disabling `GL_MULTISAMPLE` while writing the stencil would make it hard by the spec, but
-  Mesa's llvmpipe then leaves part of each interior pixel's samples unmarked, so don't retry it
-  without checking on that driver.
+  which `_stencil` (`_gpu_renderer.mojo`) turns into a pipeline's settings. Level `d` increments the
+  pixels at `d − 1` that its region covers. An inverted level increments everything at `d − 1`, then
+  decrements its region. Draws then test `EQUAL` to the depth. A render pass clears the whole frame,
+  so a clipped opaque clear is a quad. The frame's target has 8 stencil bits. Under multisampling
+  the stencil is per sample, so a GPU clip's edge is antialiased like a shape's, as the CPU's is by
+  coverage. The levels use the stencil's low 7 bits: its top bit marks what a stroke that overlaps
+  itself has painted (see Curves).
 - Cost: on the GPU, a clip change is a flush plus one draw per level of its chain. On the CPU, each
   clip is one rasterisation of its region per frame (per capture too), plus an index lookup per
   span.
@@ -706,16 +699,19 @@ GPU clip's rim is multisampled.
 
 ## Antialiasing
 
-**GPU:** `GLRenderer.render(..., samples)` draws into a `_FrameTarget` (colour and depth-stencil
-renderbuffers, multisampled unless the count is below 2) and blits it into the framebuffer that was
-bound, the window's or a headless `_GLTarget`, then rebinds that framebuffer. The target outlives
-the frame, so with the autoclear off a frame starts from the last one's pixels: a window's back
-buffer holds nothing defined after a swap, so the frame is never drawn straight into it. The target
-is rebuilt, transparent, when the drawable size or the sample count changes. So on the GPU, changing
-the antialiasing level loses the kept pixels, which the CPU keeps: a blit can't write into a
-multisampled target. The count is capped at `GL_MAX_SAMPLES`, and halved, down to none, while the
-graphics card has no room for the target (`_fit_frame`), so a window that grows doesn't end the run.
-Windows open single-sampled, so the level can change without recreating the GL context.
+**GPU:** `GPURenderer.render(..., antialiasing)` draws into a `_Target` of its own: a colour texture
+of one sample a pixel, a stencil, and, with antialiasing on, a multisampled texture that is drawn
+into and resolved into the first as the last render pass ends. Every read, and the copy to the
+window (`present`), use the resolved one. The target outlives the frame, so with the autoclear off a
+frame starts from the last one's pixels; the multisampled texture keeps its samples for that too.
+The target is made again, transparent, when the frame's size or the antialiasing changes
+(`_fit_target`). So on the GPU, changing the antialiasing level loses the kept pixels, which the CPU
+keeps.
+
+A graphics card needn't have every sample count: Mesa's CPU driver has no count of 2. A level gets
+the fewest samples the card has that are at least what it asks for, or else the most there are.
+While the card has no room for the target, it gets the next fewer, down to one, so a window that
+grows doesn't end the run. Pipelines are made for one sample count, so each level has its own.
 
 **CPU:** `Backend.antialiasing` (an `Antialiasing`, seeded by the run loops and set by
 `canvas.set_antialiasing`) applies to the CPU replay of the shape kinds (rect, circle, line, Bézier,
@@ -789,13 +785,13 @@ entry whenever the identity matches. The entry holds the image's own `ArcPointer
 a copy: interning costs no pixel copy, and the share keeps the pixels alive for a command replayed
 after the `Image` is gone. `expire_images`, after each present (or offscreen bake), drops entries
 unused for `IMAGE_KEEP_FRAMES` frames and returns their ids, which `present_gpu` passes to
-`GLRenderer.forget_images` to delete their textures.
+`GPURenderer.forget_images` to delete their textures.
 
 ## Captures
 
 A save is written when it is called, holding the frame drawn so far, as a read is; a recording lasts
 across frames and is captured as each frame is presented. Both replay on the CPU under **both**
-backends, since the glyph cache and the images live on `Backend`, not `GLRenderer`, so a GPU frame
+backends, since the glyph cache and the images live on `Backend`, not `GPURenderer`, so a GPU frame
 needs no readback and both backends capture the same pixels.
 - `canvas.save_image(path, scale, transparent)`: what the program drew so far: design size ×
   `scale`, no letterbox. `Backend.capture` replays the commands recorded up to the call onto a
@@ -807,10 +803,10 @@ needs no readback and both backends capture the same pixels.
   colour as the frame began (`_PersistentCanvasState.letterbox_color`, set by `App._new_canvas`).
 - **With the autoclear off**, an opaque save starts from the last presented frame, as the frame
   does. The loops lend the `Backend` the window's last frame for the length of `step`
-  (`lend_window`, the CPU window's or headless buffer's pixels; `lend_renderer`, the GL renderer,
-  whose frame target holds it, read back by `GLRenderer.read_kept_frame` only when a save needs it),
-  and `capture` samples it through `_seed`. A present or `_keep_last_frame` takes the lend back. The
-  lend is untracked, so nothing may read it once the frame is over.
+  (`lend_window`, the CPU window's or headless buffer's pixels; `lend_renderer`, the GPU renderer,
+  whose frame target holds it, read back by `GPURenderer.read_kept_frame` only when a save needs
+  it), and `capture` samples it through `_seed`. A present or `_keep_last_frame` takes the lend
+  back. The lend is untracked, so nothing may read it once the frame is over.
 - `canvas.start_recording(path, …)`: a `_Recording` on `Captures` that lasts across frames. Both
   presents service it through `Backend._record_frame`, by the CPU replay. `Captures.frame_due` says
   whether this frame's slot is due, the backend replays the frame onto the recording's own pixels
@@ -826,7 +822,7 @@ needs no readback and both backends capture the same pixels.
     the screen holds. A change of the window's pixel size or of the GPU's sample count starts the
     screen over, and zeroes them too. The first frame with the autoclear off isn't replayed, since
     what earlier frames left has no commands to replay. It is sampled through `_seed` from the
-    window's finished frame instead: a copy of the CPU surface, or one `GLRenderer.read_frame`,
+    window's finished frame instead: a copy of the CPU surface, or one `GPURenderer.read_frame`,
     asked for only when `_needs_seed`.
   - **A `transparent` recording** replays with `skip_clear`, as a transparent `save_image` does. It
     is never seeded, since the window has the background in it. It writes each frame with a
@@ -921,10 +917,10 @@ nothing is interned. Faces live in `create.text`; `TextRenderer` lays out and ca
   key has no italic field. The italic `_Face` is opened on first use and shared by every copy
   (`_FontFaces` in `create.text`).
 - **Never stale by switching:** a key names its face, so switching fonts keeps every face's masks
-  and the GL atlas. Only running out of `_FONT_SLOTS` (128) starts over: glyphs and slots are
+  and the GPU atlas. Only running out of `_FONT_SLOTS` (128) starts over: glyphs and slots are
   cleared and `atlas_generation` is bumped, which the atlas watches. `_GLYPH_CACHE_LIMIT` drops the
   masks (not the slots) whole when full, as the next string is measured, never partway through one,
-  since a layout reads every key it measured back from the cache. The GL atlas starts over too when
+  since a layout reads every key it measured back from the cache. The GPU atlas starts over too when
   a glyph no longer fits (`FramePlanner._pack`): it ends the segment, which still reads the old
   glyphs, blanks every texel (`_reset_atlas`) and packs again from the top. A blurred text shadow
   fills it fastest, since each blur gives each glyph a mask of its own: a blur slider dragged across
@@ -1052,7 +1048,7 @@ The offset is one transform (`shadow_transform`). A screen-fixed offset composes
 translation after the command transform; one that follows the transform composes
 `Transform(translation=offset)` before it.
 
-Parity (`test_gl_parity.mojo`) needed no extra tolerance for blurred cases: both backends evaluate
+Parity (`test_gpu_parity.mojo`) needed no extra tolerance for blurred cases: both backends evaluate
 the same coverage formulas at pixel centres.
 
 ## Images
@@ -1134,9 +1130,9 @@ tile.
 
 The command's `BlendMode` rides on the `Surface` (`_with_blend_mode`, set once in `CpuReplay._one`),
 as does its clip (see Clips), so no raster loop threads either; `blend` and `fill_span` read it and
-share `_blend_lanes` for every mode but `NORMAL`. A new mode goes there and in
-`GLRenderer._apply_blending`. It must be one fixed-function GL blend equation, which is why there is
-no `DIFFERENCE`.
+share `_blend_lanes` for every mode but `NORMAL`. A new mode goes there and in `_blending`
+(`_gpu_renderer.mojo`). It must be one blend equation of a graphics card's, which is why there is no
+`DIFFERENCE`.
 
 ## Tiles and threads
 
@@ -1207,20 +1203,26 @@ Costs (`pixi run benchmark raster`, on 6 cores and 12 threads, one thread agains
 A frame of many small, cheap commands gains least: every tile walks the whole command list, and
 `_prepare` runs on one thread. A frame that is costly per pixel, such as gradients, gains most.
 
-## GPU path (OpenGL 3.3)
+## GPU path
 
-`_tessellate.mojo` bakes each command's transform into its vertices (40 bytes: `x, y, u, v` as
-`Float32`, the colour as four bytes the shader reads normalised, then `mode, s0, s1, s2, s3` as
-`Float32`), so everything accumulates into one buffer. `FramePlanner` (`_frame_planner.mojo`) makes
-`Segment`s of a frame: textures to upload, then draws, each a run of the segment's indices.
-`GLRenderer` carries a segment out as one `glBufferData` of its vertices, one of its indices, and a
-`glDrawElements` a draw. A frame is one segment unless the glyph atlas or the ramp texture starts
-over, whose old texels the draws so far still read, or a filter reads the frame. The planner calls
-no graphics API, so `test_frame_plan.mojo` checks what shares a draw without a driver. A quad is
-four vertices and six indices, and a fan shares its centre and each point of its rim, so a circle of
-`n` segments is `n + 2` vertices rather than `3n`. `s0..s3` are per-mode shape parameters, zero
-where unused; they only ever hold quantities affine across a triangle, so interpolation evaluates
-them exactly.
+A frame is planned first and drawn second. `FramePlanner` (`_frame_planner.mojo`) reads the commands
+and makes `Segment`s of them, calling no graphics API, so `test_frame_plan.mojo` checks what shares
+a draw without a driver. `GPURenderer` (`_gpu_renderer.mojo`) carries the segments out through SDL's
+GPU API. The two are apart because SDL allows no upload inside a render pass, and because a pipeline
+fixes how a draw blends and uses the stencil.
+
+**A segment is its uploads, then its draws:** one copy pass and one render pass. A frame is one
+segment unless the glyph atlas or the ramp texture starts over, whose old texels the draws so far
+still read, or a filter reads the frame. The renderer writes the vertices, indices, and pixels of
+the segments it draws together into one staging buffer, copies them to the graphics card, and issues
+a draw call for each `Draw`, a run of the segment's indices.
+
+**Vertices.** `_tessellate.mojo` bakes each command's transform into its vertices (40 bytes: `x, y,
+u, v` as `Float32`, the colour as four bytes the shader reads normalised, then `mode, s0, s1, s2,
+s3` as `Float32`), so everything accumulates into one buffer. A quad is four vertices and six
+indices, and a fan shares its centre and each point of its rim, so a circle of `n` segments is `n +
+2` vertices rather than `3n`. `s0..s3` are per-mode shape parameters, zero where unused; they only
+ever hold quantities affine across a triangle, so interpolation evaluates them exactly.
 
 | Mode | Value | Fragment |
 |---|---|---|
@@ -1231,46 +1233,73 @@ them exactly.
 | `MODE_SHADOW_BOX` | 4 | Blurred rect/rounded rect/circle/butt or square line shadow; `s3` a ring |
 | `MODE_SHADOW_EDGES` | 5 | Blurred triangle shadow, three edge distances; `s3` a ring |
 | `MODE_INSET_BOX` | 6 | 4 without ring, coverage inverted |
-| `MODE_GRADIENT` | 8 | Gradient fill: `uv` the device mapping, `s0` radial, `s1` ramp row; samples unit 2, dithers |
+| `MODE_GRADIENT` | 8 | Gradient fill: `uv` the device mapping, `s0` radial, `s1` ramp row; samples the ramps, dithers |
 | `MODE_SHADOW_CAPSULE` | 9 | Blurred round-capped line shadow: `s0` the core's half-length, `s1` the radius |
 | `MODE_IMAGE_FILL` | 10 | Image fill: `uv` the texel coordinate, `s0` the image slot, `s1` 1 to clamp (cover) or 0 to wrap (tiles), `s2, s3` the image's size; samples bilinearly with `texelFetch`, times the colour (the tint) |
 
 A batch breaks only on more distinct image textures than there are image slots (`_IMAGE_SLOTS`, 12),
-a `BlendMode` change, a clip change (see Clips), or frame end. Blending and clips are both part of
-the batch's `DrawState` (`_frame_plan.mojo`), which `_draw_with` sets and `GLRenderer._apply` puts
-into effect. The glyph atlas is on texture unit 0 and gradient ramps on unit 2, neither ever
-rebound, so text and gradients batch with anything; refilling either starts a segment. Images go on
-the image slots, units 3 to 14, and an image vertex names its slot in `s0`; the shader picks the
-slot's sampler in a branch, since GLSL 3.30 indexes a sampler array by constants alone.
+a `BlendMode` change, a clip change (see Clips), or the end of a segment. Blending and clips are
+both part of the batch's `DrawState` (`_frame_plan.mojo`), which `_draw_with` sets. The shader has a
+sampler for the glyph atlas, one for the gradient ramps, and one for each image slot. The atlas and
+the ramps stay on theirs, so text and gradients batch with anything; refilling either starts a
+segment. An image vertex names its slot in `s0`, and the shader picks the slot's sampler in a
+branch, since an index into an array of samplers would have to be the same across a draw.
 
-**Textures have ids of the planner's own,** counted up and never used again; `GLRenderer.names` maps
-each to its OpenGL texture. Each batch lists the ids it samples, in slot order (`batch_images`), and
+**A pipeline is made for each `DrawState` and sample count,** on first use (`_pipeline`), and kept.
+There are few, since a `DrawState` holds one named use of the stencil (`StencilUse`) rather than any
+combination of settings.
+
+**Textures have ids of the planner's own,** counted up and never used again; `GPURenderer.textures`
+maps each to its texture. Each batch lists the ids it samples, in slot order (`batch_images`), and
 its draw binds them, so a slot `_bind` gives holds only until the next flush: set the batch's state
 first, then claim the slot, then emit. A batch flushes for an image only when it already samples
-twelve others. The pixels go to a texture as a `TextureUpload` (`_frame_plan.mojo`), which
-`_carry_out` uploads on unit 1, which no batch samples, so an upload unbinds no image. A texture
-nothing needs any more goes on `released`, and is deleted after the frame's last draw. Pixels over
-`GL_MAX_TEXTURE_SIZE` are averaged down to it in `_new_texture`, and an image fill's texel
-coordinates are scaled to match (`_shade_fill`). A blurred image shadow's mask, and a blurred
-Bézier's, sector's, or polygon's, are textures on slots of their own like any image's. Blurred text
-shadows live in the atlas. Per frame, only the viewport is written, and only on resize.
+twelve others. A slot no image is on has the ramps' texture, since SDL wants a texture on every one.
+The pixels go to a texture as a `TextureUpload` (`_frame_plan.mojo`). Pixels over the largest
+texture the card takes (`_largest_texture`) are averaged down to it in `_new_texture`, and an image
+fill's texel coordinates are scaled to match (`_shade_fill`). A blurred image shadow's mask, and a
+blurred Bézier's, sector's, or polygon's, are textures on slots of their own like any image's.
+Blurred text shadows live in the atlas.
 
-Before optimising: `pixi run benchmark frame` measures ~2 ms/frame at 1920x1080 (vsync off, an RTX
-2070), and `pixi run benchmark gpu --scene <scene>` times what it leaves out: image switches
-(`sprites`, ~1.7 ms), self-overlapping translucent strokes (`curves`, ~6.5 ms), blurred and inset
-shadows, whose masks the CPU builds (`shadows`, ~27 ms), and many small clips (`clips`, ~2.1 ms).
-The vertex list stops reallocating after frame 1; orphan-then-`glBufferSubData` measured identical
-to the current single `glBufferData`. Spreading tessellation over the thread pool measured slower
-than one thread (2.5 ms against 1.9 on `frame`). `pixi run benchmark raster` measures CPU
-rasterisation headless.
+**A texture nothing needs any more is kept for one more frame.** The planner puts its id on
+`released`, and the renderer sets the texture aside by its size and format (`spare`), where the next
+frame takes it rather than make another. A shadow's mask is made afresh each frame, mostly at the
+size it had, and making a texture takes about 20 microseconds. One that no frame takes is released
+after the next.
 
-**`drawing` reaches GL without `_platform`:** `_gl.mojo` `dlopen`s SDL itself and resolves through
-`SDL_GL_GetProcAddress`. A GL context must be current before `GL()` is constructed.
+**SDL doesn't check what it is asked for.** A texture of no size, or one larger than the card takes,
+can seem to work on one driver and crash on another, so check a size before asking for one.
 
-**FFI rules for `_gl.mojo`** (calls go through bitcast `thin abi("C")` pointers; this works):
-1. A `String` whose pointer goes to C must end in a NUL byte and outlive the call. A `String`
+Before optimising: `pixi run benchmark frame` measures a busy frame of a few thousand shapes, and
+`pixi run benchmark gpu --scene <scene>` what it leaves out. Both open a window. The same scenes
+without one, at 1920x1080 and `MEDIUM` antialiasing on an RTX 2070, take:
+
+| Scene | What it draws | ms a frame |
+|---|---|---|
+| `frame` | A few thousand shapes, two images, and a block of text | 2.4 |
+| `sprites` | Image switches | 1.2 |
+| `curves` | Translucent strokes that overlap themselves | 5.5 |
+| `shadows` | Blurred and inset shadows, whose masks the CPU builds | 22 |
+| `clips` | Many small clips | 1.3 |
+
+Spreading tessellation over the thread pool measured slower than one thread (2.5 ms against 1.9 on
+`frame`). `pixi run benchmark raster` measures CPU rasterisation headless.
+
+**The shaders are compiled ahead of time.** They are written in GLSL (`shaders/frame.vert` and
+`shaders/frame.frag`). `pixi run embed-shaders` compiles them to SPIR-V for Vulkan and to Metal's
+language, and writes both into `_shaders.mojo`. Run it after changing a shader, and commit the
+result: CI fails when it differs.
+
+**`drawing` reaches SDL without `_platform`:** `_gpu.mojo` opens SDL itself. SDL's video subsystem
+must be running before `GPU()` is constructed and until it is gone, though no window need be open.
+The window a `GPURenderer` shows frames in is passed to `show_in` as its `Int` handle.
+
+**FFI rules for `_gpu.mojo`:**
+1. **What SDL reads by address is on the heap,** never a local variable. An address passed as a
+   plain integer tells the compiler nothing about the read, so it may leave out the writes to a
+   local. `GPU`'s methods copy each struct there for their call (`_on_heap`).
+2. **A list that a struct points to is a `List` with a declared type,** kept alive past the call
+   with `_ = attributes^`. A bare `[a, b]` is an array on the stack.
+3. **Read C out-parameters from heap memory** too, since the optimiser may serve a local stale.
+4. **A `String` whose pointer goes to C must end in a NUL byte and outlive the call.** A `String`
    doesn't end in one, so pass the `unsafe_ptr()` of `_bytes.cstr`'s NUL-terminated copy, and put
-   `_ = copy^` after the call. Check every resolved address against 0.
-2. Read C out-parameters from heap memory (`List`), not a local `InlineArray`, since the optimizer
-   may serve the local stale.
-3. Keep the GL context owner alive past the last GL call (`_ = win^` in tests and spikes).
+   `_ = copy^` after the call.

@@ -10,9 +10,9 @@ the [user guide](../../../../docs/guide/README.md) covers using it,
 
 | File | Role |
 |---|---|
-| `run.mojo`, `_run_gl.mojo` | `run`, which hands the program to the compiled library, and the windowed loops it runs there (`_run`): CPU, and GPU (`RenderBackend.GPU`, or `AUTO` where a graphics card draws); with `headless` set, `_run` runs the headless loop instead |
+| `run.mojo`, `_run_gpu.mojo` | `run`, which hands the program to the compiled library, and the windowed loops it runs there (`_run`): CPU, and GPU (`RenderBackend.GPU`, or `AUTO` where a graphics card draws); with `headless` set, `_run` runs the headless loop instead |
 | `run_settings.mojo` | `RunSettings`, `run`'s settings as a value, and `from_arguments`, which reads them from the command line; `_more`, the frame limit every loop checks |
-| `headless.mojo`, `_headless_gl.mojo` | `run_headless`, the same way, and its loops over an owned buffer, CPU and GPU |
+| `headless.mojo`, `_headless_gpu.mojo` | `run_headless`, the same way, and its loops over an owned buffer, CPU and GPU |
 | `_driver.mojo` | `_Driver`, the program's `__init__` and `update` as C callbacks for the library's loops; `_Host[P]`, which keeps the program; `_RunSettings`, the arguments passed across: a `RunSettings`, the title and `run_headless`'s `window_size` |
 | `_step.mojo` | `first_step` (frame 1: `__init__` through the driver, then the frame's body on the same canvas, keeping the style `__init__` left as every frame's starting style and resetting the transforms between them) and `step`, every later frame; both run `_frame`, the frame's body, which reads the actions (`app.input._read_actions`) before `update` and acts on the built-in ones (`app._apply_builtin_actions`: full screen, quit) after it, from every player's map, unless text is being typed or a widget used the key (`app.input._use_keys`); it notes whether `update` drew anything (`Canvas._drew`) in the state's `drew` |
 | `_window_loop.mojo` | Shared by both windowed loops over `NativeWindow`: `_wait_if_idle` (the on-demand wait, before the events), `_ShownFrame` (whether the last image fits the frame), `_apply_window_dials` (title, resizable, cursor; sent before presenting), `_apply_window_mode` (after presenting), `_finish_frame` (rumble, frame-rate cap, holding a frame that didn't wait for the display to its rate) |
@@ -45,17 +45,17 @@ pixels go.
    with `app._count_frame()` and no clock tick, so the first `update`'s `delta` is 0.
 4. Present frame 1, start the clock, and enter the loop.
 
-**`RenderBackend.AUTO` is resolved before step 1.** `_run` calls `run_gl_on_hardware`, which opens
-the GL window, builds its `GLRenderer`, and makes the framebuffer the first frame is drawn into
-(`GLRenderer.prepare`), at the window's size. If any of them fails, or `GL_RENDERER` names an OpenGL
-that draws on the CPU (`is_software_renderer` in `drawing/_gpu.mojo`), it closes the window and
-returns `False`, and `_run` goes on into the CPU loop. The program isn't built until `first_step`,
-so it is built once either way. Once it is, an error raises rather than falling back: the program
-has started. The window is the run's real one rather than a hidden one opened to ask, so only a
-machine that falls back opens two, and there the first may show for a moment. The check matters:
-Mesa's llvmpipe takes many times as long as the CPU loop on a large, simple frame. The headless
-loops take `AUTO` as the CPU. The GL loops set `app.window._backend`, which `app.window.backend()`
-reads, before `__init__`.
+**`RenderBackend.AUTO` is resolved before step 1.** `_run` calls `run_gpu_on_hardware`, which opens
+the window, builds its `GPURenderer`, has it show frames in the window (`GPURenderer.show_in`), and
+makes the target the first frame is drawn into (`GPURenderer.prepare`), at the window's size. If any
+of them fails, or the graphics device's name is that of a driver that draws on the CPU
+(`is_software_renderer` in `drawing/_gpu.mojo`), it closes the window and returns `False`, and
+`_run` goes on into the CPU loop. The program isn't built until `first_step`, so it is built once
+either way. Once it is, an error raises rather than falling back: the program has started. The
+window is the run's real one rather than a hidden one opened to ask, so only a machine that falls
+back opens two, and there the first may show for a moment. The check matters: Mesa's llvmpipe takes
+many times as long as the CPU loop on a large, simple frame. The headless loops take `AUTO` as the
+CPU. The GPU loops set `app.window._backend`, which `app.window.backend()` reads, before `__init__`.
 
 Headless loops re-derive the viewport at the top of every frame, as the windowed ones do.
 
@@ -97,7 +97,7 @@ in one place.
 
 **Every loop lends the backend the window's last frame before `step`**, so a save made with the
 autoclear off starts from it: the CPU loops with `Backend.lend_window` (the window's or the headless
-buffer's pixels, which hold the last frame until it is presented), the GL loops with
+buffer's pixels, which hold the last frame until it is presented), the GPU loops with
 `Backend.lend_renderer` (the renderer, whose frame target holds it). Presenting takes it back. Frame
 1 lends nothing, since no frame came before it. After its last frame, every loop finishes a
 recording still running and raises a recording's failure no call reported (see
@@ -162,8 +162,8 @@ frame it needs one.
 whether `recorded` moved since the canvas opened (`CommandBuffer.opened_at`). When
 `app.time._keeps_last_image(drew, recording)` holds (`ON_DEMAND`, nothing drawn, no redraw needed,
 no recording), the loop calls `Backend._keep_last_frame()`, which drops the commands without
-replaying them, and skips presenting. The CPU loop's pixel buffer and the GL renderer's frame target
-outlive the frame, so when the window was exposed this frame (`app.window._exposed`, from an
+replaying them, and skips presenting. The CPU loop's pixel buffer and the GPU renderer's frame
+target outlive the frame, so when the window was exposed this frame (`app.window._exposed`, from an
 `Exposed` event), presenting the emptied frame shows the kept image again. `_ShownFrame` holds the
 viewport of the last frame presented; a frame whose viewport differs sets `app.time._redraw_needed`,
 which `is_redraw_needed()` reads in `ON_DEMAND`, and is never kept.
@@ -179,14 +179,14 @@ again (`Backend.record_picture`), with each command's transform moved to the win
 and its curved shapes flattened again. Both replays and every capture then see an ordinary frame.
 The picture always opens with a clear, since each frame of it is the whole picture.
 
-**A kept frame is held to the display's rate.** Presenting waits for the display (vsync), which is
-what paces a frame, so a kept frame, which presents nothing, would otherwise end at once. A stream
-of events, such as a fast mouse's, would then run hundreds of frames a second. `_finish_frame` is
-told whether the frame went unpaced, and `_frame_rate_cap` holds a kept frame to the display's
-refresh rate (`win.refresh_rate()`, from `SDL_GetCurrentDisplayMode`), or to `max_frame_rate` when
-that is tighter, through the same `_FramePacer`. Some drivers, WSLg's for one, refuse to wait for
-the display at all (`set_swap_interval` returns `False`), so the GL loop holds every frame to that
-rate there.
+**A frame that doesn't wait for the display is held to its rate.** Presenting waits for the display
+(vsync), which is what paces a frame, so a kept frame, which presents nothing, would otherwise end
+at once. A stream of events, such as a fast mouse's, would then run hundreds of frames a second.
+`_finish_frame` is told whether the frame went unpaced, and `_frame_rate_cap` holds a kept frame to
+the display's refresh rate (`win.refresh_rate()`, from `SDL_GetCurrentDisplayMode`), or to
+`max_frame_rate` when that is tighter, through the same `_FramePacer`. A window that takes no frame,
+as a minimised one may not, doesn't wait for the display either: `GPURenderer.present` returns
+`False`, and the GPU loop holds that frame to the same rate.
 
 **Rumble flows the other way.** `app.input.rumble` queues a request addressed by SDL's id; both
 windowed loops send the queue after presenting (`_finish_frame`), and `_advance_frame` empties it,
@@ -200,9 +200,9 @@ scale where SDL doesn't apply it. Both loops measure the display's density from 
 logical size (`app.window._measure_display`), then size the frame from the drawable with
 `app.window._frame_size`: the drawable at the default `pixel_density`, smaller below it. The CPU
 loop resizes its pixel buffer to the frame (`CPUWindow.resize`), which SDL stretches over the
-window; the GL loop hands the drawable to `present_gpu`, which stretches the frame over it. Pointer
-positions are mapped by the frame's width over `window_size()`'s. Re-read after event processing,
-since a resize changes the drawable.
+window; the GPU loop draws a frame of that size (`present_gpu`), which `GPURenderer.present`
+stretches over the window. Pointer positions are mapped by the frame's width over `window_size()`'s.
+Re-read after event processing, since a resize changes the drawable.
 
 **Take the CPU `Surface` after the buffer is resized**, sized from the window's buffer, never the
 viewport: `CPUWindow.resize` reallocates the buffer, and a stale extent defeats every raster loop's
@@ -224,11 +224,17 @@ which `_wait_for_dimensions` pumps past. A size can still settle late (`SDL_Sync
 the 250 ms run out, or an X11 GPU window leaving fullscreen settles a frame late), so the loop
 re-reads dimensions every frame.
 
-`run_gl` and `_run_headless_gl` create their `GLWindow` before their `GLRenderer`, which needs a
-current context, and keep the window alive until the renderer is dropped. The renderer is the loop's
-own, passed to `Backend.present_gpu`; the persistent canvas state holds no GPU resources.
+**A graphics device needs SDL's video running**, from before the `GPURenderer` is built until after
+it is gone. `run_gpu` has it from its `GPUWindow`, and `_run_headless_gpu`, which opens no window,
+from a `HeadlessVideo`. Both create that first and drop the renderer first, which also lets go of
+the window. The renderer is the loop's own, passed to `Backend.present_gpu`; the persistent canvas
+state holds no GPU resources.
+
+**The headless GPU loop waits for the graphics card each frame** (`wait_for_idle`). In a window,
+waiting for the display keeps the loop from getting ahead of the card. Without one, SDL would keep
+the memory of every frame the card hasn't finished.
 
 **Antialiasing is a `Backend` field** (`state._backend[].antialiasing`). The loops seed it from
 `run`'s argument, and `canvas.set_antialiasing` changes it. The CPU replay, every pixel read, and
-the GL renderer read it at present. GL windows open single-sampled: the renderer multisamples
-offscreen (see [../drawing/README.md](../drawing/README.md)), headless included.
+the GPU renderer read it at present. The renderer multisamples in a target of its own (see
+[../drawing/README.md](../drawing/README.md)), headless included.

@@ -20,4 +20,4 @@ public API, show a few lines of a program using it. -->
 - [ ] The [macOS workflow](https://github.com/create-framework/create/actions/workflows/macos.yml)
   and the [Linux aarch64
   workflow](https://github.com/create-framework/create/actions/workflows/linux-aarch64.yml) pass, if
-  the change could behave differently there (windowing, GL, threads, library search).
+  the change could behave differently there (windowing, the GPU, threads, library search).

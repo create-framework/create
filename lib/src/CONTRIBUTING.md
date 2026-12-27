@@ -232,10 +232,10 @@ point would slow every frame, and a NaN position or size draws nothing.
 
 ### Runtime diagnostics
 
-Failures from the SDL windowing layer and the OpenGL driver raise. Their diagnostics retain the
-operation, driver error, or shader log used to diagnose the failure. Failures to load or match the
-compiled library also raise, naming Create and giving the information needed to rebuild or select
-the library. The exceptions are the calls that reach the library but can't raise: a widget's
+Failures from the SDL windowing layer and SDL's GPU API raise. Their diagnostics retain the
+operation and SDL's error, used to diagnose the failure. Failures to load or match the compiled
+library also raise, naming Create and giving the information needed to rebuild or select the
+library. The exceptions are the calls that reach the library but can't raise: a widget's
 constructor, which works out the widget's look there, `ui.add`, which returns a handle, `ui.remove`,
 `Slider.update`, which is declared without `raises`, and `canvas.draw` of a widget or a `UI`, since
 `Drawable.draw_to` is declared without `raises`. Such a call, made through a library that can't be

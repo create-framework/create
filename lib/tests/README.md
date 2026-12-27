@@ -92,32 +92,46 @@ calls `step` directly for input-driven behaviour.
 
 ## GPU coverage
 
-The GPU backend is covered by three kinds of check:
+The GPU backend is covered by four kinds of check:
 
-- **Structural parity:** `drawing/test_gl_parity.mojo` renders one shape kind per frame through both
-  backends, with antialiasing off and again at `MEDIUM`, and compares them structurally (bounding
-  box, centroid, ink coverage within tolerance, interior colour), not pixel by pixel. The
+- **The plan, with no graphics card:** `drawing/test_frame_plan.mojo` checks what `FramePlanner`
+  makes of a frame's commands: which share a draw, what starts a new segment, and which textures are
+  uploaded and released.
+- **Structural parity:** `drawing/test_gpu_parity.mojo` renders one shape kind per frame through
+  both backends, with antialiasing off and again at `MEDIUM`, and compares them structurally
+  (bounding box, centroid, ink coverage within tolerance, interior colour), not pixel by pixel. The
   rasterisers may legitimately differ at edges, and demanding exactness would rule out GPU
   antialiasing.
 - **What only the GPU does:** `run_headless(..., backend=RenderBackend.GPU)` for what parity can't
   see across several commands in one frame: batch breaks, buffer growth, and per-frame texture
-  cleanup (`drawing/test_gl_batching.mojo`), and the GPU capture paths
-  (`drawing/test_gl_capture.mojo`).
+  cleanup (`drawing/test_gpu_batching.mojo`), and the GPU capture paths
+  (`drawing/test_gpu_capture.mojo`).
 - **Per pixel,** where both backends are meant to compute the same colour:
   `drawing/test_gradient_fill.mojo` renders each gradient scene through both and compares every
   pixel at least two pixels from an edge, within one level per channel.
 
-**GL tests run without a display.** Their windows are `GLWindow(..., offscreen=True)`, as is
-`run_headless`'s GPU path. On Linux they use SDL's offscreen driver, which is never shown and needs
-no display, and get their context from EGL: the host's GPU driver where there is one, and Mesa's
-software GL elsewhere. Mesa is enough to catch bugs in the library's own logic, but blind to
-driver-specific ones. macOS has no EGL, so there the window is a hidden Cocoa one instead: still
-never shown, but it needs a logged-in desktop session. Window tests that open a window pin
-`SDL_VIDEODRIVER=dummy` in their own `main`.
+**GPU tests run without a display.** They draw through a `GPURenderer` with no window, as
+`run_headless`'s GPU path does. The renderer needs SDL's video running, which a `HeadlessVideo`
+starts: create it first, and keep it until the renderer is gone. On Linux it uses SDL's offscreen
+driver, which needs no display. On macOS it uses the usual one, which needs a logged-in desktop
+session. Window tests that open a window pin `SDL_VIDEODRIVER=dummy` in their own `main`.
 
-**A GL test skips without a context.** A Mac reached only over SSH may skip them. If they skip on a
-machine with a working driver, suspect the environment's libraries shadowing the host driver's:
-`lib/scripts/activate.sh` preloads the system's libdrm for that reason.
+**CI draws with Mesa's Vulkan driver for the CPU**, lavapipe. It is enough to catch bugs in the
+library's own logic, but blind to those of a graphics card's own driver. To use it on a machine with
+a graphics card, set `VK_DRIVER_FILES` to its file, such as
+`/usr/share/vulkan/icd.d/lvp_icd.x86_64.json`. It compiles each pipeline in about a second, and
+every sample count needs pipelines of its own, so compare frames at `OFF` and `MEDIUM` rather than
+at every level.
+
+**A GPU test skips without a graphics device**, and CI fails when one does. A Mac reached only over
+SSH may skip them. If they skip on a machine with a working driver, suspect the environment's
+libraries shadowing the host driver's: `lib/scripts/activate.sh` preloads the system's libdrm for
+that reason. Two checks skip on an NVIDIA card, whose driver can't show frames in an offscreen
+window: the one that shows a frame in a window, and the one that `AUTO` picks the GPU.
+
+**A renderer that draws several programs forgets each one first**, with `forget_program`
+(`drawing/_gpu_programs.mojo`). Every program counts its images and glyphs from the same start, so
+one would otherwise draw another's.
 
 ## The smoke test
 
