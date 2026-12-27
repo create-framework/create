@@ -1,7 +1,7 @@
-"""`RenderCommand`s to device-space triangles, with no GL in sight.
+"""`RenderCommand`s to device-space triangles, with no graphics API in sight.
 
-The GL backend's geometry is decided here rather than in `_gl_backend.mojo` so
-that it is testable without a context, a window, or a GPU: everything below is
+The GPU backend's geometry is decided here rather than in `_gpu_renderer.mojo` so
+that it is testable without a device, a window, or a GPU: everything below is
 arithmetic over `Float64` producing a `List[Float32]`, and
 `lib/tests/drawing/test_tessellate.mojo` asserts on the numbers directly.
 

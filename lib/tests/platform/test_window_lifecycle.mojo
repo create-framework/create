@@ -220,7 +220,7 @@ def test_waiting_returns_when_an_event_is_queued() raises -> None:
 
 def main() raises:
     # Every `CPUWindow` here expects SDL's dummy driver: no real window opens on
-    # the desktop, and `GLWindow` is refused a context. `pixi run test` picks
-    # the driver per display, so pin it before the first SDL call reads it.
+    # the desktop. `pixi run test` picks the driver per display, so pin it
+    # before the first SDL call reads it.
     _ = setenv("SDL_VIDEODRIVER", "dummy", True)
     TestSuite.discover_tests[__functions_in_module()]().run()

@@ -1,8 +1,7 @@
 # The Apple silicon checks, run by hand: Actions → macOS → Run workflow, on
 # any branch. Run them before relying on a change that could behave
-# differently there (windowing, GL, library search), and before a release.
-# Headless GL runs in a hidden Cocoa window, which the runner's desktop
-# session supports. The steps are platform.yml's.
+# differently there (windowing, the GPU, library search), and before a release.
+# The GPU tests need the runner's desktop session, which SDL's video starts in. The steps are platform.yml's.
 name: macOS
 
 on:

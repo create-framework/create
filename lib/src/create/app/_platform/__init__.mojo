@@ -3,15 +3,14 @@ window shows, over SDL3.
 
 Internal, like `_bytes`: the root preamble does not import it, since no
 program opens a window itself; `run` does. `app` is its only consumer, and
-`drawing` never imports it (see `_gl.mojo`), so the rendering stack stays
+`drawing` never imports it (see `_gpu.mojo`), so the rendering stack stays
 usable with no window at all.
 
-`CPUWindow` presents a CPU-side RGBA8 buffer; `GLWindow` owns a current OpenGL
-3.3 Core context and binds no GL itself; `GPUWindow` shows what a graphics device
-opened through SDL draws, and calls none of it. Each is a `NativeWindow` over one
-shared `_SDLWindow`, so the event pump, clock, and gamepads exist once. Every SDL event is translated into
-a typed `Event` before it leaves this package, and nothing SDL-specific
-crosses into a signature outside `_sdl.mojo`.
+`CPUWindow` presents a CPU-side RGBA8 buffer; `GPUWindow` shows what a graphics
+device opened through SDL draws, and calls none of it. Each is a `NativeWindow`
+over one shared `_SDLWindow`, so the event pump, clock, and gamepads exist once.
+Every SDL event is translated into a typed `Event` before it leaves this package,
+and nothing SDL-specific crosses into a signature outside `_sdl.mojo`.
 """
 
 from ._sdl_window import (
@@ -30,7 +29,6 @@ from ._sdl_window import (
     SYSTEM_CURSOR_WAIT,
 )
 from .cpu_window import CPUWindow
-from .gl_window import GLWindow
 from .gpu_window import GPUWindow, HeadlessVideo
 from .event import (
     Event,

@@ -16,7 +16,7 @@ fringe. A tiled fill wraps across the image's edges, a covering one clamps to
 them. The colour is then multiplied by `tint`. Four pixels are sampled at
 once (`_ImageFill._lanes`), and one pixel is lane 0 of four. There are no mipmaps, so an
 image drawn much smaller than its size shimmers. `_ImageFill._sample` is the
-reference; the GL fragment shader's `image_fill` does the same sums.
+reference; the GPU fragment shader's `image_fill` does the same sums.
 
 **Texel coordinates** run in pixels, columns from the image's left edge and
 rows from its top edge, so texel `(i, j)`'s centre is at `(i + 0.5, j + 0.5)`.

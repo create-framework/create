@@ -7,7 +7,7 @@ paths.
 
 The window itself is deliberately absent: the arms only ever need to say
 *whether* the window should close, never to close it, so this is shared by
-`CPUWindow` and `GLWindow` without being generic over either.
+`CPUWindow` and `GPUWindow` without being generic over either.
 """
 
 from create.app._platform.event import (

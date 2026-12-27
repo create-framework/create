@@ -5,8 +5,8 @@
 #
 # The same steps as ci.yml's check job. Format and precompile are
 # platform-independent enough that x86-64 Linux covers them (and `pixi run
-# test` precompiles anyway). GL tests skip without a context; here a skip
-# means the platform's GL setup broke, so it fails the job.
+# test` precompiles anyway). GPU tests skip without a device; here a skip
+# means the platform's GPU setup broke, so it fails the job.
 name: Platform checks
 
 on:
@@ -23,8 +23,8 @@ on:
         description: The CPU the tests and the compiled library are built for, as in ci.yml; empty for the runner's own
         type: string
         default: ""
-      mesa:
-        description: Install Mesa's EGL, for headless GL on Linux
+      vulkan:
+        description: Install Mesa's Vulkan drivers, for the GPU tests on Linux
         type: boolean
         default: false
 
@@ -57,11 +57,11 @@ jobs:
             run: pixi run test --shard 4/4 | tee test.log && ! grep -q SKIP test.log
     steps:
       - uses: actions/checkout@v7
-      - name: Install Mesa
-        if: ${{ inputs.mesa && startsWith(matrix.name, 'tests') }}
+      - name: Install Mesa's Vulkan drivers
+        if: ${{ inputs.vulkan && startsWith(matrix.name, 'tests') }}
         run: |
           sudo apt-get update
-          sudo apt-get install -y libegl1 libgl1-mesa-dri mesa-vulkan-drivers
+          sudo apt-get install -y mesa-vulkan-drivers
       - uses: prefix-dev/setup-pixi@v0.11.0
         with:
           cache: true

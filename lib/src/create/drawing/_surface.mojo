@@ -13,7 +13,7 @@ def _force_opaque(mut pixels: List[UInt8]):
     The one owner of that rule. A framebuffer's alpha byte is frequently 0
     (it is the unused channel of an opaque window), so a capture written out
     verbatim opens fully transparent, which is the obvious trap. Both capture
-    paths force it: `MemorySurface.save` on a copy, the GL readback on the
+    paths force it: `MemorySurface.save` on a copy, the GPU readback on the
     buffer it already owns.
     """
     var px = pixels.unsafe_ptr()

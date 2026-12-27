@@ -927,7 +927,7 @@ struct CpuReplay(Movable):
     Holds only its own working memory and the CPU's image shadow cache; what
     a replay reads beside the commands (the images and glyph cache, the
     frame's clips, the antialiasing level) is handed to `replay` by the
-    `Backend`, as `GLRenderer.render` is handed the same. Every capture and
+    `Backend`, as `GPURenderer.render` is handed the same. Every capture and
     pixel read replays here too, whichever backend presents the frame.
     """
 

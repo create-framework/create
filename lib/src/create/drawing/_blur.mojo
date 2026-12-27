@@ -18,7 +18,7 @@ from create.image._blur import (
 comptime SHADOW_MASK_LIMIT = 256
 """Blurred image masks a cache keeps before it is dropped whole: the same
 policy, for the same reason, as `_text._GLYPH_CACHE_LIMIT`. Both backends'
-caches (CPU masks, GL textures) use it."""
+caches (CPU masks, GPU textures) use it."""
 
 
 def shadow_mask_key(image: Int, width: Int, height: Int, blur: Int) -> Int:
