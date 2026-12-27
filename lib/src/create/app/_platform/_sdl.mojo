@@ -442,6 +442,18 @@ struct SDL(Movable):
             return 0, 0
         return Int(rect[2]), Int(rect[3])
 
+    def mouse_position(self, window: Int) -> Optional[Tuple[Float64, Float64]]:
+        """Where the pointer is in `window`, as mouse events give it; `None`
+        while it isn't over the window."""
+        if self.lib.call["SDL_GetMouseFocus", Int]() != window:
+            return None
+        var x = List[Float32](length=1, fill=0)
+        var y = List[Float32](length=1, fill=0)
+        _ = self.lib.call["SDL_GetMouseState", UInt32](
+            x.unsafe_ptr(), y.unsafe_ptr()
+        )
+        return (Float64(x[0]), Float64(y[0]))
+
     def delay_ms(self, ms: Int):
         """Sleep the calling thread for `ms` milliseconds."""
         self.lib.call["SDL_Delay"](UInt32(ms))
