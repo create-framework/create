@@ -89,10 +89,11 @@ struct CountingWindow(NativeWindow):
     def events(mut self) raises -> List[Event]:
         return []
 
-    def wait_events(mut self, timeout_ms: Int) raises:
+    def wait_events(mut self, timeout_ms: Int) raises -> Bool:
         self.waits.append(timeout_ms)
         # an event arrives after 5 ms when there is no timeout
         self.now += (5 if timeout_ms < 0 else timeout_ms) * 1_000_000
+        return timeout_ms < 0
 
     def refresh_rate(self) raises -> Int:
         return 60

@@ -25,6 +25,7 @@ from std.ffi import _DLHandle
 from std.sys.info import CompilationTarget
 
 from create._library import load_library
+from ._wayland import WaylandFrames
 from ._x11 import IgnoredXErrors, X11Window
 
 comptime _SDL_ABI_MAJOR_VERSION: Int32 = 3
@@ -387,6 +388,23 @@ struct SDL:
             ),
             self.lib.call["SDL_GetNumberProperty", Int](
                 properties, number.as_c_string_span().ptr(), Int(0)
+            ),
+        )
+
+    def wayland_frames(self, window: Int) raises -> WaylandFrames:
+        """The frames the display server asks for in `window`, when
+        `video_driver` is "wayland"."""
+        var properties = self.lib.call["SDL_GetWindowProperties", UInt32](
+            window
+        )
+        var display = String("SDL.window.wayland.display")
+        var surface = String("SDL.window.wayland.surface")
+        return WaylandFrames(
+            self.lib.call["SDL_GetPointerProperty", Int](
+                properties, display.as_c_string_span().ptr(), Int(0)
+            ),
+            self.lib.call["SDL_GetPointerProperty", Int](
+                properties, surface.as_c_string_span().ptr(), Int(0)
             ),
         )
 

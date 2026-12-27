@@ -8,6 +8,7 @@ drawn on the CPU.
 
 from ._sdl import SDL
 from ._sdl_window import NativeWindow, _SDLWindow
+from ._wayland import WaylandFrames
 from .event import Event
 
 
@@ -38,6 +39,9 @@ struct GPUWindow(NativeWindow):
     is."""
 
     var _native: _SDLWindow
+    var _frames: Optional[WaylandFrames]
+    """What `wait_for_display` waits for, or `None` where the graphics driver is
+    the one to wait."""
 
     def __init__(
         out self,
@@ -49,13 +53,14 @@ struct GPUWindow(NativeWindow):
         borderless: Bool = False,
         maximized: Bool = False,
         offscreen: Bool = False,
+        vsync: Bool = True,
     ) raises:
         """`fullscreen` and `maximized` make SDL ignore the size asked for, as
         with `CPUWindow`: `width()` and `height()` are what it got. `offscreen`
         never shows the window and needs no display, unless another window
         already holds SDL's video subsystem, whose driver it then shares (see
         `SDL.init_subsystems`). On Linux, SDL shows no frames in such a window.
-        """
+        `vsync` False makes `wait_for_display` never wait."""
         self._native = _SDLWindow(
             title,
             width,
@@ -66,10 +71,37 @@ struct GPUWindow(NativeWindow):
             maximized,
             offscreen=offscreen,
         )
+        self._frames = None
+        if vsync and self._native.sdl.video_driver() == "wayland":
+            try:
+                self._frames = self._native.sdl.wayland_frames(
+                    self._native.handle
+                )
+            except:
+                # A Wayland library too old for it: the driver waits.
+                pass
+
+    def __deinit__(deinit self):
+        # Before the window, whose surface they are asked of.
+        _ = self._frames^
+        _ = self._native^
 
     def handle(self) -> Int:
         """The `SDL_Window`, for `GPURenderer.show_in`."""
         return self._native.handle
+
+    def waits_for_display(self) -> Bool:
+        """Whether `wait_for_display` is what waits for the display before each
+        frame, so the graphics driver mustn't: on Wayland, where the driver's
+        wait doesn't end while the window is out of sight."""
+        return Bool(self._frames)
+
+    def wait_for_display(mut self):
+        """Wait until the display can take another frame, for 50 ms at most.
+        Call it just before each frame is shown. It returns at once unless
+        `waits_for_display`."""
+        if self._frames:
+            self._frames.value().wait()
 
     def settle(mut self) raises:
         self._native.settle()
@@ -149,8 +181,8 @@ struct GPUWindow(NativeWindow):
     ) raises:
         self._native.rumble_gamepad(id, low_frequency, high_frequency, seconds)
 
-    def wait_events(mut self, timeout_ms: Int) raises:
-        self._native.wait_events(timeout_ms)
+    def wait_events(mut self, timeout_ms: Int) raises -> Bool:
+        return self._native.wait_events(timeout_ms)
 
     def refresh_rate(self) raises -> Int:
         return self._native.refresh_rate()

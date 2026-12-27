@@ -95,9 +95,10 @@ trait NativeWindow:
         `Event`s. A quit event also flips the window to closed."""
         ...
 
-    def wait_events(mut self, timeout_ms: Int) raises:
+    def wait_events(mut self, timeout_ms: Int) raises -> Bool:
         """Block until an event arrives or `timeout_ms` milliseconds pass,
-        forever for `-1`. Takes no event: `events()` drains them after."""
+        forever for `-1`; return whether one arrived. Takes no event:
+        `events()` drains them after."""
         ...
 
     def refresh_rate(self) raises -> Int:
@@ -435,10 +436,10 @@ struct _SDLWindow:
             UInt32(id), low_frequency, high_frequency, seconds
         )
 
-    def wait_events(mut self, timeout_ms: Int) raises:
+    def wait_events(mut self, timeout_ms: Int) raises -> Bool:
         """Block until an event arrives or `timeout_ms` milliseconds pass,
-        forever for `-1`, leaving the event for `events()`."""
-        _ = self.sdl.wait_event_timeout(timeout_ms)
+        forever for `-1`; return whether one arrived, left for `events()`."""
+        return self.sdl.wait_event_timeout(timeout_ms)
 
     def refresh_rate(self) raises -> Int:
         """The display's refresh rate, rounded; 60 if SDL can't tell."""

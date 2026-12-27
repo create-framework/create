@@ -198,7 +198,7 @@ def test_waiting_with_nothing_queued_lasts_the_timeout() raises -> None:
     var w = CPUWindow("t", 64, 64)
     _ = w.events()  # what opening the window queued
     var before = w.ticks()
-    w.wait_events(50)
+    _ = w.wait_events(50)
     var waited = w.ticks() - before
     assert_true(waited >= 40_000_000)
     assert_true(waited < 5_000_000_000)
@@ -210,7 +210,7 @@ def test_waiting_returns_when_an_event_is_queued() raises -> None:
     var buf = new_event_buffer(SDL_EVENT_KEY_DOWN)
     assert_true(SDL().push_event(buf.unsafe_ptr()))
     var before = w.ticks()
-    w.wait_events(5_000)
+    _ = w.wait_events(5_000)
     assert_true(w.ticks() - before < 1_000_000_000)
     # The wait leaves the event for `events()` to drain.
     var events = events_without_focus(w)
