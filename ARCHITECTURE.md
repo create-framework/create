@@ -39,12 +39,15 @@ project's row in the table below links to where its own organisation is describe
 ## How the projects depend on each other
 
 **The command line tool uses the library only as a released package.** `create new` adds the newest
-Create from the channel to a new project, and nothing in `cli/` reads `lib/`. Three things tie them
+Create from the channel to a new project, and nothing in `cli/` reads `lib/`. Four things tie them
 together all the same:
 
 - **The project template** is the library's, in `lib/template/`. The library's package installs it
   to `share/create/template`, and `create new` copies it from the project's environment, so a
   project starts from the template written for the Create it has.
+- **The launcher** that `create watch` updates a running program with is the library's too, in
+  `lib/reload/`, and its package installs it to `share/create/reload`. The tool builds it from the
+  project's environment (see [Reloading a program](lib/ARCHITECTURE.md#reloading-a-program)).
 - **The release notes' address:** `create update` links a Create release's notes at this
   repository's `releases/tag/vX.Y.Z`.
 - **The tool's end-to-end test** (`pixi run cli-e2e`) runs against the newest Create on the channel,

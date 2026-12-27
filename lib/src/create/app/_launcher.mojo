@@ -4,7 +4,7 @@ shared library of its own: what the launcher `create watch` starts does
 for the next build.
 """
 
-from std.os import getenv
+from std.os import getenv, remove
 from std.sys import stderr
 
 from create._library import open_library
@@ -21,9 +21,10 @@ each build: runs the program's `main`, with the address of an error `String`."""
 
 
 def launch() raises:
-    """Run the library named in the file at `CREATE_RELOAD`, then each one the
-    file comes to name while the one before it runs, until a program ends by
-    itself. Raise what that program's `main` raises."""
+    """Run the library named in the file at `CREATE_RELOAD`, then each one that
+    such a file names while the one before it runs, until a program ends by
+    itself. The file is removed as its library starts. Raise what that program's `main` raises.
+    """
     var error = Slot(String())
     var ok = entry[_Launch, "create_launch"]()(error.address())
     check(ok, error^)
@@ -45,7 +46,9 @@ def _launch() raises:
         var program = open_library(library).get_function[_ProgramMain](
             "create_program_main"
         )
-        reload.use(library, announcement=announcement)
+        # It is taken: `create watch` waits for this.
+        remove(announcement)
+        reload.begin(announcement)
         var error = Slot(String())
         var ok = program(error.address())
         if not reload.is_pending():

@@ -31,10 +31,9 @@ mkdir "$work/old-create"
 mkdir "$work/bin"
 cat >"$work/bin/pixi" <<'EOF'
 #!/bin/sh
-{
-    for arg; do printf '[%s]' "$arg"; done
-    printf '\n'
-} >>"$STUB_LOG"
+# Written at once, since create watch calls pixi twice at the same time.
+line=$(for arg; do printf '[%s]' "$arg"; done)
+printf '%s\n' "$line" >>"$STUB_LOG"
 if [ "$1" = "${STUB_FAIL-}" ]; then
     echo "stub: $1 failed" >&2
     exit 1
@@ -50,7 +49,12 @@ case $1 in
     add) echo "stub: added" ;;
     run | exec)
         printf 'cwd=%s\n' "$(pwd -P)" >>"$STUB_LOG"
-        case "$*" in *"printenv CONDA_PREFIX") printf '%s\n' "$STUB_PREFIX" ;; esac
+        case "$*" in
+            *"printenv CONDA_PREFIX")
+                printf '%s\n' "$STUB_PREFIX"
+                exit
+                ;;
+        esac
         if [ -n "${STUB_EVENTS-}" ]; then
             # For create watch, what pixi would run does run: the stub mojo
             # and watchexec below, and the programs that mojo builds.
@@ -341,6 +345,16 @@ if [ "$source" = broken ]; then
     exit 1
 fi
 for output; do :; done
+case "$*" in
+    *create_launcher.mojo*)
+        cp "$STUB_LAUNCHER" "$output"
+        exit
+        ;;
+    *create_wrapper.mojo*)
+        echo "$source" >"$output"
+        exit
+        ;;
+esac
 cat >"$output" <<PROGRAM
 #!/bin/sh
 trap 'echo "stopped $source" >>"\$STUB_LOG"; exit' TERM
@@ -350,6 +364,27 @@ echo "ended $source" >>"\$STUB_LOG"
 PROGRAM
 chmod +x "$output"
 EOF
+# A stub launcher, whose libraries hold the first line of the main.mojo each was
+# built from. It takes no new one while $STUB_STUCK exists.
+cat >"$work/launcher" <<'EOF'
+#!/bin/sh
+trap 'echo "stopped launcher" >>"$STUB_LOG"; exit' TERM
+echo "started launcher $*" >>"$STUB_LOG"
+while :; do
+    library=$(cat "$CREATE_RELOAD")
+    rm "$CREATE_RELOAD"
+    program=$(cat "$library")
+    echo "running $program" >>"$STUB_LOG"
+    while [ ! -e "$CREATE_RELOAD" ] || [ -e "$STUB_STUCK" ]; do
+        if [ -e "$STUB_QUIT" ]; then
+            echo "ended $program" >>"$STUB_LOG"
+            exit
+        fi
+        sleep 0.05
+    done
+done
+EOF
+chmod +x "$work/launcher"
 # A stub watchexec, which passes on the lines written to $STUB_EVENTS.
 cat >"$work/bin/watchexec" <<'EOF'
 #!/bin/sh
@@ -454,6 +489,65 @@ fresh watch
     if wait "$watcher"; then fail "watch, when stopped, exits 0"; fi
     count "stopped five" 2 "watch, when stopped"
     [ -z "$(ls "$TMPDIR")" ] || fail "watch leaves files behind: $(ls "$TMPDIR")"
+)
+
+# Where Create ships its launcher, the program is reloaded in one process.
+fresh watch-reload
+"$create" new demo >/dev/null
+mkdir -p "$work/new-create/share/create/reload"
+: >"$work/new-create/share/create/reload/create_launcher.mojo"
+: >"$work/new-create/share/create/reload/create_wrapper.mojo"
+(
+    cd demo
+    echo one >main.mojo
+    STUB_EVENTS="$dir/events" STUB_HOLD="$dir/hold" STUB_QUIT="$dir/quit" TMPDIR="$dir/tmp"
+    STUB_PREFIX="$work/new-create" STUB_LAUNCHER="$work/launcher" STUB_STUCK="$dir/stuck"
+    export STUB_EVENTS STUB_HOLD STUB_QUIT TMPDIR STUB_PREFIX STUB_LAUNCHER STUB_STUCK
+    mkdir "$TMPDIR"
+    mkfifo "$STUB_EVENTS"
+    "$create" watch arg 'two words' >"$dir/output" 2>&1 &
+    watcher=$!
+    exec 4<>"$STUB_EVENTS"
+
+    soon "running one" "watch, reloading"
+    logged "started launcher arg two words" "watch, reloading"
+    logged "[--emit][shared-lib][-I][$dir/demo][$STUB_PREFIX/share/create/reload/create_wrapper.mojo]" \
+        "watch, reloading"
+
+    # The launcher takes a new build, and isn't started again.
+    save two
+    soon "running two" "watch, reloading, on a save"
+
+    # A failed build is not announced.
+    save broken
+    soon "building broken" "watch, reloading, on a mistake"
+    save three
+    soon "running three" "watch, reloading, after a mistake"
+    not_logged "running broken" "watch, reloading, on a mistake"
+    count "started launcher" 1 "watch, reloading"
+    not_logged "stopped launcher" "watch, reloading"
+    count "create_launcher.mojo" 1 "watch, reloading"
+
+    # A launcher that ended is started again.
+    : >"$STUB_QUIT"
+    soon "ended three" "watch, reloading, when the program ends"
+    rm "$STUB_QUIT"
+    save four
+    soon "running four" "watch, reloading, after the program ended"
+    count "started launcher" 2 "watch, reloading, after the program ended"
+
+    # So is one whose program is stuck, once it has had 5 seconds.
+    : >"$STUB_STUCK"
+    save five
+    soon "running five" "watch, reloading, when the program is stuck"
+    rm "$STUB_STUCK"
+    count "stopped launcher" 1 "watch, reloading, when the program is stuck"
+    count "started launcher" 3 "watch, reloading, when the program is stuck"
+
+    kill "$watcher"
+    if wait "$watcher"; then fail "watch, reloading, when stopped, exits 0"; fi
+    count "stopped launcher" 2 "watch, reloading, when stopped"
+    [ -z "$(ls "$TMPDIR")" ] || fail "watch, reloading, leaves files behind: $(ls "$TMPDIR")"
 )
 
 # Stopping it while pixi still downloads watchexec doesn't wait for that.
