@@ -21,10 +21,10 @@ from create._library import load_library
 from create.drawing._gpu import TextureCreateInfo, _Address
 from create.drawing._gpu_renderer import (
     GPURenderer,
-    _largest_texture,
     _nearest_count,
     _next_fewer,
 )
+from create.drawing._vulkan import largest_texture
 from create.drawing.canvas import _PersistentCanvasState
 from std.sys import CompilationTarget
 from std.testing import (
@@ -833,6 +833,30 @@ def _textures_are_released(mut renderer: GPURenderer) raises:
     assert_equal(len(_spare_textures(renderer)), 0, "still there")
 
 
+def _pixels_go_up_in_parts(mut renderer: GPURenderer) raises:
+    # Less than two rows of the atlas at once, so every texture takes several.
+    var most = renderer.most_staging
+    renderer.most_staging = 1500
+    _every_mode_matches_the_cpu(renderer)
+    _a_texture_that_starts_over_keeps_what_was_drawn(renderer)
+    _more_images_than_slots_are_each_drawn(renderer)
+    _clips_strokes_and_filters_match_the_cpu(renderer)
+    renderer.most_staging = most
+
+
+def _a_frame_over_the_limit_raises(mut renderer: GPURenderer) raises:
+    var limit = renderer.largest_texture
+    assert_true(limit >= 4096, String("a limit of ", limit))
+    with assert_raises(contains=String("at most ", limit, " a side")):
+        renderer.prepare(limit + 1, 8, Antialiasing.OFF)
+    with assert_raises(contains=String("at most ", limit, " a side")):
+        renderer.prepare(8, limit + 1, Antialiasing.OFF)
+    # The longest there is.
+    renderer.prepare(limit, 8, Antialiasing.OFF)
+    # The next frame is drawn as if nothing had failed.
+    _ = _gpu_frame[Mode[_SOLID]](renderer)
+
+
 def _spare_textures(renderer: GPURenderer) -> List[_Address]:
     var out = List[_Address]()
     for ref entry in renderer.spare.items():
@@ -841,8 +865,9 @@ def _spare_textures(renderer: GPURenderer) -> List[_Address]:
 
 
 def test_the_largest_texture_is_the_cards() raises -> None:
-    assert_equal(_largest_texture("NVIDIA GeForce RTX 2070"), 16384)
-    assert_equal(_largest_texture("V3D 7.1.7.0"), 4096)
+    # Vulkan's least for a card it doesn't have, and a Mac's for any.
+    var unknown = 16384 if CompilationTarget.is_macos() else 4096
+    assert_equal(largest_texture("no such card"), unknown)
 
 
 def test_a_count_the_card_lacks_is_the_next_one_up() raises -> None:
@@ -886,6 +911,8 @@ def test_frames_drawn_through_sdl() raises -> None:
         _a_prepared_target_is_the_one_drawn_into(renderer)
         _a_frame_short_of_memory_gets_fewer_samples(renderer)
         _textures_are_released(renderer)
+        _pixels_go_up_in_parts(renderer)
+        _a_frame_over_the_limit_raises(renderer)
         _ = renderer^
     except e:
         sdl.quit_subsystems()
