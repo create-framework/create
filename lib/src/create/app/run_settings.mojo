@@ -230,6 +230,32 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
             writer.write("None")
         writer.write(")")
 
+    def _changed(self, other: RunSettings) -> String:
+        """The name of the first setting that `other` has another value for;
+        empty when they are all alike."""
+        if self.mode != other.mode:
+            return "mode"
+        if self.width != other.width:
+            return "width"
+        if self.height != other.height:
+            return "height"
+        if self.backend != other.backend:
+            return "backend"
+        if self.resizable != other.resizable:
+            return "resizable"
+        if self.antialiasing != other.antialiasing:
+            return "antialiasing"
+        if self.autoscale != other.autoscale:
+            return "autoscale"
+        # A scheme compares by its colours, which it prints.
+        if String(self.color_scheme) != String(other.color_scheme):
+            return "color_scheme"
+        if self.headless != other.headless:
+            return "headless"
+        if self.frames != other.frames:
+            return "frames"
+        return ""
+
 
 def _arguments() -> List[String]:
     """The command line's arguments, without the program's own path."""

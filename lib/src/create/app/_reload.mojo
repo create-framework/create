@@ -3,14 +3,22 @@
 Under `create watch`, a launcher runs each build of a program from a shared
 library, one after another in one process (`_launcher.mojo`). `create watch`
 announces a build by writing its library's path to a file. A run looks for
-that file as it goes, and ends once it is there: `run` keeps the window open
-(`_kept_window.mojo`) and returns. The old program's `main` then returns too,
-dropping the old program with its own code. The launcher removes the file and
-calls the new library's `main`, whose `run` takes the window over. Nothing of
-the old program but the window reaches the new one.
+that file as it goes, and once it is there, one of two things happens:
 
-The file's removal tells `create watch` that the build was taken. A program
-that is stuck never looks, so `create watch` starts it again instead.
+- **The run goes on in the new code** (`_goes_on`), with the program's state,
+  when both builds are known to lay the state out alike. The run calls the new
+  library's `main` with `noting` set, which makes `run` note what it is given
+  and return. The run then calls the new build's `update` in place of the old
+  one's.
+- **The program starts again** otherwise: `run` keeps the window open
+  (`_kept_window.mojo`) and returns. The old program's `main` then returns too,
+  dropping the old program with its own code. The launcher calls the new
+  library's `main`, whose `run` takes the window over. Nothing of the old
+  program but the window reaches the new one.
+
+The file is removed once the build is taken, either way, which tells
+`create watch` that it was. A program that is stuck never looks, so
+`create watch` starts it again instead.
 
 Nothing here does anything until the launcher calls `begin`. The environment
 alone doesn't: a program that a watched one starts inherits it.
@@ -26,9 +34,30 @@ from std.sys import stderr
 from std.time import perf_counter_ns
 
 from create._library import open_library
+from create._native import Slot
+from ._driver import _Driver, _FrameCallback
+from ._layout import _Layout
+from .app import App
+from .run_settings import RunSettings
 
 comptime _CHECK_INTERVAL_MS = 100
 """How often a run looks for newer code."""
+
+
+comptime _ProgramMain = def(Int) thin abi("C") -> Bool
+"""`create_program_main`, which `lib/reload/create_wrapper.mojo` exports from
+each build: runs the program's `main`, with the address of an error `String`."""
+
+
+@fieldwise_init
+struct _Capture(Movable):
+    """What a build's `main` gave `run`, noted rather than run."""
+
+    var build_frame: _FrameCallback
+    var update_frame: _FrameCallback
+    var layout: Optional[_Layout]
+    var title: String
+    var settings: RunSettings
 
 
 struct _Reload(Movable):
@@ -41,11 +70,29 @@ struct _Reload(Movable):
     var checked: Int
     """When the file was last looked for, in `perf_counter_ns`'s
     nanoseconds."""
+    var taken: Bool
+    """Whether the file was removed for the build it last named."""
+    var library: String
+    """The library whose code the run last went on in."""
+    var title: String
+    """The title the run going on was given."""
+    var settings: RunSettings
+    """The settings of the run going on, with the command line's flags."""
+    var noting: Bool
+    """Whether `run` is to note what it is given, rather than run it."""
+    var captures: List[_Capture]
+    """What `run` noted, a value for each call."""
 
     def __init__(out self):
         self.announcement = ""
         self.next = ""
         self.checked = 0
+        self.taken = False
+        self.library = ""
+        self.title = ""
+        self.settings = RunSettings()
+        self.noting = False
+        self.captures = List[_Capture]()
 
     def begin(mut self, announcement: String):
         """Say that a library's program is about to run, until `announcement`,
@@ -53,6 +100,18 @@ struct _Reload(Movable):
         self.announcement = announcement
         self.next = ""
         self.checked = 0
+        self.taken = False
+
+    def take(mut self):
+        """Say that the build announced is taken, by removing the file, unless
+        that was said already: the file then names a newer build."""
+        if self.taken:
+            return
+        self.taken = True
+        try:
+            remove(self.announcement)
+        except:
+            pass  # announced again at the next check
 
     def is_on(self) -> Bool:
         return Bool(self.announcement)
@@ -77,15 +136,13 @@ struct _Reload(Movable):
                 newest = String(file.read().strip())
         except:
             return False  # nothing is announced
+        self.taken = False
         try:
             # Opened while the running program can still go on without it.
             # The launcher opens it again to run it, which costs nothing.
             _ = open_library(newest)
         except e:
-            try:
-                remove(self.announcement)
-            except:
-                pass  # announced again at the next check
+            self.take()
             print(
                 (
                     "create: could not load the new build, so the program"
@@ -112,3 +169,104 @@ def _reload() -> Pointer[_Reload, MutUntrackedOrigin]:
     except e:
         # Only fails if the runtime cannot allocate the global at all.
         abort(String("create: cannot allocate the reload state (", e, ")"))
+
+
+def _capture(library: String) -> String:
+    """Call the `main` of the build in `library` for what it gives `run`, into
+    `_reload()`'s `captures`. Return why nothing was noted; empty when something
+    was. A `main` that raises once `run` has returned doesn't matter: the
+    program that it ran would have ended.
+
+    Not a method: `main` reaches the same state through `_reload()`, which the
+    compiler takes a `mut self` to rule out, so it would miss what `run` wrote.
+    """
+    _reload()[].captures.clear()
+    _reload()[].noting = True
+    var error = Slot(String())
+    try:
+        _ = open_library(library).get_function[_ProgramMain](
+            "create_program_main"
+        )(error.address())
+    except e:
+        error = Slot(String(e))
+    _reload()[].noting = False
+    if _reload()[].captures:
+        return ""
+    var message = error^.take()
+    return message if message else "its `main` doesn't call `run`"
+
+
+def _goes_on(mut driver: _Driver, mut app: App) -> Bool:
+    """Take the build a run has seen announced. Return whether the run goes on:
+    with the program's state in the new code, when that is safe, or in the old
+    code when the new build's `main` fails before it calls `run`. `False` when
+    the program has to start again, and the run is to end; the reason is
+    printed."""
+    ref reload = _reload()[]
+    if not driver.layout:
+        return False  # not built for reloading
+    # Known before the new `main` is called, which then only runs once.
+    if app.time._still:
+        return _start_again("it has no `update`")
+    if driver.layout.value().unknown:
+        return _start_again(_unknown(driver.layout.value()))
+    var failure = _capture(reload.next)
+    if failure:
+        print(
+            (
+                "create: could not run the new build, so the program running"
+                " goes on:"
+            ),
+            failure,
+            file=stderr,
+        )
+        reload.take()
+        reload.next = ""
+        return True
+    if len(reload.captures) > 1:
+        return _start_again("its `main` calls `run` more than once")
+    var new = reload.captures.pop()
+    if not new.layout:
+        return False
+    if new.layout.value().unknown:
+        return _start_again(_unknown(new.layout.value()))
+    var type = driver.layout.value().difference(new.layout.value())
+    if type:
+        return _start_again(String("what its state holds changed: ", type))
+    var setting = reload.settings._changed(new.settings)
+    if setting:
+        return _start_again(String("`run` is given another `", setting, "`"))
+    driver.build_frame = new.build_frame
+    driver.update_frame = new.update_frame
+    if new.title != reload.title:
+        app.window.set_title(new.title)
+        reload.title = new.title
+    reload.library = reload.next
+    reload.take()
+    reload.next = ""
+    return True
+
+
+def _lost_update(app: App, still: Bool) -> Bool:
+    """Whether the run went on in a build that no longer has an `update`, which
+    shows only once it is called: `still` is what the frame then says. The
+    program starts again, since a still picture is what `__init__` draws, and
+    the run is to end."""
+    if not still or app.time._still:
+        return False
+    ref reload = _reload()[]
+    reload.next = reload.library
+    return not _start_again("it has no `update`")
+
+
+def _start_again(reason: String) -> Bool:
+    print("create: the program starts again:", reason, file=stderr)
+    return False
+
+
+def _unknown(layout: _Layout) -> String:
+    return String(
+        "`",
+        layout.unknown,
+        "` is of a type that can't be compared with the new build's",
+    )

@@ -1,41 +1,64 @@
-# What `pixi run check-reload` runs through the launcher (see
-# lib/scripts/check_reload.sh). The script builds it twice, the second time
-# with BUILD changed, and announces the second build once the first one runs.
+# What `pixi run check-reload` runs through the launcher. The script,
+# lib/scripts/check_reload.sh, builds it several times, each with a build.mojo
+# of its own, and announces one build after another.
 
+from std.os import getenv
+from std.os.path import exists
 from std.sys import argv
+from std.time import sleep
 
 from create import *
-from create.app._driver import _Driver
 
-from build import BUILD
+from build import BUILD, SLOTS, Ball
 
 
 struct Reloaded(Program):
-    var label: String
+    var balls: List[Ball]
+    var slots: Array[Int, SLOTS]
+    var last: String
+    """The build whose `update` ran last."""
 
     def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        self.label = String(BUILD, " with ", argv()[1])
-        print(self.label, "starts at frame", app.time.frame_count(), flush=True)
+        self.balls = List[Ball]()
+        self.slots = Array[Int, SLOTS](fill=0)
+        self.last = ""
+        canvas.circle((0, 0), 10)
+        print(
+            BUILD,
+            "starts with",
+            argv()[1],
+            "at frame",
+            app.time.frame_count(),
+            flush=True,
+        )
 
+    # The script leaves this out of one build, up to the empty line.
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.circle((0, 0), 10)
-        # The first build runs until the second takes over.
-        if app.time.frame_count() == 3:
-            print(self.label, "draws", flush=True)
-            if BUILD == "second":
+        if self.last != BUILD:
+            self.last = BUILD
+            var ball = Ball()
+            ball.name = BUILD
+            self.balls.append(ball^)
+            var names = String()
+            for ball in self.balls:
+                names += " " + ball.name
+            # A frame counts for at most 0.1 s, which `main` waits longer than.
+            var waited = ", after a wait" if app.time.delta >= 0.1 else ""
+            var title = app.window.title()
+            print(title, " holds", names, waited, sep="", flush=True)
+            if BUILD == "last":
                 app.window.close()
 
     def __deinit__(deinit self):
-        print(self.label, "is dropped", flush=True)
+        print(BUILD, "drops", len(self.balls), "balls", flush=True)
 
 
 def main() raises:
-    # The layout `run` passes to the library, which only a build with
-    # `-D CREATE_RELOAD` has.
-    var driver = _Driver.of[Reloaded](host=0)
-    if driver.layout:
-        print(BUILD, "describes", driver.layout.value().names[0], flush=True)
-    run[Reloaded](width=64, height=64)
+    if exists(getenv("RELOAD_FAILS")):
+        raise Error("the build's error")
+    sleep(0.3)
+    run[Reloaded](BUILD, width=64, height=64)
     print(BUILD, "returns", flush=True)
-    if BUILD == "second":
-        raise Error("the second build's error")
+    if BUILD == "last":
+        raise Error("the last build's error")

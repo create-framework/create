@@ -16,7 +16,7 @@ the [user guide](../../../../docs/guide/README.md) covers using it,
 | `_driver.mojo` | `_Driver`, the program's `__init__` and `update` as C callbacks for the library's loops, and the layout of its state in a build for reloading; `_Host[P]`, which keeps the program; `_RunSettings`, the arguments passed across: a `RunSettings`, the title and `run_headless`'s `window_size` |
 | `_step.mojo` | `first_step` (frame 1: `__init__` through the driver, then the frame's body on the same canvas, keeping the style `__init__` left as every frame's starting style and resetting the transforms between them) and `step`, every later frame; both run `_frame`, the frame's body, which reads the actions (`app.input._read_actions`) before `update` and acts on the built-in ones (`app._apply_builtin_actions`: full screen, quit) after it, from every player's map, unless text is being typed or a widget used the key (`app.input._use_keys`); it notes whether `update` drew anything (`Canvas._drew`) in the state's `drew` |
 | `_window_loop.mojo` | Shared by both windowed loops over `NativeWindow`: `_wait_if_idle` (the on-demand wait, before the events), `_ShownFrame` (whether the last image fits the frame), `_apply_window_dials` (title, resizable, cursor; sent before presenting), `_apply_window_mode` (after presenting), `_finish_frame` (rumble, frame-rate cap, holding a frame that didn't wait for the display to its rate) |
-| `_reload.mojo`, `_kept_window.mojo`, `_launcher.mojo` | Reloading a program: whether a newer build of it is announced; the window one run leaves open for the next; and the loop that runs each build from its library |
+| `_reload.mojo`, `_kept_window.mojo`, `_launcher.mojo` | Reloading a program: whether a newer build of it is announced, and going on in its code with the program's state (`_goes_on`); the window one run leaves open for the next; and the loop that runs each build from its library |
 | `window_mode.mojo`, `cursor.mojo` | The settings' enums: `WindowMode`, `Cursor` |
 | `_events.mojo` | `apply_events`: the one `Event` fold, into `app.input`, through its per-event methods (`_key_down`, `_mouse_move`, …) and the gamepads' slots |
 | `app.mojo` | The run state the loop owns and the program reads: `App`. Its `window` is `Window`, its `time` is `create.time`'s `Time`, and its `input`, which holds the devices and the input settings, is `create.input`'s `Input` |
@@ -260,12 +260,19 @@ the memory of every frame the card hasn't finished.
 the GPU renderer read it at present. The renderer multisamples in a target of its own (see
 [../drawing/README.md](../drawing/README.md)), headless included.
 
-**A run ends for a newer build of the program.** Under the launcher (see [Reloading a
+**A run makes way for a newer build of the program.** Under the launcher (see [Reloading a
 program](../../../ARCHITECTURE.md#reloading-a-program)), the loops ask `_reload()[].check()` before
-each frame, and an idle wait asks every 100 ms. Once another library is announced, the loop ends as
-if the program had closed, but `_run` puts the window in `_kept_windows()` rather than drop it. The
-next build's `run` takes it over with `_KeptWindow.fit`, which resets what a program can change on a
-window, sets the new title, and keeps the size, the place, and the mode, unless `run` is given
-another mode than before. A `run` given another backend closes the window and opens its own. The
-`App`, the canvas state, and the `GPURenderer` are always new, so nothing else of the old program
-reaches the new one. A headless run ends for a newer build too, unless it has a frame limit.
+each frame, and an idle wait asks every 100 ms. Once another library is announced, `_goes_on`
+decides whether the program's state can go on in its code. If so, it puts the new build's callbacks
+in the driver, and the loop runs its next frame with them: the `App`, the canvas state, the
+renderer, and the program in its `_Host` stay as they are, and the time this took is left out of
+scaled time. A build that no longer has an `update` shows it only when it is called, so
+`_lost_update` ends the run after that frame, before it is presented.
+
+When the state can't be kept, the loop ends as if the program had closed, but `_run` puts the window
+in `_kept_windows()` rather than drop it. The next build's `run` takes it over with
+`_KeptWindow.fit`, which resets what a program can change on a window, sets the new title, and keeps
+the size, the place, and the mode, unless `run` is given another mode than before. A `run` given
+another backend closes the window and opens its own. The `App`, the canvas state, and the
+`GPURenderer` are then always new, so nothing else of the old program reaches the new one. A headless
+run makes way too, unless it has a frame limit.

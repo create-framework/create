@@ -62,7 +62,7 @@ pixi run build                            # both of the above, at once
 pixi run run-examples                     # build every example, benchmark and the template, and run each headless; a warning fails it
 pixi run run-examples --shard 2/3         # every 3rd from the 2nd, as for test
 pixi run check-standalone                 # a `mojo build` program, run outside the environment
-pixi run check-reload                     # two builds of a program, run by the launcher in lib/reload/
+pixi run check-reload                     # several builds of a program, run by the launcher in lib/reload/
 pixi run check-program-size               # three programs compile none of the machinery (ARCHITECTURE.md)
 pixi run check-package                    # the conda package from lib/recipe/, built and tested as installed
 pixi run embed-fonts                      # regenerate text/_noto.mojo after changing a face in text/fonts/

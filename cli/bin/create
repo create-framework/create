@@ -127,9 +127,11 @@ $(out bold Usage:) create watch [args...]
 
 Runs the project's main.mojo like '$(out command 'create run')', and builds it again whenever a
 .mojo file in the project is saved. The program keeps running during the build.
-Once it succeeds, the new program starts from the beginning in the same window;
-if it fails, the old one runs on. A program that has ended starts again after
-the next save. Stop watching with Ctrl-C.
+Once it succeeds, the new code takes over in the same window. The program's
+state is kept, unless the change makes that unsafe, such as a new field: the
+program then starts again, and says why. If the build fails, the old program
+runs on. A program that has ended starts again after the next save.
+Stop watching with Ctrl-C.
 watchexec does the watching; pixi downloads it the first time.
 
 To pass --help to the program, put '--' first: $(out command 'create watch -- --help')

@@ -11,7 +11,7 @@ from ._step import first_step, step
 from ._headless_gpu import _run_headless_gpu
 from .program import Program
 from ._driver import _Driver, _Host, _RunHeadless, _RunSettings
-from ._reload import _reload
+from ._reload import _goes_on, _lost_update, _reload
 from .run_settings import RunSettings, _check_frames, _more
 from create._native import Slot, address, check, entry
 from create.drawing._surface import MemorySurface
@@ -213,7 +213,8 @@ def _run_headless(settings: _RunSettings, mut driver: _Driver) raises -> Image:
         # what the program is after, so only one without makes way for newer
         # code.
         if not frames and _reload()[].check():
-            break
+            if not _goes_on(driver, app):
+                break
         frames_run += 1
         # Re-derived every frame, as the windowed loops do, so a dial turned
         # in `__init__` or a previous `update` reaches this one.
@@ -227,6 +228,8 @@ def _run_headless(settings: _RunSettings, mut driver: _Driver) raises -> Image:
         # every frame drawn, whatever the frame mode: nothing to wait for
         state._backend[].lend_window(mem.data.unsafe_ptr(), pw, ph)
         state = step(driver, app, state^)
+        if _lost_update(app, state.still):
+            break
         state._backend[].present(mem.surface(), state._view.scale)
     state._backend[].captures.finish_recording()
     # A recording that failed to write while the run went on, and that no

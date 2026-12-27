@@ -342,15 +342,23 @@ window. Three parts work together:
   and calls the library's `main`, then does the same for each newer library, until a program ends by
   itself.
 - **The run loops** look for that file about every 100 ms. When it is there again, naming a newer
-  library, `run` keeps the window open for the next build and returns, so the program's `main`
-  returns too.
+  library, the run either goes on in that library's code or ends. When it ends, `run` keeps the
+  window open for the next build and returns, so the program's `main` returns too.
+
+**A run goes on only when the program's state is known to fit the new code.** The loop calls the new
+library's `main`, whose `run` notes the program's two callbacks, the layout of its state, and its
+settings, and returns. When the layouts match, type by type, and no setting but the title changed,
+the loop calls the new `update` from then on, with the state as it is. Otherwise the program starts
+again, and the loop prints why. A type that can't be compared, such as a function, counts as
+changed. A new `main` that fails before it calls `run` is reported, and the running program goes on.
 
 The file's removal says that a build was taken. A program that is stuck in a loop never looks for
 it, so whoever announced the build can tell, and start the program again.
 
 Each build has a file of its own, and none is closed, since a value that is still alive can point
 into it. A library that can't be opened is reported, and the running program goes on. The [`app`
-README](src/create/app/README.md) describes how a run ends and what the next one takes over.
+README](src/create/app/README.md) describes how a run goes on or ends, and what the next one takes
+over.
 
 The package installs both files to `share/create/reload`, so they always match the library beside
 them. A module beside the wrapper is found before a module of the project with the same name, so the

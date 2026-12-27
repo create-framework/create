@@ -92,6 +92,14 @@ def _frame(
     # Read before the letterbox, which the loop records, not the program. A
     # new letterbox colour is a change the frame has to show, as a draw is.
     var drew = canvas._drew() or app.window.letterbox_color() != bars
+    if (
+        canvas._state.still
+        and app.time._frame_count > 1
+        and not app.time._still
+    ):
+        # A reload took the program's `update` away: there is no picture to
+        # show, and the loop starts the program again.
+        return False
     if canvas._state.still:
         drew = _still_frame(app, canvas)
     # Recorded last, so it doubles as the clip for anything rendered out of
