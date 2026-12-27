@@ -44,6 +44,7 @@ Pixel reads and captures replay on the CPU either way. This page is for working 
 | `_gif.mojo` | The GIF writer behind `canvas.start_recording`: per-frame quantising (exact up to 256 colours, else median cut, optional Floyd-Steinberg, optionally a transparent index for pixels under half alpha), LZW, frames covering a rectangle of the image with a disposal (`DISPOSE_KEEP`, `DISPOSE_BACKGROUND`), and `GifWriter`, which streams frames to the file |
 | `_gpu.mojo` | `GPU`: a graphics device opened through SDL's GPU API, its functions, and the structs they take; `is_software_renderer` |
 | `_gpu_renderer.mojo` | `GPURenderer`: carries a frame's segments out through SDL's GPU API: pipelines, textures, buffers, and the frame's targets; shows the frame in a window |
+| `_vulkan.mojo` | `largest_texture`: the largest texture the graphics card takes, which Vulkan is asked, since SDL can't say |
 | `_text.mojo` | `TextRenderer`: the glyph cache and layout both backends place text with; faces are `create.text.Font` |
 | `_frame_planner.mojo` | `FramePlanner`: a frame's commands turned into segments of uploads and draws: batching, clips, the glyph atlas, ramps, and which texture holds what. Calls no graphics API |
 | `_frame_plan.mojo` | How the GPU draws, as values: `DrawState`, how a batch blends and what it does with the stencil (`StencilUse`), `TextureUpload`, the pixels a texture is given, `Draw`, a draw call, and `Segment`, a part of a frame |
@@ -1255,7 +1256,7 @@ its draw binds them, so a slot `_bind` gives holds only until the next flush: se
 first, then claim the slot, then emit. A batch flushes for an image only when it already samples
 twelve others. A slot no image is on has the ramps' texture, since SDL wants a texture on every one.
 The pixels go to a texture as a `TextureUpload` (`_frame_plan.mojo`). Pixels over the largest
-texture the card takes (`_largest_texture`) are averaged down to it in `_new_texture`, and an image
+texture the card takes (`largest_texture`) are averaged down to it in `_new_texture`, and an image
 fill's texel coordinates are scaled to match (`_shade_fill`). A blurred image shadow's mask, and a
 blurred Bézier's, sector's, or polygon's, are textures on slots of their own like any image's.
 Blurred text shadows live in the atlas.
@@ -1267,7 +1268,13 @@ size it had, and making a texture takes about 20 microseconds. One that no frame
 after the next.
 
 **SDL doesn't check what it is asked for.** A texture of no size, or one larger than the card takes,
-can seem to work on one driver and crash on another, so check a size before asking for one.
+can seem to work on one driver and crash on another, so check a size before asking for one. A frame
+larger than the card takes raises in `_fit_target`, which makes `RenderBackend.AUTO` draw on the CPU
+when the first frame is that large.
+
+**Pixels go to the card 256 MB at a time.** They share one buffer (`staging`), and SDL can't count
+past 4 GB in one. A frame that first draws more than 256 MB of images uploads them a part at a time
+(`_upload_in_parts`), waiting for the card after each.
 
 Before optimising: `pixi run benchmark frame` measures a busy frame of a few thousand shapes, and
 `pixi run benchmark gpu --scene <scene>` what it leaves out. Both open a window. The same scenes

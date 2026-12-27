@@ -134,6 +134,7 @@ from ._shaders import (
 )
 from ._tessellate import _VERTEX_FLOATS
 from ._text import TextRenderer
+from ._vulkan import largest_texture
 from create.color.blend_mode import BlendMode
 
 comptime _FIRST_IMAGE_SAMPLER = 2
@@ -147,6 +148,10 @@ comptime _KEPT_STAGING = 1 << 26
 """The largest `staging` kept once its frame is submitted, 64 MB: room for a
 shader over a whole 4K frame. A frame that loads many images at once may need
 far more, which would otherwise stay taken for the rest of the run."""
+
+comptime _MOST_STAGING = 1 << 28
+"""The most bytes of pixels that go through `staging` at once, 256 MB. SDL can't count past 4 GB in one buffer, and a frame's images
+together may hold more than that."""
 
 
 @fieldwise_init
@@ -229,6 +234,8 @@ struct GPURenderer(Movable):
     var pipelines: List[_Pipeline]
     """One for each state and sample count drawn with so far. There are few, so
     they are looked through in turn."""
+    var largest_texture: Int
+    """The most texels a side of a texture may have on this graphics card."""
     var stencil_format: UInt32
     var sample_counts: List[Int]
     """The samples a pixel the graphics card can draw with, fewest first."""
@@ -246,6 +253,9 @@ struct GPURenderer(Movable):
     var staging: _Buffer
     """Where the bytes for the graphics card are written, to be copied into its
     textures and buffers."""
+    var most_staging: Int
+    """The most bytes of pixels that go through `staging` at once,
+    `_MOST_STAGING`. A test lowers it."""
     var vertices: _Buffer
     var indices: _Buffer
     """The vertices and the indices of the segments drawn together, one segment
@@ -260,7 +270,8 @@ struct GPURenderer(Movable):
 
     def __init__(out self) raises:
         self.gpu = GPU()
-        self.planner = FramePlanner(_largest_texture(self.gpu.name()))
+        self.largest_texture = largest_texture(self.gpu.name())
+        self.planner = FramePlanner(self.largest_texture)
         self.pipelines = List[_Pipeline]()
         self.stencil_format = SDL_GPU_TEXTUREFORMAT_D32_FLOAT_S8_UINT
         if self.gpu.supports_format(
@@ -277,6 +288,7 @@ struct GPURenderer(Movable):
         self.textures = Dict[Int, _Texture]()
         self.spare = Dict[SIMD[DType.uint32, 4], List[_Address]]()
         self.staging = _Buffer()
+        self.most_staging = _MOST_STAGING
         self.vertices = _Buffer()
         self.indices = _Buffer()
         self.target = None
@@ -385,18 +397,23 @@ struct GPURenderer(Movable):
     ) raises:
         """Make what a frame of `width` x `height` pixels is drawn into ahead of
         the first `render`, which then uses it. Raises when the graphics card
-        has no room for it at `antialiasing`, where `render` would settle for
+        takes no frame of that size, or has no room for it at `antialiasing`, where `render` would settle for
         fewer samples, so a caller can find out before the program is built."""
         self._fit_target(width, height, antialiasing)
         ref target = self.target.value()
         if target.samples < _nearest_count(self.sample_counts, target.asked):
             raise Error("the graphics card has no room for the antialiasing")
 
-    def show_in(mut self, window: _Address) raises:
-        """Make `present` show frames in `window`, an `SDL_Window`, waiting for
-        the display. Raises when the graphics card can't."""
+    def show_in(mut self, window: _Address, waits: Bool = True) raises:
+        """Make `present` show frames in `window`, an `SDL_Window`. Raises when
+        the graphics card can't. `present` waits for the display if `waits`.
+        Otherwise the caller waits for it before each `present`, and a frame that
+        comes early takes the place of one that hasn't shown yet."""
         self.gpu.claim_window(window)
         self.window = window
+        if not waits:
+            # Refused, the driver waits too, as a claimed window's does.
+            _ = self.gpu.set_present_mode(window, SDL_GPU_PRESENTMODE_MAILBOX)
 
     def set_vsync(mut self, enabled: Bool) -> Bool:
         """Whether `present` waits for the display. False when the graphics
@@ -470,6 +487,8 @@ struct GPURenderer(Movable):
             raise Error("there is no frame to read")
         ref target = self.target.value()
         var size = target.width * target.height * 4
+        if size > Int(UInt32.MAX):
+            raise Error("the frame is too large to read from the graphics card")
         var info = zeroed[TransferBufferCreateInfo]()
         info.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD
         info.size = UInt32(size)
@@ -502,7 +521,18 @@ struct GPURenderer(Movable):
         The window can grow, or the antialiasing be raised, past what the
         graphics card has memory for while the program runs. The target then
         gets the next fewer samples there are, down to one, and this raises only
-        when even that doesn't fit."""
+        when even that doesn't fit, or when a side is longer than the graphics
+        card takes, which SDL doesn't check."""
+        if max(width, height) > self.largest_texture:
+            raise Error(
+                "the graphics card can't draw a frame of ",
+                width,
+                " x ",
+                height,
+                " pixels: it takes at most ",
+                self.largest_texture,
+                " a side",
+            )
         var asked = max(antialiasing._gpu_samples(), 1)
         if self.target:
             ref last = self.target.value()
@@ -589,28 +619,80 @@ struct GPURenderer(Movable):
 
         Their bytes are laid out in `staging` with every segment's vertices
         first, then every segment's indices, and then the pixels of each
-        upload, from a multiple of 4 on as `_after` says.
+        upload, from a multiple of 4 on as `_after` says. Uploads that take
+        more than `most_staging` go ahead of their segment's draws instead,
+        a part at a time (`_upload_in_parts`), and each segment is then drawn on
+        its own, since an upload may replace what the segment before drew from.
         """
+        var texels = 0
+        var last_pass = -1
+        for i in range(len(segments)):
+            ref segment = segments[i]
+            for k in range(len(segment.uploads)):
+                texels = _after(texels, segment.uploads[k])
+            if segment.draws or segment.clear_color:
+                last_pass = i
+        if texels <= self.most_staging:
+            self._draw_range(segments, 0, len(segments), last_pass, True)
+            return
+        for i in range(len(segments)):
+            self._upload_in_parts(segments[i])
+            self._draw_range(segments, i, i + 1, last_pass, False)
+
+    def _upload_in_parts(mut self, segment: Segment) raises:
+        """Fill `segment`'s textures, waiting for the graphics card after each
+        `most_staging` bytes at most, so that no more than that is taken from
+        memory at once."""
+        for k in range(len(segment.uploads)):
+            ref upload = segment.uploads[k]
+            if upload.creates:
+                self._create_texture(upload)
+            var row = len(upload.pixels[]) // upload.height
+            var most = max(self.most_staging // row, 1)
+            for first in range(0, upload.height, most):
+                var rows = min(most, upload.height - first)
+                _fit_staging(self.gpu, self.staging, rows * row)
+                unsafe_memcpy(
+                    dest=_bytes(self.gpu.map(self.staging.handle, cycle=True)),
+                    src=upload.pixels[].unsafe_ptr().unsafe_offset(first * row),
+                    count=rows * row,
+                )
+                self.gpu.unmap(self.staging.handle)
+                var commands = self.gpu.acquire_commands()
+                var copy_pass = self.gpu.begin_copy_pass(commands)
+                self._copy_texels(copy_pass, upload, 0, first, rows)
+                self.gpu.end_copy_pass(copy_pass)
+                self.gpu.submit_and_wait(commands)
+
+    def _draw_range(
+        mut self,
+        segments: List[Segment],
+        start: Int,
+        end: Int,
+        last_pass: Int,
+        uploads: Bool,
+    ) raises:
+        """Carry out `segments` from `start` up to `end` in one submission,
+        without their uploads unless `uploads`. The target is resolved after
+        segment `last_pass`."""
         var vertex_bytes = 0
         var index_bytes = 0
-        for i in range(len(segments)):
+        for i in range(start, end):
             ref segment = segments[i]
             vertex_bytes += len(segment.vertices) * 4
             index_bytes += len(segment.indices) * 4
         var size = vertex_bytes + index_bytes
         var pipelines = List[_Address]()
-        var last_pass = -1
-        for i in range(len(segments)):
+        for i in range(start, end):
             ref segment = segments[i]
-            for k in range(len(segment.uploads)):
-                ref upload = segment.uploads[k]
-                size = _after(size, upload)
-                if upload.creates:
-                    self._create_texture(upload)
+            if uploads:
+                for k in range(len(segment.uploads)):
+                    ref upload = segment.uploads[k]
+                    size = _after(size, upload)
+                    if upload.creates:
+                        self._create_texture(upload)
             for ref draw in segment.draws:
                 pipelines.append(self._pipeline(draw.state))
-            if segment.draws or segment.clear_color:
-                last_pass = i
         _fit_buffer(
             self.gpu, self.vertices, vertex_bytes, SDL_GPU_BUFFERUSAGE_VERTEX
         )
@@ -618,7 +700,7 @@ struct GPURenderer(Movable):
             self.gpu, self.indices, index_bytes, SDL_GPU_BUFFERUSAGE_INDEX
         )
         _fit_staging(self.gpu, self.staging, size)
-        self._write(segments, vertex_bytes, index_bytes)
+        self._write(segments, start, end, vertex_bytes, index_bytes, uploads)
 
         var commands = self.gpu.acquire_commands()
         if vertex_bytes > 0:
@@ -627,13 +709,15 @@ struct GPURenderer(Movable):
         var first_vertex = 0
         var first_index = 0
         var first_pipeline = 0
-        for i in range(len(segments)):
+        for i in range(start, end):
             ref segment = segments[i]
-            if segment.uploads:
+            if uploads and segment.uploads:
                 var copy_pass = self.gpu.begin_copy_pass(commands)
                 for k in range(len(segment.uploads)):
                     ref upload = segment.uploads[k]
-                    self._copy_texels(copy_pass, upload, pixels)
+                    self._copy_texels(
+                        copy_pass, upload, pixels, 0, upload.height
+                    )
                     pixels = _after(pixels, upload)
                 self.gpu.end_copy_pass(copy_pass)
             if segment.draws or segment.clear_color:
@@ -656,14 +740,21 @@ struct GPURenderer(Movable):
             self.staging = _Buffer()
 
     def _write(
-        self, segments: List[Segment], vertex_bytes: Int, index_bytes: Int
+        self,
+        segments: List[Segment],
+        start: Int,
+        end: Int,
+        vertex_bytes: Int,
+        index_bytes: Int,
+        uploads: Bool,
     ) raises:
-        """Write the bytes of `segments` into `staging`."""
+        """Write the bytes of `segments` from `start` up to `end` into
+        `staging`, without their uploads' unless `uploads`."""
         var out = _bytes(self.gpu.map(self.staging.handle, cycle=True))
         var vertices = 0
         var indices = vertex_bytes
         var pixels = vertex_bytes + index_bytes
-        for i in range(len(segments)):
+        for i in range(start, end):
             ref segment = segments[i]
             var size = len(segment.vertices) * 4
             unsafe_memcpy(
@@ -679,6 +770,8 @@ struct GPURenderer(Movable):
                 count=size,
             )
             indices += size
+            if not uploads:
+                continue
             for k in range(len(segment.uploads)):
                 ref upload = segment.uploads[k]
                 unsafe_memcpy(
@@ -710,23 +803,28 @@ struct GPURenderer(Movable):
         self.gpu.end_copy_pass(copy_pass)
 
     def _copy_texels(
-        self, copy_pass: _Address, upload: TextureUpload, offset: Int
+        self,
+        copy_pass: _Address,
+        upload: TextureUpload,
+        offset: Int,
+        first: Int,
+        rows: Int,
     ) raises:
-        """Copy `upload`'s pixels, `offset` bytes into `staging`, into its
-        texture. One that `upload` fills is cycled: the graphics card may still
-        be drawing the last frame from it. Cycling any other would lose the
-        texels `upload` leaves."""
+        """Copy `rows` rows of `upload`'s pixels from row `first` on, `offset`
+        bytes into `staging`, into its texture. The first rows of one that
+        `upload` fills cycle it: the graphics card may still be drawing the last
+        frame from it. Cycling any other time would lose the texels there."""
         self.gpu.upload_to_texture(
             copy_pass,
-            _texels(self.staging.handle, offset, upload.width, upload.height),
+            _texels(self.staging.handle, offset, upload.width, rows),
             _region(
                 self.textures[upload.texture].binding.texture,
                 upload.x,
-                upload.y,
+                upload.y + first,
                 upload.width,
-                upload.height,
+                rows,
             ),
-            cycle=upload.creates,
+            cycle=upload.creates and first == 0,
         )
 
     def _draw_segment(
@@ -909,13 +1007,6 @@ struct GPURenderer(Movable):
         return handle
 
 
-def _largest_texture(device: String) -> Int:
-    """The most texels a side of a texture on `device` may have. SDL has no way
-    to ask, and doesn't refuse a larger one, so this is what every card Create
-    runs on has: a Raspberry Pi's V3D has less than the rest."""
-    return 4096 if "v3d" in device.lower() else 16384
-
-
 def _nearest_count(counts: List[Int], asked: Int) -> Int:
     """The fewest samples a pixel in `counts`, which start at 1 and rise, that
     are at least `asked`, or else the most there are."""
@@ -1073,13 +1164,14 @@ def _texture(
 
 def _room_for(needed: Int) raises -> Int:
     """The size of a new buffer to hold `needed` bytes: a power of two, so a
-    frame that grows a little each time rarely needs another."""
+    frame that grows a little each time rarely needs another, or the largest
+    there is."""
+    if needed > Int(UInt32.MAX):
+        raise Error("the frame has more to upload than the graphics card takes")
     var size = _LEAST_BYTES
     while size < needed:
         size *= 2
-    if size > Int(UInt32.MAX):
-        raise Error("the frame has more to upload than the graphics card takes")
-    return size
+    return min(size, Int(UInt32.MAX))
 
 
 def _fit_buffer(
