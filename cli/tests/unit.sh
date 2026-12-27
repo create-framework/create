@@ -425,12 +425,11 @@ save() {
     echo "$1" >main.mojo
     echo event >&4
 }
-# stop_watching [signal]: stops create watch, once it has had time to wait for
-# the next change: a signal that arrives just before that is noticed only after
-# a change.
+# stop_watching: stops create watch, once it has had time to wait for the next
+# change: a signal that arrives just before that is noticed only after a change.
 stop_watching() {
     sleep 0.5
-    kill -s "${1:-TERM}" "$watcher"
+    kill "$watcher"
 }
 
 fresh watch
@@ -527,7 +526,9 @@ mkdir -p "$work/new-create/share/create/reload"
     export STUB_EVENTS STUB_HOLD STUB_QUIT TMPDIR STUB_PREFIX STUB_LAUNCHER STUB_STUCK
     mkdir "$TMPDIR"
     mkfifo "$STUB_EVENTS"
-    "$create" watch arg 'two words' >"$dir/output" 2>&1 &
+    # In a process group of its own, as a terminal runs it.
+    perl -e 'setpgrp(0, 0); exec @ARGV' \
+        "$create" watch arg 'two words' >"$dir/output" 2>&1 &
     watcher=$!
     exec 4<>"$STUB_EVENTS"
 
@@ -596,11 +597,19 @@ mkdir -p "$work/new-create/share/create/reload"
     count "create_launcher.mojo" 3 "watch, reloading, after an update during a build"
     count "started launcher" 5 "watch, reloading, after an update during a build"
 
-    # As closing the terminal does.
-    stop_watching HUP
-    if wait "$watcher"; then fail "watch, reloading, when stopped, exits 0"; fi
-    count "stopped launcher" 4 "watch, reloading, when stopped"
-    [ -z "$(ls "$TMPDIR")" ] || fail "watch, reloading, leaves files behind: $(ls "$TMPDIR")"
+    # Closing the terminal signals every process in the group.
+    sleep 0.5
+    kill -s HUP -- "-$watcher"
+    waited=0
+    until [ -z "$(ls "$TMPDIR")" ] || [ "$waited" -gt 200 ]; do
+        waited=$((waited + 1))
+        sleep 0.05
+    done
+    if [ -n "$(ls "$TMPDIR")" ]; then
+        fail "watch, reloading, goes on after the terminal closed: $(ls "$TMPDIR")"
+        kill -s KILL -- "-$watcher"
+    fi
+    if wait "$watcher"; then fail "watch, reloading, when the terminal closes, exits 0"; fi
 )
 
 # Stopping it while pixi still downloads watchexec doesn't wait for that.
