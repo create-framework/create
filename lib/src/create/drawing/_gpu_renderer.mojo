@@ -68,6 +68,9 @@ from ._gpu import (
     SDL_GPU_LOADOP_CLEAR,
     SDL_GPU_LOADOP_DONT_CARE,
     SDL_GPU_LOADOP_LOAD,
+    SDL_GPU_PRESENTMODE_IMMEDIATE,
+    SDL_GPU_PRESENTMODE_MAILBOX,
+    SDL_GPU_PRESENTMODE_VSYNC,
     SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
     SDL_GPU_SHADERFORMAT_MSL,
     SDL_GPU_SHADERFORMAT_SPIRV,
@@ -96,6 +99,8 @@ from ._gpu import (
     SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2,
     SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4,
     SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM,
+    BlitInfo,
+    BlitRegion,
     BufferBinding,
     BufferCreateInfo,
     BufferRegion,
@@ -202,7 +207,7 @@ struct GPURenderer(Movable):
     the device, the shaders, the pipelines, the textures, and the buffers.
 
     SDL's video subsystem must be running from before it is made until after it
-    is destroyed.
+    is destroyed, and the window it shows frames in, if any, open until then.
     """
 
     var gpu: GPU
@@ -232,6 +237,8 @@ struct GPURenderer(Movable):
     after another."""
     var target: Optional[_Target]
     """What the last frame was drawn into. None before the first."""
+    var window: _Address
+    """The `SDL_Window` that `present` shows frames in, or 0 for none."""
     var clears_stencil: Bool
     """Whether the next render pass clears the stencil: a frame's first, since
     the last frame's marks may be anywhere."""
@@ -257,6 +264,7 @@ struct GPURenderer(Movable):
         self.vertices = _Buffer()
         self.indices = _Buffer()
         self.target = None
+        self.window = 0
         self.clears_stencil = True
         var format = SDL_GPU_SHADERFORMAT_SPIRV
         var vertex: List[UInt8]
@@ -295,6 +303,8 @@ struct GPURenderer(Movable):
 
     def __deinit__(deinit self):
         self.gpu.wait_for_idle()
+        if self.window != 0:
+            self.gpu.release_window(self.window)
         for ref pipeline in self.pipelines:
             self.gpu.release_pipeline(pipeline.handle)
         self.gpu.release_shader(self.vertex_shader)
@@ -358,6 +368,49 @@ struct GPURenderer(Movable):
         ref target = self.target.value()
         if target.samples < _nearest_count(self.sample_counts, target.asked):
             raise Error("the graphics card has no room for the antialiasing")
+
+    def show_in(mut self, window: _Address) raises:
+        """Make `present` show frames in `window`, an `SDL_Window`, waiting for
+        the display. Raises when the graphics card can't."""
+        self.gpu.claim_window(window)
+        self.window = window
+
+    def set_vsync(mut self, enabled: Bool) -> Bool:
+        """Whether `present` waits for the display. False when the graphics
+        card refused, and it goes on as it was."""
+        if enabled:
+            return self.gpu.set_present_mode(
+                self.window, SDL_GPU_PRESENTMODE_VSYNC
+            )
+        # Without a wait, a frame may show partly over the last (immediate), or
+        # replace one that hasn't shown yet (mailbox).
+        return self.gpu.set_present_mode(
+            self.window, SDL_GPU_PRESENTMODE_IMMEDIATE
+        ) or self.gpu.set_present_mode(self.window, SDL_GPU_PRESENTMODE_MAILBOX)
+
+    def present(mut self) raises -> Bool:
+        """Show the last frame in the window, stretched over it when their sizes
+        differ, and return whether the window took it. A minimised or hidden one
+        may not, and there is then no wait for the display."""
+        if self.window == 0 or not self.target:
+            raise Error("there is no window or no frame to show")
+        ref target = self.target.value()
+        var commands = self.gpu.acquire_commands()
+        var shown = self.gpu.acquire_window_texture(commands, self.window)
+        if shown[0] != 0:
+            var copy = zeroed[BlitInfo]()
+            copy.source = _whole(target.color, target.width, target.height)
+            copy.destination = _whole(shown[0], shown[1], shown[2])
+            copy.load_op = SDL_GPU_LOADOP_DONT_CARE
+            var stretched = (
+                shown[1] != target.width or shown[2] != target.height
+            )
+            copy.filter = (
+                SDL_GPU_FILTER_LINEAR if stretched else SDL_GPU_FILTER_NEAREST
+            )
+            self.gpu.blit_texture(commands, copy)
+        self.gpu.submit(commands)
+        return shown[0] != 0
 
     def forget_images(mut self, ids: List[Int]) raises:
         """Release the textures of backend images the cache has dropped. Called
@@ -1022,6 +1075,11 @@ def _region(
     out.h = UInt32(height)
     out.d = 1
     return out^
+
+
+def _whole(texture: _Address, width: Int, height: Int) -> BlitRegion:
+    """All `width` x `height` texels of `texture`."""
+    return BlitRegion(texture, 0, 0, 0, 0, UInt32(width), UInt32(height))
 
 
 def _texels(

@@ -78,6 +78,10 @@ comptime SDL_GPU_STENCILOP_REPLACE: UInt32 = 3
 comptime SDL_GPU_STENCILOP_INCREMENT_AND_CLAMP: UInt32 = 4
 comptime SDL_GPU_STENCILOP_DECREMENT_AND_CLAMP: UInt32 = 5
 comptime SDL_GPU_STENCILOP_INVERT: UInt32 = 6
+comptime SDL_GPU_SWAPCHAINCOMPOSITION_SDR: UInt32 = 0
+comptime SDL_GPU_PRESENTMODE_VSYNC: UInt32 = 0
+comptime SDL_GPU_PRESENTMODE_IMMEDIATE: UInt32 = 1
+comptime SDL_GPU_PRESENTMODE_MAILBOX: UInt32 = 2
 
 
 # ------------------------------------------------------------------ structs
@@ -469,6 +473,16 @@ comptime _Finish = def(_Address) thin abi("C") -> Bool
 comptime _WaitForFences = def(_Address, Bool, _Address, UInt32) thin abi(
     "C"
 ) -> Bool
+comptime _ClaimWindow = def(_Address, _Address) thin abi("C") -> Bool
+comptime _SupportsPresentMode = def(_Address, _Address, UInt32) thin abi(
+    "C"
+) -> Bool
+comptime _SetSwapchainParameters = def(
+    _Address, _Address, UInt32, UInt32
+) thin abi("C") -> Bool
+comptime _AcquireWindowTexture = def(
+    _Address, _Address, _Address, _Address, _Address
+) thin abi("C") -> Bool
 comptime _End = def(_Address) thin abi("C") -> None
 comptime _UploadToTexture = def(_Address, _Address, _Address, Bool) thin abi(
     "C"
@@ -557,6 +571,11 @@ struct GPU(Movable):
     var _wait_for_fences: _WaitForFences
     var _release_fence: _Pair
     var _wait_for_idle: _Finish
+    var _claim_window: _ClaimWindow
+    var _release_window: _Pair
+    var _supports_present_mode: _SupportsPresentMode
+    var _set_swapchain_parameters: _SetSwapchainParameters
+    var _acquire_window_texture: _AcquireWindowTexture
     var begin_copy_pass: _Give
     var end_copy_pass: _End
     var _upload_to_texture: _UploadToTexture
@@ -627,6 +646,21 @@ struct GPU(Movable):
         )
         self._release_fence = _bind[_Pair](lib, "SDL_ReleaseGPUFence")
         self._wait_for_idle = _bind[_Finish](lib, "SDL_WaitForGPUIdle")
+        self._claim_window = _bind[_ClaimWindow](
+            lib, "SDL_ClaimWindowForGPUDevice"
+        )
+        self._release_window = _bind[_Pair](
+            lib, "SDL_ReleaseWindowFromGPUDevice"
+        )
+        self._supports_present_mode = _bind[_SupportsPresentMode](
+            lib, "SDL_WindowSupportsGPUPresentMode"
+        )
+        self._set_swapchain_parameters = _bind[_SetSwapchainParameters](
+            lib, "SDL_SetGPUSwapchainParameters"
+        )
+        self._acquire_window_texture = _bind[_AcquireWindowTexture](
+            lib, "SDL_WaitAndAcquireGPUSwapchainTexture"
+        )
         self.begin_copy_pass = _bind[_Give](lib, "SDL_BeginGPUCopyPass")
         self.end_copy_pass = _bind[_End](lib, "SDL_EndGPUCopyPass")
         self._upload_to_texture = _bind[_UploadToTexture](
@@ -918,6 +952,51 @@ struct GPU(Movable):
 
     def _refused(self) -> String:
         return "the graphics card can't carry out the frame: " + self.error()
+
+    # ------------------------------------------------------------- windows
+
+    def claim_window(self, window: _Address) raises:
+        """Make the device draw what `window`, an `SDL_Window`, shows, until
+        `release_window`. Raises when it can't."""
+        if not self._claim_window(self.device, window):
+            raise Error(
+                "the graphics card can't show frames in the window: "
+                + self.error()
+            )
+
+    def release_window(self, window: _Address):
+        self._release_window(self.device, window)
+
+    def set_present_mode(self, window: _Address, mode: UInt32) -> Bool:
+        """Show frames in `window` by `mode`. False when the device can't, and
+        the mode is whatever it was."""
+        return self._supports_present_mode(
+            self.device, window, mode
+        ) and self._set_swapchain_parameters(
+            self.device, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, mode
+        )
+
+    def acquire_window_texture(
+        self, commands: _Address, window: _Address
+    ) raises -> Tuple[_Address, Int, Int]:
+        """The texture that `window` shows next, once `commands` is submitted,
+        with its width and height. It waits until the window can take another
+        frame. The texture is 0 when the window takes none now, such as while it
+        is minimised or hidden; `commands` must be submitted either way."""
+        var texture = List[_Address](length=1, fill=0)
+        var size = List[UInt32](length=2, fill=0)
+        var acquired = self._acquire_window_texture(
+            commands,
+            window,
+            Int(texture.unsafe_ptr()),
+            Int(size.unsafe_ptr()),
+            Int(size.unsafe_ptr()) + 4,
+        )
+        if not acquired:
+            var reason = self._refused()
+            _ = self._submit(commands)
+            raise Error(reason)
+        return (texture[0], Int(size[0]), Int(size[1]))
 
     # ------------------------------------------------------------- drawing
 

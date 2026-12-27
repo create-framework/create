@@ -12,6 +12,7 @@ ones left in the atlas and the buffers. The file skips without a device.
 from create import *
 from create._native import Slot
 from create.app._driver import _Driver, _Host
+from create.app._platform import GPUWindow, HeadlessVideo
 from create.app._platform._sdl import SDL
 from create.app._step import first_step, step
 from create.app.headless import run_headless
@@ -24,7 +25,14 @@ from create.drawing._gpu_renderer import (
     _next_fewer,
 )
 from create.drawing.canvas import _PersistentCanvasState
-from std.testing import TestSuite, assert_equal, assert_raises, assert_true
+from std.sys import CompilationTarget
+from std.testing import (
+    TestSuite,
+    assert_equal,
+    assert_false,
+    assert_raises,
+    assert_true,
+)
 
 comptime _SIZE = 120
 comptime _BACKGROUND = Color(0x20, 0x30, 0x40)
@@ -875,6 +883,58 @@ def test_frames_drawn_through_sdl() raises -> None:
         print("SKIP — no GPU device:", e)
         return
     sdl.quit_subsystems()
+
+
+def test_a_frame_is_shown_in_a_window() raises -> None:
+    # Holding SDL's offscreen driver first keeps the window off any display on
+    # Linux, though it isn't hidden: SDL shows no frames in a hidden window
+    # there. A Mac has no such driver, so its window is hidden.
+    comptime hidden = CompilationTarget.is_macos()
+    var video = HeadlessVideo()
+    var window: GPUWindow
+    var renderer: GPURenderer
+    try:
+        window = GPUWindow("frame", 100, 100, offscreen=hidden)
+        renderer = GPURenderer()
+        with assert_raises(contains="no window"):
+            _ = renderer.present()
+        renderer.show_in(window.handle())
+    except e:
+        # An NVIDIA card can't show frames in a window of SDL's offscreen
+        # driver. Mesa's CPU driver can, and so can a Mac.
+        if "no graphics card" in String(e) or "can't show frames" in String(e):
+            print("SKIP — no GPU device or window:", e)
+            return
+        raise e^
+    with assert_raises(contains="no frame to show"):
+        _ = renderer.present()
+    assert_true(renderer.set_vsync(True), "every device can wait")
+    # At the window's size, and stretched over it.
+    for size in [100, 60]:
+        for _ in range(3):
+            _ = _gpu_frame[Mode[_SOLID]](renderer, size=size)
+            var shown = renderer.present()
+            comptime if not hidden:
+                assert_true(shown, "the window took no frame")
+    _ = renderer.set_vsync(False)
+    _ = renderer.present()
+    # Showing a frame leaves it as it was.
+    assert_equal(renderer.read_frame()[3], 255)
+    _ = renderer^
+    _ = window^
+    comptime if not hidden:
+        _a_hidden_window_takes_no_frame()
+    _ = video^
+
+
+def _a_hidden_window_takes_no_frame() raises:
+    var window = GPUWindow("hidden", 100, 100, offscreen=True)
+    var renderer = GPURenderer()
+    renderer.show_in(window.handle())
+    _ = _gpu_frame[Mode[_SOLID]](renderer, size=100)
+    assert_false(renderer.present(), "a hidden window took a frame")
+    _ = renderer^
+    _ = window^
 
 
 def main() raises:
