@@ -409,17 +409,28 @@ count() {
     found=$(grep -cF -- "$1" "$STUB_LOG" || true)
     [ "$found" -eq "$2" ] || fail "$3: '$1' $found times, not $2: $(cat "$STUB_LOG")"
 }
+# soon_count <text> <n> <what>: waits until the log has <text> on <n> lines, for
+# 10 seconds at most.
+soon_count() {
+    waited=0
+    until [ "$(grep -cF -- "$1" "$STUB_LOG")" -eq "$2" ] || [ "$waited" -gt 200 ]; do
+        waited=$((waited + 1))
+        sleep 0.05
+    done
+    count "$@"
+}
 # save <text>: saves main.mojo with <text>, and reports the change.
 save() {
     sleep 0.1
     echo "$1" >main.mojo
     echo event >&4
 }
-# stop_watching: stops create watch, once it has had time to wait for the next
-# change: a signal that arrives just before that is noticed only after a change.
+# stop_watching [signal]: stops create watch, once it has had time to wait for
+# the next change: a signal that arrives just before that is noticed only after
+# a change.
 stop_watching() {
     sleep 0.5
-    kill "$watcher"
+    kill -s "${1:-TERM}" "$watcher"
 }
 
 fresh watch
@@ -483,17 +494,22 @@ fresh watch
     rm other.mojo
     echo event >&4
     soon "stopped five" "watch, after a file is removed"
-    waited=0
-    until [ "$(grep -c "^started five" "$STUB_LOG")" -eq 2 ] || [ "$waited" -gt 200 ]; do
-        waited=$((waited + 1))
-        sleep 0.05
-    done
-    count "started five" 2 "watch, after a file is removed"
+    soon_count "started five" 2 "watch, after a file is removed"
+
+    # So is replacing one with an older file.
+    echo backup >main.mojo.old
+    touch -t 200001010000 main.mojo.old
+    mv main.mojo.old main.mojo
+    echo event >&4
+    soon "started backup" "watch, after a file is replaced with an older one"
+    save five
+    soon "stopped backup" "watch, on a save after an older file"
+    soon_count "started five" 3 "watch, on a save after an older file"
 
     # Stopping it stops the program, and leaves nothing behind.
     stop_watching
     if wait "$watcher"; then fail "watch, when stopped, exits 0"; fi
-    count "stopped five" 2 "watch, when stopped"
+    count "stopped five" 3 "watch, when stopped"
     [ -z "$(ls "$TMPDIR")" ] || fail "watch leaves files behind: $(ls "$TMPDIR")"
 )
 
@@ -568,9 +584,22 @@ mkdir -p "$work/new-create/share/create/reload"
     count "create_launcher.mojo" 2 "watch, reloading, on a save after an update"
     count "started launcher" 4 "watch, reloading, on a save after an update"
 
-    stop_watching
+    # An update during a build has both built again, with the same packages.
+    count "create_wrapper.mojo" 8 "watch, reloading"
+    : >"$STUB_HOLD"
+    save eight
+    soon "building eight" "watch, reloading, on a save before an update"
+    echo 'updated again' >"$STUB_PREFIX/conda-meta/create-0.0.2-0.json"
+    rm "$STUB_HOLD"
+    soon "running eight" "watch, reloading, after an update during a build"
+    count "create_wrapper.mojo" 10 "watch, reloading, after an update during a build"
+    count "create_launcher.mojo" 3 "watch, reloading, after an update during a build"
+    count "started launcher" 5 "watch, reloading, after an update during a build"
+
+    # As closing the terminal does.
+    stop_watching HUP
     if wait "$watcher"; then fail "watch, reloading, when stopped, exits 0"; fi
-    count "stopped launcher" 3 "watch, reloading, when stopped"
+    count "stopped launcher" 4 "watch, reloading, when stopped"
     [ -z "$(ls "$TMPDIR")" ] || fail "watch, reloading, leaves files behind: $(ls "$TMPDIR")"
 )
 

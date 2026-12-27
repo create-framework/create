@@ -542,7 +542,8 @@ cmd_run() {
 #
 #   start               runs a command, noting its process id
 #   events              the pipe watchexec writes a line to for each change
-#   stamp, sources      when the last build started, and the files it had
+#   stamp, sources      when the last build started, and the files it had, with
+#                       their checksums
 #   <n>/<project>       the program the nth build made
 #   <name>.pid, .ended  a command's process id, and that it has ended
 #
@@ -609,7 +610,7 @@ send_events() {
 
 # Ends everything `create watch` started, and removes its files.
 stop_watch() {
-    trap '' INT TERM
+    trap '' INT TERM HUP
     stopping=1
     for ended in launcher program watchexec; do
         [ -z "${watching:-}" ] || stop_command "$ended"
@@ -617,18 +618,26 @@ stop_watch() {
     rm -rf "$watch"
 }
 
-# The project's .mojo files, but for those of its packages and builds; with
-# arguments, only the ones find's tests <...> pick.
+# mojo_files <expression...>: runs find's <expression> on the project's .mojo
+# files, but for those of its packages and builds.
 mojo_files() {
-    find . \( -path ./.pixi -o -path ./build \) -prune -o -name '*.mojo' "$@" -print
+    find . \( -path ./.pixi -o -path ./build \) -prune -o -name '*.mojo' "$@"
 }
 
-# Whether a .mojo file was saved, added, or removed since the last build
-# started. One save can be several events, and a save during a build is an
-# event once it is done, so not every event needs a build.
+# The checksum, size, and path of each of the project's .mojo files. One that
+# is removed meanwhile is left out.
+list_sources() {
+    mojo_files -exec cksum {} + 2>/dev/null | sort
+}
+
+# Whether a .mojo file was saved, added, replaced, or removed since the last
+# build started. One save can be several events, and a save during a build is
+# an event once it is done, so not every event needs a build. The time finds a
+# file saved as it was, which starts a program that ended again, and the
+# checksums one replaced with an older file, such as a backup.
 sources_changed() {
-    [ -n "$(mojo_files -newer "$watch/stamp")" ] \
-        || [ "$(mojo_files | sort)" != "$(cat "$watch/sources")" ]
+    [ -n "$(mojo_files -newer "$watch/stamp" -print)" ] \
+        || [ "$(list_sources)" != "$(cat "$watch/sources")" ]
 }
 
 # What identifies the project's installed Mojo and Create: a checksum of what
@@ -654,25 +663,32 @@ wait_for_launcher() {
     while [ ! -e "$watch/launcher.ended" ]; do sleep 0.1; done
 }
 
+# Whether Mojo or Create was updated since the launcher was built.
+packages_changed() {
+    [ "$(installed_packages)" != "$launcher_packages" ]
+}
+
 # Builds the program as $watch/$build/<project>, and the launcher too when it
-# isn't built yet, at the same time. After an update of Mojo or Create, which
-# `pixi run` may only install now, the launcher is built again: it and the
-# program have to be built with the same Create.
+# isn't built yet, at the same time. They have to be built with the same Mojo
+# and Create, so after an update during the build, which can be `pixi run`
+# installing one, both are built again.
 build_program() {
     if [ -z "$reload" ]; then
         pixi run mojo build main.mojo -o "$watch/$build/${root##*/}"
         return
     fi
     launcher="$watch/launcher/${root##*/}"
-    build_launcher
-    pixi run mojo build --emit shared-lib -D CREATE_RELOAD -I "$root" \
-        "$reload/create_wrapper.mojo" -o "$watch/$build/${root##*/}" || return 1
-    wait_for_launcher
-    if [ "$(installed_packages)" != "$launcher_packages" ]; then
+    while :; do
         build_launcher
+        failed=
+        pixi run mojo build --emit shared-lib -D CREATE_RELOAD -I "$root" \
+            "$reload/create_wrapper.mojo" -o "$watch/$build/${root##*/}" || failed=1
+        # A mistake in the program is reported without waiting.
+        [ -z "$failed" ] || packages_changed || return 1
         wait_for_launcher
-    fi
-    [ -e "$launcher" ]
+        packages_changed || break
+    done
+    [ -z "$failed" ] && [ -e "$launcher" ]
 }
 
 # start_program [args...]: starts the program just built with <args>, in place
@@ -727,7 +743,7 @@ reload_program() {
 build_and_run() {
     build=$((build + 1))
     : >"$watch/stamp"
-    mojo_files | sort >"$watch/sources"
+    list_sources >"$watch/sources"
     mkdir "$watch/$build"
     step "Building project '${root##*/}'"
     if ! build_program; then
@@ -754,7 +770,8 @@ cmd_watch() {
 
     watch=$(mktemp -d)
     trap stop_watch EXIT
-    trap 'exit 130' INT TERM
+    # HUP is the terminal closing, which not every shell runs the EXIT trap for.
+    trap 'exit 130' INT TERM HUP
     # shellcheck disable=SC2016 # expanded when $watch/start runs
     printf 'echo $$ >"$1"\nshift\nexec "$@"\n' >"$watch/start"
     mkfifo "$watch/events"
