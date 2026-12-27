@@ -12,14 +12,13 @@ opaque `Int` addresses. Where a pointer is read through (error
 strings), `Pointer[T, MutUntrackedOrigin]` is used: `MutUntrackedOrigin`
 is the concrete origin the stdlib itself uses for FFI-returned pointers.
 
-Every handle kind (window, renderer, texture, GL context) is this same
-opaque `Int`: nothing here stops passing a texture handle where a
-renderer handle is expected; the compiler can't catch a mixup. Distinct
-nominal wrapper types per handle kind would close that gap, at the cost of
-touching every `SDL` method signature plus both `CPUWindow` and `GLWindow`.
-Deliberately deferred: real gap, but a compile-time-safety nicety rather
-than a correctness bug, so not worth the refactor churn until something
-actually trips over it.
+Every handle kind (window, renderer, texture) is this same opaque `Int`:
+nothing here stops passing a texture handle where a renderer handle is
+expected; the compiler can't catch a mixup. Distinct nominal wrapper types per
+handle kind would close that gap, at the cost of touching every `SDL` method
+signature plus both `CPUWindow` and `GPUWindow`. Deliberately deferred: real
+gap, but a compile-time-safety nicety rather than a correctness bug, so not
+worth the refactor churn until something actually trips over it.
 """
 
 from std.ffi import _DLHandle
@@ -43,21 +42,8 @@ comptime SDL_WINDOW_FULLSCREEN: UInt64 = 0x0000000000000001
 comptime SDL_WINDOW_BORDERLESS: UInt64 = 0x0000000000000010
 comptime SDL_WINDOW_RESIZABLE: UInt64 = 0x0000000000000020
 comptime SDL_WINDOW_MAXIMIZED: UInt64 = 0x0000000000000080
-comptime SDL_WINDOW_OPENGL: UInt64 = 0x0000000000000002
 comptime SDL_WINDOW_HIDDEN: UInt64 = 0x0000000000000008
 comptime SDL_WINDOW_HIGH_PIXEL_DENSITY: UInt64 = 0x0000000000002000
-
-# SDL_GLAttr enum values (positional, per SDL_video.h).
-comptime SDL_GL_DOUBLEBUFFER: Int32 = 5
-comptime SDL_GL_DEPTH_SIZE: Int32 = 6
-comptime SDL_GL_STENCIL_SIZE: Int32 = 7
-comptime SDL_GL_MULTISAMPLEBUFFERS: Int32 = 13
-comptime SDL_GL_MULTISAMPLESAMPLES: Int32 = 14
-comptime SDL_GL_CONTEXT_MAJOR_VERSION: Int32 = 17
-comptime SDL_GL_CONTEXT_MINOR_VERSION: Int32 = 18
-comptime SDL_GL_CONTEXT_PROFILE_MASK: Int32 = 20
-
-comptime SDL_GL_CONTEXT_PROFILE_CORE: Int32 = 0x0001
 
 comptime SDL_EVENT_QUIT: UInt32 = 0x100
 comptime SDL_EVENT_WINDOW_EXPOSED: UInt32 = 0x204
@@ -188,12 +174,12 @@ struct SDL:
         every pad already plugged in as an added event.
 
         `offscreen` starts video on SDL's offscreen driver: windows are never
-        shown and GL contexts come from EGL, so no display server is needed.
-        Except on macOS, which has no EGL: there video starts on its usual
-        Cocoa driver and the window is created hidden (see `_SDLWindow`), as
-        macOS's GL draws for a window that is never shown. That needs a
-        logged-in desktop session, which a Mac reached only over SSH may
-        lack. SDL reads the driver only when video starts, so the hint is reset
+        shown, and no display server is needed. Except on macOS, where video
+        starts on its usual Cocoa driver and a window is created hidden (see
+        `_SDLWindow`). That needs a logged-in desktop session, which a Mac
+        reached only over SSH may lack.
+
+        SDL reads the driver only when video starts, so the hint is reset
         straight after: once every window has closed and video has shut
         down, the next window gets the usual driver. While video is already
         running it keeps the driver it started with, and `offscreen` changes
@@ -304,7 +290,6 @@ struct SDL:
         width: Int32,
         height: Int32,
         resizable: Bool,
-        opengl: Bool = False,
         fullscreen: Bool = False,
         borderless: Bool = False,
         maximized: Bool = False,
@@ -320,8 +305,6 @@ struct SDL:
             flags |= SDL_WINDOW_HIDDEN
         if resizable:
             flags |= SDL_WINDOW_RESIZABLE
-        if opengl:
-            flags |= SDL_WINDOW_OPENGL
         if fullscreen:
             flags |= SDL_WINDOW_FULLSCREEN
         if borderless:
@@ -656,40 +639,6 @@ struct SDL:
         return self.lib.call["SDL_SetWindowRelativeMouseMode", Bool](
             window, enabled
         )
-
-    def gl_set_attribute(self, attr: Int32, value: Int32) raises:
-        if not self.lib.call["SDL_GL_SetAttribute", Bool](attr, value):
-            raise Error("SDL_GL_SetAttribute failed: " + self.get_error())
-
-    def gl_create_context(self, window: Int) raises -> Int:
-        var context = self.lib.call["SDL_GL_CreateContext", Int](window)
-        if context == 0:
-            raise Error("SDL_GL_CreateContext failed: " + self.get_error())
-        return context
-
-    def gl_make_current(self, window: Int, context: Int) raises:
-        if not self.lib.call["SDL_GL_MakeCurrent", Bool](window, context):
-            raise Error("SDL_GL_MakeCurrent failed: " + self.get_error())
-
-    def gl_swap_window(self, window: Int) raises:
-        if not self.lib.call["SDL_GL_SwapWindow", Bool](window):
-            raise Error("SDL_GL_SwapWindow failed: " + self.get_error())
-
-    def gl_destroy_context(self, context: Int) raises:
-        self.lib.call["SDL_GL_DestroyContext"](context)
-
-    def gl_set_swap_interval(self, interval: Int) -> Bool:
-        """A request, like `maximize_window`: some GL drivers can't change
-        it (WSLg's, for one) and fail rather than ignore it."""
-        return self.lib.call["SDL_GL_SetSwapInterval", Bool](Int32(interval))
-
-    def gl_get_proc_address(self, name: String) raises -> Int:
-        var nul_terminated = name.copy()
-        var address = self.lib.call["SDL_GL_GetProcAddress", Int](
-            nul_terminated.as_c_string_span().ptr()
-        )
-        _ = nul_terminated^
-        return address
 
 
 def _motor_strength(strength: Float64) -> UInt16:

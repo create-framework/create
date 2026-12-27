@@ -2,7 +2,7 @@
 of the stencil (`DrawState`), the pixels a texture is given (`TextureUpload`),
 the draw calls (`Draw`), and the parts of a frame they make up (`Segment`).
 
-`FramePlanner` makes them from a frame's commands, and `GLRenderer` carries them
+`FramePlanner` makes them from a frame's commands, and `GPURenderer` carries them
 out. The planner names each texture by an id of its own, and only the renderer
 knows the texture behind it. So nothing here, or in the planner, calls a graphics
 API, and two batches can be drawn as one exactly when their states are equal.

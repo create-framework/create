@@ -9,13 +9,12 @@ case "$(uname)" in
 esac
 export CREATE_LIBRARY
 #
-# Prefers the system's libdrm over the environment's. SDL creates its GL
-# context through the host's Mesa driver, which is built against the host's
-# libdrm, but the environment's lib directory comes first on the search path,
-# so Mesa gets conda-forge's copy instead. Once that copy is older than the
-# one Mesa was built against, the driver fails to load on a missing symbol,
-# and SDL reports it only as "Couldn't find matching GLX visual" or "Could
-# not get EGL display". Preloading the system copies puts them first.
+# Prefers the system's libdrm over the environment's. SDL draws through the
+# host's graphics driver, and Mesa's are built against the host's libdrm, but
+# the environment's lib directory comes first on the search path, so Mesa gets
+# conda-forge's copy instead. Once that copy is older than the one Mesa was
+# built against, the driver can fail to load on a missing symbol, and SDL then
+# finds no graphics card. Preloading the system copies puts them first.
 #
 # Only a copy for this machine's architecture, as ldconfig names it, is
 # preloaded. A no-op where ldconfig knows no system libdrm (a container, say).

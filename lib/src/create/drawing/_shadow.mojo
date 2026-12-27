@@ -3,7 +3,7 @@
 Both replays paint an outer shadow by rendering the command this builds
 before the command itself, so what a shadow *is* (where it lands, which
 silhouette it takes, how spread grows it) is decided once, here, and the CPU
-and GL paths cannot drift on it.
+and GPU paths cannot drift on it.
 
 **One layer.** A shadow is a single silhouette in `shadow_color`, never a
 fill-shadow plus a stroke-shadow: those overlap along the stroke, and a
@@ -24,7 +24,7 @@ A sector or polygon carries the growth itself (its `grow`), and
 CSS, evaluated analytically per pixel rather than by blurring an image: the
 coverage functions at the bottom of this file give the blurred silhouette's
 alpha at a point from its distances to the silhouette's edges. They are
-spelled out again in the GL shader, so keep the two in step.
+spelled out again in the GPU shader, so keep the two in step.
 """
 
 from std.math import abs, asin, exp, max, min, sqrt
@@ -644,7 +644,7 @@ struct BlurredSilhouette(Copyable, Movable):
     triangle's `corner_radius` is left out: its blurred corners are the
     product of their two edges'.
 
-    The GL path evaluates the same formulas from these fields, so the
+    The GPU path evaluates the same formulas from these fields, so the
     fragment shader is the reference for which ones it reads.
     """
 

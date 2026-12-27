@@ -16,9 +16,7 @@ three packed 4-byte fields, no padding (verified against
 
 `SDL_LoadWAV`'s `Uint8 **audio_buf` out-param is a pointer-to-pointer, one
 level deeper than any existing binding handles. It's read back with
-`Pointer[UInt8, MutUntrackedOrigin](unsafe_from_address=...)`, the same
-raw-address-to-Pointer idiom `app/_platform/gl_window.mojo` uses for
-`SDL_GL_GetProcAddress` results.
+`Pointer[UInt8, MutUntrackedOrigin](unsafe_from_address=...)`.
 """
 
 from std.ffi import _DLHandle

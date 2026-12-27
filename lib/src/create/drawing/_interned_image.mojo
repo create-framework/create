@@ -1,8 +1,8 @@
 """An image's pixels once the backend owns them.
 
 Its own module rather than a member of `_backend.mojo` because both replay
-paths need it and the GL one cannot import the CPU one: `_backend` reaches
-`_gl_backend`, so an edge back would close a cycle, the same reason
+paths need it and the GPU one cannot import the CPU one: `_backend` reaches
+`_gpu_renderer`, so an edge back would close a cycle, the same reason
 `_transform.mojo` exists.
 """
 
@@ -11,7 +11,7 @@ from std.memory import ArcPointer
 
 struct _InternedImage(Copyable, Movable):
     """Interned on the first render of an image, so the command
-    buffer carries an id rather than a borrow of program-owned memory. The GL
+    buffer carries an id rather than a borrow of program-owned memory. The GPU
     backend keys its textures by the same id.
 
     Dropped once no render has used it for `IMAGE_KEEP_FRAMES` frames: a

@@ -1,6 +1,6 @@
-"""`_SDLWindow`: what `CPUWindow` and `GLWindow` share: the native window, its
-event pump, the clock, and the gamepads. Each owns one and adds only its
-surface: a pixel buffer, or a GL context."""
+"""`_SDLWindow`: what `CPUWindow` and `GPUWindow` share: the native window, its
+event pump, the clock, and the gamepads. Each owns one and adds only what it
+shows: a pixel buffer, or a graphics device's frames."""
 
 from ._sdl import (
     SDL,
@@ -188,15 +188,11 @@ struct _SDLWindow:
         fullscreen: Bool,
         borderless: Bool,
         maximized: Bool,
-        opengl: Bool = False,
-        gl_attributes: List[Tuple[Int32, Int32]] = [],
         offscreen: Bool = False,
     ) raises:
-        """`gl_attributes` are `SDL_GL_*` pairs, set before the window is
-        created because SDL reads them then. `offscreen` as for
-        `SDL.init_subsystems`; its window is created hidden, which the
-        offscreen driver never shows anyway and which is what keeps it off
-        the screen on macOS."""
+        """`offscreen` as for `SDL.init_subsystems`; its window is created
+        hidden, which the offscreen driver never shows anyway and which is what
+        keeps it off the screen on macOS."""
         self.sdl = SDL()
         self.lacks_title_bars = False
         self.cursors = List[Int](length=SDL_SYSTEM_CURSOR_COUNT, fill=0)
@@ -215,14 +211,11 @@ struct _SDLWindow:
                 self.content_scale = self.sdl.primary_display_content_scale()
                 window_width = Int(round(Float64(width) * self.content_scale))
                 window_height = Int(round(Float64(height) * self.content_scale))
-            for attribute in gl_attributes:
-                self.sdl.gl_set_attribute(attribute[0], attribute[1])
             self.handle = self.sdl.create_window(
                 title,
                 Int32(window_width),
                 Int32(window_height),
                 resizable,
-                opengl=opengl,
                 fullscreen=fullscreen,
                 borderless=borderless,
                 maximized=maximized,

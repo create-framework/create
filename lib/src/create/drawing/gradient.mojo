@@ -41,7 +41,7 @@ comptime _BAYER = SIMD[DType.int32, 16](
     0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5
 )
 """The 4x4 ordered-dither matrix, row by row: pixel `(x, y)` takes entry
-`(y % 4) * 4 + x % 4`. The GL fragment shader holds the same table."""
+`(y % 4) * 4 + x % 4`. The GPU fragment shader holds the same table."""
 
 comptime _FRACTION_BITS = 16
 """The CPU reads between ramp entries in fixed point: a position along the

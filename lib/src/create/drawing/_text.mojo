@@ -75,7 +75,7 @@ struct PlacedGlyph(Copyable, Movable):
     """One glyph of a laid-out string, positioned in device pixels.
 
     What `layout` returns and both backends consume: the CPU replay blits the
-    cached mask at `(x, y)`, the GL one packs that same mask into its atlas and
+    cached mask at `(x, y)`, the GPU one packs that same mask into its atlas and
     emits a quad there. Neither re-derives a pen position, so alignment cannot
     drift between them.
 
@@ -212,7 +212,7 @@ struct TextRenderer(Movable):
     var atlas_generation: Int
     """Bumped whenever a glyph key starts meaning a different bitmap: only
     when the slots run out and are handed out afresh. A backend that caches
-    glyphs of its own (the GL atlas does) watches this and drops them.
+    glyphs of its own (the GPU atlas does) watches this and drops them.
     Switching fonts does not bump it: each face has keys of its own."""
 
     def __init__(out self):
@@ -258,7 +258,7 @@ struct TextRenderer(Movable):
 
         Slots are 10 bits of the key. A renderer that has seen that many
         faces starts over: every cached glyph goes, and `atlas_generation`
-        tells the GL atlas its keys now mean something else.
+        tells the GPU atlas its keys now mean something else.
         """
         if f._id in self._font_slots:
             try:

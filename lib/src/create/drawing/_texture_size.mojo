@@ -1,11 +1,10 @@
 """Fitting pixels into the largest texture a graphics card takes.
 
-A card refuses a texture wider or taller than its `GL_MAX_TEXTURE_SIZE`, often
-16384 texels, where an `Image` may be any size. Pixels over the limit are
-averaged down to it before they are uploaded. Texture coordinates run from 0 to
-1 across a texture whatever its size, so what draws it needn't know, except an
-image fill, which counts in texels: `_tessellate._shade_fill` scales those by
-`texture_size` too.
+A card has a limit to a texture's width and height, often 16384 texels, where
+an `Image` may be any size. Pixels over the limit are averaged down to it
+before they are uploaded. Texture coordinates run from 0 to 1 across a texture
+whatever its size, so what draws it needn't know, except an image fill, which
+counts in texels: `_tessellate._shade_fill` scales those by `texture_size` too.
 """
 
 

@@ -1943,7 +1943,7 @@ def _blit_alpha_mapped[
 ):
     """`_blit_alpha` for a mask that is not upright on the device: each
     pixel in `mapping`'s bounds reads the mask bilinearly at the texel
-    coordinate of its centre, zero outside the mask, as the GL atlas's
+    coordinate of its centre, zero outside the mask, as the GPU atlas's
     linear filter does, so a turned glyph stays as smooth as an upright
     one, and its edge needs no antialiasing of its own.
 

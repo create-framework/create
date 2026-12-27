@@ -2,7 +2,7 @@
 
 The planner reads a frame's commands and makes `Segment`s of them, each with its
 uploads, its vertices, and its draws (`_frame_plan.mojo`). It calls no graphics
-API: `GLRenderer` carries the segments out. Where a triangle goes is decided in
+API: `GPURenderer` carries the segments out. Where a triangle goes is decided in
 `_tessellate.mojo`; what is decided here is which triangles share a draw call,
 and what is in the textures they sample.
 
@@ -134,9 +134,9 @@ comptime _EMPTY_BOX = SIMD[DType.float32, 4](
 )
 """A box around nothing, which growing by another box makes that box."""
 comptime _IMAGE_SLOTS = 12
-"""Image textures one batch can sample, each on a slot of its own. OpenGL 3.3
-promises 16 texture units to the fragment shader: the atlas, the ramps, and
-the unit textures are uploaded on take three of them."""
+"""Image textures one batch can sample, each on a slot of its own.
+Every graphics card gives the fragment shader at least 16 samplers: these, the
+atlas's, and the ramps' take 14 of them."""
 comptime _RAMP_ROWS = 256
 """Gradient ramps the ramp texture holds at once, one per row. A frame with
 more distinct gradients than this starts a segment and the texture over, so it
@@ -155,7 +155,7 @@ holds, but more than a line of text that large shows at once."""
 comptime _ATLAS_PAD = 1
 """Texels of blank left between packed glyphs, and before the first one.
 
-`GL_LINEAR` samples a neighbourhood, so without a gutter a glyph's edge would
+A linear filter samples a neighbourhood, so without a gutter a glyph's edge would
 pick up the one packed beside it. The leading pad, above the first shelf as
 well as left of every glyph, keeps texel (0, 0) (the white texel) out of
 the allocator's reach, and gives every glyph a blank texel all round, which

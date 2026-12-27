@@ -3,7 +3,7 @@ renderer, with its glyph cache, and the images the commands name by id.
 
 Kept apart from the command buffer and from either replay: commands are
 recorded against it (`intern_image` at record time, text measured through
-it), the CPU replay and `GLRenderer` both draw from it, and it outlives the
+it), the CPU replay and `GPURenderer` both draw from it, and it outlives the
 frame, as fonts and images have to.
 """
 

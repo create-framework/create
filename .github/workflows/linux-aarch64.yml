@@ -1,8 +1,8 @@
 # The 64-bit ARM Linux checks, run by hand: Actions → Linux aarch64 → Run
 # workflow, on any branch. Run them before relying on a change that could
-# behave differently there (atomics and threads, SIMD widths, GL, library
-# search), and before a release. Headless GL runs on Mesa's EGL, as in
-# ci.yml. The steps are platform.yml's.
+# behave differently there (atomics and threads, SIMD widths, the GPU,
+# library search), and before a release. The GPU tests run on Mesa's Vulkan
+# driver for the CPU, as in ci.yml. The steps are platform.yml's.
 name: Linux aarch64
 
 on:
@@ -17,4 +17,4 @@ jobs:
       # As in ci.yml, built for a fixed CPU so the caches serve every
       # runner: the release's, which every ARM runner has.
       target-cpu: cortex-a76
-      mesa: true
+      vulkan: true

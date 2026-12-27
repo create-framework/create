@@ -5,7 +5,7 @@ each one SDL takes by address, field for field as `SDL_gpu.h` declares it.
 `test_gpu_bindings.mojo` checks their layouts against C's.
 
 `drawing` must not import the window (see lib/ARCHITECTURE.md), so this module
-opens SDL itself, as `_gl.mojo` does. **SDL's video subsystem must be running
+opens SDL itself. **SDL's video subsystem must be running
 when `GPU()` is constructed**, though no window has to be open.
 
 A device, a texture, a command buffer, and the like are pointers to types only

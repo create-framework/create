@@ -99,8 +99,8 @@ jobs:
             run: pixi run run-examples --shard 2/2
           # The suite in four shards on four runners: built cold, after a
           # library change, it is about an hour of CPU, three times what one
-          # runner gets through in the time the other checks take. GL tests
-          # skip without a context; here a skip means the Mesa setup broke,
+          # runner gets through in the time the other checks take. GPU tests
+          # skip without a device; here a skip means the Mesa setup broke,
           # so it fails the job rather than passing silently.
           - name: linux-x86-64-tests-1
             run: pixi run test --shard 1/4 | tee test.log && ! grep -q SKIP test.log
@@ -112,11 +112,11 @@ jobs:
             run: pixi run test --shard 4/4 | tee test.log && ! grep -q SKIP test.log
     steps:
       - uses: actions/checkout@v7
-      - name: Install Mesa
+      - name: Install Mesa's Vulkan drivers
         if: startsWith(matrix.name, 'linux-x86-64-tests')
         run: |
           sudo apt-get update
-          sudo apt-get install -y libegl1 libgl1-mesa-dri mesa-vulkan-drivers
+          sudo apt-get install -y mesa-vulkan-drivers
       - uses: prefix-dev/setup-pixi@v0.11.0
         with:
           cache: true
