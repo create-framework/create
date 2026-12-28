@@ -23,8 +23,10 @@ comptime BASE = -783.0
 the largest circle that fits in the file, whose edge they touch. A round crop,
 such as a profile picture, then keeps the whole triangle, and it looks centred
 in the square too."""
-comptime OUTLINE = 15
-"""The width of the outlined file's edge."""
+comptime OUTLINE = 60
+"""The width of the outlined file's edge, before the file is drawn smaller to
+make room for it. It is about a pixel wide where the logo is 32 pixels high, as
+in a website's header."""
 
 
 @fieldwise_init
@@ -58,7 +60,10 @@ struct Generator(Program):
             for triangle in triangles(pointing_up=True):
                 canvas.draw(triangle)
         else:
-            draw_in_colour(canvas, outlined=variant.outlined)
+            with canvas.transform():
+                if variant.outlined:
+                    canvas.scale(outlined_scale())
+                draw_in_colour(canvas, outlined=variant.outlined)
 
         var area = canvas.bounds()
         if variant.trimmed:
@@ -105,7 +110,7 @@ def draw_in_colour(mut canvas: Canvas, *, outlined: Bool):
         if outlined:
             canvas.stroke(Color.WHITE, thickness=OUTLINE)
             canvas.stroke_alignment(StrokeAlign.OUTSIDE)
-            canvas.stroke_join(StrokeJoin.ROUND)
+            canvas.stroke_join(StrokeJoin.MITER)
         canvas.triangle(corner(0, 0), corner(4, 0), corner(4, 4))
 
     # The gap in the middle bulges a little under the coloured triangle on each
@@ -168,6 +173,16 @@ def corner(row: Int, index: Int) -> Point:
         (Float64(index) - Float64(row) / 2) * step,
         BASE + Float64(4 - row) * step * sqrt(3.0) / 2,
     )
+
+
+def outlined_scale() -> Float64:
+    """How much smaller the outlined file is drawn, so that the bottom two
+    corners of its edge touch the circle the triangle's touch in the others."""
+    # The edge meets in a point at each corner, sqrt(3) times its width further
+    # out to the side than the triangle's.
+    var x = SIDE / 2 + sqrt(3.0) * OUTLINE
+    var y = BASE - OUTLINE
+    return SIZE / 2 / sqrt(x * x + y * y)
 
 
 def trim() -> Rectangle:
