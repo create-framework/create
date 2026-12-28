@@ -7,7 +7,7 @@ from create.color.blend_mode import BlendMode, _blend_lanes
 from create.color.color import Color, _multiplied
 from create.color.color import _tinted as _tinted_color
 from create.image._source import _Source
-from create.math.transform import Transform
+from create.math._transform32 import _Transform32
 from ._shader_paint import _ShadeRow, _ShaderPaint
 from create.text.font import _GlyphInfo
 from create.drawing.gradient import (
@@ -384,8 +384,8 @@ struct _PlacedShader(Copyable, ImplicitlyCopyable, Movable):
     `tint` multiplies the colours it gives."""
 
     var paint: _ShaderPaint
-    var to_position: Transform
-    var to_local: Transform
+    var to_position: _Transform32
+    var to_local: _Transform32
     var source: _Source
     var tint: Color
 

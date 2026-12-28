@@ -17,8 +17,8 @@ from create.color.color import Color
 from create.image._source import _Source
 from create.image.pixel import Pixel
 from create.image.shader import Shader, _check_fields
-from create.math.point import Point
-from create.math.transform import Transform
+from create.math._transform32 import _Transform32
+from create.math.point import Point32
 
 
 comptime _ShadeCallback = def(Int, Int) thin abi("C") -> None
@@ -42,8 +42,8 @@ struct _ShadeRow(Movable):
     var y: Int
     var x: Int
     var count: Int
-    var to_position: Transform
-    var to_local: Transform
+    var to_position: _Transform32
+    var to_local: _Transform32
     var source: _Source
     var colors: Pointer[UInt8, MutUntrackedOrigin]
 
@@ -53,8 +53,8 @@ struct _ShadeRow(Movable):
         y: Int,
         x: Int,
         count: Int,
-        to_position: Transform,
-        to_local: Transform,
+        to_position: _Transform32,
+        to_local: _Transform32,
         source: _Source,
         colors: Pointer[UInt8, MutUntrackedOrigin],
     ):
@@ -70,11 +70,11 @@ struct _ShadeRow(Movable):
 def _shade_row[S: Shader](shader: Int, row: Int) abi("C"):
     ref s = at[S](shader)
     ref r = at[_ShadeRow](row)
-    var cy = Float64(r.y) + 0.5
+    var cy = Float32(r.y) + 0.5
     for i in range(r.count):
         # Each pixel mapped on its own rather than stepped from the last, so
         # a pixel's numbers don't depend on where its run starts.
-        var center = Point(Float64(r.x + i) + 0.5, cy)
+        var center = Point32(Float32(r.x + i) + 0.5, cy)
         var c = s.color(
             Pixel(
                 _position=r.to_position.apply(center),

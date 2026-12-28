@@ -15,6 +15,7 @@ from std.memory import ArcPointer, unsafe_memcpy
 from create.math.transform import Transform
 from ._shade import placed_shader, shade_rect
 from create.image._source import _Source
+from create.math._transform32 import _Transform32
 
 from ._command import (
     CirclePayload,
@@ -1095,7 +1096,7 @@ struct CpuReplay(Movable):
             source.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin](),
             width,
             height,
-            m,
+            _Transform32(m),
         )
         var shaded = shade_rect(placed, 0, lo, width, hi - lo)
         _ = source^

@@ -325,6 +325,13 @@ is called both where `_ShaderPaint.of` wraps a shader and in `Image.filter`. A s
 always as large as what it shades, so `pixel.color` is the source's pixel in the same column and
 row. Working it out from `position` could give the pixel beside it, since a `Point32` is rounded.
 
+**From a pixel's column and row to the colour its shader gives, nothing uses `Float64`,** so all of
+it, `Pixel` and `_Source` included, could be compiled for a graphics card that has none. A command's
+transforms are combined and inverted as `Transform`s, and only the finished ones are rounded, once,
+to the `_Transform32`s (`create/math/_transform32.mojo`) that place each pixel. So a shape far from
+the origin, with the camera there too, still gets a precise `local`. The style's tint is applied
+after the shader, and does use `Float64`.
+
 - **It rides on `Paint` as `fill_source`,** where a gradient or an image does, so a fill has one of
   the three. Tint and opacity can't be folded into colours not yet known, so
   `RenderCommand.__init__` keeps them as the `tint` of its `_ShaderFill`, which multiplies each

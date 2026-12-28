@@ -111,6 +111,7 @@ from ._tessellate import (
 )
 from ._shade import placed_shader, shade_rect
 from create.image._source import _Source
+from create.math._transform32 import _Transform32
 from ._stroke import aligned_stroke, stroke_offset
 from ._shadow import (
     blurs_analytically,
@@ -628,7 +629,7 @@ struct FramePlanner(Movable):
             pixels.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin](),
             self.width,
             self.height,
-            c.transform,
+            _Transform32(c.transform),
         )
         var rgba = shade_rect(placed, 0, 0, self.width, self.height)
         _ = pixels^

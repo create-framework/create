@@ -6,7 +6,8 @@ from create.image.pixel_buffer import PixelBuffer
 from create.image.pixel import Pixel
 from create.image.shader import Shader
 from create.image._source import _Source
-from create.math.point import Point
+from create.math._transform32 import _Transform32
+from create.math.point import Point, Point32
 from create.math.transform import Transform
 from create.math.vector import Vector, Vector32
 
@@ -163,11 +164,11 @@ def test_color_is_the_sources_pixel_in_the_same_column_and_row() raises -> None:
         bytes.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin](),
         3,
         1,
-        Transform(translation=Vector(-far, 0)),
+        _Transform32(Transform(translation=Vector(-far, 0))),
     )
     var pixel = Pixel(
-        _position=Point(far + 1.5, 0.5),
-        _local=Point(0, 0),
+        _position=Point32(Point(far + 1.5, 0.5)),
+        _local=Point32(0, 0),
         _column=1,
         _row=0,
         _source=source,

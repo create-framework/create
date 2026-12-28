@@ -4,6 +4,7 @@ and the GPU backend uploads the rectangle as a texture (see the README's
 "Shaders")."""
 
 from create.image._source import _Source
+from create.math._transform32 import _Transform32
 from create.math.point import Point
 from create.math.transform import Transform
 from create.math.vector import Vector
@@ -15,13 +16,14 @@ from ._raster import _PlacedShader
 def placed_shader(c: RenderCommand, m: Transform) -> _PlacedShader:
     """`c`'s fill shader placed in device pixels, for a command mapped to
     them by `m`: its `position` in `c`'s own coordinates, and its `local`
-    across its `_fill_box`."""
+    across its `_fill_box`. The transforms are combined in `Float64`, and
+    only the results rounded."""
     var fill = c.paint._fill_shader().value()
     var to_position = m.inverse()
     return _PlacedShader(
         fill.shader,
-        to_position,
-        box_to_local(_fill_box(c)) @ to_position,
+        _Transform32(to_position),
+        _Transform32(box_to_local(_fill_box(c)) @ to_position),
         _Source.none(),
         fill.tint,
     )

@@ -43,6 +43,7 @@ from create.drawing._image_fill import _ImageFill, _TexelMapping
 from create.drawing._lanes import _lanes_of_colors, _pixel
 from create.drawing._shader_paint import _ShaderPaint
 from create.image._source import _Source
+from create.math._transform32 import _Transform32
 from create.image.pixel import Pixel
 from create.image.shader import Shader
 from std.memory import ArcPointer
@@ -1253,8 +1254,8 @@ def _paints_per_pixel() -> List[FillPaint]:
         FillPaint(
             _PlacedShader(
                 _ShaderPaint.of(_Speckles()),
-                Transform(scale=1.0),
-                Transform(scale=0.1),
+                _Transform32(Transform(scale=1.0)),
+                _Transform32(Transform(scale=0.1)),
                 _Source.none(),
                 Color(255, 200, 90, 230),
             )

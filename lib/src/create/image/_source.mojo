@@ -1,7 +1,7 @@
 from create.color.color import Color32
+from create.math._transform32 import _Transform32
 from create.math.functions import floor
-from create.math.point import Point, Point32
-from create.math.transform import Transform
+from create.math.point import Point32
 
 
 @fieldwise_init
@@ -15,7 +15,7 @@ struct _Source(Copyable, ImplicitlyCopyable, Movable):
     sample, as for a shape's fill."""
     var width: Int
     var height: Int
-    var to_texel: Transform
+    var to_texel: _Transform32
     """From a `position` to the buffer's own coordinates: x across and y
     down, in pixels, from the top-left corner, so pixel `(i, j)` covers
     `[i, i + 1) × [j, j + 1)` and its centre is at `(i + 0.5, j + 0.5)`."""
@@ -23,7 +23,7 @@ struct _Source(Copyable, ImplicitlyCopyable, Movable):
     @staticmethod
     def none() -> _Source:
         """Nothing to sample: every read is `Color32.TRANSPARENT`."""
-        return _Source(None, 0, 0, Transform())
+        return _Source(None, 0, 0, _Transform32())
 
     def texel(self, column: Int, row: Int) -> Color32:
         """The pixel in `column` of `row`, clamped to the buffer's edge, or
@@ -48,7 +48,7 @@ struct _Source(Copyable, ImplicitlyCopyable, Movable):
         tint its neighbours."""
         if not self.pixels or self.width <= 0 or self.height <= 0:
             return Color32.TRANSPARENT
-        var t = Point32(self.to_texel.apply(Point(point)))
+        var t = self.to_texel.apply(point)
         var tx = t.x - 0.5 if t.x == t.x else Float32(0)
         var ty = t.y - 0.5 if t.y == t.y else Float32(0)
         # Clamped before `floor`, so a point far outside can't overflow `Int`.
