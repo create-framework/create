@@ -470,6 +470,11 @@ The program keeps running while the new code is built, which takes several secon
 then takes over in the same window. If the build fails, the compiler's error is printed in the
 terminal, and the program runs on with its old code until you save a version that builds.
 
+**The window's title shows how the build is going.** It ends in `(building...)` while the new code
+is built, and in `(build failed)` while the program runs on with old code because the new code
+didn't build or couldn't start. `app.window.title()` returns the title without it. Once the new code
+runs with the state kept, the terminal says how long that took, such as `Updated in 2.4 s`.
+
 **The program's state is kept.** Its fields keep their values, so a ball in flight flies on, and the
 time, the camera, and the run's settings stay as they are too. Only the code changes: the next frame
 calls the new `update`. Change a colour, a speed, or a rule in `update`, and you see it where you

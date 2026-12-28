@@ -26,6 +26,7 @@ from ._events import apply_events
 from ._step import first_step, step
 from ._window_loop import (
     _AppliedWindow,
+    _apply_title,
     _apply_window_dials,
     _apply_window_mode,
     _FramePacer,
@@ -124,6 +125,7 @@ def _show(mut win: GPUWindow, mut renderer: GPURenderer) raises -> Bool:
 def _wait_until_shown(
     mut win: GPUWindow,
     mut renderer: GPURenderer,
+    mut applied: _AppliedWindow,
     app: App,
     every_frame: Bool,
     mut refused: Bool,
@@ -137,12 +139,13 @@ def _wait_until_shown(
         var idle = _idle_ms(win, app, every_frame)
         if idle == 0 or _reload()[].check():
             break
+        _apply_title(win, applied, app)
         var timeout_ms = _RETRY_MS if idle < 0 else min(idle, _RETRY_MS)
         if win.wait_events(timeout_ms):
             return win.ticks() - start
         refused = not _show(win, renderer)
     var tried = win.ticks() - start
-    return tried + _wait_if_idle(win, app, every_frame)
+    return tried + _wait_if_idle(win, applied, app, every_frame)
 
 
 def _run_loop(
@@ -174,6 +177,7 @@ def _run_loop(
             _wait_until_shown(
                 win,
                 renderer,
+                applied,
                 app,
                 Bool(state._backend[].captures.recording) or Bool(frames),
                 refused,

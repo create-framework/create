@@ -339,6 +339,9 @@ cat >"$work/bin/mojo" <<'EOF'
 #!/bin/sh
 source=$(head -n 1 main.mojo)
 echo "building $source" >>"$STUB_LOG"
+# What the window's title would show, in the folder above the build's own.
+for output; do :; done
+echo "progress $source $(cat "${output%/*/*}/newest.progress" 2>/dev/null)" >>"$STUB_LOG"
 while [ -e "$STUB_HOLD" ]; do sleep 0.05; done
 if [ "$source" = broken ]; then
     echo "stub: main.mojo is broken" >&2
@@ -373,6 +376,7 @@ echo "started launcher $*" >>"$STUB_LOG"
 while :; do
     library=$(cat "$CREATE_RELOAD")
     rm "$CREATE_RELOAD"
+    [ ! -e "$CREATE_RELOAD.progress" ] || echo "progress when running" >>"$STUB_LOG"
     program=$(cat "$library")
     echo "running $program" >>"$STUB_LOG"
     while [ ! -e "$CREATE_RELOAD" ] || [ -e "$STUB_STUCK" ]; do
@@ -546,6 +550,14 @@ mkdir -p "$work/new-create/share/create/reload"
     # A failed build is not announced.
     save broken
     soon "building broken" "watch, reloading, on a mistake"
+    logged "progress two building" "watch, reloading, during a build"
+    not_logged "progress when running" "watch, reloading, once a build succeeds"
+    waited=0
+    until [ "$(cat "$TMPDIR"/*/newest.progress)" = failed ] || [ "$waited" -gt 200 ]; do
+        waited=$((waited + 1))
+        sleep 0.05
+    done
+    [ "$waited" -le 200 ] || fail "watch does not tell the program that a build failed"
     save three
     soon "running three" "watch, reloading, after a mistake"
     not_logged "running broken" "watch, reloading, on a mistake"

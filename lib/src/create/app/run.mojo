@@ -115,6 +115,7 @@ def _run_loop(
         var waited = (
             _wait_if_idle(
                 win,
+                applied,
                 app,
                 Bool(state._backend[].captures.recording) or Bool(frames),
             )

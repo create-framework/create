@@ -3,7 +3,7 @@ they present through. Separate from `_step.mojo`, which the headless loops
 import and which must not pull in a window."""
 
 from std.math import ceil
-from std.time import sleep
+from std.time import perf_counter_ns, sleep
 
 from create.app._platform import (
     NativeWindow,
@@ -123,7 +123,9 @@ struct _ShownFrame(Movable):
 
 def _wait_if_idle[
     W: NativeWindow
-](mut win: W, app: App, every_frame: Bool) raises -> Int:
+](
+    mut win: W, mut applied: _AppliedWindow, app: App, every_frame: Bool
+) raises -> Int:
     """Wait for an event, or until the time a frame was asked for, if
     `app.time._wake_time` says to wait; return the nanoseconds waited, which
     the clock leaves out of scaled time. `every_frame` never waits: a
@@ -131,7 +133,8 @@ def _wait_if_idle[
     wait for an event could hold up for ever.
 
     While a program can reload, the wait looks for newer code every
-    `_CHECK_INTERVAL_MS`, and ends early when there is some."""
+    `_CHECK_INTERVAL_MS`, and ends early when there is some. It keeps the
+    title up to date with the build meanwhile, without running a frame."""
     var start = win.ticks()
     var timeout_ms = _idle_ms(win, app, every_frame)
     if timeout_ms == 0:
@@ -140,6 +143,7 @@ def _wait_if_idle[
         _ = win.wait_events(timeout_ms)
         return win.ticks() - start
     while not _reload()[].check():
+        _apply_title(win, applied, app)
         var slice = _CHECK_INTERVAL_MS
         if timeout_ms >= 0:
             var waited_ms = (win.ticks() - start) // 1_000_000
@@ -165,15 +169,28 @@ def _idle_ms[
     return max(Int(ceil(seconds * 1000)), 0)
 
 
+def _apply_title[
+    W: NativeWindow
+](mut win: W, mut applied: _AppliedWindow, app: App) raises:
+    """Send the window its title, if it changed: the program's, and while
+    `create watch` runs it, how the build is going. `app.window.title()` is
+    the program's alone."""
+    ref reload = _reload()[]
+    var title = app.window._title
+    if reload.is_on():
+        title += reload.title_mark(Int(perf_counter_ns()))
+    if title != applied.title:
+        win.set_title(title)
+        applied.title = title
+
+
 def _apply_window_dials[
     W: NativeWindow
 ](mut win: W, mut applied: _AppliedWindow, app: App) raises:
     """Send the window the title, resizability, cursor, pointer lock, text
     input, and clipboard the program set, if they changed. Called before
     presenting, so the change shows with the frame it was made in."""
-    if app.window._title != applied.title:
-        win.set_title(app.window._title)
-        applied.title = app.window._title
+    _apply_title(win, applied, app)
     if app.window._resizable != applied.resizable:
         win.set_resizable(app.window._resizable)
         applied.resizable = app.window._resizable

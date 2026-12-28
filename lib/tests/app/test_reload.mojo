@@ -223,5 +223,41 @@ def test_a_library_that_opens_is_news() raises -> None:
     remove(_ANNOUNCEMENT)
 
 
+def test_the_title_says_how_the_build_goes() raises -> None:
+    comptime progress = _ANNOUNCEMENT + ".progress"
+    if exists(progress):
+        remove(progress)
+    var reload = _Reload()
+    reload.begin(_ANNOUNCEMENT, "old.so")
+    reload.read_progress(1_000_000_000)
+    assert_equal(reload.title_mark(1_000_000_000), "")
+    with open(progress, "w") as file:
+        file.write("building\n")
+    reload.read_progress(1_000_000_000)
+    # Read again as the build goes on, which doesn't start the count again.
+    reload.read_progress(1_400_000_000)
+    assert_equal(reload.title_mark(1_400_000_000), " (building.)")
+    assert_equal(reload.title_mark(1_500_000_000), " (building..)")
+    assert_equal(reload.title_mark(2_000_000_000), " (building...)")
+    assert_equal(reload.title_mark(2_500_000_000), " (building.)")
+    # Ctrl+Shift+R during the build runs the same library again.
+    reload.begin(_ANNOUNCEMENT, "old.so")
+    assert_equal(reload.title_mark(2_500_000_000), " (building.)")
+    with open(progress, "w") as file:
+        file.write("failed\n")
+    reload.read_progress(3_000_000_000)
+    assert_equal(reload.title_mark(3_000_000_000), " (build failed)")
+    # The next build starts, and succeeds.
+    with open(progress, "w") as file:
+        file.write("building\n")
+    reload.read_progress(4_000_000_000)
+    assert_equal(reload.title_mark(4_000_000_000), " (building.)")
+    remove(progress)
+    reload.read_progress(5_000_000_000)
+    assert_equal(reload.title_mark(5_000_000_000), "")
+    # Kept to say how long the update took.
+    assert_equal(reload.building_since, 4_000_000_000)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

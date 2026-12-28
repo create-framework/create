@@ -21,6 +21,10 @@ The file is removed as soon as a run sees it, either way, which tells
 takes. A program that is stuck never looks, so `create watch` starts it again
 instead.
 
+`create watch` also says how the build is going, in a file beside that one: the
+window's title shows it (`title_mark`), and a run that has gone on in new code
+says how long the update took.
+
 Ctrl+Shift+R starts the program again too, for an edit to `__init__`, which a
 kept state never runs. The windowed loops read it (`_events.mojo`).
 
@@ -47,6 +51,9 @@ from .run_settings import RunSettings
 
 comptime _CHECK_INTERVAL_MS = 100
 """How often a run looks for newer code."""
+
+comptime _DOT_NS = 500_000_000
+"""How long the title shows each number of dots while a build runs."""
 
 comptime _MAKES_WAY = "the program makes way for a newer build of it"
 """What `run` raises to end a `main` that calls it again when it must not run
@@ -89,6 +96,17 @@ struct _Reload(Movable):
     """Whether `run` is to note what it is given, rather than run it."""
     var captures: List[_Capture]
     """What `run` noted, a value for each call."""
+    var is_building: Bool
+    """Whether `create watch` is building the program."""
+    var building_since: Int
+    """When that build was first seen, in `perf_counter_ns`'s nanoseconds,
+    until its code runs or it fails; 0 when none was."""
+    var has_failed: Bool
+    """Whether the newest build failed, or could not take over, so that the
+    code that runs is older than the program's files."""
+    var has_updated: Bool
+    """Whether the run went on in a new build whose first frame is still to
+    run."""
 
     def __init__(out self):
         self.announcement = ""
@@ -99,10 +117,20 @@ struct _Reload(Movable):
         self.settings = RunSettings()
         self.noting = False
         self.captures = List[_Capture]()
+        self.is_building = False
+        self.building_since = 0
+        self.has_failed = False
+        self.has_updated = False
 
     def begin(mut self, announcement: String, library: String):
         """Say that `library`'s program is about to run, until `announcement`,
         a file, names another."""
+        if library != self.library:
+            # Another build took over. The same one, started again, leaves the
+            # build going on as it is.
+            self.building_since = 0
+            self.has_failed = False
+        self.has_updated = False
         self.announcement = announcement
         self.library = library
         self.next = ""
@@ -128,6 +156,55 @@ struct _Reload(Movable):
         remove(taken)
         return library
 
+    def read_progress(mut self, now: Int):
+        """Read how the build is going, at `now`, from the file `create watch`
+        keeps beside the announcement. It holds `building` or `failed`, and is
+        gone once a build succeeds."""
+        var progress: String
+        try:
+            with open(self.announcement + ".progress", "r") as file:
+                progress = String(file.read().strip())
+        except:
+            progress = ""
+        if progress == "building":
+            if not self.is_building:
+                self.building_since = now
+            self.is_building = True
+            self.has_failed = False
+            return
+        self.is_building = False
+        if progress == "failed":
+            self.building_since = 0
+            self.has_failed = True
+
+    def title_mark(self, now: Int) -> String:
+        """What the window's title ends with at `now`, to say how the build is
+        going; empty when there is nothing to say."""
+        if self.is_building:
+            var dots = 1 + (now - self.building_since) // _DOT_NS % 3
+            return String(" (building", "." * dots, ")")
+        return " (build failed)" if self.has_failed else ""
+
+    def report_update(mut self):
+        """Say that the program runs on in a new build, and how long that took
+        from when the build was first seen."""
+        self.has_updated = False
+        if self.building_since:
+            var nanoseconds = Int(perf_counter_ns()) - self.building_since
+            var tenths = (nanoseconds + 50_000_000) // 100_000_000
+            print(
+                "Updated in ",
+                tenths // 10,
+                ".",
+                tenths % 10,
+                " s",
+                sep="",
+                file=stderr,
+            )
+        else:
+            print("Updated", file=stderr)
+        self.building_since = 0
+
     def is_on(self) -> Bool:
         return Bool(self.announcement)
 
@@ -145,11 +222,13 @@ struct _Reload(Movable):
         if self.checked and now - self.checked < _CHECK_INTERVAL_MS * 1_000_000:
             return False
         self.checked = now
+        self.read_progress(now)
         var newest: String
         try:
             newest = self.take()
         except:
             return False  # nothing is announced
+        self.is_building = False
         try:
             # Opened while the running program can still go on without it.
             # The launcher opens it again to run it, which costs nothing.
@@ -163,6 +242,7 @@ struct _Reload(Movable):
                 e,
                 file=stderr,
             )
+            self.has_failed = True
             return False
         self.next = newest
         return True
@@ -230,6 +310,7 @@ def _goes_on(mut driver: _Driver, mut app: App) -> Bool:
             file=stderr,
         )
         reload.next = ""
+        reload.has_failed = True
         return True
     if app.time._still:
         return _start_again("it has no `update`")
@@ -255,6 +336,8 @@ def _goes_on(mut driver: _Driver, mut app: App) -> Bool:
         reload.title = new.title
     reload.library = reload.next
     reload.next = ""
+    reload.has_failed = False
+    reload.has_updated = True
     return True
 
 
@@ -262,10 +345,13 @@ def _lost_update(app: App, still: Bool) -> Bool:
     """Whether the run went on in a build that no longer has an `update`, which
     shows only once it is called: `still` is what the frame then says. The
     program starts again, since a still picture is what `__init__` draws, and
-    the run is to end."""
-    if not still or app.time._still:
-        return False
+    the run is to end. Called after every frame, so it also reports an update
+    once the new code's first frame has run."""
     ref reload = _reload()[]
+    if not still or app.time._still:
+        if reload.has_updated:
+            reload.report_update()
+        return False
     reload.start_again()
     return not _start_again("it has no `update`")
 
