@@ -1,6 +1,7 @@
-# How save_image, save_screenshot, and start_recording name their files. The
-# numbers a run hands out are kept for the whole process, so each test uses a
-# folder or a name of its own.
+# Which files save_image, save_screenshot, and start_recording write: the path
+# given, or a numbered one without a path. The numbering itself is tested in
+# lib/tests/files/test_numbered_path.mojo. The numbers a run hands out are kept
+# for the whole process, so each test uses a folder or a name of its own.
 
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
@@ -24,20 +25,10 @@ def _folder(name: String) raises -> String:
     return folder
 
 
-def _touch(path: String) raises:
-    with open(path, "w") as f:
-        f.write("")
-
-
 def _canvas() raises -> Canvas:
     var canvas = Canvas(20, 10)
     canvas.background(Color.BLUE)
     return canvas^
-
-
-def test_it_prints_by_name() raises -> None:
-    assert_equal(String(FileNaming.EXACT), "FileNaming.EXACT")
-    assert_equal(String(FileNaming.NUMBERED), "FileNaming.NUMBERED")
 
 
 def test_a_path_is_used_exactly_and_replaced() raises -> None:
@@ -47,53 +38,6 @@ def test_a_path_is_used_exactly_and_replaced() raises -> None:
     canvas.save_image(folder + "poster.png")
     assert_equal(listdir(folder), ["poster.png"])
     assert_equal(Image.load(folder + "poster.png").width(), 20)
-
-
-def test_numbered_saves_count_up_from_one() raises -> None:
-    var folder = _folder("count")
-    var canvas = _canvas()
-    canvas.save_image(folder + "frame.png", naming=FileNaming.NUMBERED)
-    canvas.save_image(folder + "frame.png", naming=FileNaming.NUMBERED)
-    assert_true(exists(folder + "frame-0001.png"))
-    assert_true(exists(folder + "frame-0002.png"))
-    assert_false(exists(folder + "frame.png"))
-
-
-def test_numbering_carries_on_after_the_highest_in_the_folder() raises -> None:
-    var folder = _folder("carry_on")
-    _touch(folder + "shot-0003.png")
-    _touch(folder + "shot-0007.png")
-    _touch(folder + "shot-12345678901.png")  # too long to be a number
-    _touch(folder + "shot-0099.gif")  # another extension
-    _touch(folder + "shot-final.png")
-    _touch(folder + "other-0042.png")
-    var canvas = _canvas()
-    canvas.save_image(folder + "shot.png", naming=FileNaming.NUMBERED)
-    assert_true(exists(folder + "shot-0008.png"))
-
-
-def test_numbers_grow_past_four_digits() raises -> None:
-    var folder = _folder("wide")
-    _touch(folder + "big-9999.png")
-    var canvas = _canvas()
-    canvas.save_image(folder + "big.png", naming=FileNaming.NUMBERED)
-    assert_true(exists(folder + "big-10000.png"))
-
-
-def test_a_name_without_an_extension_is_numbered_at_its_end() raises -> None:
-    var folder = _folder("bare")
-    var canvas = _canvas()
-    canvas.save_image(folder + "frame", naming=FileNaming.NUMBERED)
-    assert_true(exists(folder + "frame-0001"))
-
-
-def test_screenshots_are_numbered_too() raises -> None:
-    var folder = _folder("screenshot")
-    var canvas = _canvas()
-    canvas.save_screenshot(folder + "shot.png", naming=FileNaming.NUMBERED)
-    canvas.save_screenshot(folder + "shot.png", naming=FileNaming.NUMBERED)
-    assert_true(exists(folder + "shot-0001.png"))
-    assert_true(exists(folder + "shot-0002.png"))
 
 
 def test_with_no_path_each_is_numbered_beside_the_caller() raises -> None:
@@ -124,19 +68,15 @@ struct Saver(Program):
     var _unused: Int
 
     def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        canvas.save_image(
-            _ROOT + "frames/frame.png", naming=FileNaming.NUMBERED
-        )
+        canvas.save_image(numbered_path(_ROOT + "frames/frame.png"))
         canvas.start_recording(
-            _ROOT + "frames/clip.gif", naming=FileNaming.NUMBERED, frames=2
+            numbered_path(_ROOT + "frames/clip.gif"), frames=2
         )
         self._unused = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         if app.time.frame_count() == 3:
-            canvas.save_image(
-                _ROOT + "frames/frame.png", naming=FileNaming.NUMBERED
-            )
+            canvas.save_image(numbered_path(_ROOT + "frames/frame.png"))
 
 
 def test_a_run_numbers_its_frames_and_recordings() raises -> None:
@@ -146,6 +86,31 @@ def test_a_run_numbers_its_frames_and_recordings() raises -> None:
     assert_true(exists(folder + "frame-0002.png"))
     assert_true(exists(folder + "clip-0001.gif"))
     assert_false(exists(folder + "frame-0003.png"))
+
+
+struct Recorder(Program):
+    """Records its first two frames, without giving a path."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        canvas.start_recording(frames=2)
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        pass
+
+
+def test_a_recording_with_no_path_is_numbered() raises -> None:
+    var here = source_path("")
+    var path = here + "recording-0001.gif"
+    if exists(path):
+        remove(path)
+    _ = run_headless[Recorder](40, 30, frames=4)
+    var recorded = exists(path)
+    if recorded:
+        remove(path)
+    assert_true(recorded)
 
 
 struct TwiceAFrame[gpu: Bool](Program):
@@ -162,8 +127,8 @@ struct TwiceAFrame[gpu: Bool](Program):
         var folder = _ROOT + ("twice_gpu/" if Self.gpu else "twice_cpu/")
         canvas.save_image(folder + "small.png")
         canvas.save_image(folder + "large.png", pixel_scale=2.0)
-        canvas.save_image(folder + "frame.png", naming=FileNaming.NUMBERED)
-        canvas.save_image(folder + "frame.png", naming=FileNaming.NUMBERED)
+        canvas.save_image(numbered_path(folder + "frame.png"))
+        canvas.save_image(numbered_path(folder + "frame.png"))
         canvas.save_screenshot(folder + "first.png")
         canvas.save_screenshot(folder + "second.png")
 

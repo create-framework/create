@@ -17,7 +17,7 @@ from std.sys import size_of
 
 from create._native import DIFFERENT_VERSION, at, layout_of, stale_source
 from create.animation.animation import Animation, _ANIMATION_LAYOUT
-from create._path import _read_text_file, _write_text_file
+from create._path import _numbered_path, _read_text_file, _write_text_file
 from create.audio._analyser import _Analyser
 from create.audio._feed import _Feed, _feed
 from create.audio._listener import _Listener, _listen
@@ -46,11 +46,6 @@ from create.drawing.canvas import (
     _check_region,
     _RecordingRequest,
     intern_image,
-)
-from create.drawing.file_naming import (
-    FileNaming,
-    _capture_path_here,
-    _numbered_path_here,
 )
 from create.text.font import Font, _FONT_LAYOUT
 from create.ui._layout import _Placement
@@ -165,12 +160,18 @@ def create_canvas_snapshot(
         return False
 
 
+def _capture_path(path: String, numbered: Bool) raises -> String:
+    """The file a capture writes: `path`, or, when `numbered`, `path` with its
+    next number. Called once the capture's arguments are checked, so a mistake
+    in them stops the program before a number is used up."""
+    return _numbered_path(path) if numbered else path
+
+
 @export
 def create_canvas_save_image(
     canvas: Int,
     path: Int,
-    given: Bool,
-    naming: Int,
+    numbered: Bool,
     region: Int,
     pixel_scale: Float64,
     transparent: Bool,
@@ -186,9 +187,7 @@ def create_canvas_save_image(
     else:
         _check_pixel_scale(subject, pixel_scale, at[SourceLocation](location))
     try:
-        var named = _capture_path_here(
-            at[String](path), given, at[Optional[FileNaming]](naming)
-        )
+        var named = _capture_path(at[String](path), numbered)
         at[Canvas](canvas)._save_image_here(
             named, area, pixel_scale, transparent
         )
@@ -202,8 +201,7 @@ def create_canvas_save_image(
 def create_canvas_save_svg(
     canvas: Int,
     path: Int,
-    given: Bool,
-    naming: Int,
+    numbered: Bool,
     region: Int,
     transparent: Bool,
     location: Int,
@@ -212,9 +210,7 @@ def create_canvas_save_svg(
     ref area = at[Optional[Rectangle]](region)
     at[Canvas](canvas)._check_save_svg(area, at[SourceLocation](location))
     try:
-        var named = _capture_path_here(
-            at[String](path), given, at[Optional[FileNaming]](naming)
-        )
+        var named = _capture_path(at[String](path), numbered)
         try:
             at[Canvas](canvas)._save_svg_here(named, area, transparent)
         except e:
@@ -229,7 +225,7 @@ def create_canvas_save_svg(
 @export
 def create_numbered_path(path: Int, result: Int, error: Int) abi("C") -> Bool:
     try:
-        at[String](result) = _numbered_path_here(at[String](path))
+        at[String](result) = _numbered_path(at[String](path))
         return True
     except e:
         at[String](error) = String(e)
@@ -238,10 +234,12 @@ def create_numbered_path(path: Int, result: Int, error: Int) abi("C") -> Bool:
 
 @export
 def create_canvas_save_screenshot(
-    canvas: Int, path: Int, error: Int
+    canvas: Int, path: Int, numbered: Bool, error: Int
 ) abi("C") -> Bool:
     try:
-        at[Canvas](canvas)._save_screenshot_here(at[String](path))
+        at[Canvas](canvas)._save_screenshot_here(
+            _capture_path(at[String](path), numbered)
+        )
         return True
     except e:
         at[String](error) = String(e)
@@ -261,7 +259,7 @@ def create_canvas_start_recording(
         # starts, so it isn't lost under the new one.
         at[Canvas](canvas)._state._backend[].captures.raise_failure()
         at[Canvas](canvas)._start_recording_here(
-            _capture_path_here(r.path, r.given, r.naming),
+            _capture_path(r.path, r.numbered),
             r.region,
             r.seconds,
             r.frames,

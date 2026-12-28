@@ -43,7 +43,7 @@ struct Saves(Program):
         canvas.save_svg(folder + "one.svg")
         canvas.circle((20, 0), 10)
         canvas.save_svg(folder + "two.svg")
-        canvas.save_svg(folder + "two.svg", naming=FileNaming.NUMBERED)
+        canvas.save_svg(numbered_path(folder + "two.svg"))
         canvas.save_svg(
             Rectangle((20, 0), 24.5, 30), folder + "region.svg", True
         )

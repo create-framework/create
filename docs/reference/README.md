@@ -32,9 +32,9 @@ Time: the run's frame clock and pacing (`Time`, `FrameMode`), the `Clock` a play
 
 ## [`create.files`](files/README.md)
 
-Files: a program's own files. Loading and saving text (`load_text`, `save_text`), folders (`list_folder`, `make_folder`, `path_exists`), a folder of the player's own for saves and settings (`save_path`), and `source_path`, which resolves a path against the calling source file as Create's loaders do.
+Files: a program's own files. Loading and saving text (`load_text`, `save_text`), folders (`list_folder`, `make_folder`, `path_exists`), a folder of the player's own for saves and settings (`save_path`), a new number for each file saved (`numbered_path`), and `source_path`, which resolves a path against the calling source file as Create's loaders do.
 
-- **Functions:** [`source_path`](files/source_path.md), [`load_text`](files/load_text.md), [`save_text`](files/save_text.md), [`path_exists`](files/path_exists.md), [`list_folder`](files/list_folder.md), [`make_folder`](files/make_folder.md), [`save_path`](files/save_path.md)
+- **Functions:** [`source_path`](files/source_path.md), [`load_text`](files/load_text.md), [`save_text`](files/save_text.md), [`path_exists`](files/path_exists.md), [`list_folder`](files/list_folder.md), [`make_folder`](files/make_folder.md), [`save_path`](files/save_path.md), [`numbered_path`](files/numbered_path.md)
 
 ## [`create.geometry`](geometry/README.md)
 
@@ -51,9 +51,9 @@ Colours: `Color` and `BlendMode`, and the colour schemes that name colours by wh
 
 ## [`create.drawing`](drawing/README.md)
 
-Drawing: `Canvas`, `Drawable`, `Drawing` (vector art from an SVG file), `Text`, `Style`, and the type of its `fill=` keyword (`OptionalFill`), `Gradient` and its `GradientStop`, `Pattern`, `Camera`, and the settings that shape a frame (`Antialiasing`, `Autoscale`, `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`), and how a capture's file is named (`FileNaming`).
+Drawing: `Canvas`, `Drawable`, `Drawing` (vector art from an SVG file), `Text`, `Style`, and the type of its `fill=` keyword (`OptionalFill`), `Gradient` and its `GradientStop`, `Pattern`, `Camera`, and the settings that shape a frame (`Antialiasing`, `Autoscale`, `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`).
 
-- **Types:** [`RenderBackend`](drawing/renderbackend.md), [`Antialiasing`](drawing/antialiasing.md), [`StrokeAlign`](drawing/strokealign.md), [`StrokeCap`](drawing/strokecap.md), [`StrokeJoin`](drawing/strokejoin.md), [`StrokeDash`](drawing/strokedash.md), [`FileNaming`](drawing/filenaming.md), [`Autoscale`](drawing/autoscale.md), [`Gradient`](drawing/gradient.md), [`GradientStop`](drawing/gradientstop.md), [`Pattern`](drawing/pattern.md), [`Style`](drawing/style.md), [`OptionalFill`](drawing/optionalfill.md), [`Camera`](drawing/camera.md), [`Canvas`](drawing/canvas.md), [`Text`](drawing/text.md), [`Drawing`](drawing/drawing.md)
+- **Types:** [`RenderBackend`](drawing/renderbackend.md), [`Antialiasing`](drawing/antialiasing.md), [`StrokeAlign`](drawing/strokealign.md), [`StrokeCap`](drawing/strokecap.md), [`StrokeJoin`](drawing/strokejoin.md), [`StrokeDash`](drawing/strokedash.md), [`Autoscale`](drawing/autoscale.md), [`Gradient`](drawing/gradient.md), [`GradientStop`](drawing/gradientstop.md), [`Pattern`](drawing/pattern.md), [`Style`](drawing/style.md), [`OptionalFill`](drawing/optionalfill.md), [`Camera`](drawing/camera.md), [`Canvas`](drawing/canvas.md), [`Text`](drawing/text.md), [`Drawing`](drawing/drawing.md)
 - **Traits:** [`Drawable`](drawing/drawable.md)
 
 ## [`create.image`](image/README.md)
