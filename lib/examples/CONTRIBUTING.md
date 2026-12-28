@@ -22,6 +22,10 @@ a warning, a stop, or a raised error in that time fails it. It runs each with `-
 line](../../docs/guide/basics/programs.md#settings-from-the-command-line)), so an example passes as
 long as its `main` calls `run` and leaves the command line on.
 
+**An example can have tests of its own**, in a `test_<name>.mojo` beside its `main.mojo`, as
+`platformer` does: they play it with a `TestRun`, as [Testing a
+program](../../docs/guide/basics/testing.md) describes, and `run-examples` runs them too.
+
 ## Style
 
 **Show one thing.** An example is named after the feature or area it shows, and leaves out what

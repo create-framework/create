@@ -87,8 +87,12 @@ lib/tests`, which is how a test in any package imports `_stops`.
 **Rendering is tested for real.** `run_headless` returns the last frame as an `Image`, and
 `image.pixel(x, y)` reads it back: assert on pixels rather than judging by eye. It antialiases at
 `MEDIUM` like `run`: a test pinning an edge pixel's exact colour passes
-`antialiasing=Antialiasing.OFF`. `app/test_step.mojo` scripts the mouse through `Input` and calls
-`step` directly for input-driven behaviour.
+`antialiasing=Antialiasing.OFF`.
+
+**A program that reacts to input is tested with a `TestRun`,** the public type a program's own tests
+use (see [Testing a program](../../docs/guide/basics/testing.md)): press a key, `step`, and read the
+program or its `image()`. A test calls the frame's own functions, as `app/test_step.mojo` does with
+`step`, only for what a program can't see, such as a surface larger than the viewport.
 
 ## GPU coverage
 

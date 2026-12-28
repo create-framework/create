@@ -20,6 +20,8 @@
 # which would write its files, is only built, with --emit llvm, which stops
 # after type-checking and IR generation.
 #
+# An example's own tests, a test_*.mojo beside its main.mojo, are run as tests.
+#
 # Building a program type-checks only the `def` bodies it reaches, so this
 # catches API drift in examples and benchmarks that neither precompile nor
 # the tests see. A warning in an entrypoint fails it (--Werror): an unused
@@ -98,6 +100,19 @@ jobs=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)
 echo "$entrypoints" | xargs -n 1 -P "$jobs" sh -c '
     name=$(echo "$1" | tr / _)
     log="$OUT/$name.log"
+    # The tests of an example, which import its main.mojo: run as they are,
+    # since they start the program themselves.
+    case "${1##*/}" in
+        test_*)
+            if mojo run $TARGET --Werror -I "$OUT" "$1" > "$log" 2>&1; then
+                echo "PASS $1 (tests)"
+                exit 0
+            fi
+            echo "FAIL $1"
+            cat "$log"
+            exit 1
+            ;;
+    esac
     if ! grep -q "run\[" "$1"; then
         if mojo build $TARGET --Werror -I "$OUT" --emit llvm "$1" \
             -o "$OUT/$name.ll" > "$log" 2>&1; then

@@ -13,6 +13,9 @@ first: it lists what works differently, so you can avoid common mistakes.
 - [Programs](basics/programs.md): how a program runs, `__init__` and `update`, `run`'s arguments and
   the CPU or GPU backend, which values are fields and which are parameters, how long each lasts, the
   run's settings, the window and its modes, errors and printing, file paths and scenes.
+- [Testing a program](basics/testing.md): a `TestRun`, which runs a program without a window, a step
+  at a time, and presses its keys, moves its mouse, and reads its fields and its picture between
+  steps.
 - [Coordinates](basics/coordinates.md): where things are on the screen, the three spaces (screen,
   world, and local), the camera (following, zooming, turning, shake, and parallax), and the design
   size.

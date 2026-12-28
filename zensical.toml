@@ -23,6 +23,7 @@ nav = [
       "guide/basics/setup.md",
       "guide/basics/mojo.md",
       "guide/basics/programs.md",
+      "guide/basics/testing.md",
       "guide/basics/coordinates.md",
       "guide/basics/coming-from-processing.md",
     ] },

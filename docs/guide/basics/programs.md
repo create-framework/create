@@ -230,7 +230,8 @@ keeping it from `__init__`; see [The window's size](#the-windows-size).)
 `run_headless[P](width, height, frames=N)` runs a program without a window, as tests do. It runs N
 frames, the first included, and returns the last one as an `Image`, so `frames=1` gives the first
 frame. `run_headless[P](settings)` takes the size and the number of frames from a `RunSettings`
-instead.
+instead. To play a program from a test, a frame at a time, use a `TestRun` (see [Testing a
+program](testing.md)).
 
 ## Still pictures
 
@@ -684,7 +685,8 @@ def main() raises:
 
 The declaration of `move` says all that it depends on: a direction and a time. The same `Player` can
 be moved by a second gamepad, by the computer, or by a test that calls `move` with values of its
-own, since nothing in it asks where the values come from.
+own, since nothing in it asks where the values come from. ([Testing a program](testing.md) explains
+how to test the whole program, input and time included.)
 
 **Change the run in one place too.** Keep the calls that affect the whole program, such as
 `Time.pause()`, `Window.main().set_title(...)`, and `Window.main().close()`, in the program or its

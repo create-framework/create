@@ -88,75 +88,34 @@ def test_geometry_comes_from_the_viewport() raises -> None:
     assert_equal(m.pixel(100, 100), Color.BLUE)
 
 
-@fieldwise_init
 struct ClickPainter(Program):
-    """Paints red the frame the mouse is pressed, blue otherwise.
-
-    Nothing here is fed by SDL — `Input` is a plain struct a test can fill in
-    and hand straight to `step`, unlike the removed per-event callbacks,
-    which only the run loop could ever fire. This is what makes click-driven
-    behaviour assertable the same way the pixel tests already assert on
-    rendering.
-    """
-
-    var clicked: Bool
+    """Paints red the frame the mouse is pressed or a jump starts, blue
+    otherwise."""
 
     def __init__(out self, mut canvas: Canvas) raises:
-        self.clicked = False
+        Input.bind("jump", Key.SPACE)
 
     def update(mut self, mut canvas: Canvas) raises:
-        self.clicked = Input.just_pressed(Mouse.LEFT)
-
-        canvas.background(Color.RED if self.clicked else Color.BLUE)
+        var clicked = Input.just_pressed(Mouse.LEFT)
+        var jumped = Input.just_pressed("jump")
+        canvas.background(Color.RED if clicked or jumped else Color.BLUE)
 
 
 def test_scripted_click_drives_rendering() raises -> None:
-    var mem = MemorySurface(32, 32)
-
-    _reset_run()
-    Window.main().set_design_size(32, 32)
-    var idle_start = _PersistentCanvasState()
-    _window()[]._set_viewport(idle_start, 32, 32)
-    var idle_program = ClickPainter(False)
-    var idle_state = _step(idle_program^, idle_start^)
-    idle_state._backend[].present(mem.surface(), idle_state._view.scale)
-    assert_equal(mem.pixel(16, 16), Color.BLUE)
-    _ = idle_state^
-
-    _reset_run()
-    Window.main().set_design_size(32, 32)
-    var clicked_start = _PersistentCanvasState()
-    _window()[]._set_viewport(clicked_start, 32, 32)
-    var clicked_program = ClickPainter(False)
-    _input()[]._mouse._just_pressed |= 1 << 1
-    var clicked_state = _step(clicked_program^, clicked_start^)
-    clicked_state._backend[].present(mem.surface(), clicked_state._view.scale)
-    assert_equal(mem.pixel(16, 16), Color.RED)
-    _ = clicked_state^
-
-
-@fieldwise_init
-struct JumpPainter(Program):
-    def __init__(out self, mut canvas: Canvas) raises:
-        pass
-
-    def update(mut self, mut canvas: Canvas) raises:
-        var jumped = Input.just_pressed("jump")
-        canvas.background(Color.RED if jumped else Color.BLUE)
+    var painter = TestRun[ClickPainter](32, 32)
+    assert_equal(painter.image().pixel(16, 16), Color.BLUE)
+    painter.press(Mouse.LEFT)
+    painter.step()
+    assert_equal(painter.image().pixel(16, 16), Color.RED)
+    painter.step()
+    assert_equal(painter.image().pixel(16, 16), Color.BLUE)
 
 
 def test_step_reads_the_actions_before_update() raises -> None:
-    var mem = MemorySurface(32, 32)
-    _reset_run()
-    Window.main().set_design_size(32, 32)
-    Input.bind("jump", Key.SPACE)
-    var start = _PersistentCanvasState()
-    _window()[]._set_viewport(start, 32, 32)
-    _input()[]._key_down(Key.SPACE)
-    var state = _step(JumpPainter(), start^)
-    state._backend[].present(mem.surface(), state._view.scale)
-    assert_equal(mem.pixel(16, 16), Color.RED)
-    _ = state^
+    var painter = TestRun[ClickPainter](32, 32)
+    painter.press(Key.SPACE)
+    painter.step()
+    assert_equal(painter.image().pixel(16, 16), Color.RED)
 
 
 @fieldwise_init
@@ -199,18 +158,44 @@ def _app():
     Window.main().set_design_size(32, 32)
 
 
+struct Built(Program):
+    """Binds nothing, or `Action.QUIT` to Escape and to player 1's start
+    button, and takes typed text or doesn't."""
+
+    var binds_quit: Bool
+    var types: Bool
+
+    def __init__(out self, mut canvas: Canvas) raises:
+        self.binds_quit = False
+        self.types = False
+
+    def update(mut self, mut canvas: Canvas) raises:
+        Input.set_text_input_enabled(self.types)
+        if self.binds_quit:
+            Input.bind(Action.QUIT, Key.ESCAPE)
+            Input.bind(Action.QUIT, Gamepad.START, player=1)
+            self.binds_quit = False
+
+
+def _tap(mut run: TestRun[Built], key: Key) raises:
+    run.press(key)
+    run.release(key)
+    run.step()
+
+
 def test_f11_switches_full_screen_and_back() raises -> None:
-    _app()
-    _frame_with(Key.F11)
-    assert_equal(Window.main().mode(), WindowMode.FULLSCREEN)
-    _frame_with(Key.F11)
-    assert_equal(Window.main().mode(), WindowMode.WINDOWED)
+    var run = TestRun[Built](32, 32)
+    _tap(run, Key.F11)
+    assert_equal(run.window().mode(), WindowMode.FULLSCREEN)
+    _tap(run, Key.F11)
+    assert_equal(run.window().mode(), WindowMode.WINDOWED)
 
 
 def test_alt_enter_switches_full_screen() raises -> None:
-    _app()
-    _frame_with(Key.LEFT_ALT, Key.ENTER)
-    assert_equal(Window.main().mode(), WindowMode.FULLSCREEN)
+    var run = TestRun[Built](32, 32)
+    run.press(Key.LEFT_ALT)
+    _tap(run, Key.ENTER)
+    assert_equal(run.window().mode(), WindowMode.FULLSCREEN)
 
 
 def test_full_screen_returns_to_the_mode_it_was_in() raises -> None:
@@ -232,22 +217,24 @@ def test_full_screen_can_be_unbound_or_rebound() raises -> None:
 
 
 def test_quit_is_unbound_until_the_program_binds_it() raises -> None:
-    _app()
-    _frame_with(Key.ESCAPE)
-    assert_false(_window()[]._closing)
-    Input.bind(Action.QUIT, Key.ESCAPE)
-    _frame_with(Key.ESCAPE)
-    assert_true(_window()[]._closing)
+    var run = TestRun[Built](32, 32)
+    _tap(run, Key.ESCAPE)
+    assert_true(run.is_running())
+    run.program().binds_quit = True
+    run.step()
+    _tap(run, Key.ESCAPE)
+    assert_false(run.is_running())
 
 
 def test_built_ins_are_quiet_while_text_is_typed() raises -> None:
-    _app()
-    Input.bind(Action.QUIT, Key.ESCAPE)
-    Input.enable_text_input()
-    _frame_with(Key.F11)
-    _frame_with(Key.ESCAPE)
-    assert_equal(Window.main().mode(), WindowMode.WINDOWED)
-    assert_false(_window()[]._closing)
+    var run = TestRun[Built](32, 32)
+    run.program().binds_quit = True
+    run.program().types = True
+    run.step()
+    _tap(run, Key.F11)
+    _tap(run, Key.ESCAPE)
+    assert_equal(run.window().mode(), WindowMode.WINDOWED)
+    assert_true(run.is_running())
 
 
 def test_built_ins_act_while_a_ui_holds_the_keyboard() raises -> None:
@@ -285,18 +272,17 @@ def test_full_screen_returns_to_the_mode_the_program_left() raises -> None:
 
 
 def test_any_players_quit_quits() raises -> None:
-    _app()
-    _input()[]._gamepads._connect(7, "Test pad")
-    _input()[]._gamepads._connect(8, "Test pad")
-    Input.bind(Action.QUIT, Gamepad.START, player=1)
-    _new_input_frame()
-    _count_frame()
-    _input()[]._gamepads._button_down(8, Gamepad.START)
-    var start = _PersistentCanvasState()
-    _window()[]._set_viewport(start, 32, 32)
-    var state = _step(Idle(), start^)
-    _ = state^
-    assert_true(_window()[]._closing)
+    var run = TestRun[Built](32, 32)
+    _ = run.connect_gamepad()
+    var second = run.connect_gamepad()
+    run.program().binds_quit = True
+    run.step()
+    run.press(Gamepad.START)
+    run.step()
+    assert_true(run.is_running())
+    run.press(Gamepad.START, player=second)
+    run.step()
+    assert_false(run.is_running())
 
 
 def test_window_mode_writes_its_constant_name() raises -> None:
