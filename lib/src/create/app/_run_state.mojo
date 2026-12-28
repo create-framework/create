@@ -6,7 +6,6 @@ through `Time`, `Input`, and `Window.main()`, so nothing has to be passed to it.
 """
 
 from create._running import _running
-from create.drawing.canvas import Canvas, _PersistentCanvasState
 from create.input._input_state import _InputState, _input
 from create.input.action import Action
 from create.time._time_state import _TimeState, _time
@@ -70,13 +69,6 @@ def _shown_cursor() -> Cursor:
     ):
         return window._cursor_request
     return window._cursor
-
-
-def _new_canvas(var state: _PersistentCanvasState) -> Canvas:
-    """Build this frame's `Canvas` from the carried-over state, with the
-    window's letterbox colour for its screenshots."""
-    state.letterbox_color = _window()[].letterbox_color()
-    return Canvas(_state=state^)
 
 
 def _new_input_frame():

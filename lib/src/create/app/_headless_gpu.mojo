@@ -21,7 +21,7 @@ from create.drawing._gpu_renderer import GPURenderer
 from create.drawing.canvas import _PersistentCanvasState
 from create.drawing._surface import MemorySurface
 
-from ._step import first_step, step
+from ._step import finish_captures, first_step, step
 from .headless import _FRAME_NANOSECONDS
 from ._driver import _Driver
 from ._reload import _goes_on, _lost_update, _reload
@@ -105,10 +105,7 @@ def _run_headless_gpu(
         # with, and SDL keeps the memory of each that waits.
         renderer.gpu.wait_for_idle()
         state._backend[].present_gpu(renderer, pw, ph, state._view.scale)
-    state._backend[].captures.finish_recording()
-    # A recording that failed to write while the run went on, and that no
-    # recording call reported since: raised now rather than lost.
-    state._backend[].captures.raise_failure()
+    finish_captures(state)
 
     var pixels = renderer.read_frame()
     var mem = MemorySurface(pw, ph)

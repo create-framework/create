@@ -282,9 +282,9 @@ Window.main().set_pixel_density(1)
   differ from it slightly.
 - **`set_pixel_density(None)` returns to the display's density,** as it is by default, and follows
   the display from then on: a window moved to a denser display draws at that display's density.
-- **A screenshot has the frame's pixels,** so `save_screenshot` saves a smaller image at a lower
-  density. `save_image` and recordings are sized by the design and `pixel_scale` instead, and are
-  the same at any density.
+- **A screenshot has the frame's pixels,** so `Window.main().save_screenshot()` saves a smaller
+  image at a lower density. `canvas.save_image` and recordings are sized by the design and
+  `pixel_scale` instead, and are the same at any density.
 - **Headless runs** draw at a density of 1, since they have no display. They ignore
   `set_pixel_density`, as they ignore the other window settings, though `pixel_density()` still
   reads back what was set.

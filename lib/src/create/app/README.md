@@ -14,14 +14,14 @@ package: the [user guide](../../../../docs/guide/README.md) covers using it,
 | `run_settings.mojo` | `RunSettings`, `run`'s settings as a value, and `from_arguments`, which reads them from the command line; `_more`, the frame limit every loop checks |
 | `headless.mojo`, `_headless_gpu.mojo` | `run_headless`, the same way, and its loops over an owned buffer, CPU and GPU |
 | `_driver.mojo` | `_Driver`, the program's `__init__` and `update` as C callbacks for the library's loops, and the layout of its state in a build for reloading; `_Host[P]`, which keeps the program; `_RunSettings`, the arguments passed across: a `RunSettings`, the title and `run_headless`'s `window_size` |
-| `_step.mojo` | `first_step` (frame 1: `__init__` through the driver, then the frame's body on the same canvas, keeping the style `__init__` left as every frame's starting style and resetting the transforms between them) and `step`, every later frame; both run `_frame`, the frame's body, which reads the actions (`_input()[]._read_actions`) before `update` and acts on the built-in ones (`_apply_builtin_actions`: full screen, quit) after it, from every player's map, unless text is being typed or a widget used the key (`_input()[]._use_keys`); it notes whether `update` drew anything (`Canvas._drew`) in the state's `drew` |
+| `_step.mojo` | `first_step` (frame 1: `__init__` through the driver, then the frame's body on the same canvas, keeping the style `__init__` left as every frame's starting style and resetting the transforms between them) and `step`, every later frame; both run `_frame`, the frame's body, which reads the actions (`_input()[]._read_actions`) before `update` and acts on the built-in ones (`_apply_builtin_actions`: full screen, quit) after it, from every player's map, unless text is being typed or a widget used the key (`_input()[]._use_keys`); it writes the screenshots asked for, and notes whether `update` drew anything (`Canvas._drew`) in the state's `drew`; `finish_captures`, which every loop ends with |
 | `_window_loop.mojo` | Shared by both windowed loops over `NativeWindow`: `_wait_if_idle` (the on-demand wait, before the events), `_ShownFrame` (whether the last image fits the frame), `_apply_window_dials` (title, resizable, cursor; sent before presenting), `_apply_window_mode` (after presenting), `_finish_frame` (rumble, frame-rate cap, holding a frame that didn't wait for the display to its rate) |
 | `_reload.mojo`, `_kept_window.mojo`, `_launcher.mojo` | Reloading a program: whether a newer build of it is announced, and going on in its code with the program's state (`_goes_on`); the window one run leaves open for the next; and the loop that runs each build from its library |
 | `_layout.mojo` | `_Layout`, how the types a program's state reaches are laid out, described as the program compiles; `difference` names a type that two builds lay out differently, and `unknown` a field whose type can't be compared |
 | `window_mode.mojo`, `cursor.mojo` | The settings' enums: `WindowMode`, `Cursor` |
 | `_events.mojo` | `apply_events`: the one `Event` fold, into `Input`, through its per-event methods (`_key_down`, `_mouse_move`, …) and the gamepads' slots |
 | `_run_state.mojo` | What the loops do to the run's state as a whole: `_RunScope`, which starts it afresh for a run and puts back what was there before, and advancing a frame, clearing the edges, building the frame's canvas, and the built-in actions |
-| `window.mojo` | `Window`: `Window.main()`, which gives a program the run's window, the window's settings (design size, autoscale, pixel density, title, resizing, mode, cursor, letterbox colour), `close()`, the cursor request a `UI` makes, the display's measured density, and the frame size it gives, and `_set_viewport`, which maps the design onto a frame |
+| `window.mojo` | `Window`: `Window.main()`, which gives a program the run's window, the window's settings (design size, autoscale, pixel density, title, resizing, mode, cursor, letterbox colour), `close()`, `save_screenshot`, the cursor request a `UI` makes, the display's measured density, and the frame size it gives, and `_set_viewport`, which maps the design onto a frame |
 
 ## Rules
 
@@ -98,17 +98,17 @@ same clock instead of being ticked. Each loop holds a `_RunScope` to its end, so
 from the defaults, and a `run_headless` called inside a run leaves the outer run's state alone. It
 also marks a program as running (`_running()`), which `Window.main()` and every call that changes
 the time or the input check, so one made outside a run stops the program. Library code that can run
-outside one, such as a widget's update, writes the state directly. Every frame's `Canvas` comes from
-`_new_canvas(state^)` and every remap from `_window()[]._set_viewport`, so the settings that map the
-design onto the window reach `drawing` in one place.
+outside one, such as a widget's update, writes the state directly. Every remap comes from
+`_window()[]._set_viewport`, so the settings that map the design onto the window reach `drawing` in
+one place.
 
 **Every loop lends the backend the window's last frame before `step`**, so a save made with the
 autoclear off starts from it: the CPU loops with `Backend.lend_window` (the window's or the headless
 buffer's pixels, which hold the last frame until it is presented), the GPU loops with
 `Backend.lend_renderer` (the renderer, whose frame target holds it). Presenting takes it back. Frame
 1 lends nothing, since no frame came before it. After its last frame, every loop finishes a
-recording still running and raises a recording's failure no call reported (see
-[../drawing/README.md](../drawing/README.md#captures)).
+recording still running and raises a recording's or a screenshot's failure no call reported
+(`finish_captures`; see [../drawing/README.md](../drawing/README.md#captures)).
 
 `apply_events` keeps only what needs the loop: mapping pointer positions into screen space. Every
 write to a device goes through one of `_InputState`'s `_`-prefixed methods (`_key_down`,

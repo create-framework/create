@@ -253,13 +253,10 @@ struct Backend(Movable):
         scale: Float64,
         to_target: Transform,
         transparent: Bool,
-        var letterbox: Optional[RenderCommand] = None,
     ) raises -> MemorySurface:
-        """The frame so far, as `save_image` and `save_screenshot` write it:
+        """The frame so far, as `save_image` writes it:
         `width` x `height` pixels placed by `to_target` (screen space to
-        them) at `scale` pixels per screen unit. Without the letterbox bars,
-        unless `letterbox` gives them: they are only recorded once `update`
-        returns, so a screenshot taken during it adds them here.
+        them) at `scale` pixels per screen unit, without the letterbox bars.
 
         Replayed on the CPU from the commands recorded up to now, under
         both backends, as a read is: the glyph cache and the images live
@@ -278,19 +275,37 @@ struct Backend(Movable):
                 _seed(mem, last.value(), self.screen_inv.inverse(), to_target)
         var cmds = self.buffer.commands^
         self.buffer.commands = List[RenderCommand]()
-        var bars = Bool(letterbox)
-        if bars:
-            cmds.append(letterbox.take())
         self.replay(
             mem.surface(),
             cmds,
             scale,
             pre=to_target @ self.screen_inv,
-            skip_letterbox=not bars,
+            skip_letterbox=True,
             skip_clear=transparent,
         )
-        if bars:
-            _ = cmds.pop()
+        self.buffer.commands = cmds^
+        return mem^
+
+    def capture_window(
+        mut self, width: Int, height: Int, scale: Float64
+    ) raises -> MemorySurface:
+        """The frame as the window shows it, for a screenshot: its commands,
+        the letterbox bars included, replayed on the CPU as `present` replays
+        them, onto `width` x `height` pixels, the frame's own size. With the
+        autoclear off, they are drawn over the last frame's."""
+        var mem = MemorySurface(width, height)
+        if not self.buffer.autoclear:
+            var last = self._window_frame()
+            # A frame of another size starts cleared.
+            if (
+                last
+                and last.value().width == width
+                and last.value().height == height
+            ):
+                mem = last.take()
+        var cmds = self.buffer.commands^
+        self.buffer.commands = List[RenderCommand]()
+        self.replay(mem.surface(), cmds, scale)
         self.buffer.commands = cmds^
         return mem^
 

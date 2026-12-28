@@ -46,7 +46,7 @@ struct GPUScreenshot(Program):
 
     def update(mut self, mut canvas: Canvas) raises:
         _scene(canvas)
-        canvas.save_screenshot(_SHOT)
+        Window.main().save_screenshot(_SHOT)
 
 
 struct CPUScreenshot(Program):
@@ -57,7 +57,7 @@ struct CPUScreenshot(Program):
 
     def update(mut self, mut canvas: Canvas) raises:
         _scene(canvas)
-        canvas.save_screenshot(_SHOT_CPU)
+        Window.main().save_screenshot(_SHOT_CPU)
 
 
 def test_gpu_screenshot_matches_cpu_screenshot_byte_for_byte() raises -> None:

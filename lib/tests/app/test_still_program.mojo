@@ -11,7 +11,7 @@ from create.drawing._surface import MemorySurface
 from create.drawing.canvas import _PersistentCanvasState
 from create.time._time_state import _time
 from create.app.window import _window
-from create.app._run_state import _reset_run, _new_canvas, _advance_frame
+from create.app._run_state import _reset_run, _advance_frame
 
 
 struct Still(Program):
@@ -335,7 +335,7 @@ def test_only_drawing_makes_a_picture() raises -> None:
     Window.main().set_design_size(20, 20)
     var state = _PersistentCanvasState()
     _window()[]._set_viewport(state, 20, 20)
-    var canvas = _new_canvas(state^)
+    var canvas = Canvas(_state=state^)
     assert_true(canvas._is_empty(), "the opening clear")
     canvas.set_color_scheme(ColorScheme.dark())
     assert_true(canvas._is_empty(), "a colour scheme")

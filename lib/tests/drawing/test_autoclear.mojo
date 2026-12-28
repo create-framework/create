@@ -13,7 +13,7 @@ from create import *
 from create.drawing._command import ClearPayload
 from create.drawing.canvas import Canvas, _PersistentCanvasState
 from create.app.window import _window
-from create.app._run_state import _reset_run, _new_canvas
+from create.app._run_state import _reset_run
 
 comptime _CLEARED = ColorScheme.light().background
 
@@ -134,7 +134,7 @@ def test_an_opaque_background_replaces_the_autoclear() raises -> None:
     _reset_run()
     var state = _PersistentCanvasState()
     _window()[]._set_viewport(state, 200, 100)
-    var canvas = _new_canvas(state^)
+    var canvas = Canvas(_state=state^)
     canvas.background(Color.BLUE)
     var out = canvas^._release()
     assert_equal(len(out._backend[].buffer.commands), 1)
@@ -145,7 +145,7 @@ def test_a_translucent_background_keeps_both() raises -> None:
     _reset_run()
     var state = _PersistentCanvasState()
     _window()[]._set_viewport(state, 200, 100)
-    var canvas = _new_canvas(state^)
+    var canvas = Canvas(_state=state^)
     canvas.background(Color(0x11, 0x11, 0x11, 24))
     var out = canvas^._release()
     assert_equal(len(out._backend[].buffer.commands), 2)
@@ -156,7 +156,7 @@ def test_autoclear_records_nothing_when_off() raises -> None:
     var state = _PersistentCanvasState()
     state.autoclear = False
     _window()[]._set_viewport(state, 200, 100)
-    var canvas = _new_canvas(state^)
+    var canvas = Canvas(_state=state^)
     var out = canvas^._release()
     assert_equal(len(out._backend[].buffer.commands), 0)
 
@@ -164,7 +164,7 @@ def test_autoclear_records_nothing_when_off() raises -> None:
 def _frame() raises -> Canvas:
     var state = _PersistentCanvasState()
     _window()[]._set_viewport(state, 200, 100)
-    return _new_canvas(state^)
+    return Canvas(_state=state^)
 
 
 def test_switching_off_mid_frame_takes_the_opening_clear_out() raises -> None:
@@ -216,7 +216,7 @@ def test_switching_on_mid_frame_clears_under_what_is_drawn() raises -> None:
     var state = _PersistentCanvasState()
     state.autoclear = False
     _window()[]._set_viewport(state, 200, 100)
-    var canvas = _new_canvas(state^)
+    var canvas = Canvas(_state=state^)
     with canvas.style(fill=Color.RED, stroke_enabled=False):
         canvas.rectangle((0, 0), 20, 20)
     canvas.enable_autoclear()
@@ -228,7 +228,7 @@ def _commands_after_background(gradient: Gradient) raises -> Int:
     _reset_run()
     var state = _PersistentCanvasState()
     _window()[]._set_viewport(state, 200, 100)
-    var canvas = _new_canvas(state^)
+    var canvas = Canvas(_state=state^)
     canvas.background(gradient)
     var out = canvas^._release()
     return len(out._backend[].buffer.commands)

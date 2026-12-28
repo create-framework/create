@@ -1,4 +1,4 @@
-# How save_image, save_screenshot, and start_recording name their files. The
+# How the canvas's save_image and start_recording name their files. The
 # numbers a run hands out are kept for the whole process, so each test uses a
 # folder or a name of its own.
 
@@ -87,34 +87,22 @@ def test_a_name_without_an_extension_is_numbered_at_its_end() raises -> None:
     assert_true(exists(folder + "frame-0001"))
 
 
-def test_screenshots_are_numbered_too() raises -> None:
-    var folder = _folder("screenshot")
-    var canvas = _canvas()
-    canvas.save_screenshot(folder + "shot.png", naming=FileNaming.NUMBERED)
-    canvas.save_screenshot(folder + "shot.png", naming=FileNaming.NUMBERED)
-    assert_true(exists(folder + "shot-0001.png"))
-    assert_true(exists(folder + "shot-0002.png"))
-
-
 def test_with_no_path_each_is_numbered_beside_the_caller() raises -> None:
     # Beside this file, so clear away what an earlier run left.
     var here = source_path("")
     for file in listdir(here):
-        if file.startswith("image-") or file.startswith("screenshot-"):
+        if file.startswith("image-"):
             remove(here + file)
     var canvas = _canvas()
     canvas.save_image()
     canvas.save_image()
-    canvas.save_screenshot()
     var image = exists(here + "image-0001.png")
     var second = exists(here + "image-0002.png")
-    var screenshot = exists(here + "screenshot-0001.png")
     for file in listdir(here):
-        if file.startswith("image-") or file.startswith("screenshot-"):
+        if file.startswith("image-"):
             remove(here + file)
     assert_true(image)
     assert_true(second)
-    assert_true(screenshot)
 
 
 struct Saver(Program):
@@ -149,8 +137,8 @@ def test_a_run_numbers_its_frames_and_recordings() raises -> None:
 
 
 struct TwiceAFrame[gpu: Bool](Program):
-    """Saves its second frame twice over: two images at two sizes, two
-    numbered images, and two screenshots."""
+    """Saves its second frame twice over: two images at two sizes, and
+    two numbered images."""
 
     var _unused: Int
 
@@ -164,8 +152,6 @@ struct TwiceAFrame[gpu: Bool](Program):
         canvas.save_image(folder + "large.png", pixel_scale=2.0)
         canvas.save_image(folder + "frame.png", naming=FileNaming.NUMBERED)
         canvas.save_image(folder + "frame.png", naming=FileNaming.NUMBERED)
-        canvas.save_screenshot(folder + "first.png")
-        canvas.save_screenshot(folder + "second.png")
 
 
 def _check_twice(folder: String) raises:
@@ -173,8 +159,6 @@ def _check_twice(folder: String) raises:
     assert_equal(Image.load(folder + "large.png").width(), 80)
     assert_true(exists(folder + "frame-0001.png"), "no number goes unwritten")
     assert_true(exists(folder + "frame-0002.png"))
-    assert_equal(Image.load(folder + "first.png").pixel(5, 5), Color.BLUE)
-    assert_equal(Image.load(folder + "second.png").pixel(5, 5), Color.BLUE)
 
 
 def test_every_save_in_a_frame_is_written() raises -> None:

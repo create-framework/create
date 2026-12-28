@@ -1,12 +1,13 @@
 from std.sys import stderr
 
+from create.drawing._surface import MemorySurface
 from create.drawing.canvas import Canvas, _PersistentCanvasState
 from ._driver import _Driver
 from create.time._time_state import _time
 from create.input._input_state import _input
 from create.app.window import _window
 from create.time.time import Time
-from ._run_state import _new_canvas, _count_frame, _apply_builtin_actions
+from ._run_state import _count_frame, _apply_builtin_actions
 
 
 def first_step(
@@ -30,7 +31,7 @@ def first_step(
     # The clock a recording is timed by: a canvas never reads `Time`. Real
     # time, so a GIF plays at the speed the frames were shown.
     state._backend[].captures.clock = Time.real_elapsed()
-    var canvas = _new_canvas(state^)
+    var canvas = Canvas(_state=state^)
     try:
         driver.build(canvas)
         # `update` starts from the style `__init__` left, as every later
@@ -72,7 +73,7 @@ def step(
     have been pumped.
     """
     state._backend[].captures.clock = Time.real_elapsed()
-    var canvas = _new_canvas(state^)
+    var canvas = Canvas(_state=state^)
     var drew = _frame(program, canvas)
     var released = canvas^._release()
     released.drew = drew
@@ -81,8 +82,9 @@ def step(
 
 def _frame(mut program: _Driver, mut canvas: Canvas) raises -> Bool:
     """A frame's body, on a canvas already built: read the actions, call
-    `update`, act on the built-in actions, and record the letterbox. Return
-    whether `update` drew anything, which `FrameMode.ON_DEMAND` reads."""
+    `update`, act on the built-in actions, record the letterbox, and write the
+    screenshots asked for. Return whether `update` drew anything, which `FrameMode.ON_DEMAND` reads.
+    """
     _input()[]._read_actions()
     var bars = _window()[].letterbox_color()
     program.update(canvas)
@@ -103,7 +105,49 @@ def _frame(mut program: _Driver, mut canvas: Canvas) raises -> Bool:
     # Recorded last, so it doubles as the clip for anything rendered out of
     # bounds: the replay honours the buffer's order.
     canvas._render_letterbox(_window()[].letterbox_color())
+    _save_screenshots(canvas, drew)
     return drew
+
+
+def _save_screenshots(mut canvas: Canvas, drew: Bool) raises:
+    """Write the screenshots asked for this frame, now that it is complete. A
+    file that can't be written is noted on the window, for the next
+    `save_screenshot` to raise."""
+    if not _window()[]._screenshots:
+        return
+    var paths = List[String]()
+    swap(paths, _window()[]._screenshots)
+    var shown = _shown_image(canvas, drew)
+    for path in paths:
+        try:
+            shown.save(path, subject="Window.save_screenshot")
+        except e:
+            if not _window()[]._screenshot_failure:
+                _window()[]._screenshot_failure = String(e)
+
+
+def _shown_image(mut canvas: Canvas, drew: Bool) raises -> MemorySurface:
+    """What the window shows once this frame is presented, bars included: the
+    frame's commands replayed, or, where the loop keeps the last image
+    because the frame drew nothing, that image."""
+    ref backend = canvas._state._backend[]
+    if _time()[]._keeps_last_image(drew, Bool(backend.captures.recording)):
+        var last = backend._window_frame()
+        if last:
+            return last.take()
+    return backend.capture_window(
+        canvas._view.pixel_w, canvas._view.pixel_h, canvas._view.scale
+    )
+
+
+def finish_captures(mut state: _PersistentCanvasState) raises:
+    """End a run's captures: give a recording still running its last frame and
+    its trailer, so the file is complete, then raise what failed to write
+    while the run went on, and that no call reported since, rather than lose
+    it."""
+    state._backend[].captures.finish_recording()
+    state._backend[].captures.raise_failure()
+    _window()[]._raise_screenshot_failure()
 
 
 def _still_frame(mut canvas: Canvas) -> Bool:

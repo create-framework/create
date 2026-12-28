@@ -93,13 +93,6 @@ def test_a_png_write_failure_reaches_the_caller() raises:
         )
     ):
         canvas.save_image(path)
-    with assert_raises(
-        contains=String(
-            "Canvas.save_screenshot: cannot write the PNG (not a directory): ",
-            path,
-        )
-    ):
-        canvas.save_screenshot(path)
 
 
 def test_the_program_keeps_its_state_and_is_dropped_after_the_run() raises -> (

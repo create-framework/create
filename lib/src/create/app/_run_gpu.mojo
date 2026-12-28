@@ -22,7 +22,7 @@ from create.drawing.canvas import _PersistentCanvasState
 from create.drawing.render_backend import RenderBackend
 
 from ._events import apply_events
-from ._step import first_step, step
+from ._step import finish_captures, first_step, step
 from ._window_loop import (
     _AppliedWindow,
     _apply_title,
@@ -232,10 +232,7 @@ def _run_loop(
             shown = _ShownFrame(state._view)
         settling = _apply_window_mode(win, applied)
         _finish_frame(win, pacer, unpaced=not took)
-    state._backend[].captures.finish_recording()
-    # A recording that failed to write while the run went on, and that no
-    # recording call reported since: raised now rather than lost.
-    state._backend[].captures.raise_failure()
+    finish_captures(state)
     # The renderer lets go of the window when it is destroyed.
     _ = renderer^
     _ = win

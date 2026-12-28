@@ -1,8 +1,6 @@
 from std.ffi import _Global
 from std.os import abort, listdir
 
-from create._native import Slot, address, check, entry
-
 
 struct FileNaming(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """How a capture's file is named from the path it is given.
@@ -12,9 +10,9 @@ struct FileNaming(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     | `EXACT` | The path as given, replacing a file already there |
     | `NUMBERED` | A number added before the extension, `image-0001.png`, one more than the highest already in the folder |
 
-    `canvas.save_image`, `save_svg`, `save_screenshot`, and `start_recording`
-    take it as `naming=`. Given a path, they use it `EXACT` unless told otherwise; with
-    no path, they save `NUMBERED`, as `image`, `screenshot`, or `recording`,
+    `canvas.save_image`, `save_svg`, and `start_recording`, and a window's
+    `save_screenshot`, take it as `naming=`. Given a path, they use it `EXACT`
+    unless told otherwise; with no path, they save `NUMBERED`, as `image`, `screenshot`, or `recording`,
     so a capture never replaces an earlier one:
 
     ```mojo
@@ -54,27 +52,15 @@ struct FileNaming(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             writer.write("FileNaming(", self.value, ")")
 
 
-comptime _NumberedPath = def(Int, Int, Int) thin abi("C") -> Bool
-
-
 def _capture_path(
     resolved: String, given: Bool, naming: Optional[FileNaming]
 ) raises -> String:
     """The file a capture writes: `resolved`, numbered when `naming` says so,
-    or, left unset, when no path was `given`."""
+    or, left unset, when no path was `given`. The library calls it once it
+    has checked a capture's other arguments, so a mistake in them stops the
+    program before a number is used up."""
     if _numbers(given, naming):
         return _numbered_path(resolved)
-    return resolved
-
-
-def _capture_path_here(
-    resolved: String, given: Bool, naming: Optional[FileNaming]
-) raises -> String:
-    """`_capture_path`, in the library: for a capture whose arguments the
-    library checks first, so a mistake in them stops the program before a
-    number is used up."""
-    if _numbers(given, naming):
-        return _numbered_path_here(resolved)
     return resolved
 
 
@@ -83,17 +69,6 @@ def _numbers(given: Bool, naming: Optional[FileNaming]) -> Bool:
     unset, when no path was `given`."""
     var default = FileNaming.EXACT if given else FileNaming.NUMBERED
     return naming.or_else(default) == FileNaming.NUMBERED
-
-
-def _numbered_path(path: String) raises -> String:
-    """`path` with the run's next number for it added before the extension."""
-    var result = Slot(String())
-    var error = Slot(String())
-    var ok = entry[_NumberedPath, "create_numbered_path"]()(
-        address(path), result.address(), error.address()
-    )
-    check(ok, error^)
-    return result^.take()
 
 
 struct _FileNumbers(Movable):
@@ -113,8 +88,8 @@ def _new_file_numbers() -> _FileNumbers:
 comptime _FILE_NUMBERS = _Global["create_file_numbers", _new_file_numbers]
 
 
-def _numbered_path_here(path: String) raises -> String:
-    """`_numbered_path`, in the library.
+def _numbered_path(path: String) raises -> String:
+    """`path` with the run's next number for it added before the extension.
 
     The first time a path is numbered in a run, its folder is read for the
     highest number already used; after that the count is kept here, so a

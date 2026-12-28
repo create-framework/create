@@ -14,7 +14,7 @@ from create.app.headless import run_headless
 from create.drawing.canvas import _PersistentCanvasState
 from create.drawing.render_backend import RenderBackend
 from create.app.window import _window
-from create.app._run_state import _reset_run, _new_canvas
+from create.app._run_state import _reset_run
 
 comptime _CLEARED = ColorScheme.light().background
 
@@ -23,7 +23,7 @@ def _canvas(pixel_w: Int = 200, pixel_h: Int = 100) raises -> Canvas:
     var state = _PersistentCanvasState()
     Window.main().set_design_size(200, 100)
     _window()[]._set_viewport(state, pixel_w, pixel_h)
-    return _new_canvas(state^)
+    return Canvas(_state=state^)
 
 
 def _present(var canvas: Canvas, mut mem: MemorySurface) raises -> Canvas:
@@ -31,7 +31,7 @@ def _present(var canvas: Canvas, mut mem: MemorySurface) raises -> Canvas:
     var state = canvas^._release()
     state._backend[].present(mem.surface(), state._view.scale)
     _window()[]._set_viewport(state, mem.width, mem.height)
-    return _new_canvas(state^)
+    return Canvas(_state=state^)
 
 
 def _square(mut canvas: Canvas, position: Point, color: Color):

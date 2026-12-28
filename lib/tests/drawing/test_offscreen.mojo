@@ -15,7 +15,6 @@ from create.drawing.canvas import _NewCanvas
 from create.drawing.render_backend import RenderBackend
 
 comptime _IMAGE = "/tmp/mojo_create_test_offscreen_image.png"
-comptime _SHOT = "/tmp/mojo_create_test_offscreen_shot.png"
 
 
 def _canvas(pixel_scale: Float64 = 1.0) raises -> Canvas:
@@ -183,19 +182,14 @@ def test_a_snapshot_keeps_drawing_after_it() raises -> None:
     assert_equal(second.pixel(70, 30), Color.RED)
 
 
-def test_save_image_and_save_screenshot_write_at_once() raises -> None:
+def test_save_image_writes_at_once() raises -> None:
     var canvas = _canvas(pixel_scale=2.0)
     _square(canvas, (-20, 0), Color.BLUE)
     canvas.save_image(_IMAGE, transparent=True)
-    canvas.save_screenshot(_SHOT)
     var image = Image.load(_IMAGE)
     assert_equal(image.width(), 100, "save_image: screen units times scale")
     assert_equal(image.pixel(30, 30), Color.BLUE)
     assert_equal(image.pixel(70, 30), Color.TRANSPARENT, "alpha kept")
-    var shot = Image.load(_SHOT)
-    assert_equal(shot.width(), 200, "save_screenshot: its own pixels")
-    assert_equal(shot.pixel(60, 60), Color.BLUE)
-    assert_equal(shot.pixel(140, 60), Color.TRANSPARENT)
 
 
 def test_autoclear_has_no_effect() raises -> None:

@@ -734,8 +734,8 @@ bars are absent because they belong to a window this image is not of.
 The same call under either backend produces the same image: the
 capture is rasterised on the CPU from the recorded commands, so the
 GPU path needs no readback. That is what makes this the export to use
-for artwork, posters, and golden-image tests; use `save_screenshot` for
-what the user actually saw.
+for artwork, posters, and golden-image tests; use
+`Window.main().save_screenshot` for what the user actually saw.
 
 `transparent` drops the frame's `background`, leaving alpha 0 wherever
 nothing was rendered. `pixel_scale` multiplies the output resolution.
@@ -933,44 +933,6 @@ the screen the image is transparent.
 
 On an offscreen canvas `pixel_scale=canvas.pixel_scale()` reads its pixels as they
 are; any other value resamples them, nearest pixel.
-
-### `save_screenshot`
-
-```mojo
-def save_screenshot(
-    mut self,
-    path: Optional[String] = None,
-    *,
-    naming: Optional[FileNaming] = None,
-) raises
-```
-
-Save this frame as a PNG at the framebuffer's own resolution.
-
-The complement of `save_image`: this answers what the user *sees*, so
-it is the size of the frame's pixels, letterbox bars included, in
-the window's letterbox colour as the frame began. That makes it
-deliberately machine-dependent: the window's size and pixel density
-are in it, and two machines will not produce the same file. Right for
-a bug report or for sharing a running sketch; use `save_image` for
-anything that has to be reproducible.
-
-It is rendered on the CPU from what has been recorded, under either
-backend, so a GPU frame differs from it only along antialiased
-edges.
-
-As `save_image` does, it writes when it is called, holding what the
-frame has drawn so far, and starting from the last frame's pixels
-with the autoclear off. A failure to write raises here.
-
-An offscreen canvas writes at once: its own pixels, at its own
-density, alpha kept: it has no window to have been seen in.
-
-`naming` names the file as `save_image`'s does; with no path, it is
-saved as `screenshot-0001.png`, `screenshot-0002.png`, and so on.
-
-A relative `path` is resolved against the directory of the calling
-source file, as `save_image`'s is.
 
 ### `start_recording`
 

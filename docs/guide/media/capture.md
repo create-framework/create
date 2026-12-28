@@ -8,9 +8,11 @@ of what has been drawn from inside the program is in
 
 ## Saving images
 
-Two calls save the frame as a PNG. **Each saves what has been drawn before it**, at the moment it is
-called, as the code reads from top to bottom. So save at the end of `update` to have the whole
-frame:
+Two calls save the frame as a PNG: `canvas.save_image` saves the drawing, and the window's
+`save_screenshot` saves what the window shows.
+
+**`canvas.save_image` saves what has been drawn before it**, at the moment it is called, as the code
+reads from top to bottom. So call it at the end of `update` to have the whole frame:
 
 ```mojo
 # At the end of `update`: S saves the frame at twice the design size, as image-0001.png, …
@@ -33,9 +35,19 @@ canvas.text("Score: " + String(self.score), (0, canvas.top() - 20))
   design size times `pixel_scale`, without the letterbox bars. It comes out the same on every
   machine and on both backends, so it is the one for artwork, posters, and tests. `transparent=True`
   leaves the background out, so wherever nothing was drawn is transparent.
-- **`canvas.save_screenshot(path)`** saves what the user saw: the frame's own pixels, letterbox bars
-  included, at the window's [pixel density](../basics/coordinates.md#pixel-density). It depends on
-  the window's size and the machine, so it is the one for a bug report or sharing a running sketch.
+- **`Window.main().save_screenshot(path)`** saves what the user sees: the frame's own pixels,
+  letterbox bars included, at the window's [pixel density](../basics/coordinates.md#pixel-density).
+  It depends on the window's size and the machine, so it is the one for a bug report or sharing a
+  running sketch.
+
+**A screenshot always holds the whole frame.** It is written once `update` returns, so the call can
+stand anywhere, also in a method that has no canvas:
+
+```mojo
+# Anywhere in `update`: F12 saves a screenshot, as screenshot-0001.png, …
+if Input.just_pressed(Key.F12):
+    Window.main().save_screenshot()
+```
 
 - **Both are drawn on the CPU**, from what the program drew, whichever backend draws the window. So
   a screenshot on the GPU backend matches the screen apart from the smoothed edges of shapes.
@@ -43,9 +55,9 @@ canvas.text("Score: " + String(self.score), (0, canvas.top() - 20))
   the frame itself does (see [The canvas](../drawing/canvas.md#the-background)).
 
 Every call saves a file, so a frame can be saved more than once, such as a preview and a print at a
-larger `pixel_scale`. On an offscreen canvas both save what it has drawn so far too (see [Drawing
-into an image](images.md#drawing-into-an-image)). To save an image the program made, such as a
-generated texture, without drawing it, use `image.save(path)` (see [Saving an
+larger `pixel_scale`. On an offscreen canvas `save_image` saves what it has drawn so far too (see
+[Drawing into an image](images.md#drawing-into-an-image)). To save an image the program made, such
+as a generated texture, without drawing it, use `image.save(path)` (see [Saving an
 image](images.md#saving-an-image)).
 
 ### Saving an SVG
@@ -126,15 +138,19 @@ if Input.just_pressed(Key.S):
         self.message = String("Not saved: ", e)
 ```
 
+**A screenshot raises at the call only when its folder doesn't exist.** The file is written after
+`update` has returned, so another failure, such as a full disk, is raised by the next call of
+`save_screenshot`, or by `run` when the run ends.
+
 ## Naming the files
 
 **Without a path, every capture gets a file of its own.** `save_image()` saves `image-0001.png`,
 then `image-0002.png`, and so on, `save_svg()` saves `image-0001.svg` and onwards,
-`save_screenshot()` saves `screenshot-0001.png` and onwards, and `start_recording()` saves
-`recording-0001.gif` and onwards. The files go beside the source file that makes the call, as every
-path does (see [File paths](../data/files.md#file-paths)). The first capture of a run looks for the
-highest number already in the folder and carries on from there, so a new run never replaces what an
-earlier one saved.
+`Window.main().save_screenshot()` saves `screenshot-0001.png` and onwards, and `start_recording()`
+saves `recording-0001.gif` and onwards. The files go beside the source file that makes the call, as
+every path does (see [File paths](../data/files.md#file-paths)). The first capture of a run looks
+for the highest number already in the folder and carries on from there, so a new run never replaces
+what an earlier one saved.
 
 **With a path, the file is saved there**, replacing a file already there, so
 `save_image("poster.png")` always leaves one `poster.png`, the latest. The folder must exist

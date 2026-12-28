@@ -114,8 +114,9 @@ var player = Image.load("assets/player.png")
 
 - **Every loader and saver works this way:** `Image.load`, `Animation.from_folder`, `Font.load`
   (both paths), `Sound.load` and `save`, `Table.load` and `save`, `JSON.load` and `save`,
-  `load_text`, `save_text`, `list_folder`, `make_folder`, `path_exists`, and the canvas's
-  `save_image`, `save_screenshot`, and `start_recording`. An absolute path is used as it is.
+  `load_text`, `save_text`, `list_folder`, `make_folder`, `path_exists`, the canvas's `save_image`,
+  `save_svg`, and `start_recording`, and the window's `save_screenshot`. An absolute path is used as
+  it is.
 - **A call in another file** resolves against that file, as Python's `__file__` does: a helper in
   `game/enemies/spawn.mojo` loading `"sprites/bat.png"` opens `game/enemies/sprites/bat.png`.
 - **Built programs:** the caller's path is baked in at compile time, so a `mojo build` binary finds

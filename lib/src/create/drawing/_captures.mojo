@@ -6,8 +6,9 @@ only place holding each finished frame's commands. `Captures` keeps the
 recording's state (its GIF writer and its timing, the run's clock cut into
 `1 / fps` slots), and `Backend` does the part that needs a replay: it
 replays the commands for a recording's frame on the CPU, then hands the
-pixels back here. `save_image` and `save_screenshot` need none of this:
-each is written when it is called, by `Backend.capture`.
+pixels back here. A canvas's `save_image` and a window's `save_screenshot`
+need none of this: `Backend.capture` and `capture_window` give them their
+pixels.
 """
 
 from std.math import floor

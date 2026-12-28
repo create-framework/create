@@ -4,7 +4,7 @@
 struct Window
 ```
 
-The window a program runs in, and its settings: the design size and how it maps onto the window, the pixel density, the title, resizing, the window mode, the cursor, and the letterbox colour, and `close()`, which ends the run.
+The window a program runs in, and its settings: the design size and how it maps onto the window, the pixel density, the title, resizing, the window mode, the cursor, and the letterbox colour. `save_screenshot` saves what it shows, and `close()` ends the run.
 
 `Window.main()` is the run's window, from anywhere. Set a setting with its
 `set_` method, such as `Window.main().set_autoscale(Autoscale.EXTEND)`,
@@ -256,6 +256,50 @@ Colour the bars outside the design area under `Autoscale.FIT`.
 The bars are painted after `update` returns, so this frame's bars
 take the colour wherever in the frame it is set, and it lasts until
 changed: set it once in `__init__`. A headless run paints them too.
+
+### `save_screenshot`
+
+```mojo
+def save_screenshot(
+    mut self,
+    path: Optional[String] = None,
+    *,
+    naming: Optional[FileNaming] = None,
+) raises
+```
+
+Save what the window shows this frame as a PNG, at the frame's own resolution, letterbox bars included.
+
+**The file is written once `update` returns,** so it holds the whole
+frame, wherever in the frame this is called. A frame that draws
+nothing under `FrameMode.ON_DEMAND` leaves the last image up, and
+that image is what is saved.
+
+The window's size and pixel density are in the image, so two machines
+don't save the same file. That is right for a bug report or for
+sharing a running sketch; use `canvas.save_image` for artwork and
+anything that has to be the same everywhere. A headless run saves the
+window it stands in for.
+
+The frame is drawn again on the CPU, under either backend, so a frame
+the GPU drew differs from its screenshot only along antialiased
+edges.
+
+A folder that doesn't exist raises here. The file is written later,
+so another failure, such as a full disk, is raised by the next call
+of `save_screenshot`, which then saves nothing, or by `run` at the
+end if there is none.
+
+`naming` names the file as `canvas.save_image`'s does (see
+`FileNaming`); with no path, it is saved as `screenshot-0001.png`,
+`screenshot-0002.png`, and so on. A relative `path` is resolved
+against the directory of the calling source file.
+
+```mojo
+# In `update`:
+if Input.just_pressed(Key.F12):
+    Window.main().save_screenshot()
+```
 
 ### `close`
 

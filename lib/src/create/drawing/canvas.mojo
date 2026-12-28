@@ -14,7 +14,7 @@ from .stroke_align import StrokeAlign
 from .stroke_cap import StrokeCap
 from .stroke_join import StrokeJoin
 from .stroke_dash import StrokeDash
-from .file_naming import FileNaming, _capture_path
+from .file_naming import FileNaming
 from create.color.blend_mode import BlendMode
 from .antialiasing import Antialiasing
 from .autoscale import Autoscale
@@ -179,10 +179,6 @@ struct _PersistentCanvasState(Movable):
     var still: Bool
     """Whether the program has no `update` of its own, which the default
     `Program.update` says, so what `__init__` drew is its picture."""
-    var letterbox_color: Color
-    """The window's letterbox colour as the frame began, handed over by
-    `app`'s `_new_canvas`: what a `save_screenshot` paints the bars in, since
-    the bars themselves are only recorded once `update` returns."""
 
     def __init__(out self) raises:
         self._backend = BackendHandle()
@@ -193,7 +189,6 @@ struct _PersistentCanvasState(Movable):
         self.camera = Camera()
         self.drew = True
         self.still = False
-        self.letterbox_color = Color.BLACK
 
     def _set_viewport(
         mut self,
@@ -1490,8 +1485,8 @@ struct Canvas(Movable, _GeometryTarget):
         The same call under either backend produces the same image: the
         capture is rasterised on the CPU from the recorded commands, so the
         GPU path needs no readback. That is what makes this the export to use
-        for artwork, posters, and golden-image tests; use `save_screenshot` for
-        what the user actually saw.
+        for artwork, posters, and golden-image tests; use
+        `Window.main().save_screenshot` for what the user actually saw.
 
         `transparent` drops the frame's `background`, leaving alpha 0 wherever
         nothing was rendered. `pixel_scale` multiplies the output resolution.
@@ -1966,76 +1961,6 @@ struct Canvas(Movable, _GeometryTarget):
         ) @ Transform(scale_x=scale, scale_y=-scale)
         _seed(mem, target, self._base, to_target)
         return mem^
-
-    @always_inline
-    def save_screenshot(
-        mut self,
-        path: Optional[String] = None,
-        *,
-        naming: Optional[FileNaming] = None,
-    ) raises:
-        """Save this frame as a PNG at the framebuffer's own resolution.
-
-        The complement of `save_image`: this answers what the user *sees*, so
-        it is the size of the frame's pixels, letterbox bars included, in
-        the window's letterbox colour as the frame began. That makes it
-        deliberately machine-dependent: the window's size and pixel density
-        are in it, and two machines will not produce the same file. Right for
-        a bug report or for sharing a running sketch; use `save_image` for
-        anything that has to be reproducible.
-
-        It is rendered on the CPU from what has been recorded, under either
-        backend, so a GPU frame differs from it only along antialiased
-        edges.
-
-        As `save_image` does, it writes when it is called, holding what the
-        frame has drawn so far, and starting from the last frame's pixels
-        with the autoclear off. A failure to write raises here.
-
-        An offscreen canvas writes at once: its own pixels, at its own
-        density, alpha kept: it has no window to have been seen in.
-
-        `naming` names the file as `save_image`'s does; with no path, it is
-        saved as `screenshot-0001.png`, `screenshot-0002.png`, and so on.
-
-        A relative `path` is resolved against the directory of the calling
-        source file, as `save_image`'s is.
-        """
-        self._save_screenshot(
-            _capture_path(
-                _caller_relative(path.or_else("screenshot.png")),
-                Bool(path),
-                naming,
-            )
-        )
-
-    def _save_screenshot(mut self, path: String) raises:
-        """`save_screenshot`, to a path already resolved."""
-        var error = Slot(String())
-        var ok = entry[_CanvasPath, "create_canvas_save_screenshot"]()(
-            address(self), address(path), error.address()
-        )
-        check(ok, error^)
-
-    def _save_screenshot_here(mut self, path: String) raises:
-        """`_save_screenshot`, in the library."""
-        if self._offscreen():
-            self._state._backend[].bake(self._scale)
-            self._state._backend[].target.value().save(
-                path, opaque=False, subject="Canvas.save_screenshot"
-            )
-            return
-        # The window's pixels: commands carry the window's mapping already,
-        # so the replay's own is the identity, `_base` after `screen_inv`.
-        var mem = self._state._backend[].capture(
-            self._view.pixel_w,
-            self._view.pixel_h,
-            self._view.scale,
-            self._base,
-            transparent=False,
-            letterbox=self._letterbox(self._state.letterbox_color),
-        )
-        mem.save(path, subject="Canvas.save_screenshot")
 
     @always_inline
     def start_recording(

@@ -7,7 +7,7 @@ from create.drawing.canvas import _PersistentCanvasState
 from create.app.window import _check_size, _window
 from std.reflection import call_location
 from ._events import apply_events
-from ._step import first_step, step
+from ._step import finish_captures, first_step, step
 from ._window_loop import (
     _AppliedWindow,
     _apply_window_dials,
@@ -167,12 +167,7 @@ def _run_loop(
             shown = _ShownFrame(state._view)
         settling = _apply_window_mode(win, applied)
         _finish_frame(win, pacer, unpaced=kept)
-    # A recording still running when the window closes gets its last frame
-    # and its trailer, so the file is complete.
-    state._backend[].captures.finish_recording()
-    # A recording that failed to write while the run went on, and that no
-    # recording call reported since: raised now rather than lost.
-    state._backend[].captures.raise_failure()
+    finish_captures(state)
 
 
 @always_inline

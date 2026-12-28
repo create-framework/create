@@ -32,6 +32,7 @@ from create.app._driver import _Driver, _RunSettings
 from create.app._launcher import _launch
 from create.app.headless import _run_headless
 from create.app.run import _run
+from create.app.window import Window
 from create.geometry import Rectangle
 from create.image.image import Image
 from create.math.point import Point
@@ -46,11 +47,7 @@ from create.drawing.canvas import (
     _RecordingRequest,
     intern_image,
 )
-from create.drawing.file_naming import (
-    FileNaming,
-    _capture_path_here,
-    _numbered_path_here,
-)
+from create.drawing.file_naming import FileNaming, _capture_path
 from create.text.font import Font, _FONT_LAYOUT
 from create.ui._layout import _Placement
 from create.ui._node import (
@@ -185,7 +182,7 @@ def create_canvas_save_image(
     else:
         _check_pixel_scale(subject, pixel_scale, at[SourceLocation](location))
     try:
-        var named = _capture_path_here(
+        var named = _capture_path(
             at[String](path), given, at[Optional[FileNaming]](naming)
         )
         at[Canvas](canvas)._save_image_here(
@@ -211,7 +208,7 @@ def create_canvas_save_svg(
     ref area = at[Optional[Rectangle]](region)
     at[Canvas](canvas)._check_save_svg(area, at[SourceLocation](location))
     try:
-        var named = _capture_path_here(
+        var named = _capture_path(
             at[String](path), given, at[Optional[FileNaming]](naming)
         )
         try:
@@ -226,21 +223,20 @@ def create_canvas_save_svg(
 
 
 @export
-def create_numbered_path(path: Int, result: Int, error: Int) abi("C") -> Bool:
-    try:
-        at[String](result) = _numbered_path_here(at[String](path))
-        return True
-    except e:
-        at[String](error) = String(e)
-        return False
-
-
-@export
-def create_canvas_save_screenshot(
-    canvas: Int, path: Int, error: Int
+def create_window_save_screenshot(
+    window: Int, path: Int, given: Bool, naming: Int, error: Int
 ) abi("C") -> Bool:
     try:
-        at[Canvas](canvas)._save_screenshot_here(at[String](path))
+        # What an earlier screenshot failed over is reported before this one
+        # is taken, so it isn't lost under the new one.
+        at[Window](window)._raise_screenshot_failure()
+        try:
+            at[Window](window)._save_screenshot_here(
+                at[String](path), given, at[Optional[FileNaming]](naming)
+            )
+        except e:
+            at[String](error) = String("Window.save_screenshot: ", e)
+            return False
         return True
     except e:
         at[String](error) = String(e)
@@ -260,7 +256,7 @@ def create_canvas_start_recording(
         # starts, so it isn't lost under the new one.
         at[Canvas](canvas)._state._backend[].captures.raise_failure()
         at[Canvas](canvas)._start_recording_here(
-            _capture_path_here(r.path, r.given, r.naming),
+            _capture_path(r.path, r.given, r.naming),
             r.region,
             r.seconds,
             r.frames,

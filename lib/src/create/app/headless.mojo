@@ -6,7 +6,7 @@ from create.color.color_scheme import ColorScheme
 from create.drawing.antialiasing import Antialiasing
 from create.drawing.autoscale import Autoscale
 from create.drawing.render_backend import RenderBackend
-from ._step import first_step, step
+from ._step import finish_captures, first_step, step
 from ._headless_gpu import _run_headless_gpu
 from .program import Program
 from ._driver import _Driver, _Host, _RunHeadless, _RunSettings
@@ -239,10 +239,7 @@ def _run_headless(
         if _lost_update(state.still):
             break
         state._backend[].present(mem.surface(), state._view.scale)
-    state._backend[].captures.finish_recording()
-    # A recording that failed to write while the run went on, and that no
-    # recording call reported since: raised now rather than lost.
-    state._backend[].captures.raise_failure()
+    finish_captures(state)
     _ = scope^  # the run's state, kept until here
     return _image_of(mem^)
 

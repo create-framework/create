@@ -153,10 +153,9 @@ take the resolved style. The visibility checks the replays gate on (`_fill_visib
 library](../../../ARCHITECTURE.md#the-compiled-library)). The recording calls stay source: they
 build a command and append it through `self._state._backend[].buffer`, which compiles only the
 command buffer. Every method that reaches a replay, the text renderer, or a capture (`color_at`,
-`snapshot`, `save_image`, `save_svg`, `save_screenshot`, the recording calls, `text_width`, and
-`text_height`, and interning an image) does its work in a `_here` twin, which the program reaches
-through the library's entry point and the library calls directly. A new such method follows the same
-pattern.
+`snapshot`, `save_image`, `save_svg`, the recording calls, `text_width`, and `text_height`, and
+interning an image) does its work in a `_here` twin, which the program reaches through the library's
+entry point and the library calls directly. A new such method follows the same pattern.
 
 `Canvas` holds no `Surface`, and takes its geometry from the `Viewport` alone. Don't add a `Surface`
 field or parameter, and don't import `_platform` from `canvas.mojo`. Two things survive the frame
@@ -770,14 +769,14 @@ the whole target.
 
 **Offscreen canvas.** `Canvas(width, height, …)` builds its own CPU `Backend` with `target`, a
 `MemorySurface` of `width*scale` × `height*scale`, set; `_offscreen()` is whether it is. It never
-presents: `color_at`, `snapshot`, `save_image`, and `save_screenshot` call `bake(scale)`, which
-replays the pending commands onto `target` (letterbox skipped), drops them and runs `expire_images`;
-baking is its `present`. Reads then come from `target`: `_read_offscreen` copies it for the whole
-canvas at its own density and otherwise resamples through `_seed`, which takes the source's
-screen-to-pixel mapping (`_base` here, `_design_pixels` for `last_frame`). `bake` and `discard`
-(`canvas.clear`) clear `clips` only when no clip is open: a command recorded inside an open
-`canvas.clip` names its level by index, which must stay valid. `autoclear` stays off on an offscreen
-canvas: `set_autoclear` would insert a clear, which the next bake would paint in.
+presents: `color_at`, `snapshot`, and `save_image` call `bake(scale)`, which replays the pending
+commands onto `target` (letterbox skipped), drops them and runs `expire_images`; baking is its
+`present`. Reads then come from `target`: `_read_offscreen` copies it for the whole canvas at its
+own density and otherwise resamples through `_seed`, which takes the source's screen-to-pixel
+mapping (`_base` here, `_design_pixels` for `last_frame`). `bake` and `discard` (`canvas.clear`)
+clear `clips` only when no clip is open: a command recorded inside an open `canvas.clip` names its
+level by index, which must stay valid. `autoclear` stays off on an offscreen canvas: `set_autoclear`
+would insert a clear, which the next bake would paint in.
 
 **The image cache** (`Resources.images`, `_resources.mojo`, beside the `TextRenderer`: what every
 replay reads besides the commands) holds one entry per image, keyed by a backend id; `interned_ids`
@@ -790,19 +789,20 @@ unused for `IMAGE_KEEP_FRAMES` frames and returns their ids, which `present_gpu`
 
 ## Captures
 
-A save is written when it is called, holding the frame drawn so far, as a read is; a recording lasts
-across frames and is captured as each frame is presented. Both replay on the CPU under **both**
-backends, since the glyph cache and the images live on `Backend`, not `GPURenderer`, so a GPU frame
-needs no readback and both backends capture the same pixels.
+A canvas's save is written when it is called, holding the frame drawn so far, as a read is; a
+window's screenshot is written once the frame is complete; a recording lasts across frames and is
+captured as each frame is presented. All replay on the CPU under **both** backends, since the glyph
+cache and the images live on `Backend`, not `GPURenderer`, so a GPU frame needs no readback and both
+backends capture the same pixels.
 - `canvas.save_image(path, scale, transparent)`: what the program drew so far: design size ×
   `scale`, no letterbox. `Backend.capture` replays the commands recorded up to the call onto a
   buffer of the capture's size (`skip_clear` when transparent), and the canvas writes it there, so a
   failure to write raises from the call. Reproducible across machines.
-- `canvas.save_screenshot(path)`: what the window shows so far: the frame's pixel size, through the
-  frame's own mapping, with the bars. The letterbox is only recorded once `update` returns, so
-  `capture` appends the bars the canvas builds (`Canvas._letterbox`) in the window's letterbox
-  colour as the frame began (`_PersistentCanvasState.letterbox_color`, set by `app`'s
-  `_new_canvas`).
+- `Window.main().save_screenshot(path)`: what the window shows: the frame's pixel size, through the
+  frame's own mapping, with the bars. The window only notes the path; `app`'s `_frame` writes the
+  file after `update` and the letterbox, with `Backend.capture_window`. In a frame that keeps the
+  last image, the commands are empty, so it saves the lent last frame instead. A failure to write is
+  kept on the window, and raised by the next call or at the run's end.
 - **With the autoclear off**, an opaque save starts from the last presented frame, as the frame
   does. The loops lend the `Backend` the window's last frame for the length of `step`
   (`lend_window`, the CPU window's or headless buffer's pixels; `lend_renderer`, the GPU renderer,

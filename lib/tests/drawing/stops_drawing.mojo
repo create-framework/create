@@ -5,7 +5,7 @@ from std.sys import argv
 from create import *
 from create.drawing.canvas import _PersistentCanvasState
 from create.app.window import _window
-from create.app._run_state import _reset_run, _new_canvas
+from create.app._run_state import _reset_run
 
 
 def main() raises:
@@ -14,7 +14,7 @@ def main() raises:
     var state = _PersistentCanvasState()
     Window.main().set_design_size(10, 10)
     _window()[]._set_viewport(state, 10, 10)
-    var canvas = _new_canvas(state^)
+    var canvas = Canvas(_state=state^)
     if which == "canvas-width":
         _ = Canvas(0, 10)
     elif which == "canvas-height":

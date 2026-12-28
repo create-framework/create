@@ -23,8 +23,8 @@ on the CPU from the frame's recorded commands rather than read back off
 the driver. Everything is written to the `out` folder beside this
 file.
 
-A capture holds what the frame has drawn before it, so this one saves at
-the end of `update`. Delete the `out` folder while it runs and a save
+The screenshot holds the whole frame. Every other capture holds what the
+frame has drawn before it, so this one saves at the end of `update`. Delete the `out` folder while it runs and a save
 fails: the program shows why and carries on.
 """
 
@@ -142,7 +142,7 @@ struct Capture(Program):
     def save(mut self, mut canvas: Canvas, transparent: Bool) raises:
         """Save, record, or discard, as this frame's key says."""
         if Input.just_pressed(Key.S):
-            canvas.save_screenshot("out/screenshot.png")
+            Window.main().save_screenshot("out/screenshot.png")
             self.message = "Wrote screenshot.png: the window, bars included"
         elif Input.just_pressed(Key.I):
             if transparent:
