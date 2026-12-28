@@ -112,6 +112,11 @@ check_run() {
     wait_for "field holds"
     announce "$out/still.so"
     wait_for "still starts"
+    # A `main` that fails, while a program that can't keep its state runs.
+    touch "$out/fails"
+    announce "$out/first.so"
+    wait_for "could not run the new build" 2
+    rm "$out/fails"
     announce "$out/first.so"
     wait_for "first holds first$" 2
     announce "$out/loop.so"
@@ -150,6 +155,8 @@ create: the program starts again: it has no \`update\`
 field drops 1 balls
 field returns
 still starts with $2 at frame 1
+create: could not run the new build, so the program running goes on: the build's error
+first returns
 create: the program starts again: it has no \`update\`
 still drops 0 balls
 still returns

@@ -217,11 +217,8 @@ def _goes_on(mut driver: _Driver, mut app: App) -> Bool:
     ref reload = _reload()[]
     if not driver.layout:
         return False  # not built for reloading
-    # Known before the new `main` is called, which then only runs once.
-    if app.time._still:
-        return _start_again("it has no `update`")
-    if driver.layout.value().unknown:
-        return _start_again(_unknown(driver.layout.value()))
+    # Before any reason to start again, which would end the running program for
+    # a build that can't take its place.
     var failure = _capture(reload.next)
     if failure:
         print(
@@ -234,6 +231,10 @@ def _goes_on(mut driver: _Driver, mut app: App) -> Bool:
         )
         reload.next = ""
         return True
+    if app.time._still:
+        return _start_again("it has no `update`")
+    if driver.layout.value().unknown:
+        return _start_again(_unknown(driver.layout.value()))
     if len(reload.captures) > 1:
         return _start_again("its `main` calls `run` more than once")
     var new = reload.captures.pop()
