@@ -373,6 +373,7 @@ cat >"$work/launcher" <<'EOF'
 #!/bin/sh
 trap 'echo "stopped launcher" >>"$STUB_LOG"; exit' TERM
 echo "started launcher $*" >>"$STUB_LOG"
+echo "reads $CREATE_RELOAD" >>"$STUB_LOG"
 while :; do
     library=$(cat "$CREATE_RELOAD")
     rm "$CREATE_RELOAD"
@@ -552,8 +553,10 @@ mkdir -p "$work/new-create/share/create/reload"
     soon "building broken" "watch, reloading, on a mistake"
     logged "progress two building" "watch, reloading, during a build"
     not_logged "progress when running" "watch, reloading, once a build succeeds"
+    # Where the launcher was told, since macOS's mktemp doesn't use $TMPDIR.
+    progress=$(sed -n 's/^reads //p' "$STUB_LOG" | head -n 1).progress
     waited=0
-    until [ "$(cat "$TMPDIR"/*/newest.progress)" = failed ] || [ "$waited" -gt 200 ]; do
+    until [ "$(cat "$progress" 2>/dev/null)" = failed ] || [ "$waited" -gt 200 ]; do
         waited=$((waited + 1))
         sleep 0.05
     done
