@@ -444,7 +444,7 @@ cap alike.
 and records one chain. The conversion is exact, and doing it before the transform matters: the
 centripetal knot spacing depends on distances, which a non-uniform scale would change, so a spline
 converted after it would change shape rather than just stretch. Separate commands per curve would
-meet on their ends (butt, or overlapping round caps) and double-blend a translucent joint; one chain
+meet on their ends (flat, or overlapping round caps) and double-blend a translucent joint; one chain
 doesn't.
 
 ## Dashes
@@ -1231,7 +1231,7 @@ ever hold quantities affine across a triangle, so interpolation evaluates them e
 | `MODE_MASK` | 1 | Glyph: atlas red scales alpha; `s0` 1 for an upright glyph, read texel by texel |
 | `MODE_TEXTURE` | 2 | Image: sampled RGBA × colour |
 | `MODE_SILHOUETTE` | 3 | Image shadow: sampled alpha scales colour alpha; `s1` 1 for an upright glyph too large for the atlas, read texel by texel |
-| `MODE_SHADOW_BOX` | 4 | Blurred rect/rounded rect/circle/butt or square line shadow; `s3` a ring |
+| `MODE_SHADOW_BOX` | 4 | Blurred rect/rounded rect/circle/flat- or square-capped line shadow; `s3` a ring |
 | `MODE_SHADOW_EDGES` | 5 | Blurred triangle shadow, three edge distances; `s3` a ring |
 | `MODE_INSET_BOX` | 6 | 4 without ring, coverage inverted |
 | `MODE_GRADIENT` | 8 | Gradient fill: `uv` the device mapping, `s0` radial, `s1` ramp row; samples the ramps, dithers |

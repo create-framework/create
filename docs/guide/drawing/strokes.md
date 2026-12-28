@@ -47,12 +47,12 @@ or open `Spline`:
 
 | Cap | End |
 |---|---|
-| `StrokeCap.BUTT` | Stops flush at the end point (the default) |
+| `StrokeCap.FLAT` | Stops flush at the end point (the default) |
 | `StrokeCap.ROUND` | Adds a half disc round the end point |
 | `StrokeCap.SQUARE` | Reaches half the thickness past the end point, square |
 
 - A closed curve and a shape's stroke have no ends, unless they are dashed: then every dash has two.
-- A line of zero length draws nothing with `BUTT`, a dot with `ROUND`, and an upright square with
+- A line of zero length draws nothing with `FLAT`, a dot with `ROUND`, and an upright square with
   `SQUARE`. `canvas.point` draws a dot whatever the cap, round unless it is `SQUARE`.
 - The caps are blended onto the frame together with the stroke, as one, whether it is translucent or
   not, and are part of its shadow. So segments drawn end to end with `ROUND` caps meet without
@@ -126,7 +126,7 @@ given to `StrokeDash(...)` are exact, and never stretched.
 
 **Each dash is a stroke of its own.** `stroke_cap` finishes both its ends, and a dash that runs
 round a corner turns it as `stroke_join` says. A dot is a dash of no length, so `StrokeDash(0, 8)`
-draws dots under `ROUND`, squares under `SQUARE`, and nothing under `BUTT`; `DOTTED` is round
+draws dots under `ROUND`, squares under `SQUARE`, and nothing under `FLAT`; `DOTTED` is round
 whatever the cap. Caps that reach into each other overlap, which shows on a translucent stroke.
 
 **Where the pattern starts** depends on the shape, and from there it runs along the outline:

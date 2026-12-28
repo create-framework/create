@@ -24,7 +24,7 @@ world units, scaled by autoscale, the camera, and the transform as the
 thickness is, never stretched, and keeping their spacing whatever the
 thickness. A dot is a dash of no length: `DOTTED` is
 always round, while `StrokeDash(0, 8)` takes `stroke_cap`, so it draws
-dots under `ROUND`, squares under `SQUARE`, and nothing under `BUTT`.
+dots under `ROUND`, squares under `SQUARE`, and nothing under `FLAT`.
 
 ```mojo
 canvas.stroke_dash(StrokeDash.DASHED)

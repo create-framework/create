@@ -775,7 +775,7 @@ struct _Reader(Movable):
             width = self.length_text(state.props["stroke-width"], 2)
         var scale = _scale_of(state.transform)
         width *= scale
-        var cap = StrokeCap.BUTT
+        var cap = StrokeCap.FLAT
         var cap_text = state.props.get("stroke-linecap", "butt")
         if cap_text == "round":
             cap = StrokeCap.ROUND

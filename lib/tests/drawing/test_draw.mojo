@@ -395,12 +395,12 @@ def test_an_open_path_is_stroked_without_a_closing_edge() raises -> None:
 
 
 def test_an_open_path_has_the_stroke_s_cap_at_both_ends() raises -> None:
-    var butt = Canvas(120, 100, antialiasing=Antialiasing.OFF)
-    butt.stroke(Color.BLACK, thickness=6)
-    butt.stroke_cap(StrokeCap.BUTT)
-    butt.draw(_corner())
-    assert_equal(butt.color_at((31.5, 30)), Color.TRANSPARENT)
-    assert_equal(butt.color_at((-30, -31.5)), Color.TRANSPARENT)
+    var flat = Canvas(120, 100, antialiasing=Antialiasing.OFF)
+    flat.stroke(Color.BLACK, thickness=6)
+    flat.stroke_cap(StrokeCap.FLAT)
+    flat.draw(_corner())
+    assert_equal(flat.color_at((31.5, 30)), Color.TRANSPARENT)
+    assert_equal(flat.color_at((-30, -31.5)), Color.TRANSPARENT)
     var square = Canvas(120, 100, antialiasing=Antialiasing.OFF)
     square.stroke(Color.BLACK, thickness=6)
     square.stroke_cap(StrokeCap.SQUARE)
@@ -416,10 +416,10 @@ def test_an_open_path_ending_at_its_start_keeps_its_caps() raises -> None:
     )
     var canvas = Canvas(120, 100, antialiasing=Antialiasing.OFF)
     canvas.stroke(Color.BLACK, thickness=6)
-    canvas.stroke_cap(StrokeCap.BUTT)
+    canvas.stroke_cap(StrokeCap.FLAT)
     canvas.draw(triangle)
     # Closed, the corner at the start would be mitred out past it; open,
-    # its butt ends stop there.
+    # its flat ends stop there.
     assert_equal(canvas.color_at((-33.5, -31)), Color.TRANSPARENT)
     assert_equal(canvas.color_at((-20, -30)), Color.BLACK)
 

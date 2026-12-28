@@ -196,7 +196,7 @@ def _shrunk(c: RenderCommand, d: Float64) -> Optional[RenderCommand]:
     """`c` with every edge of its interior moved in by `d` local units, out
     for a negative `d`: the reverse of an outer shadow's spread. A region's
     corners' radius drops by as much, and a line's or a curve's stroke
-    thins by `d` either side, its round and square caps with it; a butt
+    thins by `d` either side, its round and square caps with it; a flat
     end stays where it is. `None` once nothing is left of it."""
     if not c.is_region():
         var thickness = c.paint.stroke_thickness - 2.0 * d

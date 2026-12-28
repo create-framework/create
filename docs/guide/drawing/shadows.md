@@ -52,7 +52,7 @@ an inside: rectangles, circles, ellipses, capsules, triangles, sectors, and poly
 
 A line or a curve (an arc, a Bézier, or a spline) has no inside but its stroke, so its inset shadow
 lies on the stroke, as if the stroke were a groove cut into the screen. Its spread thins the
-silhouette from both sides, and a round or square cap with it, but a butt end stays where it is.
+silhouette from both sides, and a round or square cap with it, but a flat end stays where it is.
 
 Text casts its inset shadow inside its letters, so they look stamped into the screen. The spread
 doesn't change it. An image casts its inset shadow inside its opaque pixels, which the spread

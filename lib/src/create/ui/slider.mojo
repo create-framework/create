@@ -350,7 +350,7 @@ struct Slider(
         var left = rect.left()
         var right = rect.right()
         ref track = self._look[].track
-        if track.stroke_cap != StrokeCap.BUTT:
+        if track.stroke_cap != StrokeCap.FLAT:
             left += track.stroke_thickness / 2
             right -= track.stroke_thickness / 2
         var handle_x = handle.position.x

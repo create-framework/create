@@ -472,7 +472,7 @@ def _caps_and_joins(mut canvas: Canvas) raises:
     canvas.stroke_cap(StrokeCap.SQUARE)
     canvas.line((0, 30), (60, 40))
     canvas.stroke_alignment(StrokeAlign.CENTER)
-    canvas.stroke_cap(StrokeCap.BUTT)
+    canvas.stroke_cap(StrokeCap.FLAT)
     canvas.stroke_join(StrokeJoin.ROUND)
     canvas.triangle((-90, -50), (-40, -50), (-65, -10))
     canvas.stroke_join(StrokeJoin.BEVEL)

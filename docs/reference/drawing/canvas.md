@@ -574,7 +574,7 @@ Place the stroke of every region inside its edge (`StrokeAlign.INSIDE`, the defa
 def stroke_cap(mut self, cap: StrokeCap)
 ```
 
-Finish the open ends of lines and curves with `cap`: `StrokeCap.BUTT` (the default) flush with the end point, `ROUND` a half disc, `SQUARE` pushed out by half the thickness. A region's stroke and a closed curve have no ends, so it changes nothing there unless the stroke is dashed, when it finishes every dash. Doesn't switch the stroke on.
+Finish the open ends of lines and curves with `cap`: `StrokeCap.FLAT` (the default) flush with the end point, `ROUND` a half disc, `SQUARE` pushed out by half the thickness. A region's stroke and a closed curve have no ends, so it changes nothing there unless the stroke is dashed, when it finishes every dash. Doesn't switch the stroke on.
 
 ### `stroke_join`
 
@@ -1250,7 +1250,7 @@ Draw the polygon through `vertices`, a list built at run time: otherwise as the 
 def line(mut self, start: Point, end: Point)
 ```
 
-Stroke the line from `start` to `end` in the stroke colour and thickness, its ends finished as `stroke_cap` says. A line has no interior, so `fill` never applies; a line of no length is a dot under `StrokeCap.ROUND` or `SQUARE` and nothing under `BUTT`.
+Stroke the line from `start` to `end` in the stroke colour and thickness, its ends finished as `stroke_cap` says. A line has no interior, so `fill` never applies; a line of no length is a dot under `StrokeCap.ROUND` or `SQUARE` and nothing under `FLAT`.
 
 ### `point`
 

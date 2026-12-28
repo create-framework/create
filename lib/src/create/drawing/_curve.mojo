@@ -85,7 +85,7 @@ def device_x_axis(m: Transform) -> Vector:
 
 
 def stroke_segment(
-    a: Point, b: Point, width: Float64, cap: StrokeCap = StrokeCap.BUTT
+    a: Point, b: Point, width: Float64, cap: StrokeCap = StrokeCap.FLAT
 ) -> Optional[Array[Point, 4]]:
     """The one quad of `stroke_pieces([a, b], width, cap)`, without a list:
     `a`-`b` pushed out by half the width along its normal, left edge first,
@@ -133,10 +133,10 @@ struct StrokePieces(Movable):
 
 
 def stroke_quads(points: List[Point], width: Float64) -> List[Point]:
-    """The quads of `stroke_pieces` with butt ends and mitred corners,
+    """The quads of `stroke_pieces` with flat ends and mitred corners,
     without the bevels on corners past the mitre limit."""
     return stroke_pieces(
-        points, width, StrokeCap.BUTT, StrokeJoin.MITER
+        points, width, StrokeCap.FLAT, StrokeJoin.MITER
     ).take_quads()
 
 
@@ -164,7 +164,7 @@ def stroke_pieces(
     composites once everywhere. A flattened curve's slight turns are
     mitred whatever the join, since the join wouldn't show there.
 
-    The two open ends are finished by `cap`: `BUTT` flush, `SQUARE` with
+    The two open ends are finished by `cap`: `FLAT` flush, `SQUARE` with
     the end quads pushed out by half the width, `ROUND` with a half disc
     each, which starts and ends on exactly the end quad's two corners so
     the two share that edge. An end without `cap_start` or `cap_end` is
@@ -174,7 +174,7 @@ def stroke_pieces(
     its first at a joint like any other. Repeated points are skipped. A
     polyline of no length is a dot under `ROUND` (one disc), a square
     turned to `axis` (the local x axis in device space) under `SQUARE`,
-    and nothing under `BUTT`.
+    and nothing under `FLAT`.
 
     Where the path bends more tightly than half the width, the inside of
     the bend would fold: each quad's inner edge would run backwards and
@@ -745,7 +745,7 @@ def _add_dot(
     axis: Vector,
 ):
     """A stroke of no length: a disc under `ROUND`, a square of side
-    `2 * half` along `axis` under `SQUARE`, nothing under `BUTT`."""
+    `2 * half` along `axis` under `SQUARE`, nothing under `FLAT`."""
     if cap == StrokeCap.ROUND:
         var steps = circle_segments(half)
         var disc = List[Point](capacity=steps)

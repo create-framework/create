@@ -353,7 +353,7 @@ struct DoubledStroke[clipped: Bool](Program):
     def _strokes(self, mut canvas: Canvas) raises:
         canvas.disable_fill()
         canvas.stroke(Color(0xFF, 0x40, 0x40, 0x80), thickness=16)
-        canvas.stroke_cap(StrokeCap.BUTT)
+        canvas.stroke_cap(StrokeCap.FLAT)
         canvas.bezier((-40, 0), (60, 0), (-60, 0), (40, 0))
         canvas.bezier((0, -40), (0, 60), (0, -60), (0, 40))
 

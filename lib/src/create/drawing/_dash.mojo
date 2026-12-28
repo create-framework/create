@@ -149,7 +149,7 @@ def dashed_stroke(
         for corner in middles.parted:
             parted.append(corner.mapped(m))
         pivots = middles.pivots.copy()
-        if c.paint.stroke_cap != StrokeCap.BUTT:
+        if c.paint.stroke_cap != StrokeCap.FLAT:
             # A dash's sides turn at a mitre as the band's edges do, but a
             # cap beside one reaches past it.
             for corner in middles.mitred:
@@ -161,7 +161,7 @@ def dashed_stroke(
     # a loop's pivots show its dashes are wedges there, and again where one
     # isn't. A cap reaches past a corner from a dash ending beside it.
     var loose = List[Bool](length=len(parted), fill=True)
-    if c.paint.stroke_cap == StrokeCap.BUTT:
+    if c.paint.stroke_cap == StrokeCap.FLAT:
         for turns in pivots:
             for k in turns:
                 if k >= 0:
@@ -457,7 +457,7 @@ def _add_dash(
     to twice as far, so that stretch is the wedge of the sector between
     its ends: stroked like the rest, its inner edge would reach a little
     past the corner, and its outer edge past the band's. The wedge ends
-    square across the dash, so only a `BUTT` end may lie on one; a dash
+    square across the dash, so only a `FLAT` end may lie on one; a dash
     stroked as any other instead sets `loose` for its corners."""
     var plain = True
     for k in turns:
@@ -467,7 +467,7 @@ def _add_dash(
     if (
         plain
         or (not open and len(run) >= 4 and run[0] == run[len(run) - 1])
-        or (cap != StrokeCap.BUTT and (turns[0] >= 0 or turns[last] >= 0))
+        or (cap != StrokeCap.FLAT and (turns[0] >= 0 or turns[last] >= 0))
     ):
         _loosen(turns, loose)
         _add_pieces(

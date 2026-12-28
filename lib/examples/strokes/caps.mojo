@@ -1,4 +1,4 @@
-"""The Caps page: one column each for `BUTT`, `ROUND`, and `SQUARE`, on a
+"""The Caps page: one column each for `FLAT`, `ROUND`, and `SQUARE`, on a
 thick line and arc, then on a dashed line, whose every dash takes the cap,
 and a line of no length. A thin guide marks the true end points."""
 
@@ -15,7 +15,7 @@ comptime DASH = StrokeDash(18, 22)
 
 def draw_caps(mut canvas: Canvas) raises:
     var caps: List[StrokeCap] = [
-        StrokeCap.BUTT,
+        StrokeCap.FLAT,
         StrokeCap.ROUND,
         StrokeCap.SQUARE,
     ]

@@ -278,7 +278,7 @@ def _dashed_parts(i: Int) -> Tuple[Int, Bool]:
 
 def _draw_dashed(mut canvas: Canvas, i: Int) raises:
     """A dashed stroke on each kind: preset dashes with round caps on the
-    odd kinds, exact lengths with butt caps on the even ones."""
+    odd kinds, exact lengths with flat caps on the even ones."""
     var parts = _dashed_parts(i)
     var kind = parts[0]
     var look = Style(
@@ -286,7 +286,7 @@ def _draw_dashed(mut canvas: Canvas, i: Int) raises:
         stroke=Color(0x30, 0x30, 0xA0),
         stroke_thickness=6,
         stroke_dash=StrokeDash.DASHED if kind % 2 == 1 else StrokeDash(14, 8),
-        stroke_cap=StrokeCap.ROUND if kind % 2 == 1 else StrokeCap.BUTT,
+        stroke_cap=StrokeCap.ROUND if kind % 2 == 1 else StrokeCap.FLAT,
     )
     if parts[1]:
         look = _blurred(look)

@@ -8,16 +8,18 @@ How the two open ends of a stroked line or curve are finished.
 
 | Cap | End |
 |---|---|
-| `BUTT` | Square, flush with the end point (the default) |
+| `FLAT` | Square, flush with the end point (the default) |
 | `ROUND` | A half disc, its diameter the stroke thickness |
 | `SQUARE` | Square, pushed out past the end point by half the thickness |
+
+SVG and many libraries call `FLAT` a "butt" cap.
 
 Only open ends have caps: a `Line`, a `Bezier`, an `Arc` short of a whole
 turn, and an open `Spline`. A closed curve and the stroke of a region
 (rectangle, circle, triangle, sector, polygon) have none, unless the
 stroke is dashed (`StrokeDash`): then each dash has two. A line of no
 length draws a dot under `ROUND`, a square lined up with the local axes
-under `SQUARE`, and nothing under `BUTT`.
+under `SQUARE`, and nothing under `FLAT`.
 
 Set with `canvas.stroke_cap(cap)`, `Style(stroke_cap=)`, or
 `canvas.style(stroke_cap=)`; like all style, it lasts for every frame when
@@ -28,7 +30,7 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 
 ## Constants
 
-- `BUTT = StrokeCap(Int(0))`
+- `FLAT = StrokeCap(Int(0))`
 - `ROUND = StrokeCap(Int(1))`
 - `SQUARE = StrokeCap(Int(2))`
 

@@ -1084,7 +1084,7 @@ def test_bezier_stays_smooth_under_camera_zoom() raises -> None:
                 if d < distance:
                     distance = d
                     nearest = i
-            # Past the butt ends the band stops short of `distance`.
+            # Past the flat ends the band stops short of `distance`.
             if nearest < 5 or nearest > 495:
                 continue
             if distance <= 3.6:
@@ -1257,7 +1257,7 @@ struct ArcGap(Program):
 def test_a_whole_turn_arc_closes() raises -> None:
     var ring = run_headless[ArcRing](100, 100)
     var gap = run_headless[ArcGap](100, 100)
-    # Just below the start, which a butt end at angle 0 would leave bare.
+    # Just below the start, which a flat end at angle 0 would leave bare.
     assert_equal(ring.pixel(80, 50), Color.WHITE)
     assert_equal(gap.pixel(80, 50), Color.BLACK)
     # The shadow ring, 4 right and 4 down, inside the stroke's own.
@@ -3126,7 +3126,7 @@ def test_stroke_join_is_set_and_scoped() raises -> None:
 
 def test_stroke_cap_is_set_and_scoped() raises -> None:
     var canvas = Canvas(10, 10)
-    assert_equal(canvas._style.stroke_cap, StrokeCap.BUTT)
+    assert_equal(canvas._style.stroke_cap, StrokeCap.FLAT)
     canvas.stroke_cap(StrokeCap.ROUND)
     assert_equal(canvas._style.stroke_cap, StrokeCap.ROUND)
     with canvas.style(stroke_cap=StrokeCap.SQUARE):
@@ -3162,7 +3162,7 @@ def test_a_square_cap_paints_past_the_end_to_its_corner() raises -> None:
 
 
 def test_a_butt_cap_ends_at_the_end_point() raises -> None:
-    var canvas = _capped_line(StrokeCap.BUTT)
+    var canvas = _capped_line(StrokeCap.FLAT)
     assert_equal(canvas.color_at((19, 0)), Color.WHITE)
     assert_equal(canvas.color_at((21, 0)), Color.TRANSPARENT)
     assert_equal(canvas.color_at((28, 8)), Color.TRANSPARENT)
@@ -3188,7 +3188,7 @@ def _dotted(cap: StrokeCap) raises -> Canvas:
 
 
 def test_a_point_is_a_round_dot_under_a_butt_cap() raises -> None:
-    var canvas = _dotted(StrokeCap.BUTT)
+    var canvas = _dotted(StrokeCap.FLAT)
     assert_equal(canvas.color_at((0, 0)), Color.WHITE)
     assert_equal(canvas.color_at((0, 9)), Color.WHITE)
     assert_equal(canvas.color_at((8, 8)), Color.TRANSPARENT)
@@ -3202,8 +3202,8 @@ def test_a_point_is_square_under_a_square_cap() raises -> None:
 
 
 def test_a_point_keeps_the_cap_and_dash_it_was_drawn_with() raises -> None:
-    var canvas = _dotted(StrokeCap.BUTT)
-    assert_equal(canvas._style.stroke_cap, StrokeCap.BUTT)
+    var canvas = _dotted(StrokeCap.FLAT)
+    assert_equal(canvas._style.stroke_cap, StrokeCap.FLAT)
     assert_equal(canvas._style.stroke_dash, StrokeDash.DASHED)
 
 

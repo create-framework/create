@@ -121,7 +121,7 @@ def test_a_command_records_a_preset_as_lengths() raises -> None:
     assert_equal(paint.stroke_dash, StrokeDash.DASHED._resolved(3))
     assert_equal(paint.stroke_dash._length(0), 9)
     assert_equal(paint.stroke_dash._length(1), 6)
-    assert_equal(paint.stroke_cap, StrokeCap.BUTT)
+    assert_equal(paint.stroke_cap, StrokeCap.FLAT)
 
 
 def test_dotted_is_round_whatever_the_cap() raises -> None:
@@ -150,7 +150,7 @@ def test_a_line_is_cut_into_its_dashes() raises -> None:
         [10.0, 10.0],
         0.0,
         2.0,
-        StrokeCap.BUTT,
+        StrokeCap.FLAT,
         StrokeJoin.MITER,
         Vector(1, 0),
     )
@@ -168,7 +168,7 @@ def test_the_offset_starts_inside_the_pattern() raises -> None:
         [10.0, 10.0],
         5.0,
         2.0,
-        StrokeCap.BUTT,
+        StrokeCap.FLAT,
         StrokeJoin.MITER,
         Vector(1, 0),
     )
@@ -185,7 +185,7 @@ def test_a_negative_offset_wraps() raises -> None:
         [10.0, 10.0],
         15.0,
         2.0,
-        StrokeCap.BUTT,
+        StrokeCap.FLAT,
         StrokeJoin.MITER,
         Vector(1, 0),
     )
@@ -195,7 +195,7 @@ def test_a_negative_offset_wraps() raises -> None:
         [10.0, 10.0],
         -5.0,
         2.0,
-        StrokeCap.BUTT,
+        StrokeCap.FLAT,
         StrokeJoin.MITER,
         Vector(1, 0),
     )
@@ -211,7 +211,7 @@ def test_a_dash_round_a_corner_is_one_mitred_strip() raises -> None:
         [15.0, 100.0],
         0.0,
         2.0,
-        StrokeCap.BUTT,
+        StrokeCap.FLAT,
         StrokeJoin.MITER,
         Vector(1, 0),
     )
@@ -234,17 +234,17 @@ def test_dots_are_dashes_of_no_length() raises -> None:
     )
     # At 0, 10, 20, 30, and 40.
     assert_equal(len(round.polygons), 5)
-    var butt = dash_path(
+    var flat = dash_path(
         [Point(0, 0), Point(40, 0)],
         False,
         [0.0, 10.0],
         0.0,
         4.0,
-        StrokeCap.BUTT,
+        StrokeCap.FLAT,
         StrokeJoin.MITER,
         Vector(1, 0),
     )
-    assert_equal(len(butt.quads) + len(butt.polygons), 0)
+    assert_equal(len(flat.quads) + len(flat.polygons), 0)
 
 
 def test_a_dash_turns_its_corners_by_the_join() raises -> None:
@@ -266,7 +266,7 @@ def test_a_dash_turns_its_corners_by_the_join() raises -> None:
             [150.0, 10.0],
             0.0,
             4.0,
-            StrokeCap.BUTT,
+            StrokeCap.FLAT,
             join,
             Vector(1, 0),
         )
@@ -313,7 +313,7 @@ def test_a_pattern_too_fine_to_see_is_solid() raises -> None:
         [0.25, 0.25],
         0.0,
         2.0,
-        StrokeCap.BUTT,
+        StrokeCap.FLAT,
         StrokeJoin.MITER,
         Vector(1, 0),
     )
@@ -327,7 +327,7 @@ def test_a_closed_shape_runs_back_to_its_start() raises -> None:
         [5.0, 5.0],
         0.0,
         2.0,
-        StrokeCap.BUTT,
+        StrokeCap.FLAT,
         StrokeJoin.MITER,
         Vector(1, 0),
     )
@@ -342,7 +342,7 @@ def test_a_fitted_line_ends_on_a_dash() raises -> None:
         [10.0, 10.0],
         0.0,
         2.0,
-        StrokeCap.BUTT,
+        StrokeCap.FLAT,
         StrokeJoin.MITER,
         Vector(1, 0),
         fit=True,
@@ -747,7 +747,7 @@ def _waisted(
 
 def test_dashes_stay_in_the_stroke_round_a_dent() raises -> None:
     for join in [StrokeJoin.BEVEL, StrokeJoin.ROUND, StrokeJoin.MITER]:
-        for cap in [StrokeCap.BUTT, StrokeCap.SQUARE, StrokeCap.ROUND]:
+        for cap in [StrokeCap.FLAT, StrokeCap.SQUARE, StrokeCap.ROUND]:
             # Dashes of many lengths, so some end beside each dent.
             for step in range(12):
                 var dash = 4.0 + 2.0 * Float64(step)

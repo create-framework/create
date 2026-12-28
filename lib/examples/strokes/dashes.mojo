@@ -31,7 +31,7 @@ def draw_dashes(mut canvas: Canvas, elapsed: Float64) raises:
             stroke=STROKE,
             stroke_thickness=THICKNESS,
             stroke_dash=dashes[i],
-            stroke_cap=StrokeCap.ROUND if i == 2 else StrokeCap.BUTT,
+            stroke_cap=StrokeCap.ROUND if i == 2 else StrokeCap.FLAT,
         ):
             canvas.rectangle((x - 55, y), 120, 80, corner_radius=14)
             canvas.circle((x + 75, y), 40)
@@ -44,7 +44,7 @@ def draw_dashes(mut canvas: Canvas, elapsed: Float64) raises:
             stroke=STROKE,
             stroke_thickness=THICKNESS,
             stroke_dash=dashes[i],
-            stroke_cap=StrokeCap.ROUND if i == 2 else StrokeCap.BUTT,
+            stroke_cap=StrokeCap.ROUND if i == 2 else StrokeCap.FLAT,
         ):
             canvas.arc(arc_center, 110, 0, PI)
             canvas.line(start, end)
