@@ -4,7 +4,7 @@
 struct Spline
 ```
 
-A smooth curve through every one of `points`, in order: `at`, `tangent`, `length`, `at_distance`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `center`, `move_to`, `move_by`, `rotate`, `scale`.
+A smooth curve through every one of `points`, in order: `at`, `tangent`, `length`, `at_distance`, `bounds`, `to_points`, `to_beziers`, `closest_point`, `intersects`, `center`, `move_to`, `move_by`, `rotate`, `scale`.
 
 It is a Catmull-Rom spline: each stretch between two neighbouring points
 is a cubic whose direction at each point is set by that point's
@@ -26,7 +26,7 @@ equal steps in `t` are not equal distances; `at_distance` is.
 
 Fewer than two distinct points make no curve: then `at` and
 `at_distance` give the one point (the origin if there is none), `length`
-is 0 and `flatten` gives no points.
+is 0 and `to_points` gives no points.
 
 Like `Bezier`, a spline has no interior and is not a `Region`.
 
@@ -52,10 +52,10 @@ def __init__(
 
 ## Methods
 
-### `beziers`
+### `to_beziers`
 
 ```mojo
-def beziers(self) -> List[Bezier]
+def to_beziers(self) -> List[Bezier]
 ```
 
 The spline as cubic Béziers, one per stretch between neighbouring points, each ending where the next starts. Exact, not an approximation: every stretch is a cubic, and any cubic is a Bézier.
@@ -113,13 +113,13 @@ def bounds(self) -> Rectangle
 
 The tightest axis-aligned rectangle around the curve. A spline with no curve gives a rectangle of no size at its one point.
 
-### `flatten`
+### `to_points`
 
 ```mojo
-def flatten(self, tolerance: Number) -> List[Point]
+def to_points(self, *, tolerance: Number) -> List[Point]
 ```
 
-Points along the curve, from the first point to the last inclusive, straying from it by at most `tolerance` between them: each stretch's `Bezier.flatten`, joined without repeating the point where one stretch meets the next.
+Points along the curve, from the first point to the last inclusive, straying from it by at most `tolerance` between them: each stretch's `Bezier.to_points`, joined without repeating the point where one stretch meets the next.
 
 ### `closest_point`
 

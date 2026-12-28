@@ -44,9 +44,9 @@ curve's speed at that point rather than 1; use `.normalize()` for a direction of
 
 Curves also convert to simpler forms:
 
-- **`flatten(tolerance)`** turns the curve into a list of points, close enough together that the
-  straight lines between them never stray more than `tolerance` units from the curve.
-- **`beziers()`** turns it into a list of `Bezier`s that trace it exactly, or for an `Arc`, very
+- **`to_points(tolerance=0.5)`** turns the curve into a list of points, close enough together that
+  the straight lines between them never stray more than half a unit from the curve.
+- **`to_beziers()`** turns it into a list of `Bezier`s that trace it exactly, or for an `Arc`, very
   closely.
 - **`split(t)`** cuts a `Line`, `Arc`, or `Bezier` in two at `t`, returning the two pieces as a
   tuple. A `Spline` can't be split this way, since a piece of a spline isn't itself a spline.
@@ -93,9 +93,9 @@ Which part is set by two angles, in radians (see [Angles](../math/angles.md)):
 
 An arc is a curve, like `Line`: it has no inside, so it is never tested with `overlaps`. A pie-slice
 shape with an inside is a [`Sector`](shapes.md#sector) instead. Equal steps of `t` move equal
-distances along an arc, so `at(t)` and `at_distance(d)` are both exact. `beziers()` approximates it
-with Bézier curves, each covering at most an eighth of a turn, and `canvas.arc` draws those as one
-unbroken stroke.
+distances along an arc, so `at(t)` and `at_distance(d)` are both exact. `to_beziers()` approximates
+it with Bézier curves, each covering at most an eighth of a turn, and `canvas.arc` draws those as
+one unbroken stroke.
 
 ## `Bezier`
 
@@ -124,7 +124,7 @@ spline.) `closed=True` carries it on from the last point back to the first, for 
 - It has the same methods for points along it as `Bezier`. `t` is shared out evenly between the
   stretches from one point to the next, so with five stretches, `t = 0.2` is at the second point,
   however long the stretches are.
-- `beziers()` converts it exactly into Bézier curves, one per stretch, and `canvas.spline` draws
+- `to_beziers()` converts it exactly into Bézier curves, one per stretch, and `canvas.spline` draws
   those as one unbroken stroke.
 
 ## `Path`
@@ -182,5 +182,5 @@ dashes, a dot travelling along it, and the closest point to the mouse.
 
 The five curves conform to **`Curve`**, as well as to `Geometry` (see
 [Shapes](shapes.md#the-geometry-and-region-traits)), so a function can take any of them (`def f[C:
-Curve](curve: C)`). `Curve` gives `at`, `tangent`, `length`, `at_distance`, `flatten`, and
-`beziers`. `split` exists only on `Line`, `Arc`, and `Bezier`.
+Curve](curve: C)`). `Curve` gives `at`, `tangent`, `length`, `at_distance`, `to_points`, and
+`to_beziers`. `split` exists only on `Line`, `Arc`, and `Bezier`.

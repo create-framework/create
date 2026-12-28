@@ -72,7 +72,7 @@ def _uniform(p0: Point, p1: Point, p2: Point, p3: Point, u: Float64) -> Point:
 
 def test_open_segments_run_between_neighbouring_points() raises -> None:
     var points = _zigzag()
-    var curves = Spline(points.copy()).beziers()
+    var curves = Spline(points.copy()).to_beziers()
     assert_equal(len(curves), len(points) - 1)
     for i in range(len(curves)):
         assert_equal(curves[i].start, points[i])
@@ -81,7 +81,7 @@ def test_open_segments_run_between_neighbouring_points() raises -> None:
 
 def test_closed_spline_returns_to_the_first_point() raises -> None:
     var points = _zigzag()
-    var curves = Spline(points.copy(), closed=True).beziers()
+    var curves = Spline(points.copy(), closed=True).to_beziers()
     assert_equal(len(curves), len(points))
     assert_equal(curves[len(curves) - 1].start, points[len(points) - 1])
     assert_equal(curves[len(curves) - 1].end, points[0])
@@ -89,7 +89,7 @@ def test_closed_spline_returns_to_the_first_point() raises -> None:
 
 def test_alpha_zero_is_uniform_spline() raises -> None:
     var p = _zigzag()
-    var curves = Spline(p.copy(), alpha=0.0).beziers()
+    var curves = Spline(p.copy(), alpha=0.0).to_beziers()
     # The interior stretches, whose four points are all real.
     for i in range(1, len(p) - 2):
         for k in range(11):
@@ -102,7 +102,7 @@ def test_alpha_zero_is_uniform_spline() raises -> None:
 def test_matches_barry_goldman_for_each_alpha() raises -> None:
     var p = _zigzag()
     for alpha in [0.0, 0.5, 1.0]:
-        var curves = Spline(p.copy(), alpha=alpha).beziers()
+        var curves = Spline(p.copy(), alpha=alpha).to_beziers()
         for i in range(1, len(p) - 2):
             for k in range(11):
                 var u = Float64(k) / 10.0
@@ -116,7 +116,7 @@ def test_matches_barry_goldman_for_each_alpha() raises -> None:
 
 def test_open_ends_mirror_their_neighbour() raises -> None:
     var p = _zigzag()
-    var curves = Spline(p.copy()).beziers()
+    var curves = Spline(p.copy()).to_beziers()
     var first = p[0] + (p[0] - p[1])
     var n = len(p)
     var last = p[n - 1] + (p[n - 1] - p[n - 2])
@@ -133,7 +133,7 @@ def test_open_ends_mirror_their_neighbour() raises -> None:
 
 def test_tangent_direction_is_continuous_at_joints() raises -> None:
     for closed in [False, True]:
-        var curves = Spline(_zigzag(), closed=closed).beziers()
+        var curves = Spline(_zigzag(), closed=closed).to_beziers()
         var joints = len(curves) if closed else len(curves) - 1
         for i in range(joints):
             var arriving = curves[i].tangent(1.0).normalize()
@@ -143,16 +143,16 @@ def test_tangent_direction_is_continuous_at_joints() raises -> None:
 
 
 def test_too_few_points_give_no_curves() raises -> None:
-    assert_equal(len(Spline(List[Point]()).beziers()), 0)
-    assert_equal(len(Spline([(1.0, 2.0)]).beziers()), 0)
+    assert_equal(len(Spline(List[Point]()).to_beziers()), 0)
+    assert_equal(len(Spline([(1.0, 2.0)]).to_beziers()), 0)
     assert_equal(
-        len(Spline([(1.0, 2.0), (1.0, 2.0)], closed=True).beziers()),
+        len(Spline([(1.0, 2.0), (1.0, 2.0)], closed=True).to_beziers()),
         0,
     )
 
 
 def test_two_points_give_a_straight_segment() raises -> None:
-    var curves = Spline([(0.0, 0.0), (30.0, 60.0)]).beziers()
+    var curves = Spline([(0.0, 0.0), (30.0, 60.0)]).to_beziers()
     assert_equal(len(curves), 1)
     for k in range(11):
         var p = curves[0].at(Float64(k) / 10.0)
@@ -162,7 +162,7 @@ def test_two_points_give_a_straight_segment() raises -> None:
 def test_repeated_points_are_skipped() raises -> None:
     var curves = Spline(
         [(0.0, 0.0), (0.0, 0.0), (10.0, 5.0), (10.0, 5.0), (20.0, 0.0)]
-    ).beziers()
+    ).to_beziers()
     assert_equal(len(curves), 2)
     for c in curves:
         for k in range(11):
@@ -174,7 +174,7 @@ def test_closed_drops_a_last_point_repeating_the_first() raises -> None:
     var p = _zigzag()
     var looped = p.copy()
     looped.append(p[0])
-    assert_equal(len(Spline(looped^, closed=True).beziers()), len(p))
+    assert_equal(len(Spline(looped^, closed=True).to_beziers()), len(p))
 
 
 def test_at_passes_through_every_point() raises -> None:
@@ -197,7 +197,7 @@ def test_at_clamps() raises -> None:
 
 def test_tangent_scales_with_the_share_of_t() raises -> None:
     var s = Spline(_zigzag())
-    var curves = s.beziers()
+    var curves = s.to_beziers()
     var t = 0.3
     var scaled = t * Float64(len(curves))
     var i = Int(scaled)
@@ -210,7 +210,7 @@ def test_tangent_scales_with_the_share_of_t() raises -> None:
 def test_length_sums_the_stretches() raises -> None:
     var s = Spline(_zigzag(), closed=True)
     var total = 0.0
-    for c in s.beziers():
+    for c in s.to_beziers():
         total += c.length()
     assert_almost_equal(s.length(), total, atol=1e-9)
 
@@ -267,12 +267,12 @@ def test_bounds_contain_every_point_on_the_curve() raises -> None:
 
 def test_flatten_runs_end_to_end_without_repeats() raises -> None:
     var p = _zigzag()
-    var flat = Spline(p.copy()).flatten(0.25)
+    var flat = Spline(p.copy()).to_points(tolerance=0.25)
     assert_equal(flat[0], p[0])
     assert_equal(flat[len(flat) - 1], p[len(p) - 1])
     for i in range(1, len(flat)):
         assert_true(flat[i] != flat[i - 1])
-    var closed = Spline(p.copy(), closed=True).flatten(0.25)
+    var closed = Spline(p.copy(), closed=True).to_points(tolerance=0.25)
     assert_equal(closed[len(closed) - 1], p[0])
 
 
@@ -281,7 +281,7 @@ def test_no_curve_sits_at_its_one_point() raises -> None:
     assert_equal(one.at(0.5), Point(3.0, 4.0))
     assert_equal(one.at_distance(1.0), Point(3.0, 4.0))
     assert_equal(one.length(), 0.0)
-    assert_equal(len(one.flatten(0.25)), 0)
+    assert_equal(len(one.to_points(tolerance=0.25)), 0)
     assert_equal(one.bounds().position, Point(3.0, 4.0))
     var none = Spline(List[Point]())
     assert_equal(none.at(0.5), Point(0.0, 0.0))
@@ -293,7 +293,7 @@ def test_closest_point_is_the_nearest_stretch() raises -> None:
     var p = Point(1.5, 0.0)
     var q = s.closest_point(p)
     var best = s.at(0.0)
-    for c in s.beziers():
+    for c in s.to_beziers():
         for i in range(10001):
             var r = c.at(Float64(i) / 10000.0)
             if r.distance_squared(p) < best.distance_squared(p):

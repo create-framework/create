@@ -4,7 +4,7 @@
 struct Bezier
 ```
 
-A cubic Bézier curve from `start` to `end`, shaped by `control1` and `control2`: `at`, `tangent`, `split`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `center`, `move_to`, `move_by`, `rotate`, `scale`.
+A cubic Bézier curve from `start` to `end`, shaped by `control1` and `control2`: `at`, `tangent`, `split`, `bounds`, `to_points`, `to_beziers`, `closest_point`, `intersects`, `center`, `move_to`, `move_by`, `rotate`, `scale`.
 
 The curve passes through `start` and `end` only; the controls pull it
 towards themselves and set the direction it leaves `start`
@@ -109,10 +109,10 @@ def bounds(self) -> Rectangle
 
 The tightest axis-aligned rectangle around the curve: around the curve itself, not its control points, which usually reach further.
 
-### `flatten`
+### `to_points`
 
 ```mojo
-def flatten(self, tolerance: Number) -> List[Point]
+def to_points(self, *, tolerance: Number) -> List[Point]
 ```
 
 Points along the curve, from `start` to `end` inclusive, such that the straight segments between them stray from the curve by at most `tolerance`.
@@ -121,13 +121,13 @@ The points are evenly spaced in `t`, with the count from Wang's
 formula, and capped at 1024 segments. A curve collapsed to one point
 still gives two points.
 
-### `beziers`
+### `to_beziers`
 
 ```mojo
-def beziers(self) -> List[Self]
+def to_beziers(self) -> List[Self]
 ```
 
-Itself, alone: the form `Arc.beziers`, `Line.beziers`, and `Spline.beziers` share, so every curve converts the same way.
+Itself, alone: the form `Arc.to_beziers`, `Line.to_beziers`, and `Spline.to_beziers` share, so every curve converts the same way.
 
 ### `length`
 

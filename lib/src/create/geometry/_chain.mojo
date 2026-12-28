@@ -85,11 +85,11 @@ def _chain_bounds(curves: List[Bezier]) -> Rectangle:
 
 
 def _chain_flatten(curves: List[Bezier], tolerance: Float64) -> List[Point]:
-    """Each curve's `Bezier.flatten`, joined without repeating the point
+    """Each curve's `Bezier.to_points`, joined without repeating the point
     where one curve meets the next; no points for no curves."""
     var points = List[Point]()
     for c in curves:
-        var part = c.flatten(tolerance)
+        var part = c.to_points(tolerance=tolerance)
         var first = 0 if len(points) == 0 else 1
         for i in range(first, len(part)):
             points.append(part[i])

@@ -16,7 +16,7 @@ from .spline import Spline
 from create.math import Vector
 
 comptime _MAX_FLATTEN_SEGMENTS = 1024
-"""Upper bound on `flatten`'s segment count, so a huge curve at a tiny
+"""Upper bound on `to_points`'s segment count, so a huge curve at a tiny
 tolerance costs bounded work."""
 
 comptime _LENGTH_STEPS = 16
@@ -57,7 +57,9 @@ def _curve_segments[C: Curve](curve: C) -> List[Line]:
     curve that flattens to one point, such as a `Path` with no pieces, is
     the line of no length there, so it is still tested."""
     var b = curve.bounds()
-    var points = curve.flatten(_INTERSECT_PRECISION * max(b.width, b.height))
+    var points = curve.to_points(
+        tolerance=_INTERSECT_PRECISION * max(b.width, b.height)
+    )
     if len(points) == 1:
         return [Line(points[0], points[0])]
     var segments = List[Line](capacity=max(len(points) - 1, 0))
@@ -123,7 +125,7 @@ struct Bezier(
     Copyable, Curve, Equatable, ImplicitlyCopyable, Movable, Writable
 ):
     """A cubic Bézier curve from `start` to `end`, shaped by `control1` and
-    `control2`: `at`, `tangent`, `split`, `bounds`, `flatten`, `beziers`,
+    `control2`: `at`, `tangent`, `split`, `bounds`, `to_points`, `to_beziers`,
     `closest_point`, `intersects`, `center`, `move_to`, `move_by`, `rotate`,
     `scale`.
 
@@ -445,7 +447,7 @@ struct Bezier(
             ys[1] - ys[0],
         )
 
-    def flatten(self, tolerance: Number) -> List[Point]:
+    def to_points(self, *, tolerance: Number) -> List[Point]:
         """Points along the curve, from `start` to `end` inclusive, such that
         the straight segments between them stray from the curve by at most
         `tolerance`.
@@ -468,9 +470,9 @@ struct Bezier(
         points.append(self.end)
         return points^
 
-    def beziers(self) -> List[Bezier]:
-        """Itself, alone: the form `Arc.beziers`, `Line.beziers`, and
-        `Spline.beziers` share, so every curve converts the same way."""
+    def to_beziers(self) -> List[Bezier]:
+        """Itself, alone: the form `Arc.to_beziers`, `Line.to_beziers`, and
+        `Spline.to_beziers` share, so every curve converts the same way."""
         return [self]
 
     def length(self) -> Float64:

@@ -287,7 +287,7 @@ def _arc_to(
         _yy=cos_phi * ry,
         _y0=center.y,
     )
-    var curves = Arc(Point(0.0, 0.0), 1.0, theta, delta).beziers()
+    var curves = Arc(Point(0.0, 0.0), 1.0, theta, delta).to_beziers()
     for i in range(len(curves)):
         ref c = curves[i]
         # The ends exactly where they belong, which the trigonometry would

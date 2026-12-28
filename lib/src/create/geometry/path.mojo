@@ -32,7 +32,7 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
     """An open line of straight lines and curves, one after another: a wave,
     a signature, a road on a map. `line_to`, `quadratic_to`, `bezier_to`,
     `arc_to`, `lines_to`, `beziers_to`, `close`, `at`, `tangent`, `length`,
-    `at_distance`, `bounds`, `flatten`, `beziers`, `closest_point`,
+    `at_distance`, `bounds`, `to_points`, `to_beziers`, `closest_point`,
     `intersects`, `center`, `move_to`, `move_by`, `rotate`, `scale`.
 
     A path is built a piece at a time from its start, each call returning a
@@ -70,7 +70,7 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
 
     def __init__[C: Curve](out self, curve: C):
         """`curve`, any curve, as a path: a `Line` as one straight piece, and
-        an `Arc`, `Bezier`, or `Spline` as the Béziers its `beziers` gives.
+        an `Arc`, `Bezier`, or `Spline` as the Béziers its `to_beziers` gives.
         A curve with none, such as an empty `Spline`, is a path of its one
         point, and an `Arc` with a negative radius, which draws nothing, the
         path of its centre."""
@@ -85,9 +85,9 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
             # makes the same path: the arc's centre.
             var arc = rebind[Arc](curve)
             arc.radius = max(arc.radius, 0.0)
-            self = Path._from_beziers(arc.beziers(), arc.at(0.0))
+            self = Path._from_beziers(arc.to_beziers(), arc.at(0.0))
         else:
-            self = Path._from_beziers(curve.beziers(), curve.at(0.0))
+            self = Path._from_beziers(curve.to_beziers(), curve.at(0.0))
 
     @staticmethod
     def _from_beziers(curves: List[Bezier], start: Point) -> Path:
@@ -150,7 +150,7 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
         through it, by `sweep_angle` radians: counter-clockwise if positive,
         clockwise if negative. A sweep of more than a whole turn either way
         is a whole turn, as for an `Arc`. This one is unchanged. Kept as the
-        Béziers `Arc.beziers` makes; an end at `center`, or a sweep of 0,
+        Béziers `Arc.to_beziers` makes; an end at `center`, or a sweep of 0,
         adds nothing."""
         var path = self.copy()
         path._outline.segments.extend(
@@ -171,7 +171,7 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
         """It with each of `beziers` in turn, from its end; this one is
         unchanged. Where one doesn't start where the path ends, a straight
         line joins them. One call for many curves, such as
-        `spline.beziers()`, so a long path isn't copied once for each."""
+        `spline.to_beziers()`, so a long path isn't copied once for each."""
         var path = self.copy()
         path._beziers_to(beziers)
         return path^
@@ -194,18 +194,18 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
     # As a curve: the chain of its pieces' Béziers, or its one point when it
     # has none.
 
-    def beziers(self) -> List[Bezier]:
+    def to_beziers(self) -> List[Bezier]:
         """Its pieces as cubic Béziers, each ending where the next starts:
         a straight one with its controls at its thirds, so it traces the
-        line at an even speed, as `Line.beziers` does."""
-        return self._outline.beziers()
+        line at an even speed, as `Line.to_beziers` does."""
+        return self._outline.to_beziers()
 
     def at(self, t: Number) -> Point:
         """The point at parameter `t`, clamped to 0..1: a path has no
         natural continuation past its ends."""
         if len(self._outline.segments) == 0:
             return self._outline.start
-        return _chain_at(self.beziers(), Float64(t))
+        return _chain_at(self.to_beziers(), Float64(t))
 
     def tangent(self, t: Number) -> Vector:
         """The derivative with respect to `t` at `t`, clamped to 0..1: the
@@ -214,12 +214,12 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
         no pieces."""
         if len(self._outline.segments) == 0:
             return Vector(0.0, 0.0)
-        return _chain_tangent(self.beziers(), Float64(t))
+        return _chain_tangent(self.to_beziers(), Float64(t))
 
     def length(self) -> Float64:
         """The distance along it from its start to its end, as each piece's
         `Bezier.length` summed."""
-        return _chain_length(self.beziers())
+        return _chain_length(self.to_beziers())
 
     def at_distance(self, distance: Number) -> Point:
         """The point `distance` along it from its start, clamped to its
@@ -228,7 +228,7 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
         tight loop."""
         if len(self._outline.segments) == 0:
             return self._outline.start
-        return _chain_at_distance(self.beziers(), Float64(distance))
+        return _chain_at_distance(self.to_beziers(), Float64(distance))
 
     def bounds(self) -> Rectangle:
         """The tightest axis-aligned rectangle around it, exactly: around
@@ -236,9 +236,9 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
         one point for a path with no pieces."""
         if len(self._outline.segments) == 0:
             return Rectangle(self._outline.start, 0.0, 0.0)
-        return _chain_bounds(self.beziers())
+        return _chain_bounds(self.to_beziers())
 
-    def flatten(self, tolerance: Number) -> List[Point]:
+    def to_points(self, *, tolerance: Number) -> List[Point]:
         """Points along it, from its start to its end inclusive, straying
         from it by at most `tolerance` between them: a straight piece adds
         its end alone. A path with no pieces gives its one point."""
@@ -248,7 +248,7 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
             if segment.straight:
                 points.append(segment.curve.end)
                 continue
-            var part = segment.curve.flatten(t)
+            var part = segment.curve.to_points(tolerance=t)
             for i in range(1, len(part)):
                 points.append(part[i])
         return points^
@@ -258,14 +258,14 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
         with no pieces gives its one point."""
         if len(self._outline.segments) == 0:
             return self._outline.start
-        return _chain_closest_point(self.beziers(), p)
+        return _chain_closest_point(self.to_beziers(), p)
 
     def center(self) -> Point:
         """Its anchor, the point `move_to` places: the centroid of the path
         as a thin wire, each piece weighed by its length, as `Bezier.center`
         describes, so turning or scaling it turns or scales it exactly, to
         rounding. A path of no length gives its start."""
-        var centroid = _chain_center(self.beziers())
+        var centroid = _chain_center(self.to_beziers())
         if centroid:
             return centroid.value()
         return self._outline.start
@@ -278,7 +278,7 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
         """Whether `p` lies on it."""
         if len(self._outline.segments) == 0:
             return self._as_line().intersects(p)
-        for curve in self.beziers():
+        for curve in self.to_beziers():
             if curve.intersects(p):
                 return True
         return False
@@ -288,7 +288,7 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
         point with it, a shape's inside included."""
         if len(self._outline.segments) == 0:
             return self._as_line().intersects(l)
-        for curve in self.beziers():
+        for curve in self.to_beziers():
             if curve.intersects(l):
                 return True
         return False
@@ -298,7 +298,7 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
         point with it, a shape's inside included."""
         if len(self._outline.segments) == 0:
             return self._as_line().intersects(a)
-        for curve in self.beziers():
+        for curve in self.to_beziers():
             if curve.intersects(a):
                 return True
         return False
@@ -308,7 +308,7 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
         point with it, a shape's inside included."""
         if len(self._outline.segments) == 0:
             return self._as_line().intersects(b)
-        for curve in self.beziers():
+        for curve in self.to_beziers():
             if curve.intersects(b):
                 return True
         return False
@@ -318,7 +318,7 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
         point with it, a shape's inside included."""
         if len(self._outline.segments) == 0:
             return self._as_line().intersects(s)
-        for curve in self.beziers():
+        for curve in self.to_beziers():
             if curve.intersects(s):
                 return True
         return False
@@ -328,7 +328,7 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
         point with it, a shape's inside included."""
         if len(self._outline.segments) == 0:
             return self._as_line().intersects(c)
-        for curve in self.beziers():
+        for curve in self.to_beziers():
             if curve.intersects(c):
                 return True
         return False
@@ -338,7 +338,7 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
         point with it, a shape's inside included."""
         if len(self._outline.segments) == 0:
             return self._as_line().intersects(c)
-        for curve in self.beziers():
+        for curve in self.to_beziers():
             if curve.intersects(c):
                 return True
         return False
@@ -348,7 +348,7 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
         point with it, a shape's inside included."""
         if len(self._outline.segments) == 0:
             return self._as_line().intersects(e)
-        for curve in self.beziers():
+        for curve in self.to_beziers():
             if curve.intersects(e):
                 return True
         return False
@@ -358,7 +358,7 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
         point with it, a shape's inside included."""
         if len(self._outline.segments) == 0:
             return self._as_line().intersects(r)
-        for curve in self.beziers():
+        for curve in self.to_beziers():
             if curve.intersects(r):
                 return True
         return False
@@ -368,7 +368,7 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
         point with it, a shape's inside included."""
         if len(self._outline.segments) == 0:
             return self._as_line().intersects(t)
-        for curve in self.beziers():
+        for curve in self.to_beziers():
             if curve.intersects(t):
                 return True
         return False
@@ -378,7 +378,7 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
         point with it, a shape's inside included."""
         if len(self._outline.segments) == 0:
             return self._as_line().intersects(s)
-        for curve in self.beziers():
+        for curve in self.to_beziers():
             if curve.intersects(s):
                 return True
         return False
@@ -388,7 +388,7 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
         point with it, a shape's inside included."""
         if len(self._outline.segments) == 0:
             return self._as_line().intersects(p)
-        for curve in self.beziers():
+        for curve in self.to_beziers():
             if curve.intersects(p):
                 return True
         return False
@@ -398,7 +398,7 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
         point with it, a shape's inside included."""
         if len(self._outline.segments) == 0:
             return self._as_line().intersects(s)
-        for curve in self.beziers():
+        for curve in self.to_beziers():
             if curve.intersects(s):
                 return True
         return False
@@ -408,7 +408,7 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable):
         point with it, a shape's inside included."""
         if len(self._outline.segments) == 0:
             return other.intersects(self._as_line())
-        for curve in self.beziers():
+        for curve in self.to_beziers():
             if other.intersects(curve):
                 return True
         return False

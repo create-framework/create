@@ -33,11 +33,12 @@ trait Curve(Geometry):
         its ends."""
         ...
 
-    def flatten(self, tolerance: Number) -> List[Point]:
+    def to_points(self, *, tolerance: Number) -> List[Point]:
         """Points along the curve, start to end, whose straight segments
-        stray from it by at most `tolerance`."""
+        stray from it by at most `tolerance`: the curve flattened, in the
+        usual graphics term."""
         ...
 
-    def beziers(self) -> List[Bezier]:
+    def to_beziers(self) -> List[Bezier]:
         """The curve as cubic Béziers, each ending where the next starts."""
         ...

@@ -93,13 +93,13 @@ def draw_geometry[G: Geometry, T: _GeometryTarget](shape: G, mut target: T):
         # exactly, so a non-uniform scale draws the arc of an ellipse.
         var arc = rebind[Arc](shape)
         arc.radius = max(arc.radius, 0.0)
-        target._curves(arc.beziers(), open=False)
+        target._curves(arc.to_beziers(), open=False)
     elif G == Path:
         # Open until it is closed, even where its end meets its start; with
         # no pieces, its one point, which caps draw as a dot, as they draw
         # a `Line` of no length.
         ref path = rebind[Path](shape)
-        var curves = path.beziers()
+        var curves = path.to_beziers()
         if len(curves) == 0:
             var p = path.at(0.0)
             curves.append(Bezier(p, p, p, p))
@@ -107,7 +107,7 @@ def draw_geometry[G: Geometry, T: _GeometryTarget](shape: G, mut target: T):
     elif G == Spline:
         # Converted here, in local space: the knot spacing is measured where
         # the points were given, so a non-uniform scale can't reshape it.
-        target._curves(rebind[Spline](shape).beziers(), open=False)
+        target._curves(rebind[Spline](shape).to_beziers(), open=False)
     else:
         comptime assert False, (
             "canvas.draw draws the library's shapes and curves; draw the"

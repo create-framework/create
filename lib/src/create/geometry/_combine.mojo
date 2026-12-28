@@ -190,7 +190,7 @@ struct _Flat(Movable):
         var c = segment.curve
         var source = len(self.curves)
         self.curves.append(c)
-        var points = c.flatten(_INTERSECT_PRECISION * c._size())
+        var points = c.to_points(tolerance=_INTERSECT_PRECISION * c._size())
         var n = Float64(len(points) - 1)
         for k in range(1, len(points)):
             self.append_point(

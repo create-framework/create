@@ -293,7 +293,7 @@ def test_line_bounds() raises -> None:
 
 def test_line_flatten_is_its_ends() raises -> None:
     var l = Line((0.0, 0.0), (4.0, 2.0))
-    var points = l.flatten(0.01)
+    var points = l.to_points(tolerance=0.01)
     assert_equal(len(points), 2)
     assert_equal(points[0], l.start)
     assert_equal(points[1], l.end)
@@ -301,7 +301,7 @@ def test_line_flatten_is_its_ends() raises -> None:
 
 def test_line_beziers_trace_it_exactly() raises -> None:
     var l = Line((0.0, 0.0), (6.0, 3.0))
-    var curves = l.beziers()
+    var curves = l.to_beziers()
     assert_equal(len(curves), 1)
     for i in range(11):
         var t = Float64(i) / 10.0
