@@ -19,8 +19,8 @@ A program has two methods, and can leave out the second:
   picture](#still-pictures) leaves it out.
 
 Both are handed `canvas`, the frame to draw on. The run's window, time, and input are not handed to
-them: a program reads them from anywhere, through `Window`, `Time`, and `Input`. [The canvas, the
-run, and fields](#the-canvas-the-run-and-fields) says more about each.
+them: a program reads them from anywhere, through `Window.main()`, `Time`, and `Input`. [The canvas,
+the run, and fields](#the-canvas-the-run-and-fields) says more about each.
 
 ## Example program
 
@@ -92,13 +92,13 @@ frame. There are three choices:
 run[Example](backend=RenderBackend.CPU)
 ```
 
-`Window.backend()` is the backend that draws the run's frames, `RenderBackend.GPU` or
+`Window.main().backend()` is the backend that draws the run's frames, `RenderBackend.GPU` or
 `RenderBackend.CPU`, so a program can tell which one `AUTO` picked:
 
 ```mojo
 # In `__init__`:
-if Window.backend() == RenderBackend.CPU:
-    Window.set_pixel_density(1)  # fewer pixels to draw
+if Window.main().backend() == RenderBackend.CPU:
+    Window.main().set_pixel_density(1)  # fewer pixels to draw
 ```
 
 **On Linux, the graphics card needs a Vulkan driver.** Without one, `AUTO` draws on the CPU.
@@ -147,7 +147,7 @@ The title can be left out here too, so `run[Game](development)` opens a window t
 
 - **`headless=True`** runs the program without a window, as `run_headless` does: time advances 16 ms
   a frame, there is no input, and the window's settings are ignored. The run lasts until the program
-  calls `Window.close()`.
+  calls `Window.main().close()`.
 - **`frames=N`** quits after N frames, the first included, with a window or without one. It is
   `None` by default, for a run with no limit.
 
@@ -280,14 +280,15 @@ What a program works with lives in three places:
   frame is drawn. The loop builds a fresh one every frame, so don't keep it in a field; draw on the
   one each call receives. It is handed over because a program can have several: a helper that takes
   a `mut canvas: Canvas` draws on the frame or on an offscreen canvas, whichever it is given.
-- **The run is read from anywhere.** There is one window, one clock, and one set of input devices,
-  so `Window`, `Time`, and `Input` are called on the type, in any method or function:
-  `Time.delta()`, `Input.is_pressed(Key.SPACE)`. The loop fills in the time and the input before
-  each `update`, and they stay the same for the whole frame. Input only arrives this way; there are
-  no event callbacks. See [Input](../interaction/input.md). Each run starts all three afresh, so a
-  call that changes one, such as `Window.set_title` or `Input.bind`, stops the program when it is
-  made before `run` or after it returns: make it in `__init__` or `update`, or pass the setting to
-  `run` if it takes it.
+- **The run is read from anywhere.** There is one clock and one set of input devices, so `Time` and
+  `Input` are called on the type, in any method or function: `Time.delta()`,
+  `Input.is_pressed(Key.SPACE)`. The run's window is `Window.main()`, as in
+  `Window.main().set_title("Level 1")`. The loop fills in the time and the input before each
+  `update`, and they stay the same for the whole frame. Input only arrives this way; there are no
+  event callbacks. See [Input](../interaction/input.md). Each run starts all three afresh, so
+  `Window.main()`, and a call that changes the time or the input, such as `Input.bind`, stop the
+  program when they are made before `run` or after it returns: make them in `__init__` or `update`,
+  or pass the setting to `run` if it takes it.
 - **Everything else is a field,** described below.
 
 What the program itself keeps from frame to frame is a field: an `Image`, `Font`, `Sound`, `Audio`,
@@ -347,7 +348,7 @@ Some things reset every frame, some last until a `with` block ends, and some las
 | The transform set with `canvas.translate`, `rotate`, and `scale` | Until the end of the frame, or of the `with canvas.transform():` block around it | [Transforms](../math/transforms.md#transforming-what-you-draw) |
 | Anything set by a `with` block: `canvas.style(...)`, `transform`, `overlay`, `clip` | Until the block ends | [The canvas](../drawing/canvas.md#transforms-and-guards) |
 | The canvas settings: `autoclear`, `antialiasing`, `color_scheme` | Until changed; `color_scheme` from the call on, the others for the whole frame they are set in | [The canvas](../drawing/canvas.md#settings-that-outlive-the-frame) |
-| The run's settings, on `Window`, `Time`, and `Input`: `title`, `design_size`, `letterbox_color`, `cursor`, … | Until changed; when each takes effect is [below](#when-a-change-applies) | [The run's settings](#the-runs-settings) |
+| The run's settings, on `Window.main()`, `Time`, and `Input`: `title`, `design_size`, `letterbox_color`, `cursor`, … | Until changed; when each takes effect is [below](#when-a-change-applies) | [The run's settings](#the-runs-settings) |
 | A recording | Until it stops, or the run ends | [Recording](../media/capture.md#recording) |
 | The program's own fields | The whole run | [The canvas, the run, and fields](#the-canvas-the-run-and-fields) |
 
@@ -356,25 +357,29 @@ style in `update` only where one frame needs it.
 
 ## The run's settings
 
-The run's settings are in three groups: the window's in `Window`, such as the design size, the
-title, and the letterbox colour; the time's in `Time`, such as the time scale; and the input's in
-`Input`, such as the mouse lock. Write a setting with a `set_` method. Read it with the setting's
+The run's settings are in three groups: the window's on `Window.main()`, such as the design size,
+the title, and the letterbox colour; the time's in `Time`, such as the time scale; and the input's
+in `Input`, such as the mouse lock. Write a setting with a `set_` method. Read it with the setting's
 name, or an `is_` method for a setting that is on or off. A setting that is on or off also has a
-pair of verbs, such as `Window.disable_resizing()` for `Window.set_resizable(False)`, which read
-better when the choice is fixed; `set_` takes a condition.
+pair of verbs, such as `Window.main().disable_resizing()` for `Window.main().set_resizable(False)`,
+which read better when the choice is fixed; `set_` takes a condition.
 
 ```mojo
 # In `__init__`:
-Window.set_autoscale(Autoscale.EXTEND)
-Window.set_title("Level 1")
-Window.disable_resizing()
-var mode = Window.autoscale()  # Autoscale.EXTEND
-var resizable = Window.is_resizable()  # False
+ref window = Window.main()
+window.set_autoscale(Autoscale.EXTEND)
+window.set_title("Level 1")
+window.disable_resizing()
+var mode = window.autoscale()  # Autoscale.EXTEND
+var resizable = window.is_resizable()  # False
 ```
 
+`ref window` gives the window a shorter name for several calls in a row. Write `ref`, not `var`: a
+window can't be copied.
+
 You can change the settings passed to `run` from the program. Antialiasing is set through
-`canvas.set_antialiasing`, and the others are on `Window`. The backend is chosen at launch, and
-`Window.backend()` reads it.
+`canvas.set_antialiasing`, and the others are on `Window.main()`. The backend is chosen at launch,
+and `Window.main().backend()` reads it.
 
 Set the [pixel density](coordinates.md#pixel-density), [cursor](../interaction/mouse.md#the-cursor),
 [mouse lock](../interaction/mouse.md#locking-the-mouse), [text
@@ -403,7 +408,8 @@ ignore the window settings and `rumble`.
 ## The window
 
 A program runs in a window, which `run` opens with the title and size it is given. How the window
-presents itself is its **mode**, set with `run(..., mode=)` or later with `Window.set_mode(mode)`:
+presents itself is its **mode**, set with `run(..., mode=)` or later with
+`Window.main().set_mode(mode)`:
 
 | Mode | The window |
 |---|---|
@@ -427,15 +433,15 @@ Input.unbind(Action.FULLSCREEN)
 Input.bind(Action.FULLSCREEN, Key.F12)
 ```
 
-`Window.set_title(text)` changes the text in the window's title bar, such as to show the level being
-played, and `Window.disable_resizing()` stops the player from dragging the window's edges to resize
-it. Both show from the frame they are set in, and cost nothing to set every frame, since the window
-is only told when they change.
+`Window.main().set_title(text)` changes the text in the window's title bar, such as to show the
+level being played, and `Window.main().disable_resizing()` stops the player from dragging the
+window's edges to resize it. Both show from the frame they are set in, and cost nothing to set every
+frame, since the window is only told when they change.
 
 **Ending the run.** The run ends in two ways: when the player closes the window, and when the
-program calls `Window.close()`, once the current `update` returns. Escape is an ordinary key, free
-for a pause menu, so a program that should quit on it says so. The built-in action `Action.QUIT`
-quits the run when pressed, and is bound to nothing until the program binds it:
+program calls `Window.main().close()`, once the current `update` returns. Escape is an ordinary key,
+free for a pause menu, so a program that should quit on it says so. The built-in action
+`Action.QUIT` quits the run when pressed, and is bound to nothing until the program binds it:
 
 ```mojo
 # In `__init__`: Escape quits.
@@ -452,7 +458,7 @@ A game with a pause menu gives the player a way out from it, such as a Quit butt
 if Input.just_pressed(Key.ESCAPE):
     self.paused = not self.paused
 if self.paused and self.quit_button.contains(Input.mouse_position()) and Input.just_pressed(Mouse.LEFT):
-    Window.close()
+    Window.main().close()
 ```
 
 When the run ends, `run` returns, a recording still running is finished and saved, and `main`
@@ -473,8 +479,8 @@ terminal, and the program runs on with its old code until you save a version tha
 
 **The window's title shows how the build is going.** It ends in `(building...)` while the new code
 is built, and in `(build failed)` while the program runs on with old code because the new code
-didn't build or couldn't start. `Window.title()` returns the title without it. Once the new code
-runs with the state kept, the terminal says how long that took, such as `Updated in 2.4 s`.
+didn't build or couldn't start. `Window.main().title()` returns the title without it. Once the new
+code runs with the state kept, the terminal says how long that took, such as `Updated in 2.4 s`.
 
 **The program's state is kept.** Its fields keep their values, so a ball in flight flies on, and the
 time, the camera, and the run's settings stay as they are too. Only the code changes: the next frame
@@ -633,8 +639,8 @@ field holds one type, fixed when the program is compiled. See
 
 ## Structuring a larger program
 
-`Time`, `Input`, and `Window` can be called from anywhere, which keeps a sketch short. In a larger
-program, a call deep inside a helper is easy to miss: a reader can't tell from the helper's
+`Time`, `Input`, and `Window.main()` can be called from anywhere, which keeps a sketch short. In a
+larger program, a call deep inside a helper is easy to miss: a reader can't tell from the helper's
 declaration that it reads the keyboard or pauses the game. Two habits keep that clear.
 
 **Read the run in one place, and pass on what each part needs.** The program's `update`, or a
@@ -681,16 +687,17 @@ be moved by a second gamepad, by the computer, or by a test that calls `move` wi
 own, since nothing in it asks where the values come from.
 
 **Change the run in one place too.** Keep the calls that affect the whole program, such as
-`Time.pause()`, `Window.set_title`, and `Window.close()`, in the program or its scenes. A part that
-wants one can return a value that says so, such as whether the player has lost, and leave the rest
-to its caller. To check, search the other files for `Time.`, `Input.`, and `Window.`.
+`Time.pause()`, `Window.main().set_title(...)`, and `Window.main().close()`, in the program or its
+scenes. A part that wants one can return a value that says so, such as whether the player has lost,
+and leave the rest to its caller. To check, search the other files for `Time.`, `Input.`, and
+`Window.main`.
 
 ## The window's size
 
 **Read the screen's size every frame rather than keeping it.** Before the first frame, and after
-every `Window.set_mode`, Create waits a short time for the window to take the size its mode gives
-it, so `__init__`'s frame is usually drawn at the window's full screen or maximized size. A slow
-window manager can still take longer, and the size then changes a frame or more later. The size also
-changes while the program runs: the user can resize the window, and under `EXTEND` the canvas grows
-and shrinks with it. So read `canvas.width()`, `canvas.right()`, and the like every frame instead of
-storing them.
+every call of `Window.main().set_mode(...)`, Create waits a short time for the window to take the
+size its mode gives it, so `__init__`'s frame is usually drawn at the window's full screen or
+maximized size. A slow window manager can still take longer, and the size then changes a frame or
+more later. The size also changes while the program runs: the user can resize the window, and under
+`EXTEND` the canvas grows and shrinks with it. So read `canvas.width()`, `canvas.right()`, and the
+like every frame instead of storing them.

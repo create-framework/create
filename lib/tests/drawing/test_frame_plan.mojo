@@ -18,7 +18,7 @@ from create.drawing._frame_plan import (
 from create.drawing._frame_planner import ATLAS_SIZE, FramePlanner
 from create.drawing.canvas import _PersistentCanvasState
 from create.time._time_state import _time
-from create.app._window_state import _window
+from create.app.window import _window
 from create.app._run_state import _reset_run
 from std.testing import TestSuite, assert_equal, assert_true
 
@@ -52,7 +52,7 @@ def _plan[P: Program](frames: Int = 1) raises -> _Plan:
     var planner = FramePlanner()
     var state = _PersistentCanvasState()
     _reset_run()
-    Window.set_design_size(100, 100)
+    Window.main().set_design_size(100, 100)
     _window()[]._set_viewport(state, 100, 100)
     var host = Slot(_Host[P]())
     var program = _Driver.of[P](host.address())

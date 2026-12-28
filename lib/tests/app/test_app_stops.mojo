@@ -4,8 +4,6 @@
 from std.testing import TestSuite
 
 from _stops import assert_stops
-from create.time.time import Time
-from create.app.window import Window
 
 
 def test_time_scale_must_not_be_negative() raises:
@@ -164,99 +162,16 @@ def test_changing_the_time_outside_a_run_stops() raises:
     )
 
 
-def test_changing_the_window_outside_a_run_stops() raises:
+def test_the_window_outside_a_run_stops() raises:
     assert_stops(
         "stops_app.mojo",
-        "outside-window-set-design-size",
-        (
-            "Window.set_design_size: needs a running program: call it in"
-            " __init__ or update"
-        ),
+        "outside-window-main",
+        "Window.main: needs a running program: call it in __init__ or update",
     )
-    assert_stops(
-        "stops_app.mojo",
-        "outside-window-set-autoscale",
-        (
-            "Window.set_autoscale: needs a running program: call it in __init__"
-            " or update"
-        ),
-    )
-    assert_stops(
-        "stops_app.mojo",
-        "outside-window-set-pixel-density",
-        (
-            "Window.set_pixel_density: needs a running program: call it in"
-            " __init__ or update"
-        ),
-    )
-    assert_stops(
-        "stops_app.mojo",
-        "outside-window-set-title",
-        (
-            "Window.set_title: needs a running program: call it in __init__ or"
-            " update"
-        ),
-    )
-    assert_stops(
-        "stops_app.mojo",
-        "outside-window-set-resizable",
-        (
-            "Window.set_resizable: needs a running program: call it in __init__"
-            " or update"
-        ),
-    )
-    assert_stops(
-        "stops_app.mojo",
-        "outside-window-enable-resizing",
-        (
-            "Window.enable_resizing: needs a running program: call it in"
-            " __init__ or update"
-        ),
-    )
-    assert_stops(
-        "stops_app.mojo",
-        "outside-window-disable-resizing",
-        (
-            "Window.disable_resizing: needs a running program: call it in"
-            " __init__ or update"
-        ),
-    )
-    assert_stops(
-        "stops_app.mojo",
-        "outside-window-set-mode",
-        (
-            "Window.set_mode: needs a running program: call it in __init__ or"
-            " update"
-        ),
-    )
-    assert_stops(
-        "stops_app.mojo",
-        "outside-window-set-cursor",
-        (
-            "Window.set_cursor: needs a running program: call it in __init__ or"
-            " update"
-        ),
-    )
-    assert_stops(
-        "stops_app.mojo",
-        "outside-window-set-letterbox-color",
-        (
-            "Window.set_letterbox_color: needs a running program: call it in"
-            " __init__ or update"
-        ),
-    )
-    assert_stops(
-        "stops_app.mojo",
-        "outside-window-close",
-        "Window.close: needs a running program: call it in __init__ or update",
-    )
-
-
-def test_changing_the_window_after_a_run_stops() raises:
     assert_stops(
         "stops_app.mojo",
         "outside-after-run",
-        "Window.set_title: needs a running program",
+        "Window.main: needs a running program",
     )
 
 

@@ -4,7 +4,7 @@ from create.drawing.antialiasing import Antialiasing
 from create.drawing.autoscale import Autoscale
 from create.drawing.render_backend import RenderBackend
 from create.drawing.canvas import _PersistentCanvasState
-from create.app.window import _check_size
+from create.app.window import _check_size, _window
 from std.reflection import call_location
 from ._events import apply_events
 from ._step import first_step, step
@@ -29,8 +29,6 @@ from .run_settings import RunSettings, _check_frames, _more
 from create._native import Slot, address, check, entry
 from create.time._time_state import _time
 from create.input._input_state import _input
-from create.app._window_state import _window
-from create.app.window import Window
 from ._run_state import _RunScope, _advance_frame
 
 
@@ -53,7 +51,7 @@ def _update_dimensions(
     var window = win.window_size()
     var drawable = win.drawable_size()
     if min(window[0], window[1], drawable[0], drawable[1]) < 1:
-        return Window.pixel_density()
+        return _window()[].pixel_density()
     var logical = win.logical_size()
     _window()[]._measure_display(logical[0], drawable[0])
     var frame = _window()[]._frame_size(drawable)
@@ -221,10 +219,10 @@ def run[
     meaning anything: the design size goes unused and coordinates become
     the window's logical pixels, which is how a program authors against the
     window rather than against a fixed space, at the size the system's
-    display settings ask for. `Window.set_autoscale(mode)`
+    display settings ask for. `Window.main().set_autoscale(mode)`
     switches it later in the run.
 
-    `Window.set_design_size(w, h)` pins the same space from inside `__init__`, which
+    `Window.main().set_design_size(w, h)` pins the same space from inside `__init__`, which
     is where a program with an opinion of its own states it. The size here is
     the shorthand for the common case where the window and the design agree.
 
@@ -234,7 +232,7 @@ def run[
     `RenderBackend.GPU` raises on such a machine instead, and
     `RenderBackend.CPU` always draws on the CPU. The frame is the same either
     way, apart from tiny differences along antialiased edges, and
-    `Window.backend()` says which one draws it.
+    `Window.main().backend()` says which one draws it.
 
     `antialiasing` smooths the edges of shapes on either backend
     (`Antialiasing.MEDIUM` by default, `OFF` for hard pixels). See
@@ -285,7 +283,7 @@ def run[
     The settings mean what `run`'s keywords mean. A `frames` limit quits
     after that many frames, frame 1 (`__init__` and the first `update`)
     included, with a window or without one. A headless run draws as `run_headless` does, 16 ms a frame with no
-    input, and lasts until `Window.close()` or the frame limit; its title and
+    input, and lasts until `Window.main().close()` or the frame limit; its title and
     window settings are ignored.
 
     ```mojo
@@ -500,10 +498,10 @@ def _run_in(
     # break on a display the author never had. `autoscale=Autoscale.OFF` opts
     # back out.
     var scope = _RunScope()
-    Window.set_design_size(settings.width, settings.height)
-    Window.set_autoscale(settings.autoscale)
-    Window.set_title(title)
-    Window.set_resizable(settings.resizable)
+    _window()[].set_design_size(settings.width, settings.height)
+    _window()[].set_autoscale(settings.autoscale)
+    _window()[].set_title(title)
+    _window()[].set_resizable(settings.resizable)
     kept.give_mode(settings.mode)
     # The mapping comes from `run`'s arguments and is in place before
     # `__init__`, so a dial `__init__` turns applies from the next frame, as it

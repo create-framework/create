@@ -288,7 +288,7 @@ recording calls, is compiled into the program itself and inlined there.
   allocator, and `_Global`s are process-wide, so a value allocated on one side may be dropped on the
   other. A value whose size differs is the sign of another version, so the library refuses a program
   whose sizes don't match its own. It checks the run's state (`_TimeState`, `_InputState`, and
-  `_WindowState`), `Canvas`, and `Backend`, the `UI` tree's types (`_UI_LAYOUT`), and every widget,
+  `Window`), `Canvas`, and `Backend`, the `UI` tree's types (`_UI_LAYOUT`), and every widget,
   `Image`, `Font`, or other value it is handed or fills (`layout_of`). A size can stay the same
   across a change of layout, so the check catches most mismatches rather than every one; in a
   checkout, the stale-source check below catches the rest.

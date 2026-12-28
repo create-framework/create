@@ -14,4 +14,4 @@ struct Baked(Program):
     def update(mut self, mut canvas: Canvas):
         canvas.circle((0, 0), 10)
         if Time.frame_count() == 3:
-            Window.close()
+            Window.main().close()

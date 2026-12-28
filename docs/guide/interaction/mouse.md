@@ -128,8 +128,8 @@ pointer back.
 
 ## The cursor
 
-`Window.set_cursor(...)` sets how the pointer looks, like Processing's `cursor()`. Each `Cursor` is
-the system's own cursor for that purpose, so it looks right on every platform:
+`Window.main().set_cursor(...)` sets how the pointer looks, like Processing's `cursor()`. Each
+`Cursor` is the system's own cursor for that purpose, so it looks right on every platform:
 
 | Cursor | Use |
 |---|---|
@@ -149,7 +149,7 @@ window when it changes, so it costs nothing to set it every frame from a hover t
 
 ```mojo
 # In `update`:
-Window.set_cursor(Cursor.HAND if self.button.contains(pointer) else Cursor.ARROW)
+Window.main().set_cursor(Cursor.HAND if self.button.contains(pointer) else Cursor.ARROW)
 ```
 
 A `UI` shows the hand over its buttons and the I-beam over its text fields by itself, over the

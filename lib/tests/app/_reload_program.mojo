@@ -20,7 +20,7 @@ from create.app._platform._sdl import (
     _OFF_KEY_MOD,
 )
 from create.app._reload import _MAKES_WAY, _reload
-from create.app._window_state import _window
+from create.app.window import _window
 
 
 def _announce_new() raises:
@@ -71,9 +71,9 @@ struct Old(Program):
     """Changes everything it can, then has the new program announced."""
 
     def __init__(out self, mut canvas: Canvas) raises:
-        print("old", Window.backend(), _open_windows())
+        print("old", Window.main().backend(), _open_windows())
         Time.set_scale(0.5)
-        Window.set_cursor(Cursor.HIDDEN)
+        Window.main().set_cursor(Cursor.HIDDEN)
         canvas.set_autoclear_enabled(False)
 
     def update(mut self, mut canvas: Canvas) raises:
@@ -82,16 +82,16 @@ struct Old(Program):
             print("old got R")
         if Time.frame_count() == 3:
             if argv()[1] == "fullscreen":
-                Window.set_mode(WindowMode.FULLSCREEN)
+                Window.main().set_mode(WindowMode.FULLSCREEN)
             else:
-                Window.set_mode(WindowMode.BORDERLESS)
+                Window.main().set_mode(WindowMode.BORDERLESS)
             if argv()[1].endswith("key"):
                 _press_ctrl_shift_r()
             else:
                 _announce_new()
         if Time.frame_count() == 2 and argv()[1] == "close":
             _announce_new()
-            Window.close()
+            Window.main().close()
 
     def __deinit__(deinit self):
         print("old dropped")
@@ -101,7 +101,7 @@ struct Idle(Program):
     """A still picture, which waits for an event once it is drawn."""
 
     def __init__(out self, mut canvas: Canvas) raises:
-        print("old", Window.backend(), _open_windows())
+        print("old", Window.main().backend(), _open_windows())
         canvas.circle((0, 0), 10)
         # Once the program has been waiting for a while.
         _ = run_command(
@@ -122,7 +122,7 @@ struct Thumbnail(Program):
 
 struct New(Program):
     def __init__(out self, mut canvas: Canvas) raises:
-        print("new", Window.backend(), _open_windows())
+        print("new", Window.main().backend(), _open_windows())
         print(
             "frame",
             Time.frame_count(),
@@ -131,10 +131,10 @@ struct New(Program):
             "scale",
             Time.scale(),
             "cursor",
-            Window.cursor(),
+            Window.main().cursor(),
             "autoclear",
             canvas.is_autoclear_enabled(),
-            Window.mode(),
+            Window.main().mode(),
         )
         if argv()[1] == "fullscreen":
             print("returns to", _window()[]._mode_before_fullscreen)
@@ -143,7 +143,7 @@ struct New(Program):
         canvas.circle((0, 0), 10)
         if Time.frame_count() == 2:
             print("new ran")
-            Window.close()
+            Window.main().close()
 
 
 def main() raises:

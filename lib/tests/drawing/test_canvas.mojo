@@ -27,7 +27,7 @@ from create.math.matrix import identity
 from create.math.point import Point
 from create.math.vector import Vector
 from create.drawing.canvas import _PersistentCanvasState
-from create.app._window_state import _window
+from create.app.window import _window
 from create.app._run_state import _reset_run, _new_canvas
 
 
@@ -2258,7 +2258,7 @@ struct QuitOnFrameTwo(Program):
     def update(mut self, mut canvas: Canvas) raises:
         self.frame = Time.frame_count()
         if self.frame == 2:
-            Window.close()
+            Window.main().close()
 
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
@@ -2825,7 +2825,7 @@ struct SaveScreenshotBlueBars(Program):
     var _unused: Int
 
     def __init__(out self, mut canvas: Canvas) raises:
-        Window.set_letterbox_color(Color.BLUE)
+        Window.main().set_letterbox_color(Color.BLUE)
         self._unused = 0
 
     def update(mut self, mut canvas: Canvas) raises:

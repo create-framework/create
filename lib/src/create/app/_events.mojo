@@ -40,7 +40,7 @@ from create.input.mouse import Mouse
 from create.drawing._viewport import Viewport
 from create.time._time_state import _time
 from create.input._input_state import _input
-from create.app._window_state import _window
+from create.app.window import _window
 from create.app._run_state import _new_input_frame
 from ._reload import _reload
 

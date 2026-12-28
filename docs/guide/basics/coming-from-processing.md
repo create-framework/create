@@ -51,7 +51,7 @@ These look like Processing but behave differently, and each one catches people o
   `setup()`'s job. See [Programs](programs.md#the-canvas-the-run-and-fields).
 - **The sketch's globals are in three groups.** What Processing makes global in every sketch, such
   as `frameCount`, `mouseX`, and `keyPressed`, is read from anywhere here too, through `Time`,
-  `Input`, and `Window`. So `frameCount` is `Time.frame_count()`, and `keyPressed()` with
+  `Input`, and `Window.main()`. So `frameCount` is `Time.frame_count()`, and `keyPressed()` with
   `keyCode == UP` is `Input.just_pressed(Key.UP)`. Drawing is on the `canvas` that `__init__` and
   `update` are handed.
 
@@ -69,8 +69,8 @@ These look like Processing but behave differently, and each one catches people o
 | `frameCount` | `Time.frame_count()` |
 | `frameRate(30)`, `frameRate` | `Time.set_max_frame_rate(30)`, `Time.frame_rate()` |
 | `millis()` | `Time.elapsed()`, in seconds |
-| `exit()` | `Window.close()` |
-| `cursor(CROSS)`, `noCursor()` | `Window.set_cursor(Cursor.CROSSHAIR)`, `Window.set_cursor(Cursor.HIDDEN)` |
+| `exit()` | `Window.main().close()` |
+| `cursor(CROSS)`, `noCursor()` | `Window.main().set_cursor(Cursor.CROSSHAIR)`, `Window.main().set_cursor(Cursor.HIDDEN)` |
 
 ### Drawing and style
 

@@ -1,5 +1,5 @@
 from create.drawing.canvas import _PersistentCanvasState
-from create.app.window import _check_size
+from create.app.window import _check_size, _window
 from create._stop import _stop
 from std.reflection import SourceLocation, call_location
 from create.color.color_scheme import ColorScheme
@@ -17,8 +17,6 @@ from create.drawing._surface import MemorySurface
 from create.image.image import Image
 from create.image.pixel_buffer import PixelBuffer
 from create.time._time_state import _time
-from create.app._window_state import _window
-from create.app.window import Window
 from create.time.time import Time
 from ._run_state import _RunScope, _new_input_frame, _advance_frame
 
@@ -106,7 +104,7 @@ def run_headless[
     The design size, the frame limit, the backend, the antialiasing, the
     autoscale, and the colour scheme are the settings'; `headless` and the window settings are
     ignored. `RenderBackend.AUTO` is the CPU here, so the image is the same
-    on every machine. A run whose `frames` is `None` lasts until `Window.close()`.
+    on every machine. A run whose `frames` is `None` lasts until `Window.main().close()`.
     `window_size` is the pixel size of the window the run stands in for, as
     in the other form.
 
@@ -208,8 +206,8 @@ def _run_headless(
     state.color_scheme = color_scheme
     var scope = _RunScope()
     _time()[]._presents_every_frame = True
-    Window.set_design_size(width, height)
-    Window.set_autoscale(autoscale)
+    _window()[].set_design_size(width, height)
+    _window()[].set_autoscale(autoscale)
     # Before `__init__`, from the arguments, as in the windowed loops.
     _window()[]._set_viewport(state, pw, ph)
     first_step(driver, state)

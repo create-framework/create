@@ -27,7 +27,7 @@ from create.drawing._gpu_renderer import (
 from create.drawing._vulkan import largest_texture
 from create.drawing.canvas import _PersistentCanvasState
 from create.time._time_state import _time
-from create.app._window_state import _window
+from create.app.window import _window
 from create.app._run_state import _reset_run
 from std.sys import CompilationTarget
 from std.testing import (
@@ -456,7 +456,7 @@ def _gpu_frame[
     """Frame `frames` of `P`, each drawn by `renderer`."""
     var state = _PersistentCanvasState()
     _reset_run()
-    Window.set_design_size(size, size)
+    Window.main().set_design_size(size, size)
     _window()[]._set_viewport(state, size, size)
     var host = Slot(_Host[P]())
     var program = _Driver.of[P](host.address())

@@ -27,8 +27,7 @@ from ._driver import _Driver
 from ._reload import _goes_on, _lost_update, _reload
 from .run_settings import _more
 from create.time._time_state import _time
-from create.app._window_state import _window
-from create.app.window import Window
+from create.app.window import _window
 from ._run_state import _RunScope, _new_input_frame, _advance_frame
 
 
@@ -70,8 +69,8 @@ def _run_headless_gpu(
     var scope = _RunScope()
     _window()[]._backend = RenderBackend.GPU
     _time()[]._presents_every_frame = True
-    Window.set_design_size(width, height)
-    Window.set_autoscale(autoscale)
+    _window()[].set_design_size(width, height)
+    _window()[].set_autoscale(autoscale)
     # Before `__init__`, from the arguments, as in the windowed loops.
     _window()[]._set_viewport(state, pw, ph)
     first_step(driver, state)

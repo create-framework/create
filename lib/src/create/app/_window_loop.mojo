@@ -26,7 +26,7 @@ from create.app.window_mode import WindowMode
 from create.drawing._viewport import Viewport
 from create.time._time_state import _time
 from create.input._input_state import _input
-from create.app._window_state import _window
+from create.app.window import _window
 from ._run_state import _shown_cursor
 
 
@@ -172,7 +172,7 @@ def _apply_title[
     W: NativeWindow
 ](mut win: W, mut applied: _AppliedWindow) raises:
     """Send the window its title, if it changed: the program's, and while
-    `create watch` runs it, how the build is going. `Window.title()` is
+    `create watch` runs it, how the build is going. `Window.main().title()` is
     the program's alone."""
     ref reload = _reload()[]
     var title = _window()[]._title

@@ -44,7 +44,7 @@ struct LeavesStateBehind(Program):
                 canvas.fill(Color.GREEN)
                 canvas.rectangle((0, 0), 30, 30)
         if Time.frame_count() == 3:
-            Window.close()
+            Window.main().close()
 
 
 struct SavesTheFrame(Program):
@@ -62,7 +62,7 @@ struct SavesTheFrame(Program):
             canvas.rectangle((0, 0), 20, 20)
         else:
             canvas.save_image(_PICTURE)
-            Window.close()
+            Window.main().close()
 
 
 def _picture() raises -> Image:

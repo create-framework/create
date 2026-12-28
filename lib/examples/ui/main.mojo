@@ -120,7 +120,7 @@ struct Menu(Program):
         self.ui.set_tooltips_enabled(self.toggles.tooltips_shown(self.ui))
 
         if self.buttons.quit(self.ui):
-            Window.close()
+            Window.main().close()
 
 
 def main() raises:

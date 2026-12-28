@@ -13,7 +13,7 @@ from _input import (
     release_key,
 )
 from create.input._input_state import _input
-from create.app._window_state import _window
+from create.app.window import _window
 from create.app._run_state import _reset_run, _apply_builtin_actions
 
 

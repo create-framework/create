@@ -14,42 +14,42 @@ struct Settings(Program):
     var frames: Int
 
     def __init__(out self, mut canvas: Canvas) raises:
-        Window.set_title("Level 1")
-        Window.set_design_size(800, 600)
-        Window.set_autoscale(Autoscale.EXTEND)
-        Window.set_mode(WindowMode.BORDERLESS)
-        Window.disable_resizing()
-        Window.set_resizable(True)
-        Window.set_cursor(Cursor.HAND)
-        Window.set_letterbox_color(Color.BLACK)
+        Window.main().set_title("Level 1")
+        Window.main().set_design_size(800, 600)
+        Window.main().set_autoscale(Autoscale.EXTEND)
+        Window.main().set_mode(WindowMode.BORDERLESS)
+        Window.main().disable_resizing()
+        Window.main().set_resizable(True)
+        Window.main().set_cursor(Cursor.HAND)
+        Window.main().set_letterbox_color(Color.BLACK)
         Time.set_max_frame_rate(60)
         Time.set_frame_mode(FrameMode.ON_DEMAND)
         Time.set_scale(0.5)
         Time.pause()
         Time.resume()
-        Window.set_pixel_density(1)
+        Window.main().set_pixel_density(1)
         Input.enable_text_input()
         Input.disable_text_input()
         Input.set_clipboard("copied")
         print(
-            Window.title(),
-            Window.design_size()[0],
-            Window.autoscale(),
+            Window.main().title(),
+            Window.main().design_size()[0],
+            Window.main().autoscale(),
         )
         print(
-            Window.mode(),
-            Window.is_resizable(),
-            Window.cursor(),
+            Window.main().mode(),
+            Window.main().is_resizable(),
+            Window.main().cursor(),
         )
-        print(Window.letterbox_color())
+        print(Window.main().letterbox_color())
         print(Time.max_frame_rate(), Time.frame_mode())
         print(
             Time.scale(),
             Time.is_paused(),
-            Window.pixel_density(),
+            Window.main().pixel_density(),
         )
         print(
-            Window.display_density(),
+            Window.main().display_density(),
             Input.is_text_input_enabled(),
         )
         print(
@@ -73,7 +73,7 @@ struct Settings(Program):
         Time.request_frame()
         Input.rumble(0.2)
         if self.frames > 2:
-            Window.close()
+            Window.main().close()
 
 
 def exercise() raises:

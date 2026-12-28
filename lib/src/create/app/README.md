@@ -21,7 +21,7 @@ package: the [user guide](../../../../docs/guide/README.md) covers using it,
 | `window_mode.mojo`, `cursor.mojo` | The settings' enums: `WindowMode`, `Cursor` |
 | `_events.mojo` | `apply_events`: the one `Event` fold, into `Input`, through its per-event methods (`_key_down`, `_mouse_move`, …) and the gamepads' slots |
 | `_run_state.mojo` | What the loops do to the run's state as a whole: `_RunScope`, which starts it afresh for a run and puts back what was there before, and advancing a frame, clearing the edges, building the frame's canvas, and the built-in actions |
-| `window.mojo`, `_window_state.mojo` | `Window`, which a program calls, and `_WindowState`, the state behind it: the window's settings (design size, autoscale, pixel density, title, resizing, mode, cursor, letterbox colour), `close()`, the cursor request a `UI` makes, the display's measured density, and the frame size it gives, and `_set_viewport`, which maps the design onto a frame |
+| `window.mojo` | `Window`: `Window.main()`, which gives a program the run's window, the window's settings (design size, autoscale, pixel density, title, resizing, mode, cursor, letterbox colour), `close()`, the cursor request a `UI` makes, the display's measured density, and the frame size it gives, and `_set_viewport`, which maps the design onto a frame |
 
 ## Rules
 
@@ -56,7 +56,8 @@ either way. Once it is, an error raises rather than falling back: the program ha
 window is the run's real one rather than a hidden one opened to ask, so only a machine that falls
 back opens two, and there the first may show for a moment. The check matters: Mesa's llvmpipe takes
 many times as long as the CPU loop on a large, simple frame. The headless loops take `AUTO` as the
-CPU. The GPU loops set `_window()[]._backend`, which `Window.backend()` reads, before `__init__`.
+CPU. The GPU loops set `_window()[]._backend`, which `Window.main().backend()` reads, before
+`__init__`.
 
 Headless loops re-derive the viewport at the top of every frame, as the windowed ones do.
 
@@ -79,7 +80,7 @@ not to a window, but a run has one window, so the two are the same.
 **The cursor shown** is `_shown_cursor()`: the one a `UI` asked for with
 `_window()[]._request_cursor` this frame, unless the program's own is `HIDDEN` or the mouse is
 locked, and the program's own otherwise. A request is cleared when the next frame starts
-(`_WindowState._start_frame`), so it lapses by itself, and `Window.cursor()` always reads back the
+(`Window._start_frame`), so it lapses by itself, and `Window.main().cursor()` always reads back the
 program's own.
 
 **Text input** works the same way: the window takes typed text when
@@ -89,17 +90,17 @@ goes back to the program's setting by itself once focus moves on, and
 `Input.is_text_input_enabled()` reads the program's own.
 
 **The run's state is process-wide,** in three globals: `_time()`, `_input()`, and `_window()`. The
-program reads them through `Time`, `Input`, and `Window`, and the loops write the frame's readings
-into them: before each `step`, `_advance_frame` ticks the clock (under the time scale and pause) and
-counts the frame, and `apply_events` writes into the devices. There is no separate input state or
-clock in a loop, and `step` takes only `(program, state)`. `Animator` and `Tween` read the same
-clock instead of being ticked. Each loop holds a `_RunScope` to its end, so a second run starts from
-the defaults, and a `run_headless` called inside a run leaves the outer run's state alone. It also
-marks a program as running (`_running()`), which every call that changes the run checks, so one made
-outside a run stops the program. Library code that can run outside one, such as a widget's update,
-writes the state directly. Every frame's `Canvas` comes from `_new_canvas(state^)` and every remap
-from `_window()[]._set_viewport`, so the settings that map the design onto the window reach
-`drawing` in one place.
+program reads them through `Time`, `Input`, and `Window.main()`, and the loops write the frame's
+readings into them: before each `step`, `_advance_frame` ticks the clock (under the time scale and
+pause) and counts the frame, and `apply_events` writes into the devices. There is no separate input
+state or clock in a loop, and `step` takes only `(program, state)`. `Animator` and `Tween` read the
+same clock instead of being ticked. Each loop holds a `_RunScope` to its end, so a second run starts
+from the defaults, and a `run_headless` called inside a run leaves the outer run's state alone. It
+also marks a program as running (`_running()`), which `Window.main()` and every call that changes
+the time or the input check, so one made outside a run stops the program. Library code that can run
+outside one, such as a widget's update, writes the state directly. Every frame's `Canvas` comes from
+`_new_canvas(state^)` and every remap from `_window()[]._set_viewport`, so the settings that map the
+design onto the window reach `drawing` in one place.
 
 **Every loop lends the backend the window's last frame before `step`**, so a save made with the
 autoclear off starts from it: the CPU loops with `Backend.lend_window` (the window's or the headless

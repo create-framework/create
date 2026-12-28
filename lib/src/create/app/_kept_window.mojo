@@ -8,7 +8,7 @@ from create.drawing.render_backend import RenderBackend
 from ._platform import CPUWindow, GPUWindow, NativeWindow
 from ._window_loop import _reset_window
 from .run_settings import RunSettings
-from ._window_state import _window
+from .window import _window
 from .window_mode import WindowMode
 
 

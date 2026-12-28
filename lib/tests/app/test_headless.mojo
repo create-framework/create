@@ -15,7 +15,7 @@ struct ExtendAfterFirst(Program):
 
     def __init__(out self, mut canvas: Canvas) raises:
         canvas.background(Color.BLUE)
-        Window.set_autoscale(Autoscale.EXTEND)
+        Window.main().set_autoscale(Autoscale.EXTEND)
         self._unused = 0
 
     def update(mut self, mut canvas: Canvas) raises:
@@ -211,7 +211,7 @@ struct LowersTheDensity(Program):
     var _unused: Int
 
     def __init__(out self, mut canvas: Canvas) raises:
-        Window.set_pixel_density(0.5)
+        Window.main().set_pixel_density(0.5)
         self._unused = 0
 
     def update(mut self, mut canvas: Canvas) raises:
@@ -240,12 +240,13 @@ struct SetsTheCursor(Program):
     var _unused: Int
 
     def __init__(out self, mut canvas: Canvas) raises:
-        Window.set_cursor(Cursor.CROSSHAIR)
+        Window.main().set_cursor(Cursor.CROSSHAIR)
         self._unused = 0
 
     def update(mut self, mut canvas: Canvas) raises:
-        Window.set_cursor(
-            Cursor.HIDDEN if Window.cursor() != Cursor.HIDDEN else Cursor.HAND
+        Window.main().set_cursor(
+            Cursor.HIDDEN if Window.main().cursor()
+            != Cursor.HIDDEN else Cursor.HAND
         )
         canvas.background(Color.GREEN)
 

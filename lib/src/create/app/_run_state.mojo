@@ -2,7 +2,7 @@
 
 The state is process-wide, in three parts, each beside the public type that
 reads it: `_time()`, `_input()`, and `_window()`. A program reaches it
-through `Time`, `Input`, and `Window`, so nothing has to be passed to it.
+through `Time`, `Input`, and `Window.main()`, so nothing has to be passed to it.
 """
 
 from create._running import _running
@@ -10,9 +10,8 @@ from create.drawing.canvas import Canvas, _PersistentCanvasState
 from create.input._input_state import _InputState, _input
 from create.input.action import Action
 from create.time._time_state import _TimeState, _time
-from ._window_state import _WindowState, _window
 from .cursor import Cursor
-from .window import Window
+from .window import Window, _window
 from .window_mode import WindowMode
 
 
@@ -21,21 +20,21 @@ struct _RunScope(Movable):
     what was there before comes back when the scope is dropped. So a second
     run in a process starts afresh, and `run_headless` called by a program
     that is running leaves that program's clock and settings alone. While a
-    scope lives, a program counts as running (`_running`), which the calls
-    that change the run check.
+    scope lives, a program counts as running (`_running`), which `Window.main()`
+    and the calls that change the time or the input check.
 
     A loop keeps it alive to its end by hand, `_ = scope^`: Mojo drops a
     value after its last use."""
 
     var _time: _TimeState
     var _input: _InputState
-    var _window: _WindowState
+    var _window: Window
     var _was_running: Bool
 
     def __init__(out self):
         self._time = _TimeState()
         self._input = _InputState()
-        self._window = _WindowState()
+        self._window = Window(_title="")
         self._was_running = _running()[]
         _running()[] = True
         swap(self._time, _time()[])
@@ -55,7 +54,7 @@ def _reset_run():
     here on, so the test can change the settings."""
     _time()[] = _TimeState()
     _input()[] = _InputState()
-    _window()[] = _WindowState()
+    _window()[] = Window(_title="")
     _running()[] = True
 
 
@@ -76,7 +75,7 @@ def _shown_cursor() -> Cursor:
 def _new_canvas(var state: _PersistentCanvasState) -> Canvas:
     """Build this frame's `Canvas` from the carried-over state, with the
     window's letterbox colour for its screenshots."""
-    state.letterbox_color = Window.letterbox_color()
+    state.letterbox_color = _window()[].letterbox_color()
     return Canvas(_state=state^)
 
 
@@ -127,8 +126,8 @@ def _apply_builtin_actions():
         quit = quit or actions._started(Action.QUIT)
     if fullscreen:
         var mode = WindowMode.FULLSCREEN
-        if Window.mode() == WindowMode.FULLSCREEN:
+        if _window()[].mode() == WindowMode.FULLSCREEN:
             mode = _window()[]._mode_before_fullscreen
-        Window.set_mode(mode)
+        _window()[].set_mode(mode)
     if quit:
-        Window.close()
+        _window()[].close()

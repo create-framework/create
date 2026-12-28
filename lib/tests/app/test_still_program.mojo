@@ -10,7 +10,7 @@ from create.app._step import first_step, step
 from create.drawing._surface import MemorySurface
 from create.drawing.canvas import _PersistentCanvasState
 from create.time._time_state import _time
-from create.app._window_state import _window
+from create.app.window import _window
 from create.app._run_state import _reset_run, _new_canvas, _advance_frame
 
 
@@ -52,7 +52,7 @@ struct StillImageFill(Program):
 
 struct ExtendsInInit(Program):
     def __init__(out self, mut canvas: Canvas) raises:
-        Window.set_autoscale(Autoscale.EXTEND)
+        Window.main().set_autoscale(Autoscale.EXTEND)
         canvas.background(Color.BLUE)
 
 
@@ -75,7 +75,7 @@ struct Everything[resized: Bool](Program):
 
     def __init__(out self, mut canvas: Canvas) raises:
         comptime if Self.resized:
-            Window.set_autoscale(Autoscale.FIT)
+            Window.main().set_autoscale(Autoscale.FIT)
         canvas.background(Color.WHITE)
         with canvas.transform():
             canvas.translate(Vector(-50, 40))
@@ -109,7 +109,7 @@ struct Papered[resized: Bool](Program):
 
     def __init__(out self, mut canvas: Canvas) raises:
         comptime if Self.resized:
-            Window.set_design_size(16, 9)
+            Window.main().set_design_size(16, 9)
         canvas.background(Image.solid(4, 4, Color.GREEN))
         canvas.disable_stroke()
         canvas.fill(Pattern(Image.solid(4, 4, Color.RED), width=2))
@@ -126,7 +126,7 @@ struct Curved[resized: Bool](Program):
 
     def __init__(out self, mut canvas: Canvas) raises:
         comptime if Self.resized:
-            Window.set_design_size(16, 9)
+            Window.main().set_design_size(16, 9)
         canvas.background(Gradient.linear(Color.RED, Color.YELLOW))
         canvas.disable_stroke()
         canvas.fill(Color.BLUE)
@@ -305,7 +305,7 @@ def test_an_image_outlasts_presents_that_only_show_the_kept_frame() raises:
     # the last frame is kept, and presented with nothing recorded.
     var state = _PersistentCanvasState()
     _reset_run()
-    Window.set_design_size(40, 40)
+    Window.main().set_design_size(40, 40)
     _window()[]._set_viewport(state, 40, 40)
     var host = Slot(_Host[StillImage]())
     var driver = _Driver.of[StillImage](host.address())
@@ -332,7 +332,7 @@ def test_only_drawing_makes_a_picture() raises -> None:
     # Settings record a change to the frame, but leave the window empty, so
     # the warning for a program that draws nothing must still be printed.
     _reset_run()
-    Window.set_design_size(20, 20)
+    Window.main().set_design_size(20, 20)
     var state = _PersistentCanvasState()
     _window()[]._set_viewport(state, 20, 20)
     var canvas = _new_canvas(state^)
@@ -359,7 +359,7 @@ def test_a_resize_draws_the_picture_at_the_new_size() raises -> None:
     # keeps the image, then one after the window has grown to 200x240.
     var state = _PersistentCanvasState()
     _reset_run()
-    Window.set_design_size(100, 100)
+    Window.main().set_design_size(100, 100)
     _window()[]._set_viewport(state, 100, 100)
     var host = Slot(_Host[Still]())
     var driver = _Driver.of[Still](host.address())

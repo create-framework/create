@@ -16,7 +16,7 @@ from create.app._driver import _Driver, _Host
 from create.app._step import step
 from create.drawing.canvas import _PersistentCanvasState
 from create.input._input_state import _input
-from create.app._window_state import _window
+from create.app.window import _window
 from create.app._run_state import _reset_run, _new_input_frame, _count_frame
 
 
@@ -58,7 +58,7 @@ def _mismatched() raises -> MemorySurface:
     """
     var start = _PersistentCanvasState()
     _reset_run()
-    Window.set_design_size(64, 64)
+    Window.main().set_design_size(64, 64)
     _window()[]._set_viewport(start, 64, 64)
     var program = Painter(0)
     var mem = MemorySurface(200, 200)
@@ -114,7 +114,7 @@ def test_scripted_click_drives_rendering() raises -> None:
     var mem = MemorySurface(32, 32)
 
     _reset_run()
-    Window.set_design_size(32, 32)
+    Window.main().set_design_size(32, 32)
     var idle_start = _PersistentCanvasState()
     _window()[]._set_viewport(idle_start, 32, 32)
     var idle_program = ClickPainter(False)
@@ -124,7 +124,7 @@ def test_scripted_click_drives_rendering() raises -> None:
     _ = idle_state^
 
     _reset_run()
-    Window.set_design_size(32, 32)
+    Window.main().set_design_size(32, 32)
     var clicked_start = _PersistentCanvasState()
     _window()[]._set_viewport(clicked_start, 32, 32)
     var clicked_program = ClickPainter(False)
@@ -148,7 +148,7 @@ struct JumpPainter(Program):
 def test_step_reads_the_actions_before_update() raises -> None:
     var mem = MemorySurface(32, 32)
     _reset_run()
-    Window.set_design_size(32, 32)
+    Window.main().set_design_size(32, 32)
     Input.bind("jump", Key.SPACE)
     var start = _PersistentCanvasState()
     _window()[]._set_viewport(start, 32, 32)
@@ -196,39 +196,39 @@ def _frame_with(*keys: Key) raises:
 
 def _app():
     _reset_run()
-    Window.set_design_size(32, 32)
+    Window.main().set_design_size(32, 32)
 
 
 def test_f11_switches_full_screen_and_back() raises -> None:
     _app()
     _frame_with(Key.F11)
-    assert_equal(Window.mode(), WindowMode.FULLSCREEN)
+    assert_equal(Window.main().mode(), WindowMode.FULLSCREEN)
     _frame_with(Key.F11)
-    assert_equal(Window.mode(), WindowMode.WINDOWED)
+    assert_equal(Window.main().mode(), WindowMode.WINDOWED)
 
 
 def test_alt_enter_switches_full_screen() raises -> None:
     _app()
     _frame_with(Key.LEFT_ALT, Key.ENTER)
-    assert_equal(Window.mode(), WindowMode.FULLSCREEN)
+    assert_equal(Window.main().mode(), WindowMode.FULLSCREEN)
 
 
 def test_full_screen_returns_to_the_mode_it_was_in() raises -> None:
     _app()
-    Window.set_mode(WindowMode.MAXIMIZED)
+    Window.main().set_mode(WindowMode.MAXIMIZED)
     _frame_with(Key.F11)
     _frame_with(Key.F11)
-    assert_equal(Window.mode(), WindowMode.MAXIMIZED)
+    assert_equal(Window.main().mode(), WindowMode.MAXIMIZED)
 
 
 def test_full_screen_can_be_unbound_or_rebound() raises -> None:
     _app()
     Input.unbind(Action.FULLSCREEN)
     _frame_with(Key.F11)
-    assert_equal(Window.mode(), WindowMode.WINDOWED)
+    assert_equal(Window.main().mode(), WindowMode.WINDOWED)
     Input.bind(Action.FULLSCREEN, Key.F12)
     _frame_with(Key.F12)
-    assert_equal(Window.mode(), WindowMode.FULLSCREEN)
+    assert_equal(Window.main().mode(), WindowMode.FULLSCREEN)
 
 
 def test_quit_is_unbound_until_the_program_binds_it() raises -> None:
@@ -246,7 +246,7 @@ def test_built_ins_are_quiet_while_text_is_typed() raises -> None:
     Input.enable_text_input()
     _frame_with(Key.F11)
     _frame_with(Key.ESCAPE)
-    assert_equal(Window.mode(), WindowMode.WINDOWED)
+    assert_equal(Window.main().mode(), WindowMode.WINDOWED)
     assert_false(_window()[]._closing)
 
 
@@ -257,7 +257,7 @@ def test_built_ins_act_while_a_ui_holds_the_keyboard() raises -> None:
     Input.bind(Action.QUIT, Key.ESCAPE)
     _input()[]._keyboard._claim.claim(1, Time.frame_count() + 1)
     _frame_with(Key.F11)
-    assert_equal(Window.mode(), WindowMode.FULLSCREEN)
+    assert_equal(Window.main().mode(), WindowMode.FULLSCREEN)
     _input()[]._keyboard._claim.claim(1, Time.frame_count() + 1)
     _frame_with(Key.ESCAPE)
     assert_true(_window()[]._closing)
@@ -278,10 +278,10 @@ def test_built_ins_are_quiet_on_a_key_a_widget_used() raises -> None:
 
 def test_full_screen_returns_to_the_mode_the_program_left() raises -> None:
     _app()
-    Window.set_mode(WindowMode.MAXIMIZED)
-    Window.set_mode(WindowMode.FULLSCREEN)
+    Window.main().set_mode(WindowMode.MAXIMIZED)
+    Window.main().set_mode(WindowMode.FULLSCREEN)
     _frame_with(Key.F11)
-    assert_equal(Window.mode(), WindowMode.MAXIMIZED)
+    assert_equal(Window.main().mode(), WindowMode.MAXIMIZED)
 
 
 def test_any_players_quit_quits() raises -> None:
@@ -322,9 +322,9 @@ struct Quiet(Program):
         elif self.kind == 3:
             canvas.set_antialiasing(Antialiasing.OFF)
         elif self.kind == 4:
-            Window.set_letterbox_color(Color.RED)
+            Window.main().set_letterbox_color(Color.RED)
         elif self.kind == 5:
-            Window.set_letterbox_color(Window.letterbox_color())
+            Window.main().set_letterbox_color(Window.main().letterbox_color())
         elif self.kind == 6:
             canvas.disable_autoclear()
         elif self.kind == 7:
@@ -336,7 +336,7 @@ struct Quiet(Program):
 def _drew(kind: Int) raises -> Bool:
     var start = _PersistentCanvasState()
     _reset_run()
-    Window.set_design_size(64, 32)
+    Window.main().set_design_size(64, 32)
     # a scaled viewport, so the frame records a letterbox
     _window()[]._set_viewport(start, 64, 64)
     var state = _step(Quiet(kind), start^)
@@ -368,7 +368,7 @@ def test_setting_the_colour_scheme_it_has_draws_nothing() raises -> None:
 def test_a_kept_frame_leaves_the_last_image() raises -> None:
     var start = _PersistentCanvasState()
     _reset_run()
-    Window.set_design_size(64, 64)
+    Window.main().set_design_size(64, 64)
     _window()[]._set_viewport(start, 64, 64)
     var mem = MemorySurface(64, 64)
     var state = _step(Painter(0), start^)
@@ -384,7 +384,7 @@ def test_a_frame_not_kept_is_cleared() raises -> None:
     # The same frames without keeping: the autoclear paints over the last.
     var start = _PersistentCanvasState()
     _reset_run()
-    Window.set_design_size(64, 64)
+    Window.main().set_design_size(64, 64)
     _window()[]._set_viewport(start, 64, 64)
     var mem = MemorySurface(64, 64)
     var state = _step(Painter(0), start^)

@@ -58,7 +58,7 @@ from create.drawing._gpu_renderer import GPURenderer
 from create.drawing.canvas import _PersistentCanvasState
 from create.app._platform import HeadlessVideo
 from create.time._time_state import _time
-from create.app._window_state import _window
+from create.app.window import _window
 from create.app._run_state import _reset_run
 
 comptime _DESIGN_W = 200
@@ -709,7 +709,7 @@ struct _Parity(Program):
         self = Self(_SHAPE_RECT)
 
     def __init__(out self, shape: Int) raises:
-        Window.set_design_size(_DESIGN_W, _DESIGN_H)
+        Window.main().set_design_size(_DESIGN_W, _DESIGN_H)
         self.image = Image.load("../fixtures/test_2x2.png")
         self.block = Image.solid(30, 30, Color(0xE0, 0x90, 0x40))
         self.shape = shape

@@ -19,7 +19,7 @@ from create.app._events import apply_events
 from create.drawing._viewport import Viewport
 from create.app._platform.event import ClipboardChanged, Event, Exposed
 from create.time._time_state import _time
-from create.app._window_state import _window
+from create.app.window import _window
 from create._running import _running
 from create.app._run_state import _reset_run, _advance_frame
 
@@ -89,13 +89,13 @@ struct Changes(Program):
     def __init__(out self, mut canvas: Canvas) raises:
         var changed = (
             Time.is_paused()
-            or Window.title() == "Changed"
+            or Window.main().title() == "Changed"
             or Input.clipboard() == "changed"
             or Time.frame_count() != 1
         )
         canvas.background(Color.RED if changed else Color.BLUE)
         Time.pause()
-        Window.set_title("Changed")
+        Window.main().set_title("Changed")
         Input.set_clipboard("changed")
 
     def update(mut self, mut canvas: Canvas) raises:
@@ -115,14 +115,14 @@ struct Nests(Program):
     """Runs another program while it runs."""
 
     def __init__(out self, mut canvas: Canvas) raises:
-        Window.set_title("Outer")
+        Window.main().set_title("Outer")
         Input.set_clipboard("outer")
 
     def update(mut self, mut canvas: Canvas) raises:
         var before = Time.elapsed()
         _ = run_headless[Changes](8, 8, frames=5)
         var kept = (
-            Window.title() == "Outer"
+            Window.main().title() == "Outer"
             and Input.clipboard() == "outer"
             and not Time.is_paused()
             and Time.elapsed() == before

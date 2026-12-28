@@ -35,8 +35,9 @@ struct WindowDemo(Program):
 
     def __init__(out self, mut canvas: Canvas):
         # Window settings set in `__init__` show from the first frame.
-        Window.set_letterbox_color(canvas.color_scheme()[BARS])
-        Window.set_cursor(Cursor.CROSSHAIR)
+        ref window = Window.main()
+        window.set_letterbox_color(canvas.color_scheme()[BARS])
+        window.set_cursor(Cursor.CROSSHAIR)
 
         self.x = 100
         self.dir = 1
@@ -44,19 +45,21 @@ struct WindowDemo(Program):
         self.cursor = 1
 
     def update(mut self, mut canvas: Canvas):
+        ref window = Window.main()
+
         # Each key changes one of the window's settings. F11 needs no code:
         # it is the built-in `Action.FULLSCREEN`.
         if Input.just_pressed(Key.SPACE):
-            var mode = Window.autoscale()
+            var mode = window.autoscale()
             if mode == Autoscale.FIT:
-                Window.set_autoscale(Autoscale.EXTEND)
+                window.set_autoscale(Autoscale.EXTEND)
             elif mode == Autoscale.EXTEND:
-                Window.set_autoscale(Autoscale.OFF)
+                window.set_autoscale(Autoscale.OFF)
             else:
-                Window.set_autoscale(Autoscale.FIT)
+                window.set_autoscale(Autoscale.FIT)
 
         if Input.just_pressed(Key.R):
-            Window.set_resizable(not Window.is_resizable())
+            window.set_resizable(not window.is_resizable())
 
         if Input.just_pressed(Key.F):
             self.cap = (self.cap + 1) % len(frame_caps())
@@ -64,7 +67,7 @@ struct WindowDemo(Program):
 
         if Input.just_pressed(Key.C):
             self.cursor = (self.cursor + 1) % len(cursors())
-            Window.set_cursor(cursors()[self.cursor])
+            window.set_cursor(cursors()[self.cursor])
 
         self.x += self.dir * 200 * Time.delta()
 
@@ -88,7 +91,7 @@ struct WindowDemo(Program):
         var cap = Time.max_frame_rate()
         var lines: List[String] = [
             String(
-                Window.autoscale(),
+                window.autoscale(),
                 "   Scale ",
                 round(canvas.pixel_scale(), 2),
             ),
@@ -98,7 +101,7 @@ struct WindowDemo(Program):
                 " x ",
                 Int(canvas.height()),
                 "   Resizable ",
-                Window.is_resizable(),
+                window.is_resizable(),
             ),
             String(
                 "Frame rate ",
@@ -106,7 +109,7 @@ struct WindowDemo(Program):
                 "   Cap ",
                 String(cap) if cap > 0 else "none",
             ),
-            String(Window.cursor()),
+            String(window.cursor()),
         ]
 
         with canvas.style(font_size=24):

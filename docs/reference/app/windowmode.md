@@ -4,7 +4,7 @@
 struct WindowMode
 ```
 
-How the window presents itself: `run`'s `mode`, and read with `Window.mode()`.
+How the window presents itself: `run`'s `mode`, and read with `Window.main().mode()`.
 
 `WINDOWED` is the default. Compare modes with `==`.
 

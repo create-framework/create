@@ -30,7 +30,7 @@ struct Menu(Program):
         self.ui.update(canvas)
         canvas.draw(self.ui)
         if self.ui[self.play].just_clicked():
-            Window.close()
+            Window.main().close()
 
 
 def main() raises:

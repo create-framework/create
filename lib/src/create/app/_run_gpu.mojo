@@ -41,8 +41,7 @@ from .run_settings import RunSettings, _more
 from .window_mode import WindowMode
 from create.time._time_state import _time
 from create.input._input_state import _input
-from create.app._window_state import _window
-from create.app.window import Window
+from create.app.window import _window
 from ._run_state import _RunScope, _advance_frame
 
 
@@ -82,7 +81,7 @@ def _update_dimensions(
     var window = win.window_size()
     var drawable = win.drawable_size()
     if min(window[0], window[1], drawable[0], drawable[1]) < 1:
-        return Window.pixel_density()
+        return _window()[].pixel_density()
     var logical = win.logical_size()
     _window()[]._measure_display(logical[0], drawable[0])
     var frame = _window()[]._frame_size(drawable)
@@ -400,10 +399,10 @@ def _run_in(
     state.color_scheme = settings.color_scheme
     var scope = _RunScope()
     _window()[]._backend = RenderBackend.GPU
-    Window.set_design_size(width, height)
-    Window.set_autoscale(settings.autoscale)
-    Window.set_title(title)
-    Window.set_resizable(resizable)
+    _window()[].set_design_size(width, height)
+    _window()[].set_autoscale(settings.autoscale)
+    _window()[].set_title(title)
+    _window()[].set_resizable(resizable)
     kept.give_mode(mode)
     # Before `__init__`, from `run`'s arguments, as in the CPU loop.
     _wait_for_dimensions(win, state)

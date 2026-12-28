@@ -13,7 +13,7 @@ from create.drawing._surface import MemorySurface
 from create.app.headless import run_headless
 from create.drawing.canvas import _PersistentCanvasState
 from create.drawing.render_backend import RenderBackend
-from create.app._window_state import _window
+from create.app.window import _window
 from create.app._run_state import _reset_run, _new_canvas
 
 comptime _CLEARED = ColorScheme.light().background
@@ -21,7 +21,7 @@ comptime _CLEARED = ColorScheme.light().background
 
 def _canvas(pixel_w: Int = 200, pixel_h: Int = 100) raises -> Canvas:
     var state = _PersistentCanvasState()
-    Window.set_design_size(200, 100)
+    Window.main().set_design_size(200, 100)
     _window()[]._set_viewport(state, pixel_w, pixel_h)
     return _new_canvas(state^)
 

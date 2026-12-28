@@ -4,9 +4,8 @@ from create.drawing.canvas import Canvas, _PersistentCanvasState
 from ._driver import _Driver
 from create.time._time_state import _time
 from create.input._input_state import _input
-from create.app._window_state import _window
+from create.app.window import _window
 from create.time.time import Time
-from create.app.window import Window
 from ._run_state import _new_canvas, _count_frame, _apply_builtin_actions
 
 
@@ -85,12 +84,12 @@ def _frame(mut program: _Driver, mut canvas: Canvas) raises -> Bool:
     `update`, act on the built-in actions, and record the letterbox. Return
     whether `update` drew anything, which `FrameMode.ON_DEMAND` reads."""
     _input()[]._read_actions()
-    var bars = Window.letterbox_color()
+    var bars = _window()[].letterbox_color()
     program.update(canvas)
     _apply_builtin_actions()
     # Read before the letterbox, which the loop records, not the program. A
     # new letterbox colour is a change the frame has to show, as a draw is.
-    var drew = canvas._drew() or Window.letterbox_color() != bars
+    var drew = canvas._drew() or _window()[].letterbox_color() != bars
     if (
         canvas._state.still
         and _time()[]._frame_count > 1
@@ -103,7 +102,7 @@ def _frame(mut program: _Driver, mut canvas: Canvas) raises -> Bool:
         drew = _still_frame(canvas)
     # Recorded last, so it doubles as the clip for anything rendered out of
     # bounds: the replay honours the buffer's order.
-    canvas._render_letterbox(Window.letterbox_color())
+    canvas._render_letterbox(_window()[].letterbox_color())
     return drew
 
 

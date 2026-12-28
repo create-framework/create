@@ -123,7 +123,7 @@ struct Backends(Program):
 
         canvas.image(self.logo, centers[5], 150, 150)
 
-        var on_gpu = Window.backend() == RenderBackend.GPU
+        var on_gpu = Window.main().backend() == RenderBackend.GPU
         var backend = "GPU" if on_gpu else "CPU"
         with canvas.style(font_size=20):
             canvas.text_alignment(Align.TOP_LEFT)

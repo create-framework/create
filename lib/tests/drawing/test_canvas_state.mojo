@@ -17,7 +17,7 @@ from std.testing import (
 
 from create import *
 from create.drawing.canvas import Canvas, _PersistentCanvasState
-from create.app._window_state import _window
+from create.app.window import _window
 from create.app._run_state import _reset_run, _new_canvas
 
 
@@ -45,7 +45,7 @@ def test_design_takes_effect_on_the_next_frame() raises -> None:
     _reset_run()
     var state = _state(1600, 1200)
     var canvas = _new_canvas(state^)
-    Window.set_design_size(800, 600)
+    Window.main().set_design_size(800, 600)
     assert_equal(canvas.width(), 1600)
     state = canvas^._release()
     _window()[]._set_viewport(state, 1600, 1200)
@@ -59,9 +59,9 @@ def test_design_takes_effect_on_the_next_frame() raises -> None:
 def test_design_overrides_an_earlier_design() raises -> None:
     _reset_run()
     var state = _state(2000, 1000)
-    Window.set_design_size(800, 600)
-    Window.set_design_size(1000, 500)
-    Window.set_autoscale(Autoscale.EXTEND)
+    Window.main().set_design_size(800, 600)
+    Window.main().set_design_size(1000, 500)
+    Window.main().set_autoscale(Autoscale.EXTEND)
     _window()[]._set_viewport(state, 2000, 1000)
     var next = _new_canvas(state^)
     assert_equal(next._view.autoscale, Autoscale.EXTEND)
@@ -75,8 +75,8 @@ def test_extend_reports_a_fractional_size() raises -> None:
     # edges a half of it either side, and a whole-screen read rounds to
     # whole units.
     _reset_run()
-    Window.set_design_size(800, 600)
-    Window.set_autoscale(Autoscale.EXTEND)
+    Window.main().set_design_size(800, 600)
+    Window.main().set_autoscale(Autoscale.EXTEND)
     var canvas = _new_canvas(_state(1000, 700))
     assert_almost_equal(canvas.width(), 6000.0 / 7.0)
     assert_almost_equal(canvas.right() - canvas.left(), canvas.width())

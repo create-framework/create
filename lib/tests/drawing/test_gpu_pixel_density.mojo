@@ -18,7 +18,7 @@ from create.drawing._gpu import (
 from create.drawing._gpu_renderer import GPURenderer, _Target, _texture
 from create.drawing._surface import MemorySurface
 from create.drawing.canvas import _PersistentCanvasState
-from create.app._window_state import _window
+from create.app.window import _window
 from create.app._run_state import _reset_run
 
 
@@ -47,7 +47,7 @@ def _stretched(
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
     _reset_run()
-    Window.set_design_size(32, 32)
+    Window.main().set_design_size(32, 32)
     _window()[]._set_viewport(state, 32, 32)
     var host = Slot(_Host[Halves]())
     var program = _Driver.of[Halves](host.address())

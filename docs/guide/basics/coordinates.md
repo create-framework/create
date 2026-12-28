@@ -220,11 +220,11 @@ camera included (see [Mouse](../interaction/mouse.md#what-is-under-the-pointer))
 ## Design size and autoscale
 
 Windows come in every size, but a program is written for one: the **design size**, the `width` and
-`height` passed to `run` (or set later with `Window.set_design_size(width, height)`). It is measured
-in **units**, not pixels. Create scales the design to fit the actual window, so a program written
-for 1280 by 720 units looks the same in a small window, a large one, or full screen. How it fits a
-window of a different shape is the **autoscale** mode, set with `run(..., autoscale=)`, or later
-with `Window.set_autoscale(mode)`:
+`height` passed to `run` (or set later with `Window.main().set_design_size(width, height)`). It is
+measured in **units**, not pixels. Create scales the design to fit the actual window, so a program
+written for 1280 by 720 units looks the same in a small window, a large one, or full screen. How it
+fits a window of a different shape is the **autoscale** mode, set with `run(..., autoscale=)`, or
+later with `Window.main().set_autoscale(mode)`:
 
 | Mode | Effect |
 |---|---|
@@ -232,7 +232,8 @@ with `Window.set_autoscale(mode)`:
 | `EXTEND` | Scales the design the same way, but shows more of the world in the space left over instead of bars, so `canvas.width()` or `height()` grows with the window. Place things against the edges |
 | `OFF` | The design isn't scaled: one unit is one of the window's logical pixels, so everything appears at the size set in the system's display settings (see [Pixel density](#pixel-density)) |
 
-The bars `FIT` leaves are black unless you colour them with `Window.set_letterbox_color(color)`.
+The bars `FIT` leaves are black unless you colour them with
+`Window.main().set_letterbox_color(color)`.
 
 The design size and autoscale mode set from `__init__` take effect from the second frame, so to
 affect the very first frame, pass them to `run` instead. A width or height that isn't more than 0
@@ -255,18 +256,18 @@ follows it.
 **Create draws at the display's full density.** The **pixel density** is how many of the frame's
 pixels there are to each logical pixel. By default it is the display's, so on a display scaled to
 200% each logical pixel is drawn with four, and text and edges are sharp, on either backend.
-`Window.display_density()` reads the display's: 2.0 at 200%, 1.25 at 125%, and 1.0 on a display that
-isn't scaled.
+`Window.main().display_density()` reads the display's: 2.0 at 200%, 1.25 at 125%, and 1.0 on a
+display that isn't scaled.
 
-**Lower it to draw faster.** `Window.set_pixel_density(density)` draws the frame at a lower density
-and stretches it over the window, so it is blurrier but has fewer pixels to draw. The CPU backend's
-work grows with the number of pixels: at 200% it draws four times as many as at 1, and at 150% about
-2.25 times as many. A heavy program on the CPU backend can draw at 1 instead, as fast as on a
-display that isn't scaled:
+**Lower it to draw faster.** `Window.main().set_pixel_density(density)` draws the frame at a lower
+density and stretches it over the window, so it is blurrier but has fewer pixels to draw. The CPU
+backend's work grows with the number of pixels: at 200% it draws four times as many as at 1, and at
+150% about 2.25 times as many. A heavy program on the CPU backend can draw at 1 instead, as fast as
+on a display that isn't scaled:
 
 ```mojo
 # In `__init__`: draw a quarter of the pixels on a display scaled to 200%.
-Window.set_pixel_density(1)
+Window.main().set_pixel_density(1)
 ```
 
 - **The layout stays the same.** The density changes only how sharp the frame is, not where things
@@ -276,9 +277,9 @@ Window.set_pixel_density(1)
 - **A change applies from the next frame,** which starts cleared, as after the window is resized.
   Set it in `__init__` to draw at it from the second frame.
 - **It is never more than the display's.** A higher density is drawn at the display's, and
-  `Window.pixel_density()` reads back the density asked for, capped at the display's. The frame's
-  size is rounded to whole pixels, so at a density such as 1.1 the frame's own density can differ
-  from it slightly.
+  `Window.main().pixel_density()` reads back the density asked for, capped at the display's. The
+  frame's size is rounded to whole pixels, so at a density such as 1.1 the frame's own density can
+  differ from it slightly.
 - **`set_pixel_density(None)` returns to the display's density,** as it is by default, and follows
   the display from then on: a window moved to a denser display draws at that display's density.
 - **A screenshot has the frame's pixels,** so `save_screenshot` saves a smaller image at a lower

@@ -76,7 +76,7 @@ from ._theme import (
 )
 from create.time._time_state import _TimeState, _time
 from create.input._input_state import _InputState, _input
-from create.app._window_state import _WindowState, _window
+from create.app.window import Window, _window
 from create.time.time import Time
 from create.input.input import Input
 
@@ -111,7 +111,7 @@ comptime _UI_LAYOUT = layout_of[
     _Tooltip,
     _TimeState,
     _InputState,
-    _WindowState,
+    Window,
 ](_LOOKS_LAYOUT)
 """The sizes of `UI` and of what it keeps behind pointers, its nodes,
 styles, and looks (`_LOOKS_LAYOUT`), and of the run's state, as one number. The program passes its own to the library, which
@@ -949,7 +949,7 @@ struct UI(Drawable, Movable):
         """Whether the cursor changes over its widgets: the hand over one
         that can be clicked or dragged, and the I-beam over a text field,
         while it is hovered or held. Starts on. The cursor from
-        `Window.cursor()` shows everywhere else and takes precedence while
+        `Window.main().cursor()` shows everywhere else and takes precedence while
         it is `Cursor.HIDDEN` or the mouse is locked."""
         return self._cursors
 
@@ -967,7 +967,7 @@ struct UI(Drawable, Movable):
 
     def disable_cursors(mut self):
         """Leave the cursor alone over widgets, for a game that draws its
-        own cursor. `Window.cursor()` then shows everywhere."""
+        own cursor. `Window.main().cursor()` then shows everywhere."""
         self.set_cursors_enabled(False)
 
     def is_tooltips_enabled(self) -> Bool:
@@ -1296,7 +1296,7 @@ struct UI(Drawable, Movable):
             Input.just_pressed(Key.ESCAPE)
             and not self.ui.wants_keyboard()
         ):
-            Window.close()
+            Window.main().close()
         ```
         """
         if not self._updated_lately():

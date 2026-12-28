@@ -14,15 +14,15 @@ struct Report(Program):
 
     def __init__(out self, mut canvas: Canvas) raises:
         self._unused = 0
-        if Window.backend() == RenderBackend.GPU:
+        if Window.main().backend() == RenderBackend.GPU:
             print("built on GPU:", GPU().name())
         else:
-            print("built on", Window.backend())
+            print("built on", Window.main().backend())
 
     def update(mut self, mut canvas: Canvas) raises:
         canvas.circle((0, 0), 10)
         if Time.frame_count() == 3:
-            print("frame 3 on", Window.backend())
+            print("frame 3 on", Window.main().backend())
 
 
 struct Fails(Program):

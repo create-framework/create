@@ -38,7 +38,7 @@ trait Program(Deinitable, Movable):
         still change later, so read it every frame rather than keeping it
         from here (see "The window's size" in docs/guide/basics/programs.md).
         The design size and autoscale mode are `run`'s arguments, already in
-        place; `Window.set_design_size` or `Window.set_autoscale`
+        place; `Window.main().set_design_size` or `Window.main().set_autoscale`
         called here applies from the next frame, like any dial. The
         time is zero and no key or button is down; `Time.frame_count()` is 1.
         """

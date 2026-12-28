@@ -39,10 +39,12 @@ types that change in place are those that hold state over time, and their method
 widgets, `Random`, `Table` and its `TableRow`, `PixelBuffer`, `Canvas` and its `Camera`, `Window`,
 `Time`, and `Input`.
 
-**The run's own state is called on its type.** A run has one window, one clock, and one set of input
-devices, so `Window`, `Time`, and `Input` have only static methods, `Time.delta()`, and a program
-reads them from anywhere. Their state is process-wide, in `_WindowState`, `_TimeState`, and
-`_InputState`. A type a program can have several of, such as `Canvas`, is a value it passes instead.
+**The run's own state is reached through its type.** A run has one clock and one set of input
+devices, so `Time` and `Input` have only static methods, `Time.delta()`, and a program reads them
+from anywhere. Their state is process-wide, in `_TimeState` and `_InputState`. A window is a value,
+since a program could have several, so its settings are ordinary methods. The one `run` opens is
+process-wide too, and `Window.main()` returns it. A `Canvas`, which a program does have several of,
+is passed instead.
 
 **`x.with(...)` is a copy with some of its parts changed.** A value whose parts a program often
 changes one at a time has a `with` method, such as `color.with(alpha=128)`. Its keywords are the
@@ -58,10 +60,10 @@ A method's name says whether it reads, writes, switches, or reports, so a progra
 apart without reading the docs:
 
 - **A setting is read by its name and written with `set_`:** `camera.zoom()` and
-  `camera.set_zoom(2)`, `Window.title()` and `Window.set_title("Level 1")`, `tween.duration()` and
-  `tween.set_duration(0.5)`. The write never shares the read's name as an overload, whatever the
-  value's type, and however many arguments it takes: `ui.set_tooltip(handle, "Save")`. Every setting
-  is written this way but the canvas's style.
+  `camera.set_zoom(2)`, `Window.main().title()` and `Window.main().set_title("Level 1")`,
+  `tween.duration()` and `tween.set_duration(0.5)`. The write never shares the read's name as an
+  overload, whatever the value's type, and however many arguments it takes: `ui.set_tooltip(handle,
+  "Save")`. Every setting is written this way but the canvas's style.
 - **The canvas's style is set by calls named after their `Style` keyword, without `set_`:**
   `canvas.fill(Color.RED)`, `canvas.opacity(0.5)`, `canvas.stroke_cap(StrokeCap.ROUND)`. A call sets
   for the rest of the frame what `with canvas.style(opacity=0.5):` sets for a block and
@@ -73,7 +75,7 @@ apart without reading the docs:
   goes to the write, and there is no getter to share it. The camera isn't part of the style: it is a
   field, `canvas.camera`, assigned and moved like any other. The lint's `style-calls` rule checks
   the names and the types against `Style`.
-- **A yes-or-no state starts with `is_`:** `tween.is_playing()`, `Window.is_resizable()`,
+- **A yes-or-no state starts with `is_`:** `tween.is_playing()`, `Window.main().is_resizable()`,
   `canvas.is_recording()`. So does the read of a setting that is on or off, paired with its `set_`
   method: `Time.is_paused()` and `Time.set_paused(paused)`. The two share the setting's name, so a
   setting named by a noun takes `_enabled` in both, which makes the read a question:
@@ -97,8 +99,8 @@ apart without reading the docs:
 - **`has_` and `wants_` say what something holds or asks for:** `table.has_column("name")`,
   `ui.wants_keyboard()`. A relation between two values keeps its own verb: `contains`, `overlaps`.
 - **A command keeps its verb,** even beside a setting it changes: `tween.play()`,
-  `audio.stop_all()`, `Window.close()`. So does a conversion, such as `json.bool()`, and a `with`
-  guard, such as `canvas.transform(t)`.
+  `audio.stop_all()`, `Window.main().close()`. So does a conversion, such as `json.bool()`, and a
+  `with` guard, such as `canvas.transform(t)`.
 - **An established term beats an English paraphrase.** Where maths, graphics, or creative coding
   already has a name, use it, short as it may be: `lerp`, `atan2`, `smoothstep`. A reader who knows
   the term finds it at once, and the guide explains it to one who doesn't. Plain English is for the
@@ -176,10 +178,10 @@ A public value type implements `Writable` and prints as it would be written in s
   (`Tween`). Private fields are left out.
 
 Resource handles (`Image`, `PixelBuffer`, `Sound`, `Audio`, `Playback`, `Microphone`) and shared
-assets (`Animation`, `Drawing`) are not printable. `Window`, `Time`, and `Input` have no values to
-print. `Canvas` and `Random` are not printable either, nor a `UI` with its widgets and the layout
-pieces that hold them (`Column`, `Row`, `ScrollArea`, `Space`). A `WidgetHandle` prints where its
-widget is, `WidgetHandle(index=3, generation=0)`, since a program never writes one out. A `Font`
+assets (`Animation`, `Drawing`) are not printable. `Time` and `Input` have no values to print.
+`Window`, `Canvas`, and `Random` are not printable either, nor a `UI` with its widgets and the
+layout pieces that hold them (`Column`, `Row`, `ScrollArea`, `Space`). A `WidgetHandle` prints where
+its widget is, `WidgetHandle(index=3, generation=0)`, since a program never writes one out. A `Font`
 prints as it is loaded, `Font.load("path")` (with `, italic_path="..."` when it has one). `JSON`
 prints as compact JSON text, its own source form, and `XML` as compact XML text; `Table` and
 `TableRow` are containers and not printable.

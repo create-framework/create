@@ -52,9 +52,9 @@ change the shader's fields, and it can't count or remember the pixels it has see
 many pixels at once, on several threads, in no particular order, so a pixel's colour has to come
 from the shader's fields and the `Pixel` alone.
 
-**Don't call `Time`, `Input`, or `Window` in `color`.** Nothing stops you, but a call that changes a
-setting, such as `Time.pause()`, isn't safe from several threads at once. Read what the shader needs
-in `update` and pass it in as a field, as `Rings` is given the time.
+**Don't call `Time`, `Input`, or `Window.main()` in `color`.** Nothing stops you, but a call that
+changes a setting, such as `Time.pause()`, isn't safe from several threads at once. Read what the
+shader needs in `update` and pass it in as a field, as `Rings` is given the time.
 
 ## Numbers in a shader
 

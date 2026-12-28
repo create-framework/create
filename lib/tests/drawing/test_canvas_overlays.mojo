@@ -43,7 +43,7 @@ struct RedBarsFromInit(Program):
     var _unused: Int
 
     def __init__(out self, mut canvas: Canvas) raises:
-        Window.set_letterbox_color(Color.RED)
+        Window.main().set_letterbox_color(Color.RED)
         canvas.background(Color.GREEN)
         self._unused = 0
 
@@ -75,8 +75,8 @@ struct BarsChangedLate(Program):
 
     def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.GREEN)
-        assert_equal(Window.letterbox_color(), Color.BLACK)
-        Window.set_letterbox_color(Color.BLUE)
+        assert_equal(Window.main().letterbox_color(), Color.BLACK)
+        Window.main().set_letterbox_color(Color.BLUE)
 
 
 def test_a_letterbox_colour_set_mid_frame_paints_that_frame() raises -> None:

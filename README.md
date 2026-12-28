@@ -61,7 +61,7 @@ starts the run loop. Its constructor, `__init__`, is called once when the run st
 program's fields and the style every frame starts from; `update` is called for every frame, the
 first included, to handle input, change the fields, and draw. Both are handed `canvas`, the frame to
 draw on. The run's input, time, and window are read from anywhere, through `Input`, `Time`, and
-`Window`: `Input.is_pressed(Key.SPACE)`. For more details, read
+`Window.main()`: `Input.is_pressed(Key.SPACE)`. For more details, read
 [programs.md](docs/guide/basics/programs.md) in the user guide.
 
 ## Installation and setup

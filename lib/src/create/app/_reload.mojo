@@ -45,7 +45,7 @@ from create._library import open_library
 from create._native import Slot
 from create._path import _rename
 from create.time._time_state import _time
-from create.app.window import Window
+from create.app.window import _window
 from ._driver import _Driver, _FrameCallback
 from ._layout import _Layout
 from .run_settings import RunSettings
@@ -333,7 +333,7 @@ def _goes_on(mut driver: _Driver) -> Bool:
     driver.build_frame = new.build_frame
     driver.update_frame = new.update_frame
     if new.title != reload.title:
-        Window.set_title(new.title)
+        _window()[].set_title(new.title)
         reload.title = new.title
     reload.library = reload.next
     reload.next = ""

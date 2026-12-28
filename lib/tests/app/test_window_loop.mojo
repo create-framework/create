@@ -210,11 +210,11 @@ def test_an_unpaced_frame_is_held_to_the_display() raises -> None:
 
 def test_an_unchanged_dial_is_not_sent() raises -> None:
     _reset_run()
-    Window.set_title("Game")
+    Window.main().set_title("Game")
     var applied = _AppliedWindow()
     var win = CountingWindow()
     for _ in range(3):
-        Window.set_title("Game")
+        Window.main().set_title("Game")
         _apply_window_dials(win, applied)
     assert_equal(win.titles, 0)
     assert_equal(win.resizes, 0)
@@ -227,7 +227,7 @@ def test_a_changed_cursor_is_sent_once() raises -> None:
     var applied = _AppliedWindow()
     var win = CountingWindow()
     for _ in range(3):
-        Window.set_cursor(Cursor.CROSSHAIR)
+        Window.main().set_cursor(Cursor.CROSSHAIR)
         _apply_window_dials(win, applied)
     assert_equal(win.cursors, 1)
     assert_equal(win.cursor, SYSTEM_CURSOR_CROSSHAIR)
@@ -240,13 +240,13 @@ def test_a_hidden_cursor_is_hidden_and_shown_again_with_its_shape() raises -> (
     _reset_run()
     var applied = _AppliedWindow()
     var win = CountingWindow()
-    Window.set_cursor(Cursor.HIDDEN)
+    Window.main().set_cursor(Cursor.HIDDEN)
     _apply_window_dials(win, applied)
     _apply_window_dials(win, applied)
     assert_equal(win.visibility_changes, 1)
     assert_equal(win.cursor_visible, False)
     assert_equal(win.cursors, 0, "hiding sets no shape")
-    Window.set_cursor(Cursor.CROSSHAIR)
+    Window.main().set_cursor(Cursor.CROSSHAIR)
     _apply_window_dials(win, applied)
     assert_equal(win.visibility_changes, 2)
     assert_equal(win.cursor_visible, True)
@@ -259,18 +259,18 @@ def test_an_unnamed_cursor_falls_back_to_the_arrow() raises -> None:
     var applied = _AppliedWindow()
     var win = CountingWindow()
     win.cursor = -1
-    Window.set_cursor(Cursor(99))
+    Window.main().set_cursor(Cursor(99))
     _apply_window_dials(win, applied)
     assert_equal(win.cursor, SYSTEM_CURSOR_ARROW)
 
 
 def test_a_changed_dial_is_sent_once() raises -> None:
     _reset_run()
-    Window.set_title("Game")
+    Window.main().set_title("Game")
     var applied = _AppliedWindow()
     var win = CountingWindow()
-    Window.set_title("Game — level 2")
-    Window.disable_resizing()
+    Window.main().set_title("Game — level 2")
+    Window.main().disable_resizing()
     _apply_window_dials(win, applied)
     _apply_window_dials(win, applied)
     assert_equal(win.titles, 1)
@@ -283,7 +283,7 @@ def test_a_mode_change_is_sent_once_and_only_by_the_mode_step() raises -> None:
     _reset_run()
     var applied = _AppliedWindow()
     var win = CountingWindow()
-    Window.set_mode(WindowMode.FULLSCREEN)
+    Window.main().set_mode(WindowMode.FULLSCREEN)
     _apply_window_dials(win, applied)
     assert_equal(win.modes, 0, "not before presenting")
     assert_equal(win.settles, 0, "nor settled")
@@ -356,9 +356,9 @@ def test_a_reset_window_is_as_a_new_one() raises -> None:
     var win = CountingWindow()
     _reset_run()
     var applied = _AppliedWindow()
-    Window.set_cursor(Cursor.CROSSHAIR)
+    Window.main().set_cursor(Cursor.CROSSHAIR)
     _apply_window_dials(win, applied)
-    Window.set_cursor(Cursor.HIDDEN)
+    Window.main().set_cursor(Cursor.HIDDEN)
     Input.lock_mouse()
     Input.enable_text_input()
     _apply_window_dials(win, applied)
@@ -421,7 +421,7 @@ def test_an_idle_loop_shows_how_the_build_goes() raises -> None:
     var progress = announcement + ".progress"
     var win = CountingWindow()
     _on_demand()
-    Window.set_title("Game")
+    Window.main().set_title("Game")
     var applied = _AppliedWindow()
     ref reload = _reload()[]
     reload.begin(announcement, "old.so")
@@ -432,7 +432,7 @@ def test_an_idle_loop_shows_how_the_build_goes() raises -> None:
     win.now = 1_000_000_000
     assert_equal(_wait_if_idle(win, applied, False), 300_000_000)
     assert_equal(win.title, "Game (building.)")
-    assert_equal(Window.title(), "Game")
+    assert_equal(Window.main().title(), "Game")
     with open(progress, "w") as file:
         file.write("failed\n")
     reload.checked = 0
@@ -471,7 +471,7 @@ def test_a_quitting_loop_does_not_wait() raises -> None:
     var win = CountingWindow()
     _on_demand()
     var applied = _AppliedWindow()
-    Window.close()
+    Window.main().close()
     assert_equal(_wait_if_idle(win, applied, False), 0)
     assert_equal(len(win.waits), 0)
 

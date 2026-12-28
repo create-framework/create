@@ -105,7 +105,7 @@ struct LaidOut[extend: Bool](Program):
 
     def __init__(out self, mut canvas: Canvas) raises:
         comptime if Self.extend:
-            Window.set_autoscale(Autoscale.EXTEND)
+            Window.main().set_autoscale(Autoscale.EXTEND)
         self._unused = 0
 
     def update(mut self, mut canvas: Canvas) raises:

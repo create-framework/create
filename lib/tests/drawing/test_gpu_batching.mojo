@@ -22,7 +22,7 @@ from create.image.image import Image
 from create.app.headless import run_headless
 from std.testing import TestSuite, assert_equal, assert_true
 from create.time._time_state import _time
-from create.app._window_state import _window
+from create.app.window import _window
 from create.app._run_state import _reset_run, _advance_frame
 
 comptime _GRID = 20
@@ -383,7 +383,7 @@ def _gpu_frame[
     var state = _PersistentCanvasState()
     state._backend[].antialiasing = antialiasing
     _reset_run()
-    Window.set_design_size(width, height)
+    Window.main().set_design_size(width, height)
     _window()[]._set_viewport(state, width, height)
     var host = Slot(_Host[P]())
     var program = _Driver.of[P](host.address())
@@ -635,7 +635,7 @@ def _textures_are_released_when_nothing_needs_them(
     var kept = len(renderer.textures)
     var state = _PersistentCanvasState()
     _reset_run()
-    Window.set_design_size(100, 100)
+    Window.main().set_design_size(100, 100)
     _window()[]._set_viewport(state, 100, 100)
     var host = Slot(_Host[ImageAndBlurredBezier]())
     var program = _Driver.of[ImageAndBlurredBezier](host.address())

@@ -12,7 +12,7 @@ from std.testing import TestSuite, assert_equal, assert_true
 from create import *
 from create.drawing._command import ClearPayload
 from create.drawing.canvas import Canvas, _PersistentCanvasState
-from create.app._window_state import _window
+from create.app.window import _window
 from create.app._run_state import _reset_run, _new_canvas
 
 comptime _CLEARED = ColorScheme.light().background

@@ -68,10 +68,10 @@ struct Reloaded(Program):
                 names += " " + ball.name
             # A frame counts for at most 0.1 s, which `main` waits longer than.
             var waited = ", after a wait" if Time.delta() >= 0.1 else ""
-            var title = Window.title()
+            var title = Window.main().title()
             print(title, " holds", names, waited, sep="", flush=True)
             if BUILD == "last":
-                Window.close()
+                Window.main().close()
 
     def __deinit__(deinit self):
         print(BUILD, "drops", len(self.balls), "balls", flush=True)

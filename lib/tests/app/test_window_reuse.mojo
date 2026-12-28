@@ -28,12 +28,12 @@ def _run_in_window[
 
 struct FillsTheWindow(Program):
     def __init__(out self, mut canvas: Canvas) raises:
-        Window.set_cursor(Cursor.HIDDEN)
+        Window.main().set_cursor(Cursor.HIDDEN)
 
     def update(mut self, mut canvas: Canvas) raises:
         canvas.background(Color.RED)
         if Time.frame_count() == 3:
-            Window.close()
+            Window.main().close()
 
 
 struct DrawsOverTheLastFrame(Program):
@@ -49,7 +49,7 @@ struct DrawsOverTheLastFrame(Program):
         canvas.rectangle((0, 0), 20, 20)
         if Time.frame_count() == 2:
             canvas.save_image(_PICTURE)
-            Window.close()
+            Window.main().close()
 
 
 def _picture() raises -> Image:

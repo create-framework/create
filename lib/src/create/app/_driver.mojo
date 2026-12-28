@@ -28,7 +28,7 @@ from create._native import (
 from create.drawing.canvas import Canvas
 from create.input._input_state import _InputState
 from create.time._time_state import _TimeState
-from ._window_state import _WindowState
+from .window import Window
 from .run_settings import RunSettings
 from ._layout import _Layout, _layout_of_program
 from .program import Program
@@ -145,9 +145,7 @@ struct _RunSettings(Movable):
             raise Error(DIFFERENT_VERSION)
 
 
-comptime _RUN_LAYOUT = layout_of[
-    _TimeState, _InputState, _WindowState, Canvas
-]()
+comptime _RUN_LAYOUT = layout_of[_TimeState, _InputState, Window, Canvas]()
 """The sizes of the run's state and `Canvas`, as one number."""
 
 

@@ -21,7 +21,7 @@ from create._native import (
     layout_of,
     take,
 )
-from create.app._window_state import _WindowState
+from create.app.window import Window
 from create.drawing import Canvas
 from create.input._input_state import _InputState
 from create.time._time_state import _TimeState
@@ -47,7 +47,7 @@ of the cell `hand_over` moved the kind's blank look into, or 0 if the
 layouts differ."""
 
 comptime _STANDALONE_LAYOUT = layout_of[
-    _TimeState, _InputState, _WindowState, Canvas
+    _TimeState, _InputState, Window, Canvas
 ](_LOOKS_LAYOUT)
 """What a widget's own layout is carried on from when it crosses on its
 own: the layouts of the run's state, which the library reads

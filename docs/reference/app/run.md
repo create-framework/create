@@ -44,10 +44,10 @@ its layout on any display:
 meaning anything: the design size goes unused and coordinates become
 the window's logical pixels, which is how a program authors against the
 window rather than against a fixed space, at the size the system's
-display settings ask for. `Window.set_autoscale(mode)`
+display settings ask for. `Window.main().set_autoscale(mode)`
 switches it later in the run.
 
-`Window.set_design_size(w, h)` pins the same space from inside `__init__`, which
+`Window.main().set_design_size(w, h)` pins the same space from inside `__init__`, which
 is where a program with an opinion of its own states it. The size here is
 the shorthand for the common case where the window and the design agree.
 
@@ -57,7 +57,7 @@ macOS, and falls back to the CPU on a machine that has none that can.
 `RenderBackend.GPU` raises on such a machine instead, and
 `RenderBackend.CPU` always draws on the CPU. The frame is the same either
 way, apart from tiny differences along antialiased edges, and
-`Window.backend()` says which one draws it.
+`Window.main().backend()` says which one draws it.
 
 `antialiasing` smooths the edges of shapes on either backend
 (`Antialiasing.MEDIUM` by default, `OFF` for hard pixels). See
@@ -95,7 +95,7 @@ Run `P` with `settings` until it quits: in a window, or without one when `settin
 The settings mean what `run`'s keywords mean. A `frames` limit quits
 after that many frames, frame 1 (`__init__` and the first `update`)
 included, with a window or without one. A headless run draws as `run_headless` does, 16 ms a frame with no
-input, and lasts until `Window.close()` or the frame limit; its title and
+input, and lasts until `Window.main().close()` or the frame limit; its title and
 window settings are ignored.
 
 ```mojo
