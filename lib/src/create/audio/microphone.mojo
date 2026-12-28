@@ -143,3 +143,6 @@ struct Microphone(Movable):
             self._sdl.quit()
         except:
             pass
+        # Kept until here: Mojo frees a field after its last use, and the
+        # callback writes to the listener until the stream is destroyed.
+        _ = self._listener^

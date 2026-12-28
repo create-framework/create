@@ -811,3 +811,6 @@ struct Audio(Movable):
             self._sdl.quit()
         except:
             pass
+        # Kept until the device is closed: Mojo frees a field after its last
+        # use, and the audio thread writes to the tap until then.
+        _ = self._tap^
