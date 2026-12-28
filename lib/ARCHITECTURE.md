@@ -13,7 +13,7 @@ internals](#package-internals).
 |---|---|---|
 | root | `lib/src/create/__init__.mojo` | Star-imports the fourteen subpackages below, and has no names of its own |
 | `ui` | `lib/src/create/ui/` | The widgets, and `UI`, the tree that lays them out, scrolls them, moves focus between them, and draws popups over them |
-| `app` | `lib/src/create/app/` | Running a program: `Program`, `run` and its `RunSettings`, `Window`, and the loops that drive each frame |
+| `app` | `lib/src/create/app/` | Running a program: `Program`, `run` and its `RunSettings`, `Window`, `TestRun`, and the loops that drive each frame |
 | `_platform` | `lib/src/create/app/_platform/` | `app`'s internal platform layer: `CPUWindow`, `GPUWindow`, typed `Event`s, SDL3 video bindings |
 | `input` | `lib/src/create/input/` | What the user did: `Input`, the keyboard, mouse, and gamepads, and the actions bound to them |
 | `drawing` | `lib/src/create/drawing/` | Turning what a program draws into pixels: `Canvas`, `Style`, `Camera`, `Gradient`, `Pattern`, `Drawing` (SVG files, read with `data`'s `XML`), text layout, the command buffer, both backends (the CPU's, and the GPU's through SDL's GPU API), and the writer that turns the commands into an SVG |
@@ -310,9 +310,12 @@ recording calls, is compiled into the program itself and inlined there.
   in use.
 - **What crosses:** `run` and `run_headless` hand the library a `_Driver` (`app/_driver.mojo`), the
   program's `__init__` and `update` as two C callbacks, and the loops call it wherever they need the
-  program. `Canvas` keeps its `Backend` behind a `BackendHandle`, which the library builds and
-  drops, and calls into it for the reads, captures, text measurement, and image interning; the
-  recording calls write the command buffer through `handle[]`.
+  program. A `TestRun` hands over the same `_Driver`, and calls the library once for each step: it
+  holds the library's half of the run by address, and the library calls back into the program, which
+  stays on the program's side from one step to the next. `Canvas` keeps its `Backend` behind a
+  `BackendHandle`, which the library builds and drops, and calls into it for the reads, captures,
+  text measurement, and image interning; the recording calls write the command buffer through
+  `handle[]`.
 - **The CPU replay's threads are the library's.** The CPU replay draws a large frame in tiles of
   rows on a pool of threads (`drawing/_pool.mojo`), which the library starts once and keeps for the
   run. Its workers run the replay's drawing, and of a program's code only a `Shader`'s `color`:

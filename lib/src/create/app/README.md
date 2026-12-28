@@ -13,6 +13,8 @@ package: the [user guide](../../../../docs/guide/README.md) covers using it,
 | `run.mojo`, `_run_gpu.mojo` | `run`, which hands the program to the compiled library, and the windowed loops it runs there (`_run`): CPU, and GPU (`RenderBackend.GPU`, or `AUTO` where a graphics card draws); with `headless` set, `_run` runs the headless loop instead |
 | `run_settings.mojo` | `RunSettings`, `run`'s settings as a value, and `from_arguments`, which reads them from the command line; `_more`, the frame limit every loop checks |
 | `headless.mojo`, `_headless_gpu.mojo` | `run_headless`, the same way, and its loops over an owned buffer, CPU and GPU |
+| `test_run.mojo` | `TestRun`, a run a test steps: it keeps the program and the run's state between steps, and calls the library for each |
+| `_headless_run.mojo` | `_HeadlessRun`, a CPU run without a window, one frame at a time, which `run_headless`'s loop and `TestRun` share, and the library's side of `TestRun` |
 | `_driver.mojo` | `_Driver`, the program's `__init__` and `update` as C callbacks for the library's loops, and the layout of its state in a build for reloading; `_Host[P]`, which keeps the program; `_RunSettings`, the arguments passed across: a `RunSettings`, the title and `run_headless`'s `window_size` |
 | `_step.mojo` | `first_step` (frame 1: `__init__` through the driver, then the frame's body on the same canvas, keeping the style `__init__` left as every frame's starting style and resetting the transforms between them) and `step`, every later frame; both run `_frame`, the frame's body, which reads the actions (`_input()[]._read_actions`) before `update` and acts on the built-in ones (`_apply_builtin_actions`: full screen, quit) after it, from every player's map, unless text is being typed or a widget used the key (`_input()[]._use_keys`); it writes the screenshots asked for, and notes whether `update` drew anything (`Canvas._drew`) in the state's `drew`; `finish_captures`, which every loop ends with |
 | `_window_loop.mojo` | Shared by both windowed loops over `NativeWindow`: `_wait_if_idle` (the on-demand wait, before the events), `_ShownFrame` (whether the last image fits the frame), `_apply_window_dials` (title, resizable, cursor; sent before presenting), `_apply_window_mode` (after presenting), `_finish_frame` (rumble, frame-rate cap, holding a frame that didn't wait for the display to its rate) |
@@ -20,7 +22,7 @@ package: the [user guide](../../../../docs/guide/README.md) covers using it,
 | `_layout.mojo` | `_Layout`, how the types a program's state reaches are laid out, described as the program compiles; `difference` names a type that two builds lay out differently, and `unknown` a field whose type can't be compared |
 | `window_mode.mojo`, `cursor.mojo` | The settings' enums: `WindowMode`, `Cursor` |
 | `_events.mojo` | `apply_events`: the one `Event` fold, into `Input`, through its per-event methods (`_key_down`, `_mouse_move`, …) and the gamepads' slots |
-| `_run_state.mojo` | What the loops do to the run's state as a whole: `_RunScope`, which starts it afresh for a run and puts back what was there before, and advancing a frame, clearing the edges, building the frame's canvas, and the built-in actions |
+| `_run_state.mojo` | What the loops do to the run's state as a whole: `_RunState`, one run's state, put in place and taken out again; `_RunScope`, which does so for a loop, from the defaults; and advancing a frame, clearing the edges, building the frame's canvas, and the built-in actions |
 | `window.mojo` | `Window`: `Window.main()`, which gives a program the run's window, the window's settings (design size, autoscale, pixel density, title, resizing, mode, cursor, letterbox colour), `close()`, `save_screenshot`, the cursor request a `UI` makes, the display's measured density, and the frame size it gives, and `_set_viewport`, which maps the design onto a frame |
 
 ## Rules
@@ -95,9 +97,10 @@ readings into them: before each `step`, `_advance_frame` ticks the clock (under 
 pause) and counts the frame, and `apply_events` writes into the devices. There is no separate input
 state or clock in a loop, and `step` takes only `(program, state)`. `Animator` and `Tween` read the
 same clock instead of being ticked. Each loop holds a `_RunScope` to its end, so a second run starts
-from the defaults, and a `run_headless` called inside a run leaves the outer run's state alone. It
-also marks a program as running (`_running()`), which `Window.main()` and every call that changes
-the time or the input check, so one made outside a run stops the program. Library code that can run
+from the defaults, and a `run_headless` called inside a run leaves the outer run's state alone. A
+`TestRun` keeps its `_RunState` between steps and puts it in place only while it steps. Either also
+marks a program as running (`_running()`), which `Window.main()` and every call that changes the
+time or the input check, so one made outside a run stops the program. Library code that can run
 outside one, such as a widget's update, writes the state directly. Every remap comes from
 `_window()[]._set_viewport`, so the settings that map the design onto the window reach `drawing` in
 one place.
@@ -116,13 +119,14 @@ write to a device goes through one of `_InputState`'s `_`-prefixed methods (`_ke
 and slots. `_InputState` keeps the readings a program reads as fields (`mouse_position`,
 `typed_text`, …) and hands each event on to its private per-device state (`_KeyboardState`,
 `_MouseState`, `_GamepadState`), which holds what is held, the edges, and the events.
-`_new_input_frame()` clears every device's edges at the top of a frame, windowed and headless alike.
-`FocusLost` releases everything held (`_input()[]._release_held()`): SDL sends a window nothing for
-keys and buttons let go while it is unfocused. Pointer positions and the wheel stay `Float64` from
-SDL to `Input`: a HiDPI display reports fractional logical positions, a trackpad fractional notches,
-and a frame's wheel events add up. `mouse_movement` is SDL's relative motion, mapped like a position
-(scaled, y flipped) by mapping both of its ends, and it adds up the same way. It keeps counting
-under `SDL_SetWindowRelativeMouseMode`, which `Input.lock_mouse()` requests.
+`_new_input_frame()` clears every device's edges: windowed, at the top of a frame, before its events
+are folded in, and headless, at the end of one, so what a test presses between two steps reaches the
+second. `FocusLost` releases everything held (`_input()[]._release_held()`): SDL sends a window
+nothing for keys and buttons let go while it is unfocused. Pointer positions and the wheel stay
+`Float64` from SDL to `Input`: a HiDPI display reports fractional logical positions, a trackpad
+fractional notches, and a frame's wheel events add up. `mouse_movement` is SDL's relative motion,
+mapped like a position (scaled, y flipped) by mapping both of its ends, and it adds up the same way.
+It keeps counting under `SDL_SetWindowRelativeMouseMode`, which `Input.lock_mouse()` requests.
 
 SDL's dummy driver (the window tests') hides, shows, and refocuses every window a process opens on
 its own, so window tests read events through `events_without_focus` in

@@ -15,6 +15,31 @@ struct Blank(Program):
         pass
 
 
+struct Closing(Program):
+    def __init__(out self, mut canvas: Canvas) raises:
+        Window.main().close()
+
+
+def test_run(which: String) raises:
+    """The calls of `TestRun`."""
+    if which == "test-run-size":
+        _ = TestRun[Blank](0, 5)
+    elif which == "test-run-window":
+        _ = TestRun[Blank](window_size=(0, 5))
+    elif which == "test-run-settings-size":
+        _ = TestRun[Blank](RunSettings(height=-1))
+    elif which == "test-run-ended":
+        var closing = TestRun[Closing](8, 8)
+        closing.step()
+    var blank = TestRun[Blank](8, 8)
+    if which == "test-run-frames":
+        blank.step(frames=0)
+    elif which == "test-run-delta":
+        blank.step(delta=-1)
+    elif which == "test-run-delta-nan":
+        blank.step(delta=Float64(0.0) / 0.0)
+
+
 def outside_a_run(which: String) raises:
     """The calls that need a running program, made without one."""
     if which == "outside-time-set-scale":
@@ -42,6 +67,9 @@ def main() raises:
     var which = String(argv()[1])
     if which.startswith("outside-"):
         outside_a_run(which)
+        return
+    if which.startswith("test-run-"):
+        test_run(which)
         return
     _reset_run()
     if which == "time-scale":

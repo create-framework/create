@@ -73,6 +73,53 @@ def test_run_headless_needs_sizes_and_frames() raises:
     )
 
 
+def test_test_run_needs_sizes() raises:
+    assert_stops(
+        "stops_app.mojo",
+        "test-run-size",
+        "TestRun: width and height must be more than 0, got width=0, height=5",
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "test-run-settings-size",
+        (
+            "TestRun: width and height must be more than 0, got width=1280,"
+            " height=-1"
+        ),
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "test-run-window",
+        (
+            "TestRun: window_size's width and height must be more than 0, got"
+            " window_size=(0, 5)"
+        ),
+    )
+
+
+def test_a_step_needs_frames_a_delta_and_a_run_that_goes_on() raises:
+    assert_stops(
+        "stops_app.mojo",
+        "test-run-frames",
+        "TestRun.step: frames must be more than 0, got 0",
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "test-run-delta",
+        "TestRun.step: delta must be 0 or more, got -1.0",
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "test-run-delta-nan",
+        "TestRun.step: delta must be 0 or more, got nan",
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "test-run-ended",
+        "TestRun.step: the run has ended",
+    )
+
+
 def test_a_nan_that_would_be_kept_stops() raises:
     assert_stops(
         "stops_app.mojo",

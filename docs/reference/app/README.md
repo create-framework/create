@@ -10,6 +10,7 @@ The run: the `Program` trait, `run`, and `run_headless`, the run's `Window`, and
 | [`WindowMode`](windowmode.md) | How the window presents itself: `run`'s `mode`, and read with `Window.main().mode()`. |
 | [`Cursor`](cursor.md) | The mouse cursor over the window: read with `Window.main().cursor()`. |
 | [`RunSettings`](runsettings.md) | A run's settings as a value: what `run` is given. |
+| [`TestRun`](testrun.md) | A run of the program `P` for a test: without a window, and one step at a time, so the test can look at the program between two frames. |
 
 ## Traits
 

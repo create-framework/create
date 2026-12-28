@@ -1,4 +1,3 @@
-from create.drawing.canvas import _PersistentCanvasState
 from create.app.window import _check_size, _window
 from create._stop import _stop
 from std.reflection import SourceLocation, call_location
@@ -6,24 +5,15 @@ from create.color.color_scheme import ColorScheme
 from create.drawing.antialiasing import Antialiasing
 from create.drawing.autoscale import Autoscale
 from create.drawing.render_backend import RenderBackend
-from ._step import finish_captures, first_step, step
 from ._headless_gpu import _run_headless_gpu
 from .program import Program
 from ._driver import _Driver, _Host, _RunHeadless, _RunSettings
-from ._reload import _goes_on, _lost_update, _reload
+from ._reload import _goes_on, _reload
 from .run_settings import RunSettings, _check_frames, _more
 from create._native import Slot, address, check, entry
-from create.drawing._surface import MemorySurface
 from create.image.image import Image
-from create.image.pixel_buffer import PixelBuffer
-from create.time._time_state import _time
-from create.time.time import Time
-from ._run_state import _RunScope, _new_input_frame, _advance_frame
-
-comptime _FRAME_NANOSECONDS = 16_000_000
-"""Synthetic frame duration, 16 ms, so a program that integrates delta is
-reproducible run to run rather than dependent on how fast the test machine
-got through the loop."""
+from ._headless_run import _HeadlessRun, _image_of
+from ._run_state import _RunScope
 
 
 @always_inline
@@ -75,7 +65,7 @@ def run_headless[
     """
     _check_size("run_headless", width, height, call_location())
     _check_frames("run_headless", frames, call_location())
-    _check_window_size(window_size, call_location())
+    _check_window_size("run_headless", window_size, call_location())
     return _start_headless[P](
         RunSettings(
             width=width,
@@ -115,12 +105,14 @@ def run_headless[
         "run_headless", settings.width, settings.height, call_location()
     )
     _check_frames("run_headless", settings.frames, call_location())
-    _check_window_size(window_size, call_location())
+    _check_window_size("run_headless", window_size, call_location())
     return _start_headless[P](settings, window_size)
 
 
 def _check_window_size(
-    window_size: Optional[Tuple[Int, Int]], at: SourceLocation
+    subject: StaticString,
+    window_size: Optional[Tuple[Int, Int]],
+    at: SourceLocation,
 ):
     """Stop the program unless `window_size`, if given, is more than 0 each
     way."""
@@ -128,7 +120,7 @@ def _check_window_size(
         var (window_width, window_height) = window_size.value()
         if window_width <= 0 or window_height <= 0:
             _stop(
-                "run_headless",
+                subject,
                 String(
                     (
                         "window_size's width and height must be more than 0,"
@@ -175,79 +167,35 @@ def _run_headless(
     a window, which makes way for newer code. `run_headless` itself never
     does: a program's `main` can call it on the way to `run`, and only `run`
     says what a build runs (see `_reload.mojo`)."""
-    var width = settings.settings.width
-    var height = settings.settings.height
     var frames = settings.settings.frames
-    var window_size = settings.window_size
-    var backend = settings.settings.backend
-    var antialiasing = settings.settings.antialiasing
-    var autoscale = settings.settings.autoscale
-    var color_scheme = settings.settings.color_scheme
     # `AUTO` is the CPU here: the same pixels on every machine.
-    if backend == RenderBackend.GPU:
-        return _image_of(
-            _run_headless_gpu(
-                driver,
-                width,
-                height,
-                frames,
-                window_size,
-                antialiasing,
-                autoscale,
-                color_scheme,
-                reloads=reloads,
-            )
+    if settings.settings.backend == RenderBackend.GPU:
+        var frame = _run_headless_gpu(
+            driver,
+            settings.settings.width,
+            settings.settings.height,
+            frames,
+            settings.window_size,
+            settings.settings.antialiasing,
+            settings.settings.autoscale,
+            settings.settings.color_scheme,
+            reloads=reloads,
         )
-    var pw = window_size.value()[0] if window_size else width
-    var ph = window_size.value()[1] if window_size else height
-    var mem = MemorySurface(pw, ph)
-    var state = _PersistentCanvasState()
-    state._backend[].antialiasing = antialiasing
-    state.color_scheme = color_scheme
+        var width = frame.width
+        var height = frame.height
+        return _image_of(frame^._take_data(), width, height)
     var scope = _RunScope()
-    _time()[]._presents_every_frame = True
-    _window()[].set_design_size(width, height)
-    _window()[].set_autoscale(autoscale)
-    # Before `__init__`, from the arguments, as in the windowed loops.
-    _window()[]._set_viewport(state, pw, ph)
-    first_step(driver, state)
-    state._backend[].present(mem.surface(), state._view.scale)
-    var now = 0
-    _time()[]._start(now)
-    # Frame 1, `__init__` and its `update`, ran in `first_step`.
-    var frames_run = 1
-    while not _window()[]._closing and _more(frames_run, frames):
+    # Frame 1, `__init__` and its `update`.
+    var run = _HeadlessRun(driver, settings)
+    while not _window()[]._closing and _more(run.frames_run, frames):
         # A run with a frame limit ends by itself, and its last frame may be
         # what the program is after, so only one without makes way for newer
         # code.
         if reloads and not frames and _reload()[].check():
             if not _goes_on(driver):
                 break
-        frames_run += 1
-        # Re-derived every frame, as the windowed loops do, so a dial turned
-        # in `__init__` or a previous `update` reaches this one.
-        _window()[]._set_viewport(state, pw, ph)
-        # This frame's presses, releases, and typed text start empty, as
-        # apply_events starts them in the windowed loops: there are no events
-        # here, but a program may feed the devices itself.
-        _new_input_frame()
-        now += _FRAME_NANOSECONDS
-        _advance_frame(now)
-        # every frame drawn, whatever the frame mode: nothing to wait for
-        state._backend[].lend_window(mem.data.unsafe_ptr(), pw, ph)
-        state = step(driver, state^)
-        if _lost_update(state.still):
+        if not run.frame(driver):
             break
-        state._backend[].present(mem.surface(), state._view.scale)
-    finish_captures(state)
+    run.finish()
     _ = scope^  # the run's state, kept until here
-    return _image_of(mem^)
-
-
-def _image_of(var mem: MemorySurface) raises -> Image:
-    """`mem`'s pixels as an `Image`, taken over without a copy."""
-    var buffer = PixelBuffer(0, 0)
-    buffer._width = mem.width
-    buffer._height = mem.height
-    buffer._data = mem^._take_data()
-    return Image(buffer^)
+    return run^.take_image()

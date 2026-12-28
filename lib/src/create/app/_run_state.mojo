@@ -14,37 +14,58 @@ from .window import Window, _window
 from .window_mode import WindowMode
 
 
+struct _RunState(Movable):
+    """One run's time, input, and window, starting from the defaults, while
+    another run's, or none, are in place. `enter` puts them in place, and
+    `leave` puts back what was there before."""
+
+    var time: _TimeState
+    var input: _InputState
+    var window: Window
+    var _was_running: Bool
+
+    def __init__(out self):
+        self.time = _TimeState()
+        self.input = _InputState()
+        self.window = Window(_title="")
+        self._was_running = False
+
+    def enter(mut self):
+        """Put this run's state in place. A program counts as running
+        (`_running`) until `leave`, which `Window.main()` and the calls that
+        change the time or the input check."""
+        self._was_running = _running()[]
+        _running()[] = True
+        self._swap()
+
+    def leave(mut self):
+        """Keep this run's state here again, and put back what was there."""
+        self._swap()
+        _running()[] = self._was_running
+
+    def _swap(mut self):
+        swap(self.time, _time()[])
+        swap(self.input, _input()[])
+        swap(self.window, _window()[])
+
+
 struct _RunScope(Movable):
     """One run's hold on the state: a new run starts from the defaults, and
     what was there before comes back when the scope is dropped. So a second
     run in a process starts afresh, and `run_headless` called by a program
-    that is running leaves that program's clock and settings alone. While a
-    scope lives, a program counts as running (`_running`), which `Window.main()`
-    and the calls that change the time or the input check.
+    that is running leaves that program's clock and settings alone.
 
     A loop keeps it alive to its end by hand, `_ = scope^`: Mojo drops a
     value after its last use."""
 
-    var _time: _TimeState
-    var _input: _InputState
-    var _window: Window
-    var _was_running: Bool
+    var _state: _RunState
 
     def __init__(out self):
-        self._time = _TimeState()
-        self._input = _InputState()
-        self._window = Window(_title="")
-        self._was_running = _running()[]
-        _running()[] = True
-        swap(self._time, _time()[])
-        swap(self._input, _input()[])
-        swap(self._window, _window()[])
+        self._state = _RunState()
+        self._state.enter()
 
     def __deinit__(deinit self):
-        swap(self._time, _time()[])
-        swap(self._input, _input()[])
-        swap(self._window, _window()[])
-        _running()[] = self._was_running
+        self._state.leave()
 
 
 def _reset_run():

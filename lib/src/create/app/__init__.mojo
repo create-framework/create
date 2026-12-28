@@ -8,3 +8,4 @@ from .cursor import Cursor
 from .run import run
 from .run_settings import RunSettings
 from .headless import run_headless
+from .test_run import TestRun

@@ -22,7 +22,7 @@ from create.drawing.canvas import _PersistentCanvasState
 from create.drawing._surface import MemorySurface
 
 from ._step import finish_captures, first_step, step
-from .headless import _FRAME_NANOSECONDS
+from ._headless_run import _FRAME_NANOSECONDS
 from ._driver import _Driver
 from ._reload import _goes_on, _lost_update, _reload
 from .run_settings import _more
@@ -77,6 +77,7 @@ def _run_headless_gpu(
     state._backend[].present_gpu(renderer, pw, ph, state._view.scale)
     var now = 0
     _time()[]._start(now)
+    _new_input_frame()
     # Frame 1, `__init__` and its `update`, ran in `first_step`.
     var frames_run = 1
     while not _window()[]._closing and _more(frames_run, frames):
@@ -90,10 +91,6 @@ def _run_headless_gpu(
         # Re-derived every frame, as the windowed loops do, so a dial turned
         # in `__init__` or a previous `update` reaches this one.
         _window()[]._set_viewport(state, pw, ph)
-        # This frame's presses, releases, and typed text start empty, as
-        # apply_events starts them in the windowed loops: there are no events
-        # here, but a program may feed the devices itself.
-        _new_input_frame()
         now += _FRAME_NANOSECONDS
         _advance_frame(now)
         # every frame drawn, whatever the frame mode: nothing to wait for
@@ -105,6 +102,7 @@ def _run_headless_gpu(
         # with, and SDL keeps the memory of each that waits.
         renderer.gpu.wait_for_idle()
         state._backend[].present_gpu(renderer, pw, ph, state._view.scale)
+        _new_input_frame()
     finish_captures(state)
 
     var pixels = renderer.read_frame()

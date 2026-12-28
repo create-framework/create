@@ -37,7 +37,7 @@ point, colour, or matrix is never changed in place by a method; assign a field t
 types that change in place are those that hold state over time, and their methods act on that state
 (`tween.play()`, `table.sort(...)`): `Tween`, `Animator`, `Audio`, `Microphone`, `UI` and its
 widgets, `Random`, `Table` and its `TableRow`, `PixelBuffer`, `Canvas` and its `Camera`, `Window`,
-`Time`, and `Input`.
+`Time`, `Input`, and `TestRun`.
 
 **The run's own state is reached through its type.** A run has one clock and one set of input
 devices, so `Time` and `Input` have only static methods, `Time.delta()`, and a program reads them
@@ -179,12 +179,12 @@ A public value type implements `Writable` and prints as it would be written in s
 
 Resource handles (`Image`, `PixelBuffer`, `Sound`, `Audio`, `Playback`, `Microphone`) and shared
 assets (`Animation`, `Drawing`) are not printable. `Time` and `Input` have no values to print.
-`Window`, `Canvas`, and `Random` are not printable either, nor a `UI` with its widgets and the
-layout pieces that hold them (`Column`, `Row`, `ScrollArea`, `Space`). A `WidgetHandle` prints where
-its widget is, `WidgetHandle(index=3, generation=0)`, since a program never writes one out. A `Font`
-prints as it is loaded, `Font.load("path")` (with `, italic_path="..."` when it has one). `JSON`
-prints as compact JSON text, its own source form, and `XML` as compact XML text; `Table` and
-`TableRow` are containers and not printable.
+`Window`, `Canvas`, `TestRun`, and `Random` are not printable either, nor a `UI` with its widgets
+and the layout pieces that hold them (`Column`, `Row`, `ScrollArea`, `Space`). A `WidgetHandle`
+prints where its widget is, `WidgetHandle(index=3, generation=0)`, since a program never writes one
+out. A `Font` prints as it is loaded, `Font.load("path")` (with `, italic_path="..."` when it has
+one). `JSON` prints as compact JSON text, its own source form, and `XML` as compact XML text;
+`Table` and `TableRow` are containers and not printable.
 
 ## Failures and error messages
 

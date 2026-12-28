@@ -15,7 +15,7 @@ from every program.
 from std.reflection import SourceLocation
 from std.sys import size_of
 
-from create._native import DIFFERENT_VERSION, at, layout_of, stale_source
+from create._native import DIFFERENT_VERSION, at, layout_of, stale_source, take
 from create.animation.animation import Animation, _ANIMATION_LAYOUT
 from create._path import _read_text_file, _write_text_file
 from create.audio._analyser import _Analyser
@@ -30,6 +30,13 @@ from create.data.xml import XML, _XML_LAYOUT
 from create.drawing.drawing import Drawing, _DRAWING_LAYOUT
 from create.app._driver import _Driver, _RunSettings
 from create.app._launcher import _launch
+from create.app._headless_run import (
+    _end_test_run,
+    _HeadlessRun,
+    _start_test_run,
+    _step_test_run,
+)
+from create.app._run_state import _RunState
 from create.app.headless import _run_headless
 from create.app.run import _run
 from create.app.window import Window
@@ -341,6 +348,57 @@ def create_run_headless(
         ref s = at[_RunSettings](settings)
         s.check_layout()
         at[Optional[Image]](image) = _run_headless(s, at[_Driver](driver))
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_test_run_start(
+    settings: Int, driver: Int, state: Int, error: Int
+) abi("C") -> Int:
+    try:
+        ref s = at[_RunSettings](settings)
+        s.check_layout()
+        return _start_test_run(s, at[_Driver](driver), at[_RunState](state))
+    except e:
+        at[String](error) = String(e)
+        return 0
+
+
+@export
+def create_test_run_step(
+    run: Int, driver: Int, state: Int, frames: Int, nanoseconds: Int, error: Int
+) abi("C") -> Bool:
+    try:
+        _step_test_run(
+            at[_HeadlessRun](run),
+            at[_Driver](driver),
+            at[_RunState](state),
+            frames,
+            nanoseconds,
+        )
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_test_run_image(run: Int, image: Int, error: Int) abi("C") -> Bool:
+    try:
+        at[Optional[Image]](image) = at[_HeadlessRun](run).image()
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_test_run_end(run: Int, state: Int, error: Int) abi("C") -> Bool:
+    try:
+        _end_test_run(take[_HeadlessRun](run), at[_RunState](state))
         return True
     except e:
         at[String](error) = String(e)

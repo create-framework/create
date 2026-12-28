@@ -6,7 +6,7 @@ This is the complete API reference for Create, one page per subpackage. How impo
 
 The run: the `Program` trait, `run`, and `run_headless`, the run's `Window`, and its settings (`RunSettings`, `WindowMode`, `Cursor`).
 
-- **Types:** [`Window`](app/window.md), [`WindowMode`](app/windowmode.md), [`Cursor`](app/cursor.md), [`RunSettings`](app/runsettings.md)
+- **Types:** [`Window`](app/window.md), [`WindowMode`](app/windowmode.md), [`Cursor`](app/cursor.md), [`RunSettings`](app/runsettings.md), [`TestRun`](app/testrun.md)
 - **Traits:** [`Program`](app/program.md)
 - **Functions:** [`run`](app/run.md), [`run_headless`](app/run_headless.md)
 
