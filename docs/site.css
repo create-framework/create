@@ -36,7 +36,7 @@
 
 /* The logo for a dark background, whose black edges would vanish there. */
 [data-md-color-scheme="slate"] .md-logo img {
-  content: url("../assets/logo/png/logo-light-cutout-trim.png");
+  content: url("../assets/logo/png/logo-light-trim.png");
 }
 
 /* One bar on a wide screen, the only one that shows the tabs: the logo and
