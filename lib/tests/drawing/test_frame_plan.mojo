@@ -293,9 +293,9 @@ struct ManyBlurs(Program):
 
 @fieldwise_init
 struct Invert(Shader):
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         var c = pixel.color
-        return Color(255 - c.red, 255 - c.green, 255 - c.blue, c.alpha)
+        return Color32(255 - c.red, 255 - c.green, 255 - c.blue, c.alpha)
 
 
 struct FilteredBetween(Program):

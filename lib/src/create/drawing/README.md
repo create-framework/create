@@ -320,9 +320,10 @@ shapes drawn with different settings of one shader keep their own.
 
 **A shader calculates in `Float32`, and its fields are plain values,** so that every one could run
 on a graphics card, though none does yet. `_check_fields` (`create/image/shader.mojo`) refuses any
-other field when the program is compiled, both where `_ShaderPaint.of` wraps a shader and in
-`Image.filter`. Each pixel's position is worked out in `Float64`, and the source read there, before
-`Pixel` rounds it to a `Point32`, so the rounding can't move `pixel.color` to the pixel beside it.
+other field when the program is compiled, such as a `Color`, whose `Float32` form is `Color32`. It
+is called both where `_ShaderPaint.of` wraps a shader and in `Image.filter`. Each pixel's position
+is worked out in `Float64`, and the source read there, before `Pixel` rounds it to a `Point32`, so
+the rounding can't move `pixel.color` to the pixel beside it.
 
 - **It rides on `Paint` as `fill_source`,** where a gradient or an image does, so a fill has one of
   the three. Tint and opacity can't be folded into colours not yet known, so

@@ -51,16 +51,16 @@ def two_decimals(v: Float64) -> String:
 struct Rings(Shader):
     """Rings of colour, a `sin` and a `distance` a pixel."""
 
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         var t = (sin(pixel.position.distance((0, 0)) / 4.0) + 1.0) / 2.0
-        return Color(UInt8(t * 255.0), UInt8(pixel.local.x * 255.0), 120)
+        return Color32(UInt8(t * 255.0), UInt8(pixel.local.x * 255.0), 120)
 
 
 @fieldwise_init
 struct Smear(Shader):
     """Each pixel mixed with the one beside it."""
 
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         var c = pixel.sample(pixel.position + Vector32(2, 0))
         return pixel.color.lerp(c, 0.5)
 

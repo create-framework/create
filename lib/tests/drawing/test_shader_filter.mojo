@@ -12,15 +12,15 @@ from create.app.headless import run_headless
 struct Same(Shader):
     """Gives each pixel back unchanged."""
 
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         return pixel.color
 
 
 @fieldwise_init
 struct Invert(Shader):
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         var c = pixel.color
-        return Color(255 - c.red, 255 - c.green, 255 - c.blue, c.alpha)
+        return Color32(255 - c.red, 255 - c.green, 255 - c.blue, c.alpha)
 
 
 @fieldwise_init
@@ -29,22 +29,22 @@ struct Shift(Shader):
 
     var offset: Vector32
 
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         return pixel.sample(pixel.position + self.offset)
 
 
 @fieldwise_init
 struct Flat(Shader):
-    var fill: Color
+    var fill: Color32
 
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         return self.fill
 
 
 @fieldwise_init
 struct Across(Shader):
-    def color(self, pixel: Pixel) -> Color:
-        return Color(
+    def color(self, pixel: Pixel) -> Color32:
+        return Color32(
             UInt8(pixel.local.x * 255.0 + 0.5),
             UInt8(pixel.local.y * 255.0 + 0.5),
             0,
@@ -57,8 +57,8 @@ struct Where(Shader):
 
     var x: Float32
 
-    def color(self, pixel: Pixel) -> Color:
-        return Color.RED if pixel.position.x > self.x else Color.BLUE
+    def color(self, pixel: Pixel) -> Color32:
+        return Color32.RED if pixel.position.x > self.x else Color32.BLUE
 
 
 def _scene(mut canvas: Canvas):
@@ -114,7 +114,7 @@ def test_two_filters_apply_in_order() raises -> None:
 def test_what_is_drawn_after_a_filter_lands_on_top() raises -> None:
     var canvas = _offscreen()
     canvas.background(Color.BLACK)
-    canvas.filter(Flat(Color.BLUE))
+    canvas.filter(Flat(Color32.BLUE))
     canvas.disable_stroke()
     canvas.fill(Color.RED)
     canvas.rectangle((0, 0), 20, 20)
@@ -144,7 +144,7 @@ def test_a_filter_inside_a_clip_keeps_to_it() raises -> None:
     var canvas = _offscreen()
     canvas.background(Color.BLACK)
     with canvas.clip(Rectangle((0, 0), 20, 20)):
-        canvas.filter(Flat(Color.GREEN))
+        canvas.filter(Flat(Color32.GREEN))
     var m = canvas.snapshot()
     assert_equal(m.pixel(50, 40), Color.GREEN)
     assert_equal(m.pixel(5, 5), Color.BLACK)

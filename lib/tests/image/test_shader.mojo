@@ -1,6 +1,6 @@
 from std.testing import TestSuite, assert_equal, assert_true
 
-from create.color.color import Color
+from create.color.color import Color, Color32
 from create.image.image import Image
 from create.image.pixel_buffer import PixelBuffer
 from create.image.pixel import Pixel
@@ -15,7 +15,7 @@ from create.math.vector import Vector, Vector32
 struct _Same(Shader):
     """Gives each pixel back unchanged."""
 
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         return pixel.color
 
 
@@ -23,8 +23,8 @@ struct _Same(Shader):
 struct _Local(Shader):
     """`local` as red and green, from 0 to 255."""
 
-    def color(self, pixel: Pixel) -> Color:
-        return Color(
+    def color(self, pixel: Pixel) -> Color32:
+        return Color32(
             UInt8(pixel.local.x * 255.0 + 0.5),
             UInt8(pixel.local.y * 255.0 + 0.5),
             0,
@@ -37,7 +37,7 @@ struct _Shift(Shader):
 
     var offset: Vector32
 
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         return pixel.sample(pixel.position + self.offset)
 
 
@@ -45,9 +45,9 @@ struct _Shift(Shader):
 struct _Fill(Shader):
     """One colour everywhere."""
 
-    var fill: Color
+    var fill: Color32
 
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         return self.fill
 
 
@@ -86,8 +86,8 @@ struct _Position(Shader):
     """`position` as red and green, moved so that all of a small image's
     fit in a byte."""
 
-    def color(self, pixel: Pixel) -> Color:
-        return Color(
+    def color(self, pixel: Pixel) -> Color32:
+        return Color32(
             UInt8(pixel.position.x + 100), UInt8(pixel.position.y + 100), 0
         )
 
@@ -143,8 +143,8 @@ def test_sample_doesnt_take_a_transparent_pixels_colour() raises -> None:
 
 def test_each_value_of_a_shader_keeps_its_own_settings() raises -> None:
     var image = Image.solid(3, 3, Color.BLACK)
-    var red = image.filter(_Fill(Color.RED))
-    var blue = image.filter(_Fill(Color.BLUE))
+    var red = image.filter(_Fill(Color32.RED))
+    var blue = image.filter(_Fill(Color32.BLUE))
     assert_equal(red.pixel(1, 1), Color.RED)
     assert_equal(blue.pixel(1, 1), Color.BLUE)
 
@@ -169,7 +169,7 @@ def test_color_is_read_before_the_position_is_rounded() raises -> None:
         _position=Point(far + 1.5, 0.5), _local=Point(0, 0), _source=source
     )
     assert_equal(Float64(pixel.position.x), far + 2)
-    assert_equal(pixel.color, Color(20, 0, 0))
+    assert_equal(pixel.color, Color32(20, 0, 0))
     _ = bytes^
 
 

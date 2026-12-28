@@ -1,7 +1,7 @@
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create._native import at, hand_over, take
-from create.color.color import Color
+from create.color.color import Color, Color32
 from create.drawing._shader_paint import _ShadeRow, _ShaderPaint
 from create.image._source import _Source
 from create.image.pixel import Pixel
@@ -18,8 +18,8 @@ struct _Coordinates(Shader):
 
     var offset: Float32
 
-    def color(self, pixel: Pixel) -> Color:
-        return Color(
+    def color(self, pixel: Pixel) -> Color32:
+        return Color32(
             UInt8(pixel.position.x + self.offset),
             UInt8(pixel.position.y + self.offset),
             UInt8(pixel.local.x * 100.0),
@@ -37,8 +37,8 @@ struct _Held(Shader):
     def __deinit__(deinit self):
         at[Int](self.freed) += 1
 
-    def color(self, pixel: Pixel) -> Color:
-        return Color.WHITE
+    def color(self, pixel: Pixel) -> Color32:
+        return Color32.WHITE
 
 
 def _shade(paint: _ShaderPaint, y: Int, x: Int, count: Int) -> List[Color]:
@@ -82,15 +82,15 @@ def test_shading_a_run_calls_the_shader_for_each_pixel() raises -> None:
                 _source=_Source.none(),
             )
         )
-        assert_equal(colors[i], expected)
+        assert_equal(Color32(colors[i]), expected)
 
 
 def test_a_fill_has_no_source() raises -> None:
     var pixel = Pixel(
         _position=Point(0, 0), _local=Point(0, 0), _source=_Source.none()
     )
-    assert_equal(pixel.color, Color.TRANSPARENT)
-    assert_equal(pixel.sample(Point32(3, 4)), Color.TRANSPARENT)
+    assert_equal(pixel.color, Color32.TRANSPARENT)
+    assert_equal(pixel.sample(Point32(3, 4)), Color32.TRANSPARENT)
 
 
 def test_copies_share_the_shader_and_the_last_frees_it() raises -> None:

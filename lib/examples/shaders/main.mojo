@@ -29,7 +29,7 @@ struct Shaders(Program):
         # once here and the result kept.
         self.picture = painting(canvas.pixel_scale())
         self.duotone = self.picture.filter(
-            Duotone(dark=Color.BLUE, light=Color.YELLOW, levels=4)
+            Duotone(dark=Color32.BLUE, light=Color32.YELLOW, levels=4)
         )
         self.crt = True
 
@@ -68,12 +68,12 @@ struct Rings(Shader):
 
     var time: Float32
 
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         # `local` runs from 0 to 1 across the shape, so its middle is
         # (0.5, 0.5) whatever the shape's size.
         var distance = pixel.local.distance((0.5, 0.5))
         var wave = (sin(distance * 40 - self.time) + 1) / 2
-        return Color.MAGENTA.lerp(Color.CYAN, wave)
+        return Color32.MAGENTA.lerp(Color32.CYAN, wave)
 
 
 @fieldwise_init
@@ -81,13 +81,13 @@ struct Duotone(Shader):
     """Each pixel in one of a few colours between `dark` and `light`, by how
     light it is."""
 
-    var dark: Color
-    var light: Color
+    var dark: Color32
+    var light: Color32
     var levels: Int
 
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         var steps = Float32(self.levels - 1)
-        var lightness = sqrt(pixel.color.luminance32())
+        var lightness = sqrt(pixel.color.luminance())
         var level = floor(lightness * steps + 0.5) / steps
         var mixed = self.dark.lerp(self.light, level)
         return mixed.with(alpha=pixel.color.alpha)
@@ -97,15 +97,15 @@ struct Duotone(Shader):
 struct Crt(Shader):
     """An old screen: dark scan lines, and the red and blue a little apart."""
 
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         var split = Vector32(1.5, 0)
         var red = pixel.sample(pixel.position + split).red
         var blue = pixel.sample(pixel.position - split).blue
-        var shifted = Color(red, pixel.color.green, blue)
+        var shifted = Color32(red, pixel.color.green, blue)
 
         # Every third row of pixels is darker.
         if Int(floor(pixel.position.y)) % 3 == 0:
-            return shifted.lerp(Color.BLACK, 0.35)
+            return shifted.lerp(Color32.BLACK, 0.35)
         return shifted
 
 

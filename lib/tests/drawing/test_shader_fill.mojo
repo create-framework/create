@@ -12,9 +12,9 @@ from create.app.headless import run_headless
 struct Flat(Shader):
     """One colour everywhere."""
 
-    var fill: Color
+    var fill: Color32
 
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         return self.fill
 
 
@@ -22,8 +22,8 @@ struct Flat(Shader):
 struct Across(Shader):
     """`local` as red and green, and blue where the fill has a source."""
 
-    def color(self, pixel: Pixel) -> Color:
-        return Color(
+    def color(self, pixel: Pixel) -> Color32:
+        return Color32(
             UInt8(pixel.local.x * 255.0 + 0.5),
             UInt8(pixel.local.y * 255.0 + 0.5),
             pixel.color.alpha,
@@ -36,8 +36,8 @@ struct Where(Shader):
 
     var x: Float32
 
-    def color(self, pixel: Pixel) -> Color:
-        return Color.RED if pixel.position.x > self.x else Color.BLUE
+    def color(self, pixel: Pixel) -> Color32:
+        return Color32.RED if pixel.position.x > self.x else Color32.BLUE
 
 
 comptime SHADER_RECT = 0
@@ -67,7 +67,7 @@ struct Scene[n: Int](Program):
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
         canvas.disable_stroke()
-        canvas.fill(Flat(Color.RED))
+        canvas.fill(Flat(Color32.RED))
         comptime if Self.n == SHADER_RECT:
             canvas.rectangle((0, 0), 80, 80)
         elif Self.n == COLOR_RECT:
@@ -84,7 +84,7 @@ struct Scene[n: Int](Program):
                 canvas.rectangle((0, 0), 80, 80)
         elif Self.n == TWO_SETTINGS:
             canvas.rectangle((-25, 0), 40, 40)
-            canvas.fill(Flat(Color.BLUE))
+            canvas.fill(Flat(Color32.BLUE))
             canvas.rectangle((25, 0), 40, 40)
         elif Self.n == HALF_OPACITY:
             canvas.opacity(0.5)
@@ -105,7 +105,7 @@ struct Scene[n: Int](Program):
             canvas.background(Across())
         elif Self.n == STYLE_KEYWORD:
             canvas.fill(Color.BLUE)
-            with canvas.style(fill=Flat(Color.GREEN)):
+            with canvas.style(fill=Flat(Color32.GREEN)):
                 canvas.rectangle((-25, 0), 40, 40)
             canvas.rectangle((25, 0), 40, 40)
         elif Self.n == COLOR_REPLACES:
@@ -118,7 +118,7 @@ struct Scene[n: Int](Program):
             canvas.translate(Vector(30, 0))
             canvas.rectangle((0, 0), 40, 40)
         elif Self.n == TRANSLUCENT_BACKGROUND:
-            canvas.background(Flat(Color.RED.with(alpha=128)))
+            canvas.background(Flat(Color32.RED.with(alpha=128)))
 
 
 def _render[n: Int]() raises -> Image:
@@ -225,7 +225,7 @@ struct Saved(Program):
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.disable_stroke()
-        canvas.fill(Flat(Color.GREEN))
+        canvas.fill(Flat(Color32.GREEN))
         canvas.rectangle((0, 0), 40, 40)
         canvas.save_image(_SAVED)
 
@@ -240,7 +240,7 @@ def test_a_saved_image_holds_the_shader() raises -> None:
 def test_an_offscreen_canvas_holds_the_shader() raises -> None:
     var canvas = Canvas(40, 40, pixel_scale=1.0)
     canvas.disable_stroke()
-    canvas.fill(Flat(Color.BLUE))
+    canvas.fill(Flat(Color32.BLUE))
     canvas.rectangle((0, 0), 20, 20)
     var picture = canvas.snapshot()
     _near(picture.pixel(20, 20), Color.BLUE, tolerance=0)

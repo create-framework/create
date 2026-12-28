@@ -11,9 +11,9 @@ from create.app.headless import run_headless
 
 @fieldwise_init
 struct Flat(Shader):
-    var fill: Color
+    var fill: Color32
 
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         return self.fill
 
 
@@ -22,8 +22,8 @@ struct Across(Shader):
     """`local` as red and green, never black, so a test can tell the fill
     from the background."""
 
-    def color(self, pixel: Pixel) -> Color:
-        return Color(
+    def color(self, pixel: Pixel) -> Color32:
+        return Color32(
             UInt8(pixel.local.x * 200.0 + 30.0),
             UInt8(pixel.local.y * 200.0 + 30.0),
             90,
@@ -34,10 +34,10 @@ struct Across(Shader):
 struct Checks(Shader):
     """Squares of 3 units by `position`, so a texel out of place shows."""
 
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         var a = Int(floor(pixel.position.x / 3.0))
         var b = Int(floor(pixel.position.y / 3.0))
-        return Color.WHITE if (a + b) % 2 == 0 else Color(200, 30, 30)
+        return Color32.WHITE if (a + b) % 2 == 0 else Color32(200, 30, 30)
 
 
 comptime FLAT = 0
@@ -71,7 +71,7 @@ struct Scene[n: Int](Program):
 
     def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         self.picture = Image(PixelBuffer(60, 60)).filter(
-            Flat(Color(40, 200, 90))
+            Flat(Color32(40, 200, 90))
         )
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
@@ -79,7 +79,7 @@ struct Scene[n: Int](Program):
         canvas.disable_stroke()
         canvas.fill(Across())
         comptime if Self.n == FLAT:
-            canvas.fill(Flat(Color.RED))
+            canvas.fill(Flat(Color32.RED))
             canvas.rectangle((0, 0), 80, 80)
         elif Self.n == ACROSS:
             canvas.rectangle((0, 0), 80, 80)
@@ -87,9 +87,9 @@ struct Scene[n: Int](Program):
             with canvas.transform(Transform(rotation=0.6)):
                 canvas.rectangle((0, 0), 60, 50)
         elif Self.n == TWO_SETTINGS:
-            canvas.fill(Flat(Color.RED))
+            canvas.fill(Flat(Color32.RED))
             canvas.rectangle((-25, 0), 40, 40)
-            canvas.fill(Flat(Color.BLUE))
+            canvas.fill(Flat(Color32.BLUE))
             canvas.rectangle((25, 0), 40, 40)
         elif Self.n == HALF_OPACITY:
             canvas.opacity(0.5)
@@ -115,7 +115,7 @@ struct Scene[n: Int](Program):
             # More shader fills than the batch has image slots, so binding
             # one's texture must free a slot first.
             for i in range(25):
-                canvas.fill(Flat(Color(UInt8(i * 10), 200, 90)))
+                canvas.fill(Flat(Color32(UInt8(i * 10), 200, 90)))
                 canvas.rectangle(
                     (Float64(i % 5) * 18 - 36, Float64(i // 5) * 18 - 36),
                     12,
