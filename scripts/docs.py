@@ -612,7 +612,7 @@ def member_line(text: str, item: dict) -> str:
 
 
 def render_overloads(overloads: list) -> str:
-    """Overloads documented alike (as `overlaps`'s 49 are) are shown as one
+    """Overloads documented alike (as a curve's `intersects` are) are shown as one
     block of signatures followed by their shared documentation."""
     out = []
     groups = []

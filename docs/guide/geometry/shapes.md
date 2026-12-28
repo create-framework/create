@@ -61,7 +61,7 @@ canvas.draw(pulse)
 ```
 
 The turned or scaled shape is drawn, and tested for collisions, just as it is:
-`self.blade.overlaps(player)` sees the blade at its current angle, with no `canvas.transform`
+`self.blade.intersects(player)` sees the blade at its current angle, with no `canvas.transform`
 needed.
 
 **Turn a shape you keep, but scale a copy.** Turning a field a little every frame, as the blade
@@ -246,7 +246,7 @@ and it fans out to the circle's edge, `radius` away. Which slice is set by two a
 described by the same angles: it is the curved edge of a sector, without the inside.
 
 - A sector wider than a half turn looks like a pie with a slice missing, and the missing slice is
-  outside it, for `contains` and `overlaps` alike.
+  outside it, for `contains` and `intersects` alike.
 - `center()` is `position`, the circle's centre, as for a `Circle`, rather than the balance point of
   the slice.
 - `canvas.sector` places its stroke by `stroke_alignment`, as for a circle.
@@ -320,7 +320,7 @@ such as the ring above. Every shape, the `Polygon` included, can be made a shape
 
 - **Drawing.** Its stroke runs along every outline, a hole's included, and a dashed stroke starts
   its pattern afresh on each outline. A gradient spans the whole shape.
-- **Testing.** A shape's tests, `contains`, `overlaps`, `closest_point`, `area`, and `center`,
+- **Testing.** A shape's tests, `contains`, `intersects`, `closest_point`, `area`, and `center`,
   follow each curve as many short straight lines, close to within a ten-thousandth of the curve's
   own size, so a point grazing a curved edge is decided only that closely (see
   [Collisions](collisions.md)). `bounds()` is exact.
@@ -337,7 +337,7 @@ See [lib/examples/shapes](../../../lib/examples/shapes/main.mojo).
 
 **Any two shapes combine into a new `Shape`.** A keyhole is a circle and a triangle merged into one
 outline, and a crescent moon is a circle with another taken out of it. The result is a `Shape` like
-any other, so you can draw it, test it with `contains` and `overlaps`, measure it with `area`, and
+any other, so you can draw it, test it with `contains` and `intersects`, measure it with `area`, and
 combine it again. Neither of the shapes you start from changes.
 
 | Call | Keeps |
@@ -458,13 +458,14 @@ ordinary sense; `Region` is the trait they share, and `Shape` is the one free-fo
 which any of the others can become:
 
 - **`Geometry`**, which every shape and curve conforms to: `bounds` (the smallest upright rectangle
-  round it), `closest_point` (its point nearest a given point), `center` (the point it turns and
-  scales about), and `move_by`, `move_to`, `rotate`, and `scale` (see [Moving, turning, and
+  round it), `closest_point` (its point nearest a given point), `intersects` (whether it shares a
+  point with any other shape or curve), `center` (the point it turns and scales about), and
+  `move_by`, `move_to`, `rotate`, and `scale` (see [Moving, turning, and
   scaling](#moving-turning-and-scaling)).
 - **`Region`**, which the eight shapes conform to, and which `canvas.clip` takes: `area`,
-  `contains(point)`, `overlaps`, `merge`, `xor`, `subtract`, and `clip` (see [Combining
+  `contains(point)`, `merge`, `xor`, `subtract`, and `clip` (see [Combining
   shapes](#combining-shapes)), and `cut` (see [Cutting a shape along a
   curve](#cutting-a-shape-along-a-curve)).
 
-The other tests between two pieces of geometry (`contains(shape)` and `intersects`) are not trait
-methods, but methods written separately for each pair (see [Collisions](collisions.md)).
+`contains` for a whole shape or curve, `contains(shape)`, is not a trait method, but one each shape
+has of its own (see [Collisions](collisions.md)).

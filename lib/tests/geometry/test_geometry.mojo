@@ -505,165 +505,165 @@ def test_circle_contains_vector() raises -> None:
     assert_equal(c.contains(outside), False)
 
 
-# overlaps — one exact test per unordered shape pair, reached from either
+# intersects: one exact test per unordered shape pair, reached from either
 # shape's method. Every case below checks both orderings agree.
-def test_overlaps_rect_rect_yes() raises -> None:
+def test_intersects_rect_rect_yes() raises -> None:
     var a = Rectangle((0.0, 0.0), 10.0, 10.0)
     var b = Rectangle((4.0, 0.0), 10.0, 10.0)
-    assert_true(a.overlaps(b))
-    assert_equal(a.overlaps(b), b.overlaps(a))
+    assert_true(a.intersects(b))
+    assert_equal(a.intersects(b), b.intersects(a))
 
 
-def test_overlaps_rect_rect_no() raises -> None:
+def test_intersects_rect_rect_no() raises -> None:
     var a = Rectangle((0.0, 0.0), 10.0, 10.0)
     var b = Rectangle((20.0, 0.0), 10.0, 10.0)
-    assert_equal(a.overlaps(b), False)
-    assert_equal(a.overlaps(b), b.overlaps(a))
+    assert_equal(a.intersects(b), False)
+    assert_equal(a.intersects(b), b.intersects(a))
 
 
-def test_overlaps_rect_rect_touching_edge() raises -> None:
+def test_intersects_rect_rect_touching_edge() raises -> None:
     # Touching counts as overlap everywhere, matching every contains()
     var a = Rectangle((0.0, 0.0), 10.0, 10.0)  # right=5
     var b = Rectangle((10.0, 0.0), 10.0, 10.0)  # left=5
-    assert_true(a.overlaps(b))
+    assert_true(a.intersects(b))
 
 
-def test_overlaps_rect_rect_touching_corner() raises -> None:
+def test_intersects_rect_rect_touching_corner() raises -> None:
     var a = Rectangle((0.0, 0.0), 10.0, 10.0)  # right=5, top=5
     var b = Rectangle((10.0, 10.0), 10.0, 10.0)  # left=5, bottom=5
-    assert_true(a.overlaps(b))
+    assert_true(a.intersects(b))
 
 
-def test_overlaps_circle_circle_yes() raises -> None:
+def test_intersects_circle_circle_yes() raises -> None:
     var a = Circle((0.0, 0.0), 5.0)
     var b = Circle((8.0, 0.0), 5.0)
-    assert_true(a.overlaps(b))
-    assert_equal(a.overlaps(b), b.overlaps(a))
+    assert_true(a.intersects(b))
+    assert_equal(a.intersects(b), b.intersects(a))
 
 
-def test_overlaps_circle_circle_no() raises -> None:
+def test_intersects_circle_circle_no() raises -> None:
     var a = Circle((0.0, 0.0), 5.0)
     var b = Circle((20.0, 0.0), 5.0)
-    assert_equal(a.overlaps(b), False)
-    assert_equal(a.overlaps(b), b.overlaps(a))
+    assert_equal(a.intersects(b), False)
+    assert_equal(a.intersects(b), b.intersects(a))
 
 
-def test_overlaps_circle_circle_touching_boundary() raises -> None:
+def test_intersects_circle_circle_touching_boundary() raises -> None:
     # Circles touching at exactly one point — distance == r1+r2
     var a = Circle((0.0, 0.0), 5.0)
     var b = Circle((10.0, 0.0), 5.0)
-    # distance_squared = 100, (r1+r2)^2 = 100: <=, so overlaps is True
-    assert_true(a.overlaps(b))
+    # distance_squared = 100, (r1+r2)^2 = 100: <=, so intersects is True
+    assert_true(a.intersects(b))
 
 
-def test_overlaps_rect_circle_yes() raises -> None:
+def test_intersects_rect_circle_yes() raises -> None:
     var r = Rectangle((0.0, 0.0), 10.0, 10.0)
     var c = Circle((6.0, 0.0), 3.0)
-    assert_true(r.overlaps(c))
-    assert_equal(r.overlaps(c), c.overlaps(r))
+    assert_true(r.intersects(c))
+    assert_equal(r.intersects(c), c.intersects(r))
 
 
-def test_overlaps_rect_circle_no() raises -> None:
+def test_intersects_rect_circle_no() raises -> None:
     var r = Rectangle((0.0, 0.0), 10.0, 10.0)
     var c = Circle((10.0, 0.0), 1.0)
-    assert_equal(r.overlaps(c), False)
-    assert_equal(r.overlaps(c), c.overlaps(r))
+    assert_equal(r.intersects(c), False)
+    assert_equal(r.intersects(c), c.intersects(r))
 
 
-def test_overlaps_rect_circle_touching_boundary() raises -> None:
+def test_intersects_rect_circle_touching_boundary() raises -> None:
     var r = Rectangle((0.0, 0.0), 10.0, 10.0)  # right=5
     var c = Circle((8.0, 0.0), 3.0)  # left edge at 5
-    assert_true(r.overlaps(c))
-    assert_equal(r.overlaps(c), c.overlaps(r))
+    assert_true(r.intersects(c))
+    assert_equal(r.intersects(c), c.intersects(r))
 
 
-def test_overlaps_rect_circle_regression_far_corner() raises -> None:
+def test_intersects_rect_circle_regression_far_corner() raises -> None:
     # A long thin rectangle whose centre is far from the circle's nearest
-    # corner: a.overlaps(b) reads only a's centre distance to b's nearest
+    # corner: a.intersects(b) reads only a's centre distance to b's nearest
     # point, so under the old generic (a.contains(b.closest_point(a.center)))
     # this pair gave a false negative depending on argument order. The
     # specialized overload here is exact regardless of which shape is a/b.
     var r = Rectangle((0.0, 0.0), 100.0, 2.0)  # x in [-50, 50], y in [-1, 1]
     var c = Circle((30.0, -20.0), 20.5)  # nearest rect point (30, -1)
-    assert_true(r.overlaps(c))
-    assert_equal(r.overlaps(c), c.overlaps(r))
+    assert_true(r.intersects(c))
+    assert_equal(r.intersects(c), c.intersects(r))
 
 
-def test_overlaps_circle_triangle_yes() raises -> None:
+def test_intersects_circle_triangle_yes() raises -> None:
     var t = Triangle((0.0, 0.0), (6.0, 0.0), (3.0, 6.0))
     var c = Circle((3.0, 2.0), 1.0)  # centre inside the triangle
-    assert_true(c.overlaps(t))
-    assert_equal(c.overlaps(t), t.overlaps(c))
+    assert_true(c.intersects(t))
+    assert_equal(c.intersects(t), t.intersects(c))
 
 
-def test_overlaps_circle_triangle_no() raises -> None:
+def test_intersects_circle_triangle_no() raises -> None:
     var t = Triangle((0.0, 0.0), (6.0, 0.0), (3.0, 6.0))
     var c = Circle((100.0, 100.0), 1.0)
-    assert_equal(c.overlaps(t), False)
-    assert_equal(c.overlaps(t), t.overlaps(c))
+    assert_equal(c.intersects(t), False)
+    assert_equal(c.intersects(t), t.intersects(c))
 
 
-def test_overlaps_circle_triangle_edge_only() raises -> None:
+def test_intersects_circle_triangle_edge_only() raises -> None:
     # Circle's centre is outside the triangle; only the circle's rim reaches it.
     var t = Triangle((0.0, 0.0), (6.0, 0.0), (3.0, 6.0))
     var c = Circle((3.0, -2.0), 2.5)
-    assert_true(c.overlaps(t))
-    assert_equal(c.overlaps(t), t.overlaps(c))
+    assert_true(c.intersects(t))
+    assert_equal(c.intersects(t), t.intersects(c))
 
 
-def test_overlaps_rect_triangle_yes() raises -> None:
+def test_intersects_rect_triangle_yes() raises -> None:
     var t = Triangle((0.0, 0.0), (6.0, 0.0), (3.0, 6.0))
     var r = Rectangle((3.0, 2.0), 2.0, 2.0)  # centre inside the triangle
-    assert_true(r.overlaps(t))
-    assert_equal(r.overlaps(t), t.overlaps(r))
+    assert_true(r.intersects(t))
+    assert_equal(r.intersects(t), t.intersects(r))
 
 
-def test_overlaps_rect_triangle_no() raises -> None:
+def test_intersects_rect_triangle_no() raises -> None:
     var t = Triangle((0.0, 0.0), (6.0, 0.0), (3.0, 6.0))
     var r = Rectangle((100.0, 100.0), 2.0, 2.0)
-    assert_equal(r.overlaps(t), False)
-    assert_equal(r.overlaps(t), t.overlaps(r))
+    assert_equal(r.intersects(t), False)
+    assert_equal(r.intersects(t), t.intersects(r))
 
 
-def test_overlaps_rect_triangle_edge_only() raises -> None:
+def test_intersects_rect_triangle_edge_only() raises -> None:
     # Neither shape's centre lies inside the other — a config a purely
     # centre-based generic test would get wrong.
     var rect = Rectangle((0.0, 0.0), 20.0, 2.0)
     var tri = Triangle((-1.0, -2.0), (1.0, 0.5), (3.0, -2.0))
     assert_equal(rect.contains(tri.center()), False)
     assert_equal(tri.contains(rect.center()), False)
-    assert_true(rect.overlaps(tri))
-    assert_equal(rect.overlaps(tri), tri.overlaps(rect))
+    assert_true(rect.intersects(tri))
+    assert_equal(rect.intersects(tri), tri.intersects(rect))
 
 
-def test_overlaps_triangle_triangle_yes() raises -> None:
+def test_intersects_triangle_triangle_yes() raises -> None:
     var a = Triangle((0.0, 0.0), (4.0, 0.0), (2.0, 4.0))
     var b = Triangle((1.0, 0.0), (5.0, 0.0), (3.0, 4.0))
-    assert_true(a.overlaps(b))
-    assert_equal(a.overlaps(b), b.overlaps(a))
+    assert_true(a.intersects(b))
+    assert_equal(a.intersects(b), b.intersects(a))
 
 
-def test_overlaps_triangle_triangle_no() raises -> None:
+def test_intersects_triangle_triangle_no() raises -> None:
     var a = Triangle((0.0, 0.0), (2.0, 0.0), (1.0, 2.0))
     var b = Triangle((10.0, 0.0), (12.0, 0.0), (11.0, 2.0))
-    assert_equal(a.overlaps(b), False)
-    assert_equal(a.overlaps(b), b.overlaps(a))
+    assert_equal(a.intersects(b), False)
+    assert_equal(a.intersects(b), b.intersects(a))
 
 
-def test_overlaps_triangle_triangle_touching_edge() raises -> None:
+def test_intersects_triangle_triangle_touching_edge() raises -> None:
     # Mirrored across the shared base edge (0,0)-(4,0)
     var a = Triangle((0.0, 0.0), (4.0, 0.0), (2.0, 4.0))
     var b = Triangle((0.0, 0.0), (4.0, 0.0), (2.0, -4.0))
-    assert_true(a.overlaps(b))
-    assert_equal(a.overlaps(b), b.overlaps(a))
+    assert_true(a.intersects(b))
+    assert_equal(a.intersects(b), b.intersects(a))
 
 
-def test_overlaps_circle_triangle_symmetric_edge_case() raises -> None:
+def test_intersects_circle_triangle_symmetric_edge_case() raises -> None:
     var circ = Circle((6.0, -3.0), 2.0)
     var tri = Triangle((7.0, -4.0), (9.0, 2.0), (11.0, -4.0))
     assert_equal(circ.contains(tri.center()), False)
     assert_equal(tri.contains(circ.position), False)
-    assert_equal(circ.overlaps(tri), tri.overlaps(circ))
+    assert_equal(circ.intersects(tri), tri.intersects(circ))
 
 
 # Degenerate geometry
@@ -688,12 +688,12 @@ def test_circle_zero_radius_contains_only_center() raises -> None:
     assert_equal(c.contains((3.001, 4.0)), False)
 
 
-def test_circle_zero_radius_overlaps() raises -> None:
+def test_circle_zero_radius_intersects() raises -> None:
     var c = Circle((3.0, 4.0), 0.0)
     var covering = Circle((3.0, 4.0), 1.0)
-    assert_true(c.overlaps(covering))
+    assert_true(c.intersects(covering))
     var far = Circle((10.0, 10.0), 1.0)
-    assert_equal(c.overlaps(far), False)
+    assert_equal(c.intersects(far), False)
 
 
 def test_circle_zero_radius_closest_point_is_center() raises -> None:
@@ -723,11 +723,11 @@ def test_triangle_collinear_vertices_closest_point_reaches_zero_length_edge() ra
     assert_equal(p.y, 0.0)
 
 
-def test_triangle_collinear_vertices_overlaps() raises -> None:
+def test_triangle_collinear_vertices_intersects() raises -> None:
     var t = Triangle((0.0, 0.0), (0.0, 0.0), (4.0, 0.0))
     var covering = Rectangle((2.0, 0.0), 2.0, 2.0)
-    assert_equal(t.overlaps(covering), covering.overlaps(t))
-    assert_true(t.overlaps(covering))
+    assert_equal(t.intersects(covering), covering.intersects(t))
+    assert_true(t.intersects(covering))
 
 
 def test_triangle_distinct_collinear_vertices_rejects_off_segment_point() raises -> (
@@ -752,34 +752,36 @@ def test_triangle_fully_degenerate_point() raises -> None:
     assert_equal(t.contains((1.0, 0.0)), False)
 
 
-def test_overlaps_circle_distinct_collinear_triangle_far_away() raises -> None:
+def test_intersects_circle_distinct_collinear_triangle_far_away() raises -> (
+    None
+):
     var t = Triangle((0.0, 0.0), (1.0, 1.0), (2.0, 2.0))
     var c = Circle((50.0, 50.0), 1.0)
-    assert_equal(c.overlaps(t), False)
+    assert_equal(c.intersects(t), False)
 
 
-def test_overlaps_zero_width_rect_and_far_triangle() raises -> None:
+def test_intersects_zero_width_rect_and_far_triangle() raises -> None:
     var r = Rectangle((0.0, 0.0), 0.0, 4.0)
     var t = Triangle((10.0, 0.0), (12.0, 2.0), (12.0, -2.0))
-    assert_equal(r.overlaps(t), False)
+    assert_equal(r.intersects(t), False)
 
 
-def test_overlaps_disjoint_collinear_degenerate_rects() raises -> None:
+def test_intersects_disjoint_collinear_degenerate_rects() raises -> None:
     var a = Rectangle((0.0, 0.0), 0.0, 4.0)
     var b = Rectangle((0.0, 10.0), 0.0, 4.0)
-    assert_equal(a.overlaps(b), False)
+    assert_equal(a.intersects(b), False)
 
 
-def test_overlaps_collapsed_points_at_different_positions() raises -> None:
+def test_intersects_collapsed_points_at_different_positions() raises -> None:
     var a = Rectangle((0.0, 0.0), 0.0, 0.0)
     var b = Rectangle((5.0, 5.0), 0.0, 0.0)
-    assert_equal(a.overlaps(b), False)
+    assert_equal(a.intersects(b), False)
 
 
-def test_overlaps_collapsed_point_inside_triangle() raises -> None:
+def test_intersects_collapsed_point_inside_triangle() raises -> None:
     var point = Rectangle((1.0, 1.0), 0.0, 0.0)
     var t = Triangle((0.0, 0.0), (4.0, 0.0), (0.0, 4.0))
-    assert_true(point.overlaps(t))
+    assert_true(point.intersects(t))
 
 
 def test_rect_contains_rect_yes() raises -> None:
@@ -791,7 +793,7 @@ def test_rect_contains_rect_yes() raises -> None:
 def test_rect_contains_rect_overlapping_not_contained() raises -> None:
     var a = Rectangle((0.0, 0.0), 10.0, 10.0)
     var b = Rectangle((8.0, 8.0), 6.0, 6.0)
-    assert_true(a.overlaps(b))
+    assert_true(a.intersects(b))
     assert_equal(a.contains(b), False)
 
 
@@ -810,7 +812,7 @@ def test_rect_contains_circle_yes() raises -> None:
 def test_rect_contains_circle_overlapping_not_contained() raises -> None:
     var r = Rectangle((0.0, 0.0), 10.0, 10.0)
     var c = Circle((5.0, 5.0), 2.0)
-    assert_true(r.overlaps(c))
+    assert_true(r.intersects(c))
     assert_equal(r.contains(c), False)
 
 
@@ -823,7 +825,7 @@ def test_rect_contains_triangle_yes() raises -> None:
 def test_rect_contains_triangle_overlapping_not_contained() raises -> None:
     var r = Rectangle((0.0, 0.0), 10.0, 10.0)
     var t = Triangle((4.0, 4.0), (8.0, 4.0), (4.0, 8.0))
-    assert_true(r.overlaps(t))
+    assert_true(r.intersects(t))
     assert_equal(r.contains(t), False)
 
 
@@ -848,7 +850,7 @@ def test_circle_contains_circle_yes() raises -> None:
 def test_circle_contains_circle_overlapping_not_contained() raises -> None:
     var a = Circle((0.0, 0.0), 5.0)
     var b = Circle((6.0, 0.0), 3.0)
-    assert_true(a.overlaps(b))
+    assert_true(a.intersects(b))
     assert_equal(a.contains(b), False)
 
 
@@ -867,7 +869,7 @@ def test_circle_contains_rect_yes() raises -> None:
 def test_circle_contains_rect_overlapping_not_contained() raises -> None:
     var c = Circle((0.0, 0.0), 5.0)
     var r = Rectangle((4.0, 4.0), 4.0, 4.0)
-    assert_true(c.overlaps(r))
+    assert_true(c.intersects(r))
     assert_equal(c.contains(r), False)
 
 
@@ -880,7 +882,7 @@ def test_circle_contains_triangle_yes() raises -> None:
 def test_circle_contains_triangle_overlapping_not_contained() raises -> None:
     var c = Circle((0.0, 0.0), 5.0)
     var t = Triangle((0.0, 0.0), (8.0, 0.0), (0.0, 8.0))
-    assert_true(c.overlaps(t))
+    assert_true(c.intersects(t))
     assert_equal(c.contains(t), False)
 
 
@@ -905,7 +907,7 @@ def test_triangle_contains_triangle_yes() raises -> None:
 def test_triangle_contains_triangle_overlapping_not_contained() raises -> None:
     var a = Triangle((-10.0, -10.0), (10.0, -10.0), (0.0, 10.0))
     var b = Triangle((0.0, 0.0), (20.0, 0.0), (20.0, 20.0))
-    assert_true(a.overlaps(b))
+    assert_true(a.intersects(b))
     assert_equal(a.contains(b), False)
 
 
@@ -918,7 +920,7 @@ def test_triangle_contains_rect_yes() raises -> None:
 def test_triangle_contains_rect_overlapping_not_contained() raises -> None:
     var t = Triangle((-10.0, -10.0), (10.0, -10.0), (0.0, 10.0))
     var r = Rectangle((0.0, 8.0), 6.0, 6.0)
-    assert_true(t.overlaps(r))
+    assert_true(t.intersects(r))
     assert_equal(t.contains(r), False)
 
 

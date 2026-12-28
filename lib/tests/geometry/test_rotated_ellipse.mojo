@@ -90,8 +90,8 @@ def test_closest_point_lies_on_the_turned_curve() raises -> None:
 def _assert_overlap_agrees[
     S: Region
 ](turned: Ellipse, upright: Ellipse, other: S, what: String) raises:
-    assert_equal(turned.overlaps(other), upright.overlaps(other), what)
-    assert_equal(other.overlaps(turned), upright.overlaps(other), what)
+    assert_equal(turned.intersects(other), upright.intersects(other), what)
+    assert_equal(other.intersects(turned), upright.intersects(other), what)
 
 
 def _assert_holds_alike(
@@ -233,9 +233,9 @@ def test_turned_ellipses_touch_where_their_ends_meet() raises -> None:
     var lying = Ellipse((0.0, 0.0), 40.0, 10.0)
     var near = Ellipse((24.9, 0.0), 40.0, 10.0, rotation=PI / 2.0)
     var far = Ellipse((25.1, 0.0), 40.0, 10.0, rotation=PI / 2.0)
-    assert_true(lying.overlaps(near))
-    assert_false(lying.overlaps(far))
-    assert_true(far.overlaps(Ellipse((25.1, 0.0), 40.0, 10.0, rotation=1.0)))
+    assert_true(lying.intersects(near))
+    assert_false(lying.intersects(far))
+    assert_true(far.intersects(Ellipse((25.1, 0.0), 40.0, 10.0, rotation=1.0)))
 
 
 def test_turned_alike_they_stay_upright_to_each_other() raises -> None:
@@ -245,8 +245,8 @@ def test_turned_alike_they_stay_upright_to_each_other() raises -> None:
     var a = Ellipse((0.0, 0.0), 40.0, 10.0, rotation=PI / 4.0)
     var near = Ellipse(Point(across * 9.9), 40.0, 10.0, rotation=PI / 4.0)
     var far = Ellipse(Point(across * 10.1), 40.0, 10.0, rotation=PI / 4.0)
-    assert_true(a.overlaps(near))
-    assert_false(a.overlaps(far))
+    assert_true(a.intersects(near))
+    assert_false(a.intersects(far))
 
 
 def test_holds_a_turned_ellipse() raises -> None:
@@ -261,13 +261,13 @@ def test_a_capsule_misses_it_turned_but_hits_it_upright() raises -> None:
     # A post at x = 10: the lying ellipse reaches 20 along x, the standing
     # one only 5.
     var post = Capsule((10.0, -50.0), (10.0, 50.0), 4.0)
-    assert_true(post.overlaps(Ellipse((0.0, 0.0), 40.0, 10.0)))
-    assert_false(post.overlaps(_bar()))
-    assert_true(Capsule((10.0, -50.0), (10.0, 50.0), 5.1).overlaps(_bar()))
+    assert_true(post.intersects(Ellipse((0.0, 0.0), 40.0, 10.0)))
+    assert_false(post.intersects(_bar()))
+    assert_true(Capsule((10.0, -50.0), (10.0, 50.0), 5.1).intersects(_bar()))
     # A slanted post, closest to the turned ellipse along its side.
     var slant = Capsule((7.0, -30.0), (12.0, 30.0), 1.0)
-    assert_false(slant.overlaps(_bar()))
-    assert_true(slant.overlaps(Ellipse((0.0, 0.0), 40.0, 10.0)))
+    assert_false(slant.intersects(_bar()))
+    assert_true(slant.intersects(Ellipse((0.0, 0.0), 40.0, 10.0)))
 
 
 def test_a_line_crosses_it_only_within_its_turned_width() raises -> None:
@@ -282,8 +282,8 @@ def test_flat_and_turned_it_is_a_sloping_segment() raises -> None:
     assert_almost_equal(b.width, 2.0 * half, atol=1e-9)
     assert_almost_equal(b.height, 2.0 * half, atol=1e-9)
     assert_false(flat.contains(Point(3.0, -3.0)))
-    assert_true(flat.overlaps(Circle((5.0, 5.0), 1.0)))
-    assert_false(flat.overlaps(Circle((5.0, -5.0), 1.0)))
+    assert_true(flat.intersects(Circle((5.0, 5.0), 1.0)))
+    assert_false(flat.intersects(Circle((5.0, -5.0), 1.0)))
     assert_true(Line((-5.0, 5.0), (5.0, -5.0)).intersects(flat))
     assert_false(Line((6.0, -5.0), (10.0, -1.0)).intersects(flat))
     var near = flat.closest_point(Point(0.0, 10.0))

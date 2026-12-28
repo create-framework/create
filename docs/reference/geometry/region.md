@@ -4,7 +4,7 @@
 trait Region
 ```
 
-Geometry with an inside: `Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector`, `Polygon`, and `Shape`: what `overlaps` and `contains` take, and what `canvas.clip` takes. A curve has no inside, so it is not one.
+Geometry with an inside: `Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector`, `Polygon`, and `Shape`: what can `contains` a point or another piece of geometry, and what `canvas.clip` takes. A curve has no inside, so it is not one.
 
 Any two combine into a new `Shape` with `merge`, `xor`, `subtract`,
 and `clip`, and any one is cut in two along a curve with `cut`.
@@ -29,13 +29,19 @@ def contains(self, p: Point) -> Bool
 
 Whether `p` is inside, its boundary included.
 
-### `overlaps`
+### `intersects`
 
 ```mojo
-def overlaps[S: Region](self, other: S) -> Bool
+def intersects[G: Geometry](self, other: G) -> Bool
 ```
 
-Whether this and `other`, any shape, share any point, their boundaries included.
+Whether this and `other`, any shape or curve, share any point: a shape's inside and its boundary both count, so touching is enough, but a `Shape`'s hole is outside it. Symmetric: `other.intersects(self)` gives the same answer.
+
+```mojo
+def intersects(self, p: Point) -> Bool
+```
+
+Whether `p` is inside, its boundary included, as `contains` tells.
 
 ### `merge`
 

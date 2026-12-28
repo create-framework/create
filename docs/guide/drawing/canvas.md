@@ -228,11 +228,10 @@ with canvas.clip(Circle(app.input.mouse_position, 120), invert=True):
     canvas.background(Color(0, 0, 0, 220))
 ```
 
-`shape` can be any `Region`: a `Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector`, or
-`Polygon`, the same types `contains` and `overlaps` take. It is rounded by its own `corner_radius`,
-as when it is drawn. Lines and curves can't be clips (that doesn't compile). A clip only works as a
-`with` block, so it can't accidentally stay on. See
-[lib/examples/clipping](../../../lib/examples/clipping/main.mojo).
+`shape` can be any `Region`: a `Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector`,
+`Polygon`, or `Shape`. It is rounded by its own `corner_radius`, as when it is drawn. Lines and
+curves can't be clips (that doesn't compile). A clip only works as a `with` block, so it can't
+accidentally stay on. See [lib/examples/clipping](../../../lib/examples/clipping/main.mojo).
 
 - **The clip is placed when the block starts**, like a render call, by the transform and camera
   current then. A `transform` or `overlay` inside the block moves what is drawn, not the clip.

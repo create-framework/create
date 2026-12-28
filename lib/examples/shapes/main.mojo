@@ -60,7 +60,7 @@ struct Shapes(Program):
 
             if shape.contains(cursor):
                 held = True
-            elif shape.overlaps(cursor):
+            elif shape.intersects(cursor):
                 overlapping = True
 
         var cursor_color = canvas.color_scheme()[CURSOR]

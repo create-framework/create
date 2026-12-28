@@ -3,7 +3,6 @@ from create.math import PI, TAU, Number, Point, Vector
 from create.math import OptionalNumber
 from ._fillet import rounded_vertices
 from .bezier import _curve_segments
-from ._overlap import _shapes_overlap
 from .curve import Curve
 from .region import Region
 from ._shared import _FILLET_STEP, _closed_outline
@@ -44,8 +43,8 @@ struct Polygon(Copyable, Equatable, Movable, Region, Writable, _Edges):
     counts as inside. With fewer than three vertices, or all of them in
     line, the polygon collapses to its edges.
 
-    It is a `Region`: in every `overlaps` pair, `contains` both ways, and
-    met by `Line.intersects` and `Arc.intersects`.
+    It is a `Region`: `intersects` and `contains` take it with every other
+    shape and curve.
 
     Like a `Triangle`'s, the fields are the vertices and `center()` (the
     centroid) is derived; `move_to` moves the centroid. The centroid and
@@ -364,13 +363,6 @@ struct Polygon(Copyable, Equatable, Movable, Region, Writable, _Edges):
             if c._holds_strictly(p):
                 return False
         return True
-
-    def overlaps[S: Region](self, other: S) -> Bool:
-        """Whether this and `other`, any shape, share any point, their
-        boundaries included: shapes that only touch, along an edge or at a
-        corner, overlap. Symmetric: `other.overlaps(self)` gives the same
-        answer."""
-        return _shapes_overlap(self, other)
 
     def move_by(self, delta: Vector) -> Self:
         """It moved by `delta`; this one is unchanged."""

@@ -132,7 +132,7 @@ struct CameraDemo(Program):
                     TILE_SIZE - 4,
                     TILE_SIZE - 4,
                 )
-                if view.overlaps(tile):
+                if view.intersects(tile):
                     canvas.draw(tile)
                     drawn += 1
 

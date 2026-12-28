@@ -1,7 +1,6 @@
 from std.math import atan2, cos, sin, sqrt
 from create.math import PI, TAU, Number, OptionalNumber, Point, Vector
 from .bezier import _curve_segments
-from ._overlap import _shapes_overlap
 from .curve import Curve
 from .region import Region
 from ._shared import _swapped
@@ -318,13 +317,6 @@ struct Ellipse(
             if not self.contains(end):
                 return False
         return True
-
-    def overlaps[S: Region](self, other: S) -> Bool:
-        """Whether this and `other`, any shape, share any point, their
-        boundaries included: shapes that only touch, along an edge or at a
-        corner, overlap. Symmetric: `other.overlaps(self)` gives the same
-        answer."""
-        return _shapes_overlap(self, other)
 
     def move_to(self, position: Point) -> Self:
         """It moved so its `position` is at `position`; this one is

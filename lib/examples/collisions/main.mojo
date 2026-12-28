@@ -1,10 +1,8 @@
 """Collision tests against a circle that follows the mouse.
 
-The six regions light up while the circle `overlaps` them, and the two
-curves, a `Line` and an `Arc`, while it `intersects` them: a curve has no
-inside, so it is crossed rather than overlapped. A thin line runs from the
-mouse to each shape's `closest_point`, which inside a region is the mouse
-itself.
+The six regions and the two curves, a `Line` and an `Arc`, light up while
+the circle `intersects` them. A thin line runs from the mouse to each one's
+`closest_point`, which inside a region is the mouse itself.
 """
 
 from create import *
@@ -44,22 +42,22 @@ struct Collisions(Program):
         var mouse = app.input.mouse_position
         self.probe = self.probe.move_to(mouse)
 
-        # Regions: filled, lit while they overlap the probe.
+        # Regions: filled, lit while they touch the probe.
         with canvas.style(stroke_enabled=False):
-            canvas.fill(HIT if self.rectangle.overlaps(self.probe) else SHAPE)
+            canvas.fill(HIT if self.rectangle.intersects(self.probe) else SHAPE)
             canvas.draw(self.rectangle)
-            canvas.fill(HIT if self.circle.overlaps(self.probe) else SHAPE)
+            canvas.fill(HIT if self.circle.intersects(self.probe) else SHAPE)
             canvas.draw(self.circle)
-            canvas.fill(HIT if self.triangle.overlaps(self.probe) else SHAPE)
+            canvas.fill(HIT if self.triangle.intersects(self.probe) else SHAPE)
             canvas.draw(self.triangle)
-            canvas.fill(HIT if self.star.overlaps(self.probe) else SHAPE)
+            canvas.fill(HIT if self.star.intersects(self.probe) else SHAPE)
             canvas.draw(self.star)
-            canvas.fill(HIT if self.ellipse.overlaps(self.probe) else SHAPE)
+            canvas.fill(HIT if self.ellipse.intersects(self.probe) else SHAPE)
             canvas.draw(self.ellipse)
-            canvas.fill(HIT if self.capsule.overlaps(self.probe) else SHAPE)
+            canvas.fill(HIT if self.capsule.intersects(self.probe) else SHAPE)
             canvas.draw(self.capsule)
 
-        # Curves: stroked, lit while they cross the probe.
+        # Curves: stroked, lit while they touch the probe.
         with canvas.style(stroke_thickness=8):
             canvas.stroke(HIT if self.line.intersects(self.probe) else SHAPE)
             canvas.draw(self.line)
@@ -86,8 +84,8 @@ struct Collisions(Program):
 
         with canvas.style(font_size=18, text_alignment=Align.TOP):
             canvas.text(
-                "Regions light up as they overlap the circle, curves as they"
-                + " cross it; lines run to each shape's closest point",
+                "Shapes and curves light up as they touch the circle;"
+                + " lines run to the closest point of each",
                 (0, canvas.top() - 78),
             )
 

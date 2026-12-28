@@ -14,8 +14,8 @@ own coordinates.
 `closest_point` returns the query point itself when it is already
 inside or exactly at the centre, rather than an arbitrary point on the
 circumference. A zero `radius` collapses the circle to a point; `contains`
-then holds only for that exact point, and `overlaps`/`intersects`
-remain exact rather than always-false. `radius` is assumed non-negative.
+then holds only for that exact point, and `intersects` remains exact
+rather than always-false. `radius` is assumed non-negative.
 
 Implements `Copyable`, `Deinitable`, `Equatable`, `Geometry`, `ImplicitlyCopyable`, `Movable`, `Region`, `Writable`.
 
@@ -106,14 +106,6 @@ def contains(self, e: Ellipse) -> Bool
 
 Whether the whole of the other shape, or the line, lies inside, its boundary included. Rounded corners count, on both.
 
-### `overlaps`
-
-```mojo
-def overlaps[S: Region](self, other: S) -> Bool
-```
-
-Whether this and `other`, any shape, share any point, their boundaries included: shapes that only touch, along an edge or at a corner, overlap. Symmetric: `other.overlaps(self)` gives the same answer.
-
 ### `move_to`
 
 ```mojo
@@ -145,6 +137,20 @@ def scale(self, factor: Number, *, about: Point) -> Self
 ```
 
 It scaled evenly by `factor` about `about`: its radius, and its distance from `about`. A factor below 0 scales as 0, collapsing it onto `about`; this one is unchanged.
+
+### `intersects`
+
+```mojo
+def intersects[G: Geometry](self, other: G) -> Bool
+```
+
+Whether this and `other`, any shape or curve, share any point: a shape's inside and its boundary both count, so touching is enough, but a `Shape`'s hole is outside it. Symmetric: `other.intersects(self)` gives the same answer.
+
+```mojo
+def intersects(self, p: Point) -> Bool
+```
+
+Whether `p` is one of its points: on a curve, or inside a `Region`, its boundary included.
 
 ### `merge`
 

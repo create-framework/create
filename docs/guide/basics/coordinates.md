@@ -156,7 +156,7 @@ in a large world full of things:
 # In `update`, with a `trees: List[Circle]` field:
 var view = canvas.view()
 for tree in self.trees:
-    if view.overlaps(tree):
+    if view.intersects(tree):
         canvas.draw(tree)
 ```
 

@@ -71,7 +71,7 @@ Pixel reads and captures replay on the CPU either way. This page is for working 
 | `_image_mapping.mojo` | Where an image lands, for both replays: `upright` (the plain blit's device rect, `upright_rect`) or not (`image_mapping`, the device-to-texel inverse; `image_corners`, the GPU's quad) |
 
 Corner rounding's maths (the clamps, `corner_fillet`, `rounded_vertices`, `rounded_sector_vertices`)
-lives in `create/geometry/_fillet.mojo`, so the geometry's `contains`/`overlaps` and both replays
+lives in `create/geometry/_fillet.mojo`, so the geometry's `contains`/`intersects` and both replays
 agree on it.
 
 ## Canvas, commands, and backends

@@ -1,5 +1,5 @@
-"""`Capsule`: its own measures, the closest point, and every `contains`,
-`overlaps`, and `intersects` pair it takes part in, each a distance from its
+"""`Capsule`: its own measures, the closest point, and every `contains`
+and `intersects` pair it takes part in, each a distance from its
 segment, so the edge cases here touch exactly and miss by 0.01."""
 from std.testing import (
     TestSuite,
@@ -65,10 +65,10 @@ def test_closest_point_and_moves() raises -> None:
 
 
 def test_against_circles() raises -> None:
-    assert_true(_C.overlaps(Circle((10.0, 8.0), 3.0)))
-    assert_false(_C.overlaps(Circle((10.0, 8.01), 3.0)))
-    assert_true(Circle((28.0, 0.0), 3.0).overlaps(_C))
-    assert_false(Circle((28.01, 0.0), 3.0).overlaps(_C))
+    assert_true(_C.intersects(Circle((10.0, 8.0), 3.0)))
+    assert_false(_C.intersects(Circle((10.0, 8.01), 3.0)))
+    assert_true(Circle((28.0, 0.0), 3.0).intersects(_C))
+    assert_false(Circle((28.01, 0.0), 3.0).intersects(_C))
     assert_true(_C.contains(Circle((10.0, 0.0), 5.0)))
     assert_false(_C.contains(Circle((10.0, 0.0), 5.01)))
     assert_true(Circle((10.0, 0.0), 15.0).contains(_C))
@@ -86,17 +86,17 @@ def test_a_point_capsule_is_its_circle() raises -> None:
         Circle((3.0, 5.0), 1.01),
     ]
     for o in others:
-        assert_equal(dot.overlaps(o), circle.overlaps(o))
+        assert_equal(dot.intersects(o), circle.intersects(o))
         assert_equal(dot.contains(o), circle.contains(o))
 
 
 def test_against_capsules() raises -> None:
-    assert_true(_C.overlaps(Capsule((0.0, 10.0), (20.0, 10.0), 5.0)))
-    assert_false(_C.overlaps(Capsule((0.0, 10.01), (20.0, 10.01), 5.0)))
-    assert_true(_C.overlaps(Capsule((30.0, 0.0), (40.0, 0.0), 5.0)))
-    assert_false(_C.overlaps(Capsule((30.01, 0.0), (40.0, 0.0), 5.0)))
+    assert_true(_C.intersects(Capsule((0.0, 10.0), (20.0, 10.0), 5.0)))
+    assert_false(_C.intersects(Capsule((0.0, 10.01), (20.0, 10.01), 5.0)))
+    assert_true(_C.intersects(Capsule((30.0, 0.0), (40.0, 0.0), 5.0)))
+    assert_false(_C.intersects(Capsule((30.01, 0.0), (40.0, 0.0), 5.0)))
     # Crossing spines.
-    assert_true(_C.overlaps(Capsule((10.0, -20.0), (10.0, 20.0), 0.5)))
+    assert_true(_C.intersects(Capsule((10.0, -20.0), (10.0, 20.0), 0.5)))
     assert_true(_C.contains(_C))
     assert_true(_C.contains(Capsule((2.0, 0.0), (18.0, 0.0), 3.0)))
     assert_false(_C.contains(Capsule((0.0, 0.0), (20.0, 0.0), 5.01)))
@@ -104,18 +104,18 @@ def test_against_capsules() raises -> None:
 
 
 def test_against_rectangles() raises -> None:
-    assert_true(_C.overlaps(Rectangle((10.0, 7.0), 4.0, 4.0)))
-    assert_false(_C.overlaps(Rectangle((10.0, 7.01), 4.0, 4.0)))
+    assert_true(_C.intersects(Rectangle((10.0, 7.0), 4.0, 4.0)))
+    assert_false(_C.intersects(Rectangle((10.0, 7.01), 4.0, 4.0)))
     # Off the round end: the corner is what comes near.
-    assert_true(Rectangle((-5.0, 5.0), 4.0, 4.0).overlaps(_C))
-    assert_false(Rectangle((-6.0, 6.0), 4.0, 4.0).overlaps(_C))
+    assert_true(Rectangle((-5.0, 5.0), 4.0, 4.0).intersects(_C))
+    assert_false(Rectangle((-6.0, 6.0), 4.0, 4.0).intersects(_C))
     # Rounded, the corner the sharp one would bring near is cut away.
     assert_true(
-        _C.overlaps(Rectangle((-5.0, 5.0), 6.0, 6.0, corner_radius=3.0))
+        _C.intersects(Rectangle((-5.0, 5.0), 6.0, 6.0, corner_radius=3.0))
     )
-    assert_true(_C.overlaps(Rectangle((-6.0, 6.0), 6.0, 6.0)))
+    assert_true(_C.intersects(Rectangle((-6.0, 6.0), 6.0, 6.0)))
     assert_false(
-        _C.overlaps(Rectangle((-6.0, 6.0), 6.0, 6.0, corner_radius=3.0))
+        _C.intersects(Rectangle((-6.0, 6.0), 6.0, 6.0, corner_radius=3.0))
     )
     assert_true(_C.contains(Rectangle((10.0, 0.0), 20.0, 8.0)))
     assert_false(_C.contains(Rectangle((10.0, 0.0), 20.0, 10.1)))
@@ -133,11 +133,13 @@ def test_against_rectangles() raises -> None:
 def test_against_triangles() raises -> None:
     var big = Triangle((-40.0, -20.0), (60.0, -20.0), (10.0, 60.0))
     assert_true(big.contains(_C))
-    assert_true(big.overlaps(_C))
+    assert_true(big.intersects(_C))
     assert_false(_C.contains(big))
     var below = Triangle((0.0, -7.0), (20.0, -7.0), (10.0, -20.0))
-    assert_false(_C.overlaps(below))
-    assert_true(_C.overlaps(Triangle((0.0, -5.0), (20.0, -5.0), (10.0, -20.0))))
+    assert_false(_C.intersects(below))
+    assert_true(
+        _C.intersects(Triangle((0.0, -5.0), (20.0, -5.0), (10.0, -20.0)))
+    )
     assert_true(_C.contains(Triangle((2.0, -3.0), (18.0, -3.0), (10.0, 3.0))))
     assert_true(
         _C.contains(
@@ -158,7 +160,7 @@ def test_against_polygons() raises -> None:
         Point(8.0, 10.0),
         Point(-10.0, 10.0),
     )
-    assert_true(notched.overlaps(_C))
+    assert_true(notched.intersects(_C))
     # Both ends and both sides' ends are inside, but the top bulges into
     # the notch.
     assert_false(notched.contains(_C))
@@ -168,7 +170,7 @@ def test_against_polygons() raises -> None:
     assert_true(_C.contains(Polygon.regular((10.0, 0.0), 5.0, sides=6)))
     assert_false(_C.contains(Polygon.regular((10.0, 0.0), 5.5, sides=6)))
     assert_false(
-        _C.overlaps(
+        _C.intersects(
             Polygon(Point(0.0, 6.0), Point(20.0, 6.0), Point(10.0, 9.0))
         )
     )
@@ -177,10 +179,12 @@ def test_against_polygons() raises -> None:
 def test_against_sectors() raises -> None:
     # A wedge pointing down at the top of the capsule: the arc's lowest
     # point, straight across from the segment, is what comes nearest.
-    assert_true(_C.overlaps(Sector((10.0, 20.0), 15.0, -0.75 * PI, PI / 2.0)))
-    assert_false(_C.overlaps(Sector((10.0, 20.01), 15.0, -0.75 * PI, PI / 2.0)))
-    assert_true(Sector((34.0, 0.0), 10.0, PI / 2.0, PI).overlaps(_C))
-    assert_false(Sector((35.01, 0.0), 10.0, PI / 2.0, PI).overlaps(_C))
+    assert_true(_C.intersects(Sector((10.0, 20.0), 15.0, -0.75 * PI, PI / 2.0)))
+    assert_false(
+        _C.intersects(Sector((10.0, 20.01), 15.0, -0.75 * PI, PI / 2.0))
+    )
+    assert_true(Sector((34.0, 0.0), 10.0, PI / 2.0, PI).intersects(_C))
+    assert_false(Sector((35.01, 0.0), 10.0, PI / 2.0, PI).intersects(_C))
     assert_true(Sector((10.0, 0.0), 15.0, 0.0, TAU).contains(_C))
     assert_false(Sector((10.0, 0.0), 14.99, 0.0, TAU).contains(_C))
     assert_true(Sector((10.0, -5.0), 30.0, 0.0, PI).contains(_C))
@@ -191,10 +195,10 @@ def test_against_sectors() raises -> None:
 
 def test_against_ellipses() raises -> None:
     # Above the middle, the ellipse's lowest point is straight across.
-    assert_true(_C.overlaps(Ellipse((10.0, 9.0), 10.0, 8.0)))
-    assert_false(_C.overlaps(Ellipse((10.0, 9.01), 10.0, 8.0)))
-    assert_true(Ellipse((28.0, 0.0), 6.0, 20.0).overlaps(_C))
-    assert_false(Ellipse((28.01, 0.0), 6.0, 20.0).overlaps(_C))
+    assert_true(_C.intersects(Ellipse((10.0, 9.0), 10.0, 8.0)))
+    assert_false(_C.intersects(Ellipse((10.0, 9.01), 10.0, 8.0)))
+    assert_true(Ellipse((28.0, 0.0), 6.0, 20.0).intersects(_C))
+    assert_false(Ellipse((28.01, 0.0), 6.0, 20.0).intersects(_C))
     assert_true(_C.contains(Ellipse((10.0, 0.0), 30.0, 10.0)))
     assert_false(_C.contains(Ellipse((10.0, 0.0), 30.1, 10.0)))
     assert_true(Ellipse((10.0, 0.0), 40.0, 20.0).contains(_C))
@@ -235,8 +239,8 @@ def test_zero_radius_is_its_segment() raises -> None:
     assert_equal(segment.area(), 0.0)
     assert_true(segment.contains((5.0, 0.0)))
     assert_false(segment.contains((5.0, 0.01)))
-    assert_true(segment.overlaps(Circle((5.0, 1.0), 1.0)))
-    assert_false(segment.overlaps(Circle((5.0, 1.01), 1.0)))
+    assert_true(segment.intersects(Circle((5.0, 1.0), 1.0)))
+    assert_false(segment.intersects(Circle((5.0, 1.01), 1.0)))
     assert_true(Rectangle((5.0, 0.0), 10.0, 4.0).contains(segment))
     assert_true(Sector((0.0, 0.0), 10.0, -0.1, 0.2).contains(segment))
 

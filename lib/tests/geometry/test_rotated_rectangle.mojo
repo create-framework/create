@@ -117,47 +117,47 @@ def test_overlaps_rectangle_inside_the_bounds_but_off_the_shape() raises -> (
     # past its edge, where |x| + |y| = 10 > 7.07.
     var d = _diamond()
     var corner = Rectangle((7.0, 7.0), 4.0, 4.0)
-    assert_true(d.bounds().overlaps(corner))
-    assert_false(d.overlaps(corner))
-    assert_false(corner.overlaps(d))
-    assert_true(d.overlaps(Rectangle((5.0, 0.0), 4.0, 4.0)))
+    assert_true(d.bounds().intersects(corner))
+    assert_false(d.intersects(corner))
+    assert_false(corner.intersects(d))
+    assert_true(d.intersects(Rectangle((5.0, 0.0), 4.0, 4.0)))
 
 
 def test_overlaps_two_turned_rectangles() raises -> None:
-    assert_true(_bar().overlaps(_diamond()))
+    assert_true(_bar().intersects(_diamond()))
     var apart = Rectangle((12.0, 12.0), 10.0, 10.0, rotation=PI / 4.0)
-    assert_false(_diamond().overlaps(apart))
+    assert_false(_diamond().intersects(apart))
     # Edge to edge along x + y = 7.07: touching counts.
     var touching = Rectangle(
         (5.0 * sqrt(2.0), 5.0 * sqrt(2.0)), 10.0, 10.0, rotation=PI / 4.0
     )
-    assert_true(_diamond().overlaps(touching))
+    assert_true(_diamond().intersects(touching))
 
 
 def test_overlaps_round_shapes_by_the_turned_edge() raises -> None:
     # (6, 6) is (12 - 7.07) / sqrt(2) = 3.49 from the diamond's edge.
     var d = _diamond()
-    assert_false(d.overlaps(Circle((6.0, 6.0), 3.4)))
-    assert_true(d.overlaps(Circle((6.0, 6.0), 3.5)))
-    assert_false(d.overlaps(Capsule((6.0, 6.0), (9.0, 9.0), 3.4)))
-    assert_true(Capsule((6.0, 6.0), (9.0, 9.0), 3.5).overlaps(d))
+    assert_false(d.intersects(Circle((6.0, 6.0), 3.4)))
+    assert_true(d.intersects(Circle((6.0, 6.0), 3.5)))
+    assert_false(d.intersects(Capsule((6.0, 6.0), (9.0, 9.0), 3.4)))
+    assert_true(Capsule((6.0, 6.0), (9.0, 9.0), 3.5).intersects(d))
 
 
 def test_overlaps_straight_edged_regions() raises -> None:
     var d = _diamond()
-    assert_false(d.overlaps(Triangle((5.0, 5.0), (9.0, 5.0), (5.0, 9.0))))
-    assert_true(d.overlaps(Triangle((3.0, 3.0), (9.0, 3.0), (3.0, 9.0))))
+    assert_false(d.intersects(Triangle((5.0, 5.0), (9.0, 5.0), (5.0, 9.0))))
+    assert_true(d.intersects(Triangle((3.0, 3.0), (9.0, 3.0), (3.0, 9.0))))
     var square = Polygon((5.0, 5.0), (9.0, 5.0), (9.0, 9.0), (5.0, 9.0))
-    assert_false(d.overlaps(square))
-    assert_false(square.overlaps(d))
+    assert_false(d.intersects(square))
+    assert_false(square.intersects(d))
 
 
 def test_overlaps_curved_regions() raises -> None:
     var d = _diamond()
-    assert_false(d.overlaps(Ellipse((6.0, 6.0), 6.0, 6.0)))
-    assert_true(Ellipse((6.0, 6.0), 7.2, 7.2).overlaps(d))
-    assert_false(d.overlaps(Sector((6.0, 6.0), 3.0, 0.0, PI / 2.0)))
-    assert_true(Sector((6.0, 6.0), 3.6, PI, PI / 2.0).overlaps(d))
+    assert_false(d.intersects(Ellipse((6.0, 6.0), 6.0, 6.0)))
+    assert_true(Ellipse((6.0, 6.0), 7.2, 7.2).intersects(d))
+    assert_false(d.intersects(Sector((6.0, 6.0), 3.0, 0.0, PI / 2.0)))
+    assert_true(Sector((6.0, 6.0), 3.6, PI, PI / 2.0).intersects(d))
 
 
 def test_contains_shapes_that_fit_only_turned() raises -> None:

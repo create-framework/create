@@ -2,7 +2,7 @@
 U, and a self-crossing pentagram, each highlighted while the mouse is inside it.
 
 Up and Down change the stars' inner radius; drag the pentagram onto the U
-to test `overlaps`.
+to test `intersects`.
 """
 
 from create import *
@@ -120,7 +120,7 @@ struct Polygons(Program):
             (60, 20),
         )
 
-        var hit = u.overlaps(self.pentagram)
+        var hit = u.intersects(self.pentagram)
         var fill = U_FILL
         if u.contains(mouse):
             fill = canvas.color_scheme().on_surface.with(alpha=190)

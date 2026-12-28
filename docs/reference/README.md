@@ -38,7 +38,7 @@ Files: a program's own files. Loading and saving text (`load_text`, `save_text`)
 
 ## [`create.geometry`](geometry/README.md)
 
-Shapes and curves, the traits they share, and the collision tests: each shape's `overlaps` and `contains`, and each curve's `intersects`, and `Align`, which point of a box a position names. How they are drawn is `drawing`'s.
+Shapes and curves, the traits they share, and the collision tests: `intersects`, between any two of them, and each shape's `contains`. Also `Align`, which point of a box a position names. How they are drawn is `drawing`'s.
 
 - **Types:** [`Rectangle`](geometry/rectangle.md), [`Circle`](geometry/circle.md), [`Ellipse`](geometry/ellipse.md), [`Capsule`](geometry/capsule.md), [`Line`](geometry/line.md), [`Triangle`](geometry/triangle.md), [`Arc`](geometry/arc.md), [`Sector`](geometry/sector.md), [`Polygon`](geometry/polygon.md), [`Path`](geometry/path.md), [`Shape`](geometry/shape.md), [`FillRule`](geometry/fillrule.md), [`Bezier`](geometry/bezier.md), [`Spline`](geometry/spline.md), [`Align`](geometry/align.md)
 - **Traits:** [`Curve`](geometry/curve.md), [`Geometry`](geometry/geometry.md), [`Region`](geometry/region.md)

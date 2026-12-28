@@ -13,6 +13,7 @@ from .sector import Sector
 from .triangle import Triangle
 from create.math import Number, Point
 from .curve import Curve
+from ._curve_tests import _CurveTests
 from ._chain import (
     _chain_at,
     _chain_at_distance,
@@ -26,7 +27,7 @@ from ._chain import (
 from create.math import Vector
 
 
-struct Spline(Copyable, Curve, Equatable, Movable, Writable):
+struct Spline(Copyable, Curve, Equatable, Movable, Writable, _CurveTests):
     """A smooth curve through every one of `points`, in order: `at`, `tangent`,
     `length`, `at_distance`, `bounds`, `to_points`, `to_beziers`, `closest_point`,
     `intersects`, `center`, `move_to`, `move_by`, `rotate`, `scale`.

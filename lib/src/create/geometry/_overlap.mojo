@@ -13,16 +13,16 @@ from .sector import Sector
 from .triangle import Triangle
 
 
-# The pair tests behind every shape's `overlaps` method, which calls
+# The tests between two shapes, behind `Region.intersects`, which calls
 # `_shapes_overlap`. A `Circle`, `Capsule`, `Rectangle`, or `Triangle`,
 # rounded or not, is a convex core grown by a radius, so any two of them
 # overlap exactly when their cores come within the two radii: those sixteen
 # pairs call `_overlaps` from `_collider.mojo` and need nothing here. Every
 # other pair has one `_regions_overlap` overload, taking the pair in one
 # order, the shape that ranks higher first (`_overlap_rank`); the other
-# order swaps its arguments, so `a.overlaps(b)` and `b.overlaps(a)` always
-# agree. `Line` and `Arc` have no interior and are
-# deliberately excluded; see the comment above `Line.intersects`.
+# order swaps its arguments, so `a.intersects(b)` and `b.intersects(a)` always
+# agree. A shape against a curve is the curve's own test, described above
+# `Line.intersects`, and needs nothing here.
 #
 # A `Sector` is curved, and past a half turn not even convex, so against a
 # polygon or another sector it takes the test any two regions share: one
@@ -61,25 +61,25 @@ def _regions_overlap(a: Sector, b: Circle) -> Bool:
 
 def _regions_overlap(a: Sector, b: Rectangle) -> Bool:
     if a._is_rounded():
-        return a._outline().overlaps(b)
+        return a._outline().intersects(b)
     if b._radius() > 0.0:
-        return a.overlaps(b._outline())
+        return a.intersects(b._outline())
     return b.contains(a.position) or _polygon_overlaps_sector(b._points(), a)
 
 
 def _regions_overlap(a: Sector, b: Triangle) -> Bool:
     if a._is_rounded():
-        return a._outline().overlaps(b)
+        return a._outline().intersects(b)
     if b._radius() > 0.0:
-        return a.overlaps(b._outline())
+        return a.intersects(b._outline())
     return b.contains(a.position) or _polygon_overlaps_sector(b._points(), a)
 
 
 def _regions_overlap(a: Sector, b: Sector) -> Bool:
     if a._is_rounded():
-        return a._outline().overlaps(b)
+        return a._outline().intersects(b)
     if b._is_rounded():
-        return a.overlaps(b._outline())
+        return a.intersects(b._outline())
     if a.contains(b.position) or b.contains(a.position):
         return True
     for radius in a._radii():
@@ -104,9 +104,9 @@ def _regions_overlap(a: Polygon, b: Circle) -> Bool:
 
 def _regions_overlap(a: Polygon, b: Rectangle) -> Bool:
     if a._is_rounded():
-        return a._outline().overlaps(b)
+        return a._outline().intersects(b)
     if b._radius() > 0.0:
-        return a.overlaps(b._outline())
+        return a.intersects(b._outline())
     if _edges_meet_polygon(b._points(), a):
         return True
     return len(a.vertices) > 0 and b.contains(a.vertices[0])
@@ -114,9 +114,9 @@ def _regions_overlap(a: Polygon, b: Rectangle) -> Bool:
 
 def _regions_overlap(a: Polygon, b: Triangle) -> Bool:
     if a._is_rounded():
-        return a._outline().overlaps(b)
+        return a._outline().intersects(b)
     if b._radius() > 0.0:
-        return a.overlaps(b._outline())
+        return a.intersects(b._outline())
     if _edges_meet_polygon(b._points(), a):
         return True
     return len(a.vertices) > 0 and b.contains(a.vertices[0])
@@ -124,9 +124,9 @@ def _regions_overlap(a: Polygon, b: Triangle) -> Bool:
 
 def _regions_overlap(a: Polygon, b: Sector) -> Bool:
     if a._is_rounded():
-        return a._outline().overlaps(b)
+        return a._outline().intersects(b)
     if b._is_rounded():
-        return a.overlaps(b._outline())
+        return a.intersects(b._outline())
     if a.contains(b.position):
         return True
     for v in a.vertices:
@@ -140,9 +140,9 @@ def _regions_overlap(a: Polygon, b: Sector) -> Bool:
 
 def _regions_overlap(a: Polygon, b: Polygon) -> Bool:
     if a._is_rounded():
-        return a._outline().overlaps(b)
+        return a._outline().intersects(b)
     if b._is_rounded():
-        return a.overlaps(b._outline())
+        return a.intersects(b._outline())
     for i in range(len(a.vertices)):
         if a._edge(i).intersects(b):
             return True
@@ -157,50 +157,50 @@ def _regions_overlap(a: Polygon, b: Polygon) -> Bool:
 # flat ellipse is its segment (`Ellipse._segment`) throughout.
 def _regions_overlap(a: Ellipse, b: Circle) -> Bool:
     if a._is_flat():
-        return a._segment().overlaps(b)
+        return a._segment().intersects(b)
     return b.contains(a.closest_point(b.position))
 
 
 def _regions_overlap(a: Ellipse, b: Rectangle) -> Bool:
     if a._is_flat():
-        return a._segment().overlaps(b)
+        return a._segment().intersects(b)
     if b._radius() > 0.0:
-        return a.overlaps(b._outline())
+        return a.intersects(b._outline())
     if b.rotation == a.rotation:
-        return a._to_unit_upright(b).overlaps(_UNIT_CIRCLE)
-    return a._to_unit(b).overlaps(_UNIT_CIRCLE)
+        return a._to_unit_upright(b).intersects(_UNIT_CIRCLE)
+    return a._to_unit(b).intersects(_UNIT_CIRCLE)
 
 
 def _regions_overlap(a: Ellipse, b: Triangle) -> Bool:
     if a._is_flat():
-        return a._segment().overlaps(b)
+        return a._segment().intersects(b)
     if b._radius() > 0.0:
-        return a.overlaps(b._outline())
-    return a._to_unit(b).overlaps(_UNIT_CIRCLE)
+        return a.intersects(b._outline())
+    return a._to_unit(b).intersects(_UNIT_CIRCLE)
 
 
 def _regions_overlap(a: Ellipse, b: Sector) -> Bool:
     if a._is_flat():
-        return a._segment().overlaps(b)
-    return a._outline().overlaps(b)
+        return a._segment().intersects(b)
+    return a._outline().intersects(b)
 
 
 def _regions_overlap(a: Ellipse, b: Polygon) -> Bool:
     if a._is_flat():
-        return a._segment().overlaps(b)
+        return a._segment().intersects(b)
     if b._is_rounded():
-        return a.overlaps(b._outline())
-    return a._to_unit(b).overlaps(_UNIT_CIRCLE)
+        return a.intersects(b._outline())
+    return a._to_unit(b).intersects(_UNIT_CIRCLE)
 
 
 def _regions_overlap(a: Ellipse, b: Ellipse) -> Bool:
     # Mapped onto `a`'s unit circle, `b` is still an ellipse, turned unless
     # the two are turned alike.
     if a._is_flat():
-        return b.overlaps(a._segment())
+        return b.intersects(a._segment())
     if b._is_flat():
-        return a.overlaps(b._segment())
-    return a._to_unit(b).overlaps(_UNIT_CIRCLE)
+        return a.intersects(b._segment())
+    return a._to_unit(b).intersects(_UNIT_CIRCLE)
 
 
 # A capsule against a curved or concave region: its spine comes within its
@@ -243,7 +243,7 @@ def _regions_overlap[B: Region](a: Shape, b: B) -> Bool:
     # A loop of one point is one edge of no length, so this finds a loop
     # that lies in `b` as well as an edge crossing into it.
     for i in range(region._edge_count()):
-        if _line_meets(region._edge(i), b):
+        if region._edge(i).intersects(b):
             return True
     return a.contains(b.closest_point(region.points[0]))
 
@@ -257,25 +257,6 @@ def _bounds_meet(a: Rectangle, b: Rectangle) -> Bool:
         and a.bottom() <= b.top()
         and b.bottom() <= a.top()
     )
-
-
-def _line_meets[B: Region](l: Line, b: B) -> Bool:
-    """`l.intersects(b)`, for a `b` known only as a `Region`: `Line` has an
-    overload for each kind, picked here when the program is compiled."""
-    comptime if B == Rectangle:
-        return l.intersects(rebind[Rectangle](b))
-    elif B == Circle:
-        return l.intersects(rebind[Circle](b))
-    elif B == Ellipse:
-        return l.intersects(rebind[Ellipse](b))
-    elif B == Capsule:
-        return l.intersects(rebind[Capsule](b))
-    elif B == Triangle:
-        return l.intersects(rebind[Triangle](b))
-    elif B == Sector:
-        return l.intersects(rebind[Sector](b))
-    else:
-        return l.intersects(rebind[Polygon](b))
 
 
 def _overlap_rank[S: Region]() -> Int:

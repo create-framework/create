@@ -26,7 +26,7 @@ internals](#package-internals).
 | `math` | `lib/src/create/math/` | `Point`, `Vector`, `Transform`, `Number`, `Random`, `Noise`, easing, and the maths functions, which take a `Number`; and `Point32`, `Vector32`, and `Number32`, their `Float32` forms, for a `Shader` |
 | `color` | `lib/src/create/color/` | `Color`, `BlendMode`, and the colour schemes and roles a style can name |
 | `time` | `lib/src/create/time/` | `Time` (the frame clock), `Clock`, the run clock that playheads read, and `DateTime` (the wall clock) |
-| `geometry` | `lib/src/create/geometry/` | Shapes and curves as values, and the tests between them (`overlaps`, `contains`, `intersects`). How a shape is drawn is `drawing`'s |
+| `geometry` | `lib/src/create/geometry/` | Shapes and curves as values, and the tests between them (`intersects`, `contains`). How a shape is drawn is `drawing`'s |
 | `_bytes` | `lib/src/create/_bytes.mojo` | Internal leaf: little-endian integers, C strings, base64 |
 | `_library` | `lib/src/create/_library.mojo` | Internal leaf: how an FFI binding opens a shared library (see [Shared libraries](src/CONTRIBUTING.md#shared-libraries)) |
 | `_path` | `lib/src/create/_path.mojo` | Internal leaf: how a public function taking a file path resolves it against the caller's source file (see [File paths](src/CONTRIBUTING.md#file-paths)) |
@@ -216,7 +216,7 @@ The rules behind it, and what each one buys:
 - **Core** is what every other layer builds on. It loads no libraries (`time`'s `DateTime` calls
   libc directly), holds no platform code, and knows nothing about drawing, which is why it imports
   neither `_library` nor `_native`.
-  - **`geometry`** holds values and their tests, so collision code (`overlaps`, `contains`) never
+  - **`geometry`** holds values and their tests, so collision code (`intersects`, `contains`) never
     sees `drawing`: `drawing` decides how each shape and curve is drawn.
   - **`color`** sits below `image` so that `Image.pixel` can return a `Color` without a
     `drawing`↔`image` cycle. It holds `ColorScheme` and `ColorRole` too, so a `Style` in `drawing`

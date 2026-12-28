@@ -23,7 +23,7 @@ grows upward, so `top()` is `position.y + height/2` and `bottom()` is
 `contains` and `closest_point` treat the boundary as inside: a point
 exactly on an edge is contained, and `closest_point` returns it
 unchanged. A zero `width`/`height` collapses the rectangle to a segment or a
-point; `contains`/`overlaps` remain exact for it rather than reporting
+point; `contains`/`intersects` remain exact for it rather than reporting
 a false containment or overlap. `width`/`height` are assumed non-negative.
 
 `corner_radius` rounds all four corners, as `canvas.rectangle` draws
@@ -176,14 +176,6 @@ def contains(self, e: Ellipse) -> Bool
 
 Whether the whole of the other shape, or the line, lies inside, its boundary included. Rounded corners count, on both.
 
-### `overlaps`
-
-```mojo
-def overlaps[S: Region](self, other: S) -> Bool
-```
-
-Whether this and `other`, any shape, share any point, their boundaries included: shapes that only touch, along an edge or at a corner, overlap. Symmetric: `other.overlaps(self)` gives the same answer.
-
 ### `move_to`
 
 ```mojo
@@ -281,6 +273,20 @@ def columns(self, *, weights: List[Float64], gap: Number = 0) -> List[Self]
 ```
 
 The rectangle cut into one column for each weight, the left one first, with `gap` between each column and the next. The columns share the width left after the gaps in proportion to their weights, so `weights=[1, 3]` gives the left column a quarter of it and the right one three quarters.
+
+### `intersects`
+
+```mojo
+def intersects[G: Geometry](self, other: G) -> Bool
+```
+
+Whether this and `other`, any shape or curve, share any point: a shape's inside and its boundary both count, so touching is enough, but a `Shape`'s hole is outside it. Symmetric: `other.intersects(self)` gives the same answer.
+
+```mojo
+def intersects(self, p: Point) -> Bool
+```
+
+Whether `p` is one of its points: on a curve, or inside a `Region`, its boundary included.
 
 ### `merge`
 

@@ -8,9 +8,7 @@ A line segment from `start` to `end`: `length`, `at`, `tangent`, `at_distance`, 
 
 A `Curve`, like `Arc`, `Bezier`, and `Spline`: a straight one, as in
 mathematics, with `t` proportional to distance. It has no interior, so
-unlike the `Region`s it has no `center()`, `area()`, or `overlaps`, and
-is the *subject* of `l.intersects(x)`: see the comment above
-`intersects` for why that method exists only on curves.
+unlike the `Region`s it has no `area()` or `contains`.
 
 `intersects` and `_point_on_segment`-based checks treat the endpoints
 and any touching/collinear-overlapping point as inclusive. A

@@ -1,5 +1,5 @@
 """Sectors: a pie chart whose slice under the mouse slides out, and a chewing
-pac-man that `contains` and `overlaps` test exactly, its mouth outside it.
+pac-man that `contains` and `intersects` test exactly, its mouth outside it.
 
 Drag the ball into the pac-man's mouth and let go as it shuts.
 """
@@ -114,7 +114,7 @@ struct Sectors(Program):
         if pacman.contains(mouse):
             body = canvas.color_scheme()[HOVERED]
 
-        var hit = not eaten and pacman.overlaps(self.ball)
+        var hit = not eaten and pacman.intersects(self.ball)
         with canvas.style(
             fill=body,
             stroke=HIT if hit else canvas.color_scheme().background,

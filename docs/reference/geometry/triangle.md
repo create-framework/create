@@ -16,7 +16,7 @@ sign-normalized quantities.
 `contains` treats every edge as inside (boundary-inclusive), matching
 `Rectangle`/`Circle`. When the three vertices are collinear (including
 all three coincident), the hull has zero area and collapses to the
-longest edge as a segment; `contains`/`overlaps`/`area` all remain
+longest edge as a segment; `contains`/`intersects`/`area` all remain
 exact for this degenerate case rather than reporting a false
 containment, overlap, or a divide-by-zero.
 
@@ -115,14 +115,6 @@ def contains(self, e: Ellipse) -> Bool
 
 Whether the whole of the other shape, or the line, lies inside, its boundary included. Rounded corners count, on both.
 
-### `overlaps`
-
-```mojo
-def overlaps[S: Region](self, other: S) -> Bool
-```
-
-Whether this and `other`, any shape, share any point, their boundaries included: shapes that only touch, along an edge or at a corner, overlap. Symmetric: `other.overlaps(self)` gives the same answer.
-
 ### `move_by`
 
 ```mojo
@@ -146,6 +138,20 @@ def scale(self, factor: Number, *, about: Point) -> Self
 ```
 
 It scaled evenly by `factor` about `about`: its sides and corner radius, and its distance from `about`. A factor below 0 scales as 0, collapsing it onto `about`; this one is unchanged.
+
+### `intersects`
+
+```mojo
+def intersects[G: Geometry](self, other: G) -> Bool
+```
+
+Whether this and `other`, any shape or curve, share any point: a shape's inside and its boundary both count, so touching is enough, but a `Shape`'s hole is outside it. Symmetric: `other.intersects(self)` gives the same answer.
+
+```mojo
+def intersects(self, p: Point) -> Bool
+```
+
+Whether `p` is one of its points: on a curve, or inside a `Region`, its boundary included.
 
 ### `move_to`
 
