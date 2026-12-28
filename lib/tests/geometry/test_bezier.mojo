@@ -135,7 +135,7 @@ def test_bounds_touches_the_extremes() raises -> None:
 
 def test_flatten_keeps_endpoints_and_lies_on_the_curve() raises -> None:
     var b = _s_curve()
-    var points = b.flatten(0.25)
+    var points = b.to_points(tolerance=0.25)
     assert_equal(points[0], b.start)
     assert_equal(points[len(points) - 1], b.end)
     var n = len(points) - 1
@@ -145,13 +145,15 @@ def test_flatten_keeps_endpoints_and_lies_on_the_curve() raises -> None:
 
 def test_flatten_refines_as_tolerance_shrinks() raises -> None:
     var b = _s_curve()
-    assert_true(len(b.flatten(0.01)) > len(b.flatten(1.0)))
+    assert_true(
+        len(b.to_points(tolerance=0.01)) > len(b.to_points(tolerance=1.0))
+    )
 
 
 def test_flatten_stays_within_tolerance() raises -> None:
     var b = _s_curve()
     for tol in [1.0, 0.25, 0.05]:
-        var points = b.flatten(tol)
+        var points = b.to_points(tolerance=tol)
         var n = len(points) - 1
         for i in range(n):
             # Probe the curve between each pair of neighbouring points.
@@ -165,12 +167,12 @@ def test_flatten_stays_within_tolerance() raises -> None:
 
 def test_flatten_segment_count_is_capped() raises -> None:
     var b = Bezier((0.0, 0.0), (1e9, 1e9), (-1e9, 1e9), (0.0, 0.0))
-    assert_equal(len(b.flatten(1e-9)), 1025)
+    assert_equal(len(b.to_points(tolerance=1e-9)), 1025)
 
 
 def test_flatten_degenerate_curve() raises -> None:
     var b = Bezier((5.0, 5.0), (5.0, 5.0), (5.0, 5.0), (5.0, 5.0))
-    var points = b.flatten(0.25)
+    var points = b.to_points(tolerance=0.25)
     assert_equal(len(points), 2)
     assert_equal(points[0], Point(5.0, 5.0))
     assert_equal(points[1], Point(5.0, 5.0))
@@ -193,7 +195,7 @@ def test_length_of_quarter_circle() raises -> None:
 
 def test_length_matches_dense_polyline() raises -> None:
     var b = _s_curve()
-    var points = b.flatten(1e-6)
+    var points = b.to_points(tolerance=1e-6)
     var total = 0.0
     for i in range(len(points) - 1):
         total += points[i].distance(points[i + 1])
@@ -236,7 +238,7 @@ def test_at_distance_on_degenerate_curve() raises -> None:
 
 def test_beziers_is_itself() raises -> None:
     var b = Bezier((0.0, 0.0), (1.0, 2.0), (3.0, 2.0), (4.0, 0.0))
-    var curves = b.beziers()
+    var curves = b.to_beziers()
     assert_equal(len(curves), 1)
     assert_equal(curves[0], b)
 

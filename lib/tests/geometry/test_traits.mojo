@@ -54,10 +54,10 @@ def _runs_end_to_end[C: Curve](curve: C) raises:
     var far_end = curve.at_distance(curve.length())
     assert_almost_equal(far_end.x, end.x, atol=1e-6)
     assert_almost_equal(far_end.y, end.y, atol=1e-6)
-    var points = curve.flatten(0.01)
+    var points = curve.to_points(tolerance=0.01)
     assert_equal(points[0], start)
     assert_true(curve.tangent(0.5).magnitude() > 0.0)
-    var curves = curve.beziers()
+    var curves = curve.to_beziers()
     assert_almost_equal(curves[0].start.x, start.x, atol=1e-9)
     assert_almost_equal(curves[0].start.y, start.y, atol=1e-9)
 

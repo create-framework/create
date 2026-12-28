@@ -18,12 +18,12 @@ and still count as on it. A point on an arc is found through `cos`, `sin`, and
 crossings, the arc's own `at`."""
 
 comptime _MAX_ARC_BEZIER_ANGLE = PI / 4.0
-"""The widest piece `Arc.beziers` approximates with one cubic. At 45° the
+"""The widest piece `Arc.to_beziers` approximates with one cubic. At 45° the
 cubic strays from the circle by about 4e-6 of the radius: under a quarter
 pixel for any radius short of 60,000 pixels."""
 
 comptime _MAX_ARC_FLATTEN_SEGMENTS = 1024
-"""Upper bound on `Arc.flatten`'s segment count, as for `Bezier.flatten`."""
+"""Upper bound on `Arc.to_points`'s segment count, as for `Bezier.to_points`."""
 
 comptime _FILLET_STEP = TAU / 64.0
 """The widest turn, in radians, between two points of a rounded corner in a

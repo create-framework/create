@@ -53,14 +53,14 @@ def _quadratic(start: Point, control: Point, end: Point) -> _Segment:
 
 def _arc(start: Point, center: Point, sweep_angle: Float64) -> List[_Segment]:
     """The arc from `start` round the circle about `center` through it, by
-    `sweep_angle` radians, as the Béziers `Arc.beziers` makes: none for a
+    `sweep_angle` radians, as the Béziers `Arc.to_beziers` makes: none for a
     `start` at `center` or a sweep of 0."""
     var arc = Arc(
         center, start.distance(center), (start - center).angle(), sweep_angle
     )
     var pieces = List[_Segment]()
     var first = start
-    for curve in arc.beziers():
+    for curve in arc.to_beziers():
         # Each starts exactly where the last ended, which `cos` and `sin`
         # would miss by a rounding error.
         pieces.append(
@@ -96,7 +96,7 @@ struct _Outline(Copyable, Equatable, Movable):
             return self.start
         return self.segments[len(self.segments) - 1].curve.end
 
-    def beziers(self) -> List[Bezier]:
+    def to_beziers(self) -> List[Bezier]:
         """Its pieces' curves, in order."""
         var curves = List[Bezier](capacity=len(self.segments))
         for segment in self.segments:

@@ -40,8 +40,8 @@ def _hook() -> Path:
 def test_a_path_is_built_a_piece_at_a_time() raises -> None:
     var path = Path((0, 0)).line_to((10, 0))
     var longer = path.line_to((10, 10))
-    assert_equal(len(path.beziers()), 1)  # left as it was
-    assert_equal(len(longer.beziers()), 2)
+    assert_equal(len(path.to_beziers()), 1)  # left as it was
+    assert_equal(len(longer.to_beziers()), 2)
     _assert_point_near(longer.at(1.0), Point(10, 10))
 
 
@@ -73,17 +73,17 @@ def test_lines_to_matches_line_to_one_at_a_time() raises -> None:
 
 def test_beziers_to_joins_a_gap_with_a_line() raises -> None:
     var curve = Bezier((10, 0), (10, 5), (5, 10), (0, 10))
-    var curves = Path((0, 0)).beziers_to([curve]).beziers()
+    var curves = Path((0, 0)).beziers_to([curve]).to_beziers()
     assert_equal(len(curves), 2)
     assert_equal(curves[0].end, Point(10, 0))
     assert_true(curves[1] == curve)
     # No gap, no line.
-    assert_equal(len(Path((10, 0)).beziers_to([curve]).beziers()), 1)
+    assert_equal(len(Path((10, 0)).beziers_to([curve]).to_beziers()), 1)
 
 
 def test_a_quadratic_is_kept_as_its_cubic() raises -> None:
     var path = Path((0, 0)).quadratic_to((3, 3), (6, 0))
-    var curve = path.beziers()[0]
+    var curve = path.to_beziers()[0]
     _assert_point_near(curve.control1, Point(2, 2))
     _assert_point_near(curve.control2, Point(4, 2))
     assert_equal(
@@ -101,7 +101,7 @@ def test_a_path_with_no_pieces_is_its_one_point() raises -> None:
     _assert_point_near(path.at_distance(10), Point(3, 4))
     assert_equal(path.length(), 0.0)
     assert_equal(path.tangent(0.5), Vector(0, 0))
-    assert_equal(len(path.flatten(0.1)), 1)
+    assert_equal(len(path.to_points(tolerance=0.1)), 1)
     _assert_point_near(path.center(), Point(3, 4))
     _assert_point_near(path.closest_point((100, 100)), Point(3, 4))
     var b = path.bounds()
@@ -139,7 +139,7 @@ def test_length_and_at_distance_follow_every_piece() raises -> None:
 
 
 def test_flatten_runs_from_end_to_end() raises -> None:
-    var points = _hook().flatten(0.1)
+    var points = _hook().to_points(tolerance=0.1)
     assert_equal(points[0], Point(0, 0))
     assert_equal(points[1], Point(100, 0))  # a straight piece adds its end
     _assert_point_near(points[len(points) - 1], Point(0, 100))
@@ -182,7 +182,7 @@ def test_a_curve_as_a_path() raises -> None:
     assert_true(line == Path((0, 0)).line_to((10, 0)))
     var spline = Spline([(0.0, 0.0), (10.0, 10.0), (20.0, 0.0)])
     var path = Path(spline)
-    assert_equal(len(path.beziers()), len(spline.beziers()))
+    assert_equal(len(path.to_beziers()), len(spline.to_beziers()))
     _assert_point_near(path.at(0.25), spline.at(0.25))
     var arc = Arc((0, 0), 10, 0, PI)
     _assert_point_near(Path(arc).at_distance(5 * PI), arc.at(0.5), 1e-4)

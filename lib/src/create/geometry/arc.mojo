@@ -26,7 +26,7 @@ from .triangle import Triangle
 struct Arc(Copyable, Curve, Equatable, ImplicitlyCopyable, Movable, Writable):
     """A circular arc: part of the circle around `position` with `radius`, from
     `start_angle` round by `sweep_angle`. `end_angle`, `at`, `tangent`,
-    `length`, `at_distance`, `split`, `bounds`, `flatten`, `beziers`,
+    `length`, `at_distance`, `split`, `bounds`, `to_points`, `to_beziers`,
     `closest_point`, `intersects`, `center`, `move_to`, `move_by`, `rotate`,
     `scale`.
 
@@ -158,7 +158,7 @@ struct Arc(Copyable, Curve, Equatable, ImplicitlyCopyable, Movable, Writable):
             lo.y = self.position.y - self.radius
         return Rectangle(lo.lerp(hi, 0.5), hi.x - lo.x, hi.y - lo.y)
 
-    def flatten(self, tolerance: Number) -> List[Point]:
+    def to_points(self, *, tolerance: Number) -> List[Point]:
         """Points along the arc, from start to end inclusive, such that the
         straight segments between them stray from the arc by at most
         `tolerance`.
@@ -180,7 +180,7 @@ struct Arc(Copyable, Curve, Equatable, ImplicitlyCopyable, Movable, Writable):
             points.append(self.at(Float64(i) / Float64(n)))
         return points^
 
-    def beziers(self) -> List[Bezier]:
+    def to_beziers(self) -> List[Bezier]:
         """The arc as cubic Béziers, each ending where the next starts, in
         pieces of at most 45°. An approximation (no cubic is exactly a
         circle), but within about 4e-6 of the radius. A full circle ends

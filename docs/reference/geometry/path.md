@@ -4,7 +4,7 @@
 struct Path
 ```
 
-An open line of straight lines and curves, one after another: a wave, a signature, a road on a map. `line_to`, `quadratic_to`, `bezier_to`, `arc_to`, `lines_to`, `beziers_to`, `close`, `at`, `tangent`, `length`, `at_distance`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `center`, `move_to`, `move_by`, `rotate`, `scale`.
+An open line of straight lines and curves, one after another: a wave, a signature, a road on a map. `line_to`, `quadratic_to`, `bezier_to`, `arc_to`, `lines_to`, `beziers_to`, `close`, `at`, `tangent`, `length`, `at_distance`, `bounds`, `to_points`, `to_beziers`, `closest_point`, `intersects`, `center`, `move_to`, `move_by`, `rotate`, `scale`.
 
 A path is built a piece at a time from its start, each call returning a
 new path with the piece added, so the calls chain:
@@ -47,7 +47,7 @@ A path begun at `start`, with no pieces yet, for the calls after it to add to.
 def __init__[C: Curve](out self, curve: C)
 ```
 
-`curve`, any curve, as a path: a `Line` as one straight piece, and an `Arc`, `Bezier`, or `Spline` as the Béziers its `beziers` gives. A curve with none, such as an empty `Spline`, is a path of its one point, and an `Arc` with a negative radius, which draws nothing, the path of its centre.
+`curve`, any curve, as a path: a `Line` as one straight piece, and an `Arc`, `Bezier`, or `Spline` as the Béziers its `to_beziers` gives. A curve with none, such as an empty `Spline`, is a path of its one point, and an `Arc` with a negative radius, which draws nothing, the path of its centre.
 
 ## Methods
 
@@ -81,7 +81,7 @@ It with a cubic Bézier from its end to `end`, shaped by `control1` and `control
 def arc_to(self, center: Point, sweep_angle: Number) -> Self
 ```
 
-It with an arc from its end round the circle about `center` through it, by `sweep_angle` radians: counter-clockwise if positive, clockwise if negative. A sweep of more than a whole turn either way is a whole turn, as for an `Arc`. This one is unchanged. Kept as the Béziers `Arc.beziers` makes; an end at `center`, or a sweep of 0, adds nothing.
+It with an arc from its end round the circle about `center` through it, by `sweep_angle` radians: counter-clockwise if positive, clockwise if negative. A sweep of more than a whole turn either way is a whole turn, as for an `Arc`. This one is unchanged. Kept as the Béziers `Arc.to_beziers` makes; an end at `center`, or a sweep of 0, adds nothing.
 
 ### `lines_to`
 
@@ -97,7 +97,7 @@ It with a straight line to each of `points` in turn, from its end; this one is u
 def beziers_to(self, beziers: List[Bezier]) -> Self
 ```
 
-It with each of `beziers` in turn, from its end; this one is unchanged. Where one doesn't start where the path ends, a straight line joins them. One call for many curves, such as `spline.beziers()`, so a long path isn't copied once for each.
+It with each of `beziers` in turn, from its end; this one is unchanged. Where one doesn't start where the path ends, a straight line joins them. One call for many curves, such as `spline.to_beziers()`, so a long path isn't copied once for each.
 
 ### `close`
 
@@ -107,13 +107,13 @@ def close(self) -> Shape
 
 The `Shape` it outlines: the path closed by a straight edge from its end back to its start, filled by `FillRule.EVEN_ODD`. The same as `Shape(path)`.
 
-### `beziers`
+### `to_beziers`
 
 ```mojo
-def beziers(self) -> List[Bezier]
+def to_beziers(self) -> List[Bezier]
 ```
 
-Its pieces as cubic Béziers, each ending where the next starts: a straight one with its controls at its thirds, so it traces the line at an even speed, as `Line.beziers` does.
+Its pieces as cubic Béziers, each ending where the next starts: a straight one with its controls at its thirds, so it traces the line at an even speed, as `Line.to_beziers` does.
 
 ### `at`
 
@@ -155,10 +155,10 @@ def bounds(self) -> Rectangle
 
 The tightest axis-aligned rectangle around it, exactly: around its curves, not their control points. A rectangle of no size at its one point for a path with no pieces.
 
-### `flatten`
+### `to_points`
 
 ```mojo
-def flatten(self, tolerance: Number) -> List[Point]
+def to_points(self, *, tolerance: Number) -> List[Point]
 ```
 
 Points along it, from its start to its end inclusive, straying from it by at most `tolerance` between them: a straight piece adds its end alone. A path with no pieces gives its one point.

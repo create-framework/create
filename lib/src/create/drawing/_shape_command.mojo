@@ -259,7 +259,7 @@ def shape_command(
             if segment.straight:
                 vertices.append(segment.curve.end)
                 continue
-            var points = segment.curve.flatten(tolerance)
+            var points = segment.curve.to_points(tolerance=tolerance)
             for i in range(1, len(points)):
                 vertices.append(points[i])
         loop_ends.append(len(vertices))

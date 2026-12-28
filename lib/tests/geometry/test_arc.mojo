@@ -114,7 +114,7 @@ def test_bounds_of_a_full_circle() raises -> None:
 
 def test_flatten_stays_within_tolerance() raises -> None:
     var a = Arc((0, 0), 100, 0.2, 2.5)
-    var points = a.flatten(0.25)
+    var points = a.to_points(tolerance=0.25)
     _assert_point_near(points[0], a.at(0.0))
     _assert_point_near(points[len(points) - 1], a.at(1.0))
     for i in range(len(points) - 1):
@@ -123,12 +123,12 @@ def test_flatten_stays_within_tolerance() raises -> None:
 
 
 def test_flatten_of_a_collapsed_arc_gives_two_points() raises -> None:
-    assert_equal(len(Arc((0, 0), 5, 1.0, 0.0).flatten(0.25)), 2)
+    assert_equal(len(Arc((0, 0), 5, 1.0, 0.0).to_points(tolerance=0.25)), 2)
 
 
 def test_beziers_hug_the_circle() raises -> None:
     var a = Arc((3, -2), 1000, 0.1, -4.0)
-    var curves = a.beziers()
+    var curves = a.to_beziers()
     assert_equal(len(curves), Int(ceil(4.0 / (PI / 4.0))))
     for c in curves:
         for i in range(11):
@@ -138,7 +138,7 @@ def test_beziers_hug_the_circle() raises -> None:
 
 def test_beziers_join_end_to_end() raises -> None:
     var a = Arc((0, 0), 10, 0.0, 2.0)
-    var curves = a.beziers()
+    var curves = a.to_beziers()
     _assert_point_near(curves[0].start, a.at(0.0))
     _assert_point_near(curves[len(curves) - 1].end, a.at(1.0))
     for i in range(len(curves) - 1):
@@ -146,14 +146,14 @@ def test_beziers_join_end_to_end() raises -> None:
 
 
 def test_beziers_of_a_full_circle_close_exactly() raises -> None:
-    var curves = Arc((0, 0), 10, 0.7, -TAU).beziers()
+    var curves = Arc((0, 0), 10, 0.7, -TAU).to_beziers()
     assert_equal(len(curves), 8)
     assert_equal(curves[len(curves) - 1].end, curves[0].start)
 
 
 def test_beziers_of_a_collapsed_arc_are_none() raises -> None:
-    assert_equal(len(Arc((0, 0), 0, 0.0, 1.0).beziers()), 0)
-    assert_equal(len(Arc((0, 0), 5, 0.0, 0.0).beziers()), 0)
+    assert_equal(len(Arc((0, 0), 0, 0.0, 1.0).to_beziers()), 0)
+    assert_equal(len(Arc((0, 0), 5, 0.0, 0.0).to_beziers()), 0)
 
 
 def test_closest_point_within_the_sweep_is_radial() raises -> None:

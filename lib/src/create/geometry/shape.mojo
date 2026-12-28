@@ -239,7 +239,7 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
                 scale_y=max(e.height, 0.0) / 2.0,
             )
             var curves = List[Bezier]()
-            for c in Arc(Point(0.0, 0.0), 1.0, 0.0, TAU).beziers():
+            for c in Arc(Point(0.0, 0.0), 1.0, 0.0, TAU).to_beziers():
                 curves.append(
                     Bezier(
                         t.apply(c.start),
@@ -273,14 +273,14 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
             # A negative radius draws nothing, as a radius of 0 does.
             var a = rebind[Arc](g)
             a.radius = max(a.radius, 0.0)
-            var curves = a.beziers()
+            var curves = a.to_beziers()
             if len(curves) == 0:
                 self._begin_at(a.at(0.0))
             else:
                 self._add_curves(curves)
         elif G == Spline:
             ref spline = rebind[Spline](g)
-            var curves = spline.beziers()
+            var curves = spline.to_beziers()
             if len(curves) > 0:
                 self._add_curves(curves)
             elif len(spline.points) > 0:
@@ -343,8 +343,8 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
         if segment.straight:
             self._flat.append_point(segment.curve.end)
             return
-        var points = segment.curve.flatten(
-            _INTERSECT_PRECISION * segment.curve._size()
+        var points = segment.curve.to_points(
+            tolerance=_INTERSECT_PRECISION * segment.curve._size()
         )
         for i in range(1, len(points)):
             self._flat.append_point(points[i])

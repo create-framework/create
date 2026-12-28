@@ -28,7 +28,7 @@ from create.math import Vector
 
 struct Spline(Copyable, Curve, Equatable, Movable, Writable):
     """A smooth curve through every one of `points`, in order: `at`, `tangent`,
-    `length`, `at_distance`, `bounds`, `flatten`, `beziers`, `closest_point`,
+    `length`, `at_distance`, `bounds`, `to_points`, `to_beziers`, `closest_point`,
     `intersects`, `center`, `move_to`, `move_by`, `rotate`, `scale`.
 
     It is a Catmull-Rom spline: each stretch between two neighbouring points
@@ -51,7 +51,7 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
 
     Fewer than two distinct points make no curve: then `at` and
     `at_distance` give the one point (the origin if there is none), `length`
-    is 0 and `flatten` gives no points.
+    is 0 and `to_points` gives no points.
 
     Like `Bezier`, a spline has no interior and is not a `Region`.
     """
@@ -93,7 +93,7 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
             writer.write(self.points[i])
         writer.write("], alpha=", self.alpha, ", closed=", self.closed, ")")
 
-    def beziers(self) -> List[Bezier]:
+    def to_beziers(self) -> List[Bezier]:
         """The spline as cubic Béziers, one per stretch between neighbouring
         points, each ending where the next starts. Exact, not an
         approximation: every stretch is a cubic, and any cubic is a Bézier.
@@ -129,7 +129,7 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
     def at(self, t: Number) -> Point:
         """The point at parameter `t`, clamped to 0..1: a spline has no
         natural continuation past its ends."""
-        var curves = self.beziers()
+        var curves = self.to_beziers()
         if len(curves) == 0:
             return self._lone_point()
         return _chain_at(curves, Float64(t))
@@ -139,7 +139,7 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
         direction of travel, with a magnitude that is the speed `t` moves at.
         A joint belongs to the stretch that starts there. Zero when there is
         no curve."""
-        var curves = self.beziers()
+        var curves = self.to_beziers()
         if len(curves) == 0:
             return Vector(0.0, 0.0)
         return _chain_tangent(curves, Float64(t))
@@ -150,7 +150,7 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
         `Bezier.center` describes, so turning or scaling the spline turns or
         scales it exactly, to rounding. A spline of no length gives the mean
         of its points, and one with no points the origin."""
-        var centroid = _chain_center(self.beziers())
+        var centroid = _chain_center(self.to_beziers())
         if centroid:
             return centroid.value()
         if len(self.points) == 0:
@@ -163,14 +163,14 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
     def length(self) -> Float64:
         """The distance along the curve from the first point to the last,
         as each stretch's `Bezier.length` summed."""
-        return _chain_length(self.beziers())
+        return _chain_length(self.to_beziers())
 
     def at_distance(self, distance: Number) -> Point:
         """The point `distance` along the curve from the first point,
         clamped to the curve's ends. Equal steps in `distance` are equal
         steps along the curve. Measures every stretch per call; sample once
         per frame per entity, not in a tight loop."""
-        var curves = self.beziers()
+        var curves = self.to_beziers()
         if len(curves) == 0:
             return self._lone_point()
         return _chain_at_distance(curves, Float64(distance))
@@ -178,23 +178,23 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
     def bounds(self) -> Rectangle:
         """The tightest axis-aligned rectangle around the curve. A spline
         with no curve gives a rectangle of no size at its one point."""
-        var curves = self.beziers()
+        var curves = self.to_beziers()
         if len(curves) == 0:
             return Rectangle(self._lone_point(), 0.0, 0.0)
         return _chain_bounds(curves)
 
-    def flatten(self, tolerance: Number) -> List[Point]:
+    def to_points(self, *, tolerance: Number) -> List[Point]:
         """Points along the curve, from the first point to the last
         inclusive, straying from it by at most `tolerance` between them:
-        each stretch's `Bezier.flatten`, joined without repeating the
+        each stretch's `Bezier.to_points`, joined without repeating the
         point where one stretch meets the next."""
-        return _chain_flatten(self.beziers(), Float64(tolerance))
+        return _chain_flatten(self.to_beziers(), Float64(tolerance))
 
     def closest_point(self, p: Point) -> Point:
         """The point on the curve nearest `p`: the nearest of each
         stretch's `Bezier.closest_point`. A spline with no curve gives its
         one point."""
-        var curves = self.beziers()
+        var curves = self.to_beziers()
         if len(curves) == 0:
             return self._lone_point()
         return _chain_closest_point(curves, p)
@@ -203,7 +203,7 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
     # `Bezier.intersects` for how closely each follows the curve.
     def intersects(self, p: Point) -> Bool:
         """Whether `p` lies on it."""
-        for c in self.beziers():
+        for c in self.to_beziers():
             if c.intersects(p):
                 return True
         return False
@@ -211,7 +211,7 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
     def intersects(self, l: Line) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        for c in self.beziers():
+        for c in self.to_beziers():
             if c.intersects(l):
                 return True
         return False
@@ -219,7 +219,7 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
     def intersects(self, a: Arc) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        for c in self.beziers():
+        for c in self.to_beziers():
             if c.intersects(a):
                 return True
         return False
@@ -227,7 +227,7 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
     def intersects(self, b: Bezier) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        for c in self.beziers():
+        for c in self.to_beziers():
             if c.intersects(b):
                 return True
         return False
@@ -235,7 +235,7 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
     def intersects(self, c: Circle) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        for curve in self.beziers():
+        for curve in self.to_beziers():
             if curve.intersects(c):
                 return True
         return False
@@ -243,7 +243,7 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
     def intersects(self, c: Capsule) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        for curve in self.beziers():
+        for curve in self.to_beziers():
             if curve.intersects(c):
                 return True
         return False
@@ -251,7 +251,7 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
     def intersects(self, e: Ellipse) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        for curve in self.beziers():
+        for curve in self.to_beziers():
             if curve.intersects(e):
                 return True
         return False
@@ -259,7 +259,7 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
     def intersects(self, r: Rectangle) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        for curve in self.beziers():
+        for curve in self.to_beziers():
             if curve.intersects(r):
                 return True
         return False
@@ -267,7 +267,7 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
     def intersects(self, t: Triangle) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        for curve in self.beziers():
+        for curve in self.to_beziers():
             if curve.intersects(t):
                 return True
         return False
@@ -275,7 +275,7 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
     def intersects(self, s: Sector) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        for curve in self.beziers():
+        for curve in self.to_beziers():
             if curve.intersects(s):
                 return True
         return False
@@ -283,7 +283,7 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
     def intersects(self, p: Polygon) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        for curve in self.beziers():
+        for curve in self.to_beziers():
             if curve.intersects(p):
                 return True
         return False
@@ -291,7 +291,7 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
     def intersects(self, p: Shape) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        for curve in self.beziers():
+        for curve in self.to_beziers():
             if curve.intersects(p):
                 return True
         return False
@@ -304,8 +304,8 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable):
     def intersects(self, other: Spline) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        var theirs = other.beziers()
-        for c in self.beziers():
+        var theirs = other.to_beziers()
+        for c in self.to_beziers():
             for o in theirs:
                 if c.intersects(o):
                     return True

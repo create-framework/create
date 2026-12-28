@@ -26,7 +26,7 @@ struct Line(
     Copyable, Curve, Equatable, ImplicitlyCopyable, Movable, Writable, _Collider
 ):
     """A line segment from `start` to `end`: `length`, `at`, `tangent`,
-    `at_distance`, `split`, `midpoint`, `bounds`, `flatten`, `beziers`,
+    `at_distance`, `split`, `midpoint`, `bounds`, `to_points`, `to_beziers`,
     `closest_point`, `intersects`, `center`, `move_to`, `move_by`, `rotate`,
     `scale`.
 
@@ -103,12 +103,12 @@ struct Line(
         )
         return Rectangle(lo.lerp(hi, 0.5), hi.x - lo.x, hi.y - lo.y)
 
-    def flatten(self, tolerance: Number) -> List[Point]:
+    def to_points(self, *, tolerance: Number) -> List[Point]:
         """`start` and `end`: a line is already straight, whatever the
         tolerance."""
         return [self.start, self.end]
 
-    def beziers(self) -> List[Bezier]:
+    def to_beziers(self) -> List[Bezier]:
         """The line as one cubic Bézier, its controls at the thirds, so it
         traces the line exactly and at the same speed."""
         return [

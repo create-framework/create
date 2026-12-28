@@ -82,8 +82,8 @@ def exercise() raises:
     )
     print(
         arc.at_distance(3),
-        len(arc.flatten(0.5)),
-        len(bezier.beziers()),
+        len(arc.to_points(tolerance=0.5)),
+        len(bezier.to_beziers()),
         spline.length(),
     )
 

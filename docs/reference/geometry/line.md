@@ -4,7 +4,7 @@
 struct Line
 ```
 
-A line segment from `start` to `end`: `length`, `at`, `tangent`, `at_distance`, `split`, `midpoint`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `center`, `move_to`, `move_by`, `rotate`, `scale`.
+A line segment from `start` to `end`: `length`, `at`, `tangent`, `at_distance`, `split`, `midpoint`, `bounds`, `to_points`, `to_beziers`, `closest_point`, `intersects`, `center`, `move_to`, `move_by`, `rotate`, `scale`.
 
 A `Curve`, like `Arc`, `Bezier`, and `Spline`: a straight one, as in
 mathematics, with `t` proportional to distance. It has no interior, so
@@ -82,18 +82,18 @@ def bounds(self) -> Rectangle
 
 The tightest axis-aligned rectangle around the line: the box its two ends span, zero-width or zero-height when it is axis-aligned.
 
-### `flatten`
+### `to_points`
 
 ```mojo
-def flatten(self, tolerance: Number) -> List[Point]
+def to_points(self, *, tolerance: Number) -> List[Point]
 ```
 
 `start` and `end`: a line is already straight, whatever the tolerance.
 
-### `beziers`
+### `to_beziers`
 
 ```mojo
-def beziers(self) -> List[Bezier]
+def to_beziers(self) -> List[Bezier]
 ```
 
 The line as one cubic Bézier, its controls at the thirds, so it traces the line exactly and at the same speed.

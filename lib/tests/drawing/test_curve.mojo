@@ -126,8 +126,12 @@ def test_chain_flattens_to_one_polyline() raises -> None:
     var chain = _two_curve_chain()
     var c = bezier_chain_command(Transform(), _ResolvedStyle(), chain.copy())
     var points = bezier_device_points(c, c.transform)
-    var first = Bezier(chain[0], chain[1], chain[2], chain[3]).flatten(0.25)
-    var second = Bezier(chain[3], chain[4], chain[5], chain[6]).flatten(0.25)
+    var first = Bezier(chain[0], chain[1], chain[2], chain[3]).to_points(
+        tolerance=0.25
+    )
+    var second = Bezier(chain[3], chain[4], chain[5], chain[6]).to_points(
+        tolerance=0.25
+    )
     # The joint appears once.
     assert_equal(len(points), len(first) + len(second) - 1)
     _assert_point_near(points[0], chain[0])

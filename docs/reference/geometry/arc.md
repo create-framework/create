@@ -4,7 +4,7 @@
 struct Arc
 ```
 
-A circular arc: part of the circle around `position` with `radius`, from `start_angle` round by `sweep_angle`. `end_angle`, `at`, `tangent`, `length`, `at_distance`, `split`, `bounds`, `flatten`, `beziers`, `closest_point`, `intersects`, `center`, `move_to`, `move_by`, `rotate`, `scale`.
+A circular arc: part of the circle around `position` with `radius`, from `start_angle` round by `sweep_angle`. `end_angle`, `at`, `tangent`, `length`, `at_distance`, `split`, `bounds`, `to_points`, `to_beziers`, `closest_point`, `intersects`, `center`, `move_to`, `move_by`, `rotate`, `scale`.
 
 Angles are radians, counted counter-clockwise from the +x axis: y is up,
 so this is the direction `rotate` turns. The sweep is signed (positive
@@ -99,10 +99,10 @@ def bounds(self) -> Rectangle
 
 The tightest axis-aligned rectangle around the arc: its two ends, widened to each of the circle's four extremes the arc passes.
 
-### `flatten`
+### `to_points`
 
 ```mojo
-def flatten(self, tolerance: Number) -> List[Point]
+def to_points(self, *, tolerance: Number) -> List[Point]
 ```
 
 Points along the arc, from start to end inclusive, such that the straight segments between them stray from the arc by at most `tolerance`.
@@ -110,10 +110,10 @@ Points along the arc, from start to end inclusive, such that the straight segmen
 The points are evenly spaced, as few as the tolerance allows, and
 capped at 1024 segments. A collapsed arc still gives two points.
 
-### `beziers`
+### `to_beziers`
 
 ```mojo
-def beziers(self) -> List[Bezier]
+def to_beziers(self) -> List[Bezier]
 ```
 
 The arc as cubic Béziers, each ending where the next starts, in pieces of at most 45°. An approximation (no cubic is exactly a circle), but within about 4e-6 of the radius. A full circle ends exactly where it starts. A collapsed arc gives no curves.

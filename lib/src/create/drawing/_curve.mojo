@@ -70,7 +70,7 @@ def bezier_device_points(c: RenderCommand, m: Transform) -> List[Point]:
     for i in range(0, len(mapped) - 3, 3):
         var part = Bezier(
             mapped[i], mapped[i + 1], mapped[i + 2], mapped[i + 3]
-        ).flatten(FLATTEN_TOLERANCE_PX)
+        ).to_points(tolerance=FLATTEN_TOLERANCE_PX)
         var first = 0 if len(points) == 0 else 1
         for j in range(first, len(part)):
             points.append(part[j])
