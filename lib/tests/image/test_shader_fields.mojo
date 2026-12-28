@@ -22,7 +22,7 @@ struct _Plain(Shader):
     var number: Float32
     var count: Int
     var on: Bool
-    var tone: Color
+    var tone: Color32
     var center: Point32
     var offset: Vector32
     var inner: _Inner
@@ -30,7 +30,7 @@ struct _Plain(Shader):
     var inners: Array[_Inner, 2]
     var limit: Optional[Float32]
 
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         return self.tone
 
 
@@ -39,7 +39,7 @@ def test_plain_fields_compile() raises -> None:
         1,
         2,
         True,
-        Color.RED,
+        Color32.RED,
         (3, 4),
         Vector32(5, 6),
         _Inner(7, False),
@@ -62,8 +62,8 @@ def _program(type: String, use: String) -> String:
         "struct Refused(Shader):\n",
         "    var held: ",
         type,
-        "\n    def color(self, pixel: Pixel) -> Color:\n",
-        "        return Color.RED\n",
+        "\n    def color(self, pixel: Pixel) -> Color32:\n",
+        "        return Color32.RED\n",
         "def draw(mut canvas: Canvas, image: Image, shader: Refused):\n    ",
         use,
         "\ndef main() raises:\n",
@@ -74,7 +74,7 @@ def _program(type: String, use: String) -> String:
 
 
 def test_other_fields_are_refused_by_name() raises -> None:
-    comptime PLAIN = "must be plain values, such as a Float32 or a Color, but"
+    comptime PLAIN = "must be plain values, such as a Float32 or a Color32, but"
     comptime SINGLE = "a shader calculates in Float32, but"
     comptime FILTER = "_ = image.filter(shader)"
     var cases: List[Tuple[String, String, String]] = [
@@ -87,6 +87,9 @@ def test_other_fields_are_refused_by_name() raises -> None:
         ("Tuple[Float32, Float32]", FILTER, PLAIN),
         ("Float64", FILTER, SINGLE),
         ("Point", FILTER, SINGLE),
+        ("Color", FILTER, SINGLE),
+        ("Array[Color, 2]", FILTER, SINGLE),
+        ("Optional[Color]", FILTER, SINGLE),
         ("Array[Float64, 2]", FILTER, SINGLE),
         ("Inner", FILTER, SINGLE),
         ("Array[Inner, 2]", FILTER, SINGLE),

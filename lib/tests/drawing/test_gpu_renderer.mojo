@@ -79,8 +79,11 @@ comptime _MODES: List[String] = [
 
 @fieldwise_init
 struct Diagonal(Shader):
-    def color(self, pixel: Pixel) -> Color:
-        return Color.RED if pixel.position.x > pixel.position.y else Color.GREEN
+    def color(self, pixel: Pixel) -> Color32:
+        return (
+            Color32.RED if pixel.position.x
+            > pixel.position.y else Color32.GREEN
+        )
 
 
 def _quarters() raises -> Image:
@@ -368,9 +371,9 @@ struct DoubledStroke[clipped: Bool](Program):
 
 @fieldwise_init
 struct Invert(Shader):
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         var c = pixel.color
-        return Color(255 - c.red, 255 - c.green, 255 - c.blue, c.alpha)
+        return Color32(255 - c.red, 255 - c.green, 255 - c.blue, c.alpha)
 
 
 struct Filtered(Program):

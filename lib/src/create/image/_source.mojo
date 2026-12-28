@@ -1,4 +1,4 @@
-from create.color.color import Color
+from create.color.color import Color32
 from create.math.functions import floor
 from create.math.point import Point, Point32
 from create.math.transform import Transform
@@ -22,26 +22,26 @@ struct _Source(Copyable, ImplicitlyCopyable, Movable):
 
     @staticmethod
     def none() -> _Source:
-        """Nothing to sample: every read is `Color.TRANSPARENT`."""
+        """Nothing to sample: every read is `Color32.TRANSPARENT`."""
         return _Source(None, 0, 0, Transform())
 
-    def texel(self, column: Int, row: Int) -> Color:
+    def texel(self, column: Int, row: Int) -> Color32:
         """The pixel in `column` of `row`, clamped to the buffer's edge, or
-        `Color.TRANSPARENT` when there is nothing to sample."""
+        `Color32.TRANSPARENT` when there is nothing to sample."""
         if not self.pixels or self.width <= 0 or self.height <= 0:
-            return Color.TRANSPARENT
+            return Color32.TRANSPARENT
         var x = min(max(column, 0), self.width - 1)
         var y = min(max(row, 0), self.height - 1)
         var p = self.pixels.value()
         var off = (y * self.width + x) * 4
-        return Color(
+        return Color32(
             p[unsafe_offset=off],
             p[unsafe_offset=off + 1],
             p[unsafe_offset=off + 2],
             p[unsafe_offset=off + 3],
         )
 
-    def nearest(self, point: Point) -> Color:
+    def nearest(self, point: Point) -> Color32:
         """The pixel under `point`, clamped to the buffer's edge."""
         var t = self.to_texel.apply(point)
         # Written so that NaN reads the first pixel rather than an
@@ -50,13 +50,13 @@ struct _Source(Copyable, ImplicitlyCopyable, Movable):
         var ty = t.y if t.y == t.y else 0.0
         return self.texel(Int(floor(tx)), Int(floor(ty)))
 
-    def sample(self, point: Point32) -> Color:
+    def sample(self, point: Point32) -> Color32:
         """The colour at `point`, read bilinearly between the four pixels
         around it, the edge's colour past the edge. Mixed with the colours
         weighted by their alpha, so a transparent pixel's colour doesn't
         tint its neighbours."""
         if not self.pixels or self.width <= 0 or self.height <= 0:
-            return Color.TRANSPARENT
+            return Color32.TRANSPARENT
         var t = Point32(self.to_texel.apply(Point(point)))
         var tx = t.x - 0.5 if t.x == t.x else Float32(0)
         var ty = t.y - 0.5 if t.y == t.y else Float32(0)
@@ -81,7 +81,7 @@ struct _Source(Copyable, ImplicitlyCopyable, Movable):
         var a11 = w11 * Float32(c11.alpha)
         var alpha = a00 + a10 + a01 + a11
         if alpha <= 0.0:
-            return Color.TRANSPARENT
+            return Color32.TRANSPARENT
         var red = (
             a00 * Float32(c00.red)
             + a10 * Float32(c10.red)
@@ -100,7 +100,7 @@ struct _Source(Copyable, ImplicitlyCopyable, Movable):
             + a01 * Float32(c01.blue)
             + a11 * Float32(c11.blue)
         ) / alpha
-        return Color(
+        return Color32(
             _byte(red),
             _byte(green),
             _byte(blue),

@@ -4,7 +4,7 @@ from create.math.point import Point
 from create.math.vector import Vector
 from create.math.transform import Transform
 from create.color.blend_mode import BlendMode
-from create.color.color import Color
+from create.color.color import Color, Color32
 from create.drawing.gradient import Gradient, _DeviceMapping
 from create.drawing._coverage import CoverageScratch, composite_coverage
 from create.drawing._raster import (
@@ -1209,10 +1209,10 @@ struct _Speckles(Shader):
     """A colour and an alpha of its own for each pixel, some of them opaque
     and some fully transparent."""
 
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         var n = Int(pixel.position.x) * 53 + Int(pixel.position.y) * 97
         var alphas: Array[UInt8, 4] = [255, 0, 140, 33]
-        return Color(
+        return Color32(
             UInt8(n % 256),
             UInt8(n * 7 % 256),
             UInt8(pixel.local.x * 100.0),

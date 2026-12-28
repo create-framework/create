@@ -15,7 +15,7 @@ struct Ripple(Shader):
     var time: Float32
     var center: Point32
 
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         var d = pixel.position.distance(self.center)
         var offset = sin(d / 8 - self.time * 4) * 3
         return pixel.sample(pixel.position + Vector32(offset, offset))
@@ -31,10 +31,10 @@ A shader is used in three places:
 - **Over what is drawn:** `canvas.filter(shader)` shades everything
   drawn so far on the canvas.
 
-**It calculates in `Float32`,** the precision graphics cards work in:
-`position` and `local` are `Point32`s, a number field is a `Float32`, and
-a point or vector field is a `Point32` or `Vector32`. The maths functions,
-such as `sin`, give a `Float32` for a `Float32`.
+**Use only 32-bit types in it:** `Float32`, `Point32`, `Vector32`, and
+`Color32`. A shader calculates in `Float32`, the precision graphics cards
+work in, so a `Pixel` holds these types too. The maths functions, such as
+`sin`, give a `Float32` for a `Float32`.
 
 **Its settings are its fields.** Build a new value whenever they change,
 such as every frame for a shader that moves with time:
@@ -43,13 +43,13 @@ the time, a `Float64`, to a `Float32`.
 The canvas keeps a copy of the value when it is drawn with, so two
 shapes drawn with different settings each keep their own.
 
-**Its fields are plain values:** numbers, `Bool`s, `Color`s, `Point32`s,
-`Vector32`s, and structs, `Array`s, or `Optional`s of them. A `List`, a
-`String`, or an `Image` holds its contents elsewhere in memory, where a
-graphics card couldn't read them, so a shader with such a field doesn't
-compile. Nor
-does one with a `Float64`, a `Point`, or a `Vector`. To read an image,
-filter it, and call `pixel.sample`.
+**Its fields are plain values:** numbers, `Bool`s, `Color32`s,
+`Point32`s, `Vector32`s, and structs, `Array`s, or `Optional`s of them. A
+`List`, a `String`, or an `Image` holds its contents elsewhere in memory,
+where a graphics card couldn't read them, so a shader with such a field
+doesn't compile. Nor does one with a `Float64`, a `Point`, a `Vector`, or a
+`Color`: `Color32(color)` makes a `Color32` from a `Color`. To read an
+image, filter it, and call `pixel.sample`.
 
 **`color` takes `self` read only,** since the canvas shades many pixels
 at once on several threads. It has to give a pixel's colour from the
@@ -62,7 +62,7 @@ Implements `Copyable`, `Deinitable`, `Movable`.
 ### `color`
 
 ```mojo
-def color(self, pixel: Pixel) -> Color
+def color(self, pixel: Pixel) -> Color32
 ```
 
 The colour of `pixel`, which `Pixel` describes.

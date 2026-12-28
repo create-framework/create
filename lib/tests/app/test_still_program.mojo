@@ -62,8 +62,10 @@ struct Empty(Program):
 struct Stripes(Shader):
     var count: Float32
 
-    def color(self, pixel: Pixel) -> Color:
-        return Color.MAGENTA.lerp(Color.CYAN, pixel.local.x * self.count % 1)
+    def color(self, pixel: Pixel) -> Color32:
+        return Color32.MAGENTA.lerp(
+            Color32.CYAN, pixel.local.x * self.count % 1
+        )
 
 
 struct Everything[resized: Bool](Program):
@@ -96,8 +98,8 @@ struct Everything[resized: Bool](Program):
 struct Shade(Shader):
     """Darkens what is drawn from left to right, across the whole screen."""
 
-    def color(self, pixel: Pixel) -> Color:
-        return pixel.color.lerp(Color.BLACK, pixel.local.x * 0.5)
+    def color(self, pixel: Pixel) -> Color32:
+        return pixel.color.lerp(Color32.BLACK, pixel.local.x * 0.5)
 
 
 struct Papered[resized: Bool](Program):

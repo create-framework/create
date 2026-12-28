@@ -1,7 +1,7 @@
 from std.iter import downcast
 from std.reflection import reflect
 
-from create.color.color import Color
+from create.color.color import Color32
 from .pixel import Pixel
 
 
@@ -18,7 +18,7 @@ trait Shader(Copyable, Deinitable, Movable):
         var time: Float32
         var center: Point32
 
-        def color(self, pixel: Pixel) -> Color:
+        def color(self, pixel: Pixel) -> Color32:
             var d = pixel.position.distance(self.center)
             var offset = sin(d / 8 - self.time * 4) * 3
             return pixel.sample(pixel.position + Vector32(offset, offset))
@@ -34,10 +34,10 @@ trait Shader(Copyable, Deinitable, Movable):
     - **Over what is drawn:** `canvas.filter(shader)` shades everything
       drawn so far on the canvas.
 
-    **It calculates in `Float32`,** the precision graphics cards work in:
-    `position` and `local` are `Point32`s, a number field is a `Float32`, and
-    a point or vector field is a `Point32` or `Vector32`. The maths functions,
-    such as `sin`, give a `Float32` for a `Float32`.
+    **Use only 32-bit types in it:** `Float32`, `Point32`, `Vector32`, and
+    `Color32`. A shader calculates in `Float32`, the precision graphics cards
+    work in, so a `Pixel` holds these types too. The maths functions, such as
+    `sin`, give a `Float32` for a `Float32`.
 
     **Its settings are its fields.** Build a new value whenever they change,
     such as every frame for a shader that moves with time:
@@ -46,20 +46,20 @@ trait Shader(Copyable, Deinitable, Movable):
     The canvas keeps a copy of the value when it is drawn with, so two
     shapes drawn with different settings each keep their own.
 
-    **Its fields are plain values:** numbers, `Bool`s, `Color`s, `Point32`s,
-    `Vector32`s, and structs, `Array`s, or `Optional`s of them. A `List`, a
-    `String`, or an `Image` holds its contents elsewhere in memory, where a
-    graphics card couldn't read them, so a shader with such a field doesn't
-    compile. Nor
-    does one with a `Float64`, a `Point`, or a `Vector`. To read an image,
-    filter it, and call `pixel.sample`.
+    **Its fields are plain values:** numbers, `Bool`s, `Color32`s,
+    `Point32`s, `Vector32`s, and structs, `Array`s, or `Optional`s of them. A
+    `List`, a `String`, or an `Image` holds its contents elsewhere in memory,
+    where a graphics card couldn't read them, so a shader with such a field
+    doesn't compile. Nor does one with a `Float64`, a `Point`, a `Vector`, or a
+    `Color`: `Color32(color)` makes a `Color32` from a `Color`. To read an
+    image, filter it, and call `pixel.sample`.
 
     **`color` takes `self` read only,** since the canvas shades many pixels
     at once on several threads. It has to give a pixel's colour from the
     shader's fields and the `Pixel` alone, the same colour every time.
     """
 
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         """The colour of `pixel`, which `Pixel` describes."""
         ...
 
@@ -76,7 +76,7 @@ def _check_fields[S: Shader]():
         comptime assert _is_plain[types[i]](), String(
             (
                 "a shader's fields must be plain values, such as a Float32 or a"
-                " Color, but `"
+                " Color32, but `"
             ),
             name,
             "` isn't one",
@@ -86,8 +86,8 @@ def _check_fields[S: Shader]():
                 "a shader calculates in Float32, but `",
                 name,
                 (
-                    "` holds a Float64: make it a Float32, a Point32, or a"
-                    " Vector32"
+                    "` holds or calculates in Float64: make it a Float32, a"
+                    " Point32, a Vector32, or a Color32"
                 ),
             )
 
@@ -116,11 +116,14 @@ def _is_plain[T: AnyType]() -> Bool:
 
 
 def _holds_float64[T: AnyType]() -> Bool:
-    """Whether `T`, which is plain, is a `Float64` or holds one."""
-    comptime if _is_number[T]():
-        return "DType.float64" in reflect[T].name()
-    elif _is_container[T]():
+    """Whether `T`, which is plain, is a `Float64`, holds one, or is a type
+    that calculates in it, such as a `Color`, which holds only bytes."""
+    comptime if _is_container[T]():
         return _holds_float64[_Element[T]]()
+    elif "DType.float64" in reflect[T].name():
+        return True
+    elif _is_number[T]():
+        return False
     else:
         comptime type = reflect[T]
         comptime fields = type.field_types()

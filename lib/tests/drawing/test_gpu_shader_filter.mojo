@@ -10,24 +10,24 @@ from create.app.headless import run_headless
 
 @fieldwise_init
 struct Invert(Shader):
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         var c = pixel.color
-        return Color(255 - c.red, 255 - c.green, 255 - c.blue, c.alpha)
+        return Color32(255 - c.red, 255 - c.green, 255 - c.blue, c.alpha)
 
 
 @fieldwise_init
 struct Shift(Shader):
     var offset: Vector32
 
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         return pixel.sample(pixel.position + self.offset)
 
 
 @fieldwise_init
 struct Flat(Shader):
-    var fill: Color
+    var fill: Color32
 
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         return self.fill
 
 
@@ -61,9 +61,9 @@ struct Scene[n: Int](Program):
             canvas.filter(Shift(Vector32(3, -2)))
         elif Self.n == CLIPPED:
             with canvas.clip(Rectangle((0, 0), 40, 40)):
-                canvas.filter(Flat(Color.BLUE))
+                canvas.filter(Flat(Color32.BLUE))
         elif Self.n == DRAWN_AFTER:
-            canvas.filter(Flat(Color.BLUE))
+            canvas.filter(Flat(Color32.BLUE))
             canvas.fill(Color.RED)
             canvas.rectangle((0, 0), 20, 20)
         elif Self.n == TWICE:

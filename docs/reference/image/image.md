@@ -150,9 +150,9 @@ being replaced and `pixel.sample` reads around it.
 ```mojo
 @fieldwise_init
 struct Swap(Shader):
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         var c = pixel.color
-        return Color(c.blue, c.red, c.green, c.alpha)
+        return Color32(c.blue, c.red, c.green, c.alpha)
 
 var swapped = picture.filter(Swap())
 ```

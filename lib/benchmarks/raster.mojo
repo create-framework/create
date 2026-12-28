@@ -257,10 +257,10 @@ struct Ripple(Shader):
 
     var center: Point32
 
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         var d = pixel.position.distance(self.center)
         var t = (sin(d / 6.0) + 1.0) / 2.0
-        return Color(UInt8(t * 255.0), UInt8(pixel.local.x * 255.0), 120)
+        return Color32(UInt8(t * 255.0), UInt8(pixel.local.x * 255.0), 120)
 
 
 @fieldwise_init
@@ -268,10 +268,10 @@ struct Scanlines(Shader):
     """A filter of the kind a sketch ends its frame with: every other row
     darkened, read through `sample` with a little sideways smear."""
 
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         var c = pixel.sample(pixel.position + Vector32(0.5, 0))
         if Int(pixel.position.y) % 2 == 0:
-            return c.lerp(Color.BLACK, 0.4)
+            return c.lerp(Color32.BLACK, 0.4)
         return c
 
 

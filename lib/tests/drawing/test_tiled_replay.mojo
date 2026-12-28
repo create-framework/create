@@ -191,10 +191,10 @@ struct _Rings(Shader):
 
     var spacing: Float32
 
-    def color(self, pixel: Pixel) -> Color:
+    def color(self, pixel: Pixel) -> Color32:
         var d = pixel.position.distance((0, 0))
         var t = (sin(d / self.spacing) + 1.0) / 2.0
-        return Color(
+        return Color32(
             UInt8(t * 255.0),
             UInt8(pixel.local.x * 255.0),
             UInt8(pixel.local.y * 255.0),
