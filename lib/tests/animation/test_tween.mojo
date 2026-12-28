@@ -59,7 +59,7 @@ def test_tween_advances_linearly() raises -> None:
 
 
 def test_tween_applies_its_curve() raises -> None:
-    var t = Tween(0.0, 100.0, 1.0, Easing.IN_QUAD)
+    var t = Tween(0.0, 100.0, 1.0, Easing.IN_QUADRATIC)
     t.play()
     _advance(0.5)
     assert_almost_equal(t.progress(), 0.5)

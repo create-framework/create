@@ -14,18 +14,18 @@ from create.math.easing import Easing, ease
 def _all_curves() -> List[Easing]:
     return [
         Easing.LINEAR,
-        Easing.IN_QUAD,
-        Easing.OUT_QUAD,
-        Easing.IN_OUT_QUAD,
+        Easing.IN_QUADRATIC,
+        Easing.OUT_QUADRATIC,
+        Easing.IN_OUT_QUADRATIC,
         Easing.IN_CUBIC,
         Easing.OUT_CUBIC,
         Easing.IN_OUT_CUBIC,
         Easing.IN_SINE,
         Easing.OUT_SINE,
         Easing.IN_OUT_SINE,
-        Easing.IN_EXPO,
-        Easing.OUT_EXPO,
-        Easing.IN_OUT_EXPO,
+        Easing.IN_EXPONENTIAL,
+        Easing.OUT_EXPONENTIAL,
+        Easing.IN_OUT_EXPONENTIAL,
         Easing.IN_BACK,
         Easing.OUT_BACK,
         Easing.IN_OUT_BACK,
@@ -65,25 +65,25 @@ def test_ease_linear_is_identity() raises -> None:
 
 
 def test_ease_in_curves_start_slow() raises -> None:
-    assert_true(ease(Easing.IN_QUAD, 0.5) < 0.5)
+    assert_true(ease(Easing.IN_QUADRATIC, 0.5) < 0.5)
     assert_true(ease(Easing.IN_CUBIC, 0.5) < 0.5)
     assert_true(ease(Easing.IN_SINE, 0.5) < 0.5)
-    assert_true(ease(Easing.IN_EXPO, 0.5) < 0.5)
+    assert_true(ease(Easing.IN_EXPONENTIAL, 0.5) < 0.5)
 
 
 def test_ease_out_curves_start_fast() raises -> None:
-    assert_true(ease(Easing.OUT_QUAD, 0.5) > 0.5)
+    assert_true(ease(Easing.OUT_QUADRATIC, 0.5) > 0.5)
     assert_true(ease(Easing.OUT_CUBIC, 0.5) > 0.5)
     assert_true(ease(Easing.OUT_SINE, 0.5) > 0.5)
-    assert_true(ease(Easing.OUT_EXPO, 0.5) > 0.5)
+    assert_true(ease(Easing.OUT_EXPONENTIAL, 0.5) > 0.5)
 
 
 def test_ease_in_out_curves_are_symmetric_about_the_midpoint() raises -> None:
     for curve in [
-        Easing.IN_OUT_QUAD,
+        Easing.IN_OUT_QUADRATIC,
         Easing.IN_OUT_CUBIC,
         Easing.IN_OUT_SINE,
-        Easing.IN_OUT_EXPO,
+        Easing.IN_OUT_EXPONENTIAL,
         Easing.IN_OUT_BACK,
         Easing.IN_OUT_BOUNCE,
     ]:
@@ -94,8 +94,8 @@ def test_ease_in_out_curves_are_symmetric_about_the_midpoint() raises -> None:
 
 
 def test_ease_quad_matches_its_formula() raises -> None:
-    assert_almost_equal(ease(Easing.IN_QUAD, 0.4), 0.16)
-    assert_almost_equal(ease(Easing.OUT_QUAD, 0.4), 0.64)
+    assert_almost_equal(ease(Easing.IN_QUADRATIC, 0.4), 0.16)
+    assert_almost_equal(ease(Easing.OUT_QUADRATIC, 0.4), 0.64)
 
 
 def test_ease_cubic_matches_its_formula() raises -> None:
@@ -135,14 +135,14 @@ def test_ease_bounce_stays_inside_zero_to_one() raises -> None:
 
 
 def test_ease_clamps_below_zero() raises -> None:
-    assert_equal(ease(Easing.IN_QUAD, -1.0), 0.0)
-    assert_almost_equal(ease(Easing.OUT_EXPO, -3.0), 0.0, atol=1e-9)
+    assert_equal(ease(Easing.IN_QUADRATIC, -1.0), 0.0)
+    assert_almost_equal(ease(Easing.OUT_EXPONENTIAL, -3.0), 0.0, atol=1e-9)
 
 
 def test_ease_clamps_above_one() raises -> None:
-    """`IN_EXPO` at t = 2 would be 1024 unclamped."""
-    assert_almost_equal(ease(Easing.IN_EXPO, 2.0), 1.0, atol=1e-9)
-    assert_equal(ease(Easing.IN_QUAD, 5.0), 1.0)
+    """`IN_EXPONENTIAL` at t = 2 would be 1024 unclamped."""
+    assert_almost_equal(ease(Easing.IN_EXPONENTIAL, 2.0), 1.0, atol=1e-9)
+    assert_equal(ease(Easing.IN_QUADRATIC, 5.0), 1.0)
 
 
 def test_ease_unknown_curve_passes_the_fraction_through() raises -> None:

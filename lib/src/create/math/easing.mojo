@@ -33,6 +33,9 @@ struct Easing(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
     A wrapped `Int` rather than a bare one so a stray number cannot be passed
     where a curve is expected.
+
+    Other libraries often shorten two of the names: `QUADRATIC` is their
+    "quad", and `EXPONENTIAL` their "expo".
     """
 
     var value: Int
@@ -40,9 +43,9 @@ struct Easing(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     comptime LINEAR = Easing(0)
     """No easing: the fraction passes through unchanged."""
 
-    comptime IN_QUAD = Easing(1)
-    comptime OUT_QUAD = Easing(2)
-    comptime IN_OUT_QUAD = Easing(3)
+    comptime IN_QUADRATIC = Easing(1)
+    comptime OUT_QUADRATIC = Easing(2)
+    comptime IN_OUT_QUADRATIC = Easing(3)
 
     comptime IN_CUBIC = Easing(4)
     comptime OUT_CUBIC = Easing(5)
@@ -52,9 +55,9 @@ struct Easing(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     comptime OUT_SINE = Easing(8)
     comptime IN_OUT_SINE = Easing(9)
 
-    comptime IN_EXPO = Easing(10)
-    comptime OUT_EXPO = Easing(11)
-    comptime IN_OUT_EXPO = Easing(12)
+    comptime IN_EXPONENTIAL = Easing(10)
+    comptime OUT_EXPONENTIAL = Easing(11)
+    comptime IN_OUT_EXPONENTIAL = Easing(12)
 
     comptime IN_BACK = Easing(13)
     comptime OUT_BACK = Easing(14)
@@ -80,12 +83,12 @@ struct Easing(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     def write_to[W: Writer](self, mut writer: W):
         if self == Easing.LINEAR:
             writer.write("Easing.LINEAR")
-        elif self == Easing.IN_QUAD:
-            writer.write("Easing.IN_QUAD")
-        elif self == Easing.OUT_QUAD:
-            writer.write("Easing.OUT_QUAD")
-        elif self == Easing.IN_OUT_QUAD:
-            writer.write("Easing.IN_OUT_QUAD")
+        elif self == Easing.IN_QUADRATIC:
+            writer.write("Easing.IN_QUADRATIC")
+        elif self == Easing.OUT_QUADRATIC:
+            writer.write("Easing.OUT_QUADRATIC")
+        elif self == Easing.IN_OUT_QUADRATIC:
+            writer.write("Easing.IN_OUT_QUADRATIC")
         elif self == Easing.IN_CUBIC:
             writer.write("Easing.IN_CUBIC")
         elif self == Easing.OUT_CUBIC:
@@ -98,12 +101,12 @@ struct Easing(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             writer.write("Easing.OUT_SINE")
         elif self == Easing.IN_OUT_SINE:
             writer.write("Easing.IN_OUT_SINE")
-        elif self == Easing.IN_EXPO:
-            writer.write("Easing.IN_EXPO")
-        elif self == Easing.OUT_EXPO:
-            writer.write("Easing.OUT_EXPO")
-        elif self == Easing.IN_OUT_EXPO:
-            writer.write("Easing.IN_OUT_EXPO")
+        elif self == Easing.IN_EXPONENTIAL:
+            writer.write("Easing.IN_EXPONENTIAL")
+        elif self == Easing.OUT_EXPONENTIAL:
+            writer.write("Easing.OUT_EXPONENTIAL")
+        elif self == Easing.IN_OUT_EXPONENTIAL:
+            writer.write("Easing.IN_OUT_EXPONENTIAL")
         elif self == Easing.IN_BACK:
             writer.write("Easing.IN_BACK")
         elif self == Easing.OUT_BACK:
@@ -163,7 +166,7 @@ def ease(curve: Easing, t: Number) -> Float64:
 
     `t` is clamped to 0..1 first, unlike `lerp`, easing does not extrapolate.
     The curves are not linear, so an out-of-range input does not continue the
-    motion sensibly: `IN_EXPO` at `t = 2.0` would return 1024.
+    motion sensibly: `IN_EXPONENTIAL` at `t = 2.0` would return 1024.
 
     The `BACK` and `ELASTIC` curves deliberately leave 0..1 in the *middle* of
     their run, overshooting the target before settling. Anything consuming the
@@ -184,11 +187,11 @@ def _ease[dtype: DType, //](curve: Easing, t: NumberOf[dtype]) -> Scalar[dtype]:
     if curve == Easing.LINEAR:
         return x
 
-    if curve == Easing.IN_QUAD:
+    if curve == Easing.IN_QUADRATIC:
         return x * x
-    if curve == Easing.OUT_QUAD:
+    if curve == Easing.OUT_QUADRATIC:
         return 1.0 - (1.0 - x) * (1.0 - x)
-    if curve == Easing.IN_OUT_QUAD:
+    if curve == Easing.IN_OUT_QUADRATIC:
         if x < 0.5:
             return 2.0 * x * x
         var u = -2.0 * x + 2.0
@@ -212,15 +215,15 @@ def _ease[dtype: DType, //](curve: Easing, t: NumberOf[dtype]) -> Scalar[dtype]:
     if curve == Easing.IN_OUT_SINE:
         return -(cos(PI * x) - 1.0) / 2.0
 
-    if curve == Easing.IN_EXPO:
+    if curve == Easing.IN_EXPONENTIAL:
         if x == 0.0:
             return 0.0
         return pow(Scalar[dtype](2.0), 10.0 * x - 10.0)
-    if curve == Easing.OUT_EXPO:
+    if curve == Easing.OUT_EXPONENTIAL:
         if x == 1.0:
             return 1.0
         return 1.0 - pow(Scalar[dtype](2.0), -10.0 * x)
-    if curve == Easing.IN_OUT_EXPO:
+    if curve == Easing.IN_OUT_EXPONENTIAL:
         if x == 0.0:
             return 0.0
         if x == 1.0:
