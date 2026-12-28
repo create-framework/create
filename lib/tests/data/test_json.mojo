@@ -13,7 +13,7 @@ from create._native import (
     entry,
     layout_of,
 )
-from create.data import JSON, JSONKind
+from create.data import JSON
 from create.data.json import _ReadJSON, _SaveJSON
 from std.os import makedirs
 
@@ -48,11 +48,36 @@ def test_reads_nested_values() raises -> None:
     assert_equal(config["enemies"][1]["name"].string(), "bat")
 
 
-def test_kind_len_and_contains() raises -> None:
+def _kinds(value: JSON) -> String:
+    """The name of every `is_` method that is true of `value`."""
+    var names = String()
+    if value.is_object():
+        names += "object "
+    if value.is_array():
+        names += "array "
+    if value.is_string():
+        names += "string "
+    if value.is_number():
+        names += "number "
+    if value.is_bool():
+        names += "bool "
+    if value.is_null():
+        names += "null "
+    return names
+
+
+def test_each_value_is_exactly_one_kind() raises -> None:
+    assert_equal(_kinds(JSON.parse("{}")), "object ")
+    assert_equal(_kinds(JSON.parse("[]")), "array ")
+    assert_equal(_kinds(JSON.parse('""')), "string ")
+    assert_equal(_kinds(JSON.parse("0")), "number ")
+    assert_equal(_kinds(JSON.parse("0.5")), "number ")
+    assert_equal(_kinds(JSON.parse("false")), "bool ")
+    assert_equal(_kinds(JSON.parse("null")), "null ")
+
+
+def test_len_and_contains() raises -> None:
     var config = JSON.load(FIXTURES + "config.json")
-    assert_equal(config.kind(), JSONKind.OBJECT)
-    assert_equal(config["enemies"].kind(), JSONKind.ARRAY)
-    assert_equal(config["volume"].kind(), JSONKind.NUMBER)
     assert_equal(len(config["enemies"]), 2)
     assert_equal(len(config["player"]), 3)
     assert_equal(len(config["title"]), 0)
@@ -256,7 +281,7 @@ def test_deep_nesting_raises_instead_of_crashing() raises -> None:
         ok += "["
     for _ in range(512):
         ok += "]"
-    assert_equal(JSON.parse(ok).kind(), JSONKind.ARRAY)
+    assert_true(JSON.parse(ok).is_array())
 
 
 def test_prints_as_compact_json() raises -> None:
@@ -276,11 +301,6 @@ def test_every_fixture_round_trips() raises -> None:
         with open(source_path(FIXTURES + name), "r") as f:
             _round_trips(f.read())
     _round_trips("[0.1, 1e-7, -0.0, 1.7976931348623157e308, 5e-324]")
-
-
-def test_kind_prints_as_written() raises -> None:
-    assert_equal(String(JSONKind.OBJECT), "JSONKind.OBJECT")
-    assert_equal(String(JSONKind(9)), "JSONKind(9)")
 
 
 def test_root_preamble_reaches_json() raises -> None:

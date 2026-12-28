@@ -79,7 +79,7 @@ page:
 | [capture](../docs/guide/media/capture.md) | `save_image`, `save_screenshot`, recording GIFs, saving or recording part of the screen with a `Rectangle`, naming the files with `FileNaming` |
 | [files](../docs/guide/data/files.md) | the `files` package: `load_text` and `save_text`, `list_folder`, `make_folder`, `path_exists`, `save_path` and the save folder, atomic saves, file paths and `source_path` |
 | [tables](../docs/guide/data/tables.md) | `Table` and `TableRow` (CSV/TSV): reading, saving, finding, counting, and removing rows and columns |
-| [json](../docs/guide/data/json.md) | `JSON`, `JSONKind`: reading, editing, building a document, missing fields |
+| [json](../docs/guide/data/json.md) | `JSON`: reading, asking what kind of value one is, editing, building a document, missing fields |
 | [xml](../docs/guide/data/xml.md) | `XML`: attributes and child elements, `find_all`, text and mixed content, what a file may hold, building and saving a document |
 | [angles](../docs/guide/math/angles.md) | radians, `PI`/`TAU`, `sin`/`cos`, `Point.angle_to`, `Vector.angle`, and `atan2`, `degrees`/`radians` |
 | [transforms](../docs/guide/math/transforms.md) | `Transform`, `canvas.translate`/`rotate`/`scale`, `with canvas.transform()`, `@`, `apply`, `inverse`, and `Matrix` |

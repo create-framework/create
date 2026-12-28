@@ -18,7 +18,7 @@ def failures(init: str, **modules: str) -> list:
 class OneTypePerFileTest(unittest.TestCase):
     def test_snake_case(self):
         self.assertEqual(snake_case("FontWeight"), "font_weight")
-        self.assertEqual(snake_case("JSONKind"), "json_kind")
+        self.assertEqual(snake_case("HTTPServer"), "http_server")
         self.assertEqual(snake_case("JSON"), "json")
         self.assertEqual(snake_case("Shape"), "shape")
 

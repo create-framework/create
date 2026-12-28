@@ -133,13 +133,45 @@ def detach(self) -> Self
 
 A copy of this value as a document of its own, which changes apart from this one. Only what the value holds is copied, so the values an edit replaced are left behind.
 
-### `kind`
+### `is_object`
 
 ```mojo
-def kind(self) -> JSONKind
+def is_object(self) -> Bool
 ```
 
-Which kind of value this is.
+Whether this is an object.
+
+### `is_array`
+
+```mojo
+def is_array(self) -> Bool
+```
+
+Whether this is an array.
+
+### `is_string`
+
+```mojo
+def is_string(self) -> Bool
+```
+
+Whether this is a string.
+
+### `is_number`
+
+```mojo
+def is_number(self) -> Bool
+```
+
+Whether this is a number, whole or not.
+
+### `is_bool`
+
+```mojo
+def is_bool(self) -> Bool
+```
+
+Whether this is a bool.
 
 ### `is_null`
 
