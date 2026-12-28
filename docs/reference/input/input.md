@@ -154,7 +154,7 @@ def keyboard_events(self) -> ref[self._keyboard._events] List[KeyboardEvent]
 This frame's keyboard events, in the order they came: every press, repeat, and release, and the text typed, each with its time. Empty on a frame nothing happened.
 
 The presses say where the frame ended; the events keep what they
-lose. Down, up, and down again in one frame are two `PRESS`es,
+lose. Down, up, and down again in one frame are two presses,
 though `just_pressed` is true once, and two keys pressed in the
 same frame come in the order they went down.
 
@@ -167,9 +167,9 @@ def mouse_events(self) -> ref[self._mouse._events] List[MouseEvent]
 This frame's mouse events, in the order they came: every move, press, release, and scroll, each with the pointer's position and its time. Empty on a frame nothing happened.
 
 The readings say where the frame ended; the events keep what they
-lose. Three moves in a frame are three `MOVE`s, though
+lose. Three moves in a frame are three events, though
 `mouse_position` holds only the last, and two clicks in one frame
-are two `PRESS`es, each where it happened.
+are two presses, each where it happened.
 
 ### `gamepad_events`
 
@@ -183,8 +183,8 @@ def gamepad_events(
 
 This frame's events for player `player`'s gamepad, in the order they came: every press, release, and axis move, each with its time. Empty on a frame nothing happened.
 
-A button tapped twice in one frame is two `PRESS`es, though
-`just_pressed` is true once, and an `AXIS` event holds the reading
+A button tapped twice in one frame is two presses, though
+`just_pressed` is true once, and an axis event holds the reading
 before the dead zone. A negative `player` stops the program.
 
 ### `is_gamepad_connected`

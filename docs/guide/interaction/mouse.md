@@ -44,21 +44,22 @@ move with the camera.
 `mouse_position` is where the pointer is at the end of the frame. A quick flick of the mouse passes
 through many points on its way there, and `app.input.mouse_events()` keeps every one: it lists
 everything the mouse did this frame, in the order it came (see [Every event, in
-order](input.md#every-event-in-order)). Each item is a `MouseEvent`, whose `kind` is one of:
+order](input.md#every-event-in-order)). Each item is a `MouseEvent`, and its methods ask what
+happened:
 
-| Kind | What happened | Fields that are set |
+| Method | What happened | Fields that are set |
 |---|---|---|
-| `MouseEventKind.MOVE` | The pointer moved | `movement` |
-| `MouseEventKind.PRESS` | A button went down | `button` |
-| `MouseEventKind.RELEASE` | A button came up | `button` |
-| `MouseEventKind.WHEEL` | The wheel turned | `wheel` |
+| `event.is_move()` | The pointer moved | `movement` |
+| `event.is_press()` | A button went down | `button` |
+| `event.is_release()` | A button came up | `button` |
+| `event.is_wheel()` | The wheel turned | `wheel` |
 
 Every event also has `position`, where the pointer was at the time, in screen space like
-`app.input.mouse_position`, and its `time`. `event.is_press()` and `event.is_release()` ask about
-the left button, or the one you name.
+`app.input.mouse_position`, and its `time`. `is_press` and `is_release` ask about any button, or
+about one when you name it: `event.is_press(Mouse.LEFT)`.
 
 A drawing program that joins the pointer's positions once a frame draws a quick curve as a few
-straight lines. Joining the position of every `MOVE` event follows the curve as the pointer made it.
+straight lines. Joining the positions of the moves follows the curve as the pointer made it.
 Following the presses and releases among the events, rather than asking `is_pressed` once a frame,
 starts and ends each line exactly where the button went down and came up:
 
@@ -79,11 +80,11 @@ struct Sketchbook(Program):
     def update(mut self, mut app: App, mut canvas: Canvas):
         canvas.stroke(Color.BLACK, thickness=3)
         for event in app.input.mouse_events():
-            if event.is_press():
+            if event.is_press(Mouse.LEFT):
                 self.drawing = True
-            elif event.is_release():
+            elif event.is_release(Mouse.LEFT):
                 self.drawing = False
-            elif event.kind == MouseEventKind.MOVE and self.drawing:
+            elif event.is_move() and self.drawing:
                 canvas.line(self.last, event.position)
             self.last = event.position
 
@@ -92,7 +93,7 @@ def main() raises:
     run[Sketchbook]("Sketchbook")
 ```
 
-Two clicks within one frame are two `PRESS` events, each with its own `position`, while
+Two clicks within one frame are two presses, each with its own `position`, while
 `mouse_press_position` holds only the second.
 
 ## What is under the pointer

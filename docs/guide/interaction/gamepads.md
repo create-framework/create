@@ -78,18 +78,18 @@ The other buttons are named for what they are:
 ## Every press and move, in order
 
 `app.input.gamepad_events()` lists everything the pad did this frame, in the order it came (see
-[Every event, in order](input.md#every-event-in-order)). Each item is a `GamepadEvent`, whose `kind`
-is one of:
+[Every event, in order](input.md#every-event-in-order)). Each item is a `GamepadEvent`, and its
+methods ask what happened:
 
-| Kind | What happened | Fields that are set |
+| Method | What happened | Fields that are set |
 |---|---|---|
-| `GamepadEventKind.PRESS` | A button went down | `button` |
-| `GamepadEventKind.RELEASE` | A button came up | `button` |
-| `GamepadEventKind.AXIS` | A stick or a trigger moved | `axis`, `value` |
+| `event.is_press()` | A button went down | `button` |
+| `event.is_release()` | A button came up | `button` |
+| `event.is_axis()` | A stick or a trigger moved | `axis`, `value` |
 
-Every event also has its `time`. `event.is_press(button)` and `event.is_release(button)` ask about
-one button. A button tapped twice within one frame is two `PRESS` events, though `just_pressed` is
-true only once:
+Every event also has its `time`. `is_press` and `is_release` ask about any button, or about one when
+you name it: `event.is_press(Gamepad.SOUTH)`. A button tapped twice within one frame is two presses,
+though `just_pressed` is true only once:
 
 ```mojo
 # In `update`: count every tap of the south button.
@@ -98,11 +98,12 @@ for event in app.input.gamepad_events():
         self.taps += 1
 ```
 
-An `AXIS` event's `axis` says which axis moved, a `GamepadAxis`: `LEFT_X`, `LEFT_Y`, `RIGHT_X`, and
-`RIGHT_Y` for the sticks, and `LEFT_TRIGGER` and `RIGHT_TRIGGER`. Its `value` is where that axis
-moved to: from -1 to 1 for a stick, with y increasing upwards, and from 0 to 1 for a trigger. It is
-the reading as the pad sent it, without the dead zone, so even a slight move shows. A trigger pulled
-past `Input.GAMEPAD_TRIGGER_PRESS` gives its `AXIS` event, then a `PRESS` of its button.
+When a stick or a trigger moves, the event's `axis` says which axis it was, a `GamepadAxis`:
+`LEFT_X`, `LEFT_Y`, `RIGHT_X`, and `RIGHT_Y` for the sticks, and `LEFT_TRIGGER` and `RIGHT_TRIGGER`.
+Its `value` is where that axis moved to: from -1 to 1 for a stick, with y increasing upwards, and
+from 0 to 1 for a trigger. It is the reading as the pad sent it, without the dead zone, so even a
+slight move shows. A trigger pulled past `Input.GAMEPAD_TRIGGER_PRESS` gives its axis event, then a
+press of its button.
 
 ## Rumble
 

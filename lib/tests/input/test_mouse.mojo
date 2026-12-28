@@ -6,8 +6,7 @@ from std.testing import (
     assert_true,
 )
 from create.input.input import Input
-from create.input.mouse_event import MouseEvent
-from create.input.mouse_event_kind import MouseEventKind
+from create.input.mouse_event import MouseEvent, _MouseEventKind
 from create.input.mouse import Mouse
 from create.math.point import Point
 from create.math.vector import Vector
@@ -235,7 +234,7 @@ def test_every_move_in_a_frame_is_an_event() raises -> None:
     _ = apply_events(events, Viewport(), app)
     ref log = app.input.mouse_events()
     assert_equal(len(log), 3)
-    assert_equal(log[0].kind, MouseEventKind.MOVE)
+    assert_true(log[0].is_move())
     assert_equal(log[0].position, Point(1.0, -2.0))
     assert_equal(log[1].position, Point(3.0, -5.0))
     assert_equal(log[1].movement, Vector(2.0, -3.0))
@@ -251,11 +250,11 @@ def test_two_clicks_in_one_frame_keep_where_each_happened() raises -> None:
     ]
     _ = apply_events(events, Viewport(), app)
     ref log = app.input.mouse_events()
-    assert_true(log[0].is_press())
+    assert_true(log[0].is_press(Mouse.LEFT))
     assert_equal(log[0].position, Point(10.0, -10.0))
-    assert_true(log[1].is_release())
+    assert_true(log[1].is_release(Mouse.LEFT))
     assert_equal(log[1].position, Point(12.0, -10.0))
-    assert_true(log[2].is_press())
+    assert_true(log[2].is_press(Mouse.LEFT))
     assert_equal(log[2].position, Point(40.0, -30.0))
     assert_false(log[0].is_press(Mouse.RIGHT))
 
@@ -268,7 +267,7 @@ def test_a_scroll_is_a_wheel_event_where_the_pointer_is() raises -> None:
     ]
     _ = apply_events(events, Viewport(), app)
     ref log = app.input.mouse_events()
-    assert_equal(log[1].kind, MouseEventKind.WHEEL)
+    assert_true(log[1].is_wheel())
     assert_equal(log[1].wheel, Vector(0.0, 0.5))
     assert_equal(log[1].position, Point(5.0, -5.0))
     assert_equal(log[1].button, Mouse.NONE)
@@ -324,20 +323,65 @@ def test_a_mouse_events_time_is_on_the_real_clock() raises -> None:
     assert_almost_equal(log[2].time, 0.3)
 
 
-def test_a_mouse_event_prints_in_keyword_form() raises -> None:
+def _kinds(event: MouseEvent) -> String:
+    """The name of every `is_` method that is true of `event`."""
+    var names = String()
+    if event.is_press():
+        names += "press "
+    if event.is_release():
+        names += "release "
+    if event.is_move():
+        names += "move "
+    if event.is_wheel():
+        names += "wheel "
+    return names
+
+
+def test_each_event_is_exactly_one_kind_whatever_the_button() raises -> None:
+    var app = App()
+    var events: List[Event] = [
+        MouseMoved(5.0, 5.0),
+        MouseButtonDown(Mouse.RIGHT.value, 5.0, 5.0),
+        MouseWheel(0.0, 0.5),
+        MouseButtonUp(Mouse.RIGHT.value, 5.0, 5.0),
+    ]
+    _ = apply_events(events, Viewport(), app)
+    ref log = app.input.mouse_events()
+    assert_equal(_kinds(log[0]), "move ")
+    assert_equal(_kinds(log[1]), "press ")
+    assert_equal(_kinds(log[2]), "wheel ")
+    assert_equal(_kinds(log[3]), "release ")
+
+
+def test_naming_a_button_asks_about_that_one() raises -> None:
+    var app = App()
+    var events: List[Event] = [
+        MouseButtonDown(Mouse.RIGHT.value, 5.0, 5.0),
+        MouseButtonUp(Mouse.RIGHT.value, 5.0, 5.0),
+    ]
+    _ = apply_events(events, Viewport(), app)
+    ref log = app.input.mouse_events()
+    assert_true(log[0].is_press(Mouse.RIGHT))
+    assert_false(log[0].is_press(Mouse.LEFT))
+    assert_true(log[1].is_release(Mouse.RIGHT))
+    assert_false(log[1].is_release(Mouse.LEFT))
+
+
+def test_a_mouse_event_prints_what_happened() raises -> None:
     var event = MouseEvent(
-        MouseEventKind.PRESS, (1, 2), button=Mouse.LEFT, time=0.5
+        _kind=_MouseEventKind.PRESS,
+        _position=(1, 2),
+        _button=Mouse.LEFT,
+        _time=0.5,
     )
     assert_equal(
         String(event),
         (
-            "MouseEvent(kind=MouseEventKind.PRESS, position=Point(1.0, 2.0),"
+            "MouseEvent(press, position=Point(1.0, 2.0),"
             " button=Mouse.LEFT, movement=Vector(0.0, 0.0),"
             " wheel=Vector(0.0, 0.0), time=0.5)"
         ),
     )
-    assert_equal(String(MouseEventKind.WHEEL), "MouseEventKind.WHEEL")
-    assert_equal(String(MouseEventKind(9)), "MouseEventKind(9)")
 
 
 def main() raises:

@@ -1,8 +1,34 @@
-from create.math.number import Number
-
 from .gamepad_axis import GamepadAxis
 from .gamepad import Gamepad
-from .gamepad_event_kind import GamepadEventKind
+
+
+struct _GamepadEventKind(Equatable, ImplicitlyCopyable, Movable, Writable):
+    """What happened in a `GamepadEvent`."""
+
+    var value: Int
+
+    comptime PRESS = _GamepadEventKind(0)
+    """A button went down."""
+    comptime RELEASE = _GamepadEventKind(1)
+    """A button came up, or was let go because the window lost focus or
+    the pad disconnected."""
+    comptime AXIS = _GamepadEventKind(2)
+    """A stick or a trigger moved."""
+
+    def __init__(out self, value: Int):
+        self.value = value
+
+    def __eq__(self, other: _GamepadEventKind) -> Bool:
+        return self.value == other.value
+
+    def write_to[W: Writer](self, mut writer: W):
+        """The kind as its event prints it, named as its `is_` method is."""
+        if self == _GamepadEventKind.PRESS:
+            writer.write("press")
+        elif self == _GamepadEventKind.RELEASE:
+            writer.write("release")
+        else:
+            writer.write("axis")
 
 
 struct GamepadEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
@@ -11,7 +37,7 @@ struct GamepadEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
     that pad's events in the order they came.
 
     The gamepad's readings say where the frame ended, and the events keep
-    what they lose: a button tapped twice in one frame is two `PRESS`es,
+    what they lose: a button tapped twice in one frame is two presses,
     and of two buttons pressed in one frame, the one that went down first
     comes first in the list.
 
@@ -22,21 +48,20 @@ struct GamepadEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
             self.taps += 1
     ```
 
-    A field the kind doesn't use holds its empty value: `button` is
-    `Gamepad.NONE` for `AXIS`, and `axis` is `GamepadAxis.NONE` and
-    `value` 0 for `PRESS` and `RELEASE`.
+    The `is_` methods say what happened. A field the event doesn't use holds
+    its empty value: `button` is `Gamepad.NONE` for an axis moving, and `axis`
+    is `GamepadAxis.NONE` and `value` 0 for a press or a release.
     """
 
-    var kind: GamepadEventKind
-    """What happened: `PRESS`, `RELEASE`, or `AXIS`."""
+    var _kind: _GamepadEventKind
     var button: Gamepad
-    """The button that went down or came up, for `PRESS` and `RELEASE`. A
+    """The button that went down or came up, for a press or a release. A
     trigger pulled past `Input.GAMEPAD_TRIGGER_PRESS` is
     `Gamepad.LEFT_TRIGGER` or `RIGHT_TRIGGER`."""
     var axis: GamepadAxis
-    """The axis that moved, for `AXIS`."""
+    """The axis that moved, if one did."""
     var value: Float64
-    """Where the axis moved to, for `AXIS`: -1 to 1 for a stick, y up, and 0
+    """Where the axis moved to: -1 to 1 for a stick, y up, and 0
     to 1 for a trigger. It is the reading as the pad sent it, before the
     stick's dead zone, so it shows every small move."""
     var time: Float64
@@ -48,32 +73,46 @@ struct GamepadEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
 
     def __init__(
         out self,
-        kind: GamepadEventKind,
         *,
-        button: Gamepad = Gamepad.NONE,
-        axis: GamepadAxis = GamepadAxis.NONE,
-        value: Number = 0.0,
-        time: Number = 0.0,
+        _kind: _GamepadEventKind,
+        _button: Gamepad = Gamepad.NONE,
+        _axis: GamepadAxis = GamepadAxis.NONE,
+        _value: Float64 = 0.0,
+        _time: Float64 = 0.0,
     ):
-        self.kind = kind
-        self.button = button
-        self.axis = axis
-        self.value = Float64(value)
-        self.time = Float64(time)
+        self._kind = _kind
+        self.button = _button
+        self.axis = _axis
+        self.value = _value
+        self.time = _time
+
+    def is_press(self) -> Bool:
+        """Whether this is a button going down, whichever it is."""
+        return self._kind == _GamepadEventKind.PRESS
 
     def is_press(self, button: Gamepad) -> Bool:
-        """Whether this is `button` going down. Whether a button is held
-        now is `Gamepad.is_pressed`."""
-        return self.kind == GamepadEventKind.PRESS and self.button == button
+        """Whether this is `button` going down. Whether a button is held now
+        is `Input.is_pressed`."""
+        return self._kind == _GamepadEventKind.PRESS and self.button == button
+
+    def is_release(self) -> Bool:
+        """Whether this is a button coming up, whichever it is, or let go
+        because the window lost focus or the pad disconnected."""
+        return self._kind == _GamepadEventKind.RELEASE
 
     def is_release(self, button: Gamepad) -> Bool:
         """Whether this is `button` coming up."""
-        return self.kind == GamepadEventKind.RELEASE and self.button == button
+        return self._kind == _GamepadEventKind.RELEASE and self.button == button
+
+    def is_axis(self) -> Bool:
+        """Whether this is a stick or a trigger moving: `axis` says which, and
+        `value` where to."""
+        return self._kind == _GamepadEventKind.AXIS
 
     def write_to[W: Writer](self, mut writer: W):
         writer.write(
-            "GamepadEvent(kind=",
-            self.kind,
+            "GamepadEvent(",
+            self._kind,
             ", button=",
             self.button,
             ", axis=",

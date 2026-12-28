@@ -1,7 +1,6 @@
 from ._claim import _Claim
 from .key import Key, _KeySet
-from .keyboard_event import KeyboardEvent
-from .keyboard_event_kind import KeyboardEventKind
+from .keyboard_event import KeyboardEvent, _KeyboardEventKind
 
 
 struct _KeyboardState(Copyable, Movable):
@@ -51,7 +50,7 @@ struct _KeyboardState(Copyable, Movable):
         frame nothing happened.
 
         The flags say where the frame ended; the events keep what they
-        lose. Down, up, and down again in one frame are two `PRESS`es,
+        lose. Down, up, and down again in one frame are two presses,
         though `just_pressed` is true once, and two keys pressed in the
         same frame come in the order they went down.
         """
@@ -69,9 +68,9 @@ struct _KeyboardState(Copyable, Movable):
         # A KeyDown for a key already held is SDL's auto-repeat: typed, but
         # not a new press.
         self._typed.set(key)
-        var kind = KeyboardEventKind.REPEAT
+        var kind = _KeyboardEventKind.REPEAT
         if not self.is_pressed(key):
-            kind = KeyboardEventKind.PRESS
+            kind = _KeyboardEventKind.PRESS
             self._held.set(key)
             self._just_pressed.set(key)
         self._events.append(self._event(kind, key, label, "", time))
@@ -84,29 +83,29 @@ struct _KeyboardState(Copyable, Movable):
         self._held.clear(key)
         self._just_released.set(key)
         self._events.append(
-            self._event(KeyboardEventKind.RELEASE, key, 0, "", time)
+            self._event(_KeyboardEventKind.RELEASE, key, 0, "", time)
         )
 
     def _release_all(mut self, time: Float64 = 0.0):
         """Let go of every held key, each with its released edge and a
-        `RELEASE` event at `time`: the window lost focus, and keys let go
+        release event at `time`: the window lost focus, and keys let go
         while it is away send it nothing."""
         var held = self._held._keys.copy()
         self._held.clear_all()
         for key in held:
             self._just_released.set(key)
             self._events.append(
-                self._event(KeyboardEventKind.RELEASE, key, 0, "", time)
+                self._event(_KeyboardEventKind.RELEASE, key, 0, "", time)
             )
 
     def _type_text(mut self, text: String, time: Float64 = 0.0):
         self._events.append(
-            self._event(KeyboardEventKind.TEXT, Key.NONE, 0, text, time)
+            self._event(_KeyboardEventKind.TEXT, Key.NONE, 0, text, time)
         )
 
     def _event(
         self,
-        kind: KeyboardEventKind,
+        kind: _KeyboardEventKind,
         key: Key,
         label: Int,
         text: String,
@@ -114,13 +113,13 @@ struct _KeyboardState(Copyable, Movable):
     ) -> KeyboardEvent:
         """An event, with the modifiers as they are held now."""
         return KeyboardEvent(
-            kind,
-            key,
-            text,
-            ctrl=self.is_pressed(Key.CTRL),
-            shift=self.is_pressed(Key.SHIFT),
-            alt=self.is_pressed(Key.ALT),
-            super_key=self.is_pressed(Key.SUPER),
-            time=time,
+            _kind=kind,
+            _key=key,
+            _text=text,
+            _ctrl=self.is_pressed(Key.CTRL),
+            _shift=self.is_pressed(Key.SHIFT),
+            _alt=self.is_pressed(Key.ALT),
+            _super_key=self.is_pressed(Key.SUPER),
+            _time=time,
             _label=label,
         )

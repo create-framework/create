@@ -4,7 +4,6 @@ from std.sys.info import CompilationTarget
 
 from create.input.key import Key
 from create.input.keyboard_event import KeyboardEvent
-from create.input.keyboard_event_kind import KeyboardEventKind
 
 from create.app import App
 
@@ -73,9 +72,9 @@ struct _TextBuffer(Copyable, Movable):
         # Copied, since copy and cut write to the app it lives on.
         var events = app.input.keyboard_events().copy()
         for event in events:
-            if event.kind == KeyboardEventKind.TEXT:
+            if event.is_text():
                 self.insert(event.text)
-            elif event.kind != KeyboardEventKind.RELEASE:
+            elif event.is_press() or event.is_repeat():
                 self._apply(event, app)
 
     def _apply(mut self, event: KeyboardEvent, mut app: App):

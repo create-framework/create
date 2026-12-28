@@ -1,6 +1,6 @@
 struct GamepadAxis(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """One of a gamepad's analogue axes: a stick's x or y, or a trigger.
-    A `GamepadEvent` of kind `AXIS` names the axis that moved, and
+    A `GamepadEvent` for an axis names the one that moved, and
     `Input.bind_axis` takes one as what an axis action reads, from -1 to
     1.
 
@@ -8,7 +8,7 @@ struct GamepadAxis(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     right, and `LEFT_Y` and `RIGHT_Y` its upwards position, positive up, as
     `Input.gamepad_left_stick` reads them. `LEFT_TRIGGER` and `RIGHT_TRIGGER` read
     from 0 (released) to 1 (pulled all the way). `NONE` is no axis, what a
-    `GamepadEvent` of another kind holds.
+    `GamepadEvent` for a button holds.
 
     `from_name` maps an axis's name (`"left_x"`, `"right_trigger"`) to it,
     for a binding read from a file.

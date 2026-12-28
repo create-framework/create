@@ -13,7 +13,6 @@ from .key import Key
 from .keyboard_event import KeyboardEvent
 from .mouse import Mouse
 from .mouse_event import MouseEvent
-from .mouse_event_kind import MouseEventKind
 from .stick import Stick
 from ._keyboard import _KeyboardState
 from ._mouse import _MouseState
@@ -261,7 +260,7 @@ struct Input(Copyable, Movable):
         Empty on a frame nothing happened.
 
         The presses say where the frame ended; the events keep what they
-        lose. Down, up, and down again in one frame are two `PRESS`es,
+        lose. Down, up, and down again in one frame are two presses,
         though `just_pressed` is true once, and two keys pressed in the
         same frame come in the order they went down.
         """
@@ -273,9 +272,9 @@ struct Input(Copyable, Movable):
         time. Empty on a frame nothing happened.
 
         The readings say where the frame ended; the events keep what they
-        lose. Three moves in a frame are three `MOVE`s, though
+        lose. Three moves in a frame are three events, though
         `mouse_position` holds only the last, and two clicks in one frame
-        are two `PRESS`es, each where it happened.
+        are two presses, each where it happened.
         """
         return self._mouse._events
 
@@ -289,8 +288,8 @@ struct Input(Copyable, Movable):
         they came: every press, release, and axis move, each with its time.
         Empty on a frame nothing happened.
 
-        A button tapped twice in one frame is two `PRESS`es, though
-        `just_pressed` is true once, and an `AXIS` event holds the reading
+        A button tapped twice in one frame is two presses, though
+        `just_pressed` is true once, and an axis event holds the reading
         before the dead zone. A negative `player` stops the program.
         """
         return self._pad(

@@ -169,7 +169,8 @@ A public value type implements `Writable` and prints as it would be written in s
   `Easing(99)`).
 - In keyword form otherwise, labelled by the constructor's keywords where it has them
   (`Circle(position=Point(0.0, 0.0), radius=5.0)`) and by public field names where it doesn't
-  (`Time`, `Tween`). Private fields are left out.
+  (`Time`, `Tween`). Private fields are left out, but an input event opens with what happened, named
+  as its `is_` method is: `KeyboardEvent(press, key=Key.A, …)`.
 
 Resource handles (`Image`, `PixelBuffer`, `Sound`, `Audio`, `Playback`, `Microphone`) and shared
 assets (`Animation`, `Drawing`) are not printable. Neither are the run's state and its drawing
