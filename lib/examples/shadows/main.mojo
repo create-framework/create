@@ -79,7 +79,7 @@ struct Shadows(Program):
             Button("Reset", style=Button.TONAL), self.panel
         )
 
-        self.logo = Image.load("../../../assets/logo/png/logo-light-cutout.png")
+        self.logo = Image.load("../../../assets/logo/png/logo-white-cutout.png")
         self.angle = 0
 
     def put_back(mut self):

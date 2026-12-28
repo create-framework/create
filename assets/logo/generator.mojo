@@ -2,8 +2,8 @@
 
     pixi run logo
 
-A file's name says how it is drawn: `logo` is in colour on white, `-dark` is
-black on white, and `-light` is white on black. A `-cutout` has no background,
+A file's name says how it is drawn: `logo` is in colour on white, `-black` is
+black on white, and `-white` is white on black. A `-cutout` has no background,
 and a `-trim` has none either and is cut to the logo's edges. The `-outline` is
 a cutout with a white edge that keeps it apart from anything behind it.
 """
@@ -94,12 +94,12 @@ def variants() -> List[Variant]:
         Variant("logo-trim", None, None, True, False),
         Variant("logo-outline", None, None, False, True),
         Variant("logo-outline-trim", None, None, True, True),
-        Variant("logo-dark", black, white, False, False),
-        Variant("logo-dark-cutout", black, None, False, False),
-        Variant("logo-dark-trim", black, None, True, False),
-        Variant("logo-light", white, black, False, False),
-        Variant("logo-light-cutout", white, None, False, False),
-        Variant("logo-light-trim", white, None, True, False),
+        Variant("logo-black", black, white, False, False),
+        Variant("logo-black-cutout", black, None, False, False),
+        Variant("logo-black-trim", black, None, True, False),
+        Variant("logo-white", white, black, False, False),
+        Variant("logo-white-cutout", white, None, False, False),
+        Variant("logo-white-trim", white, None, True, False),
     ]
 
 
