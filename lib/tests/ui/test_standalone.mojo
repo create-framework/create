@@ -84,7 +84,7 @@ def test_a_widget_is_built_with_its_look() raises -> None:
 
 
 def test_every_kind_updates_and_draws_on_its_own() raises -> None:
-    # Each kind's own `update` and `draw_to` cross into the library with
+    # Each kind's own `update` and `draw` cross into the library with
     # its kind's number, which the library dispatches on.
     var app = App()
     var canvas = Canvas(200, 100)

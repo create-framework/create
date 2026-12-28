@@ -18,7 +18,7 @@ struct Badge(Drawable):
     var plate: Rectangle
     var text: Text
 
-    def draw_to(self, mut canvas: Canvas):
+    def draw(self, mut canvas: Canvas):
         canvas.draw(self.plate)
         with canvas.style(text_color=Color.WHITE):
             canvas.draw(self.text)
@@ -64,10 +64,10 @@ def move_by(self, delta: Vector) -> Self
 
 The text moved by `delta`; this one is unchanged.
 
-### `draw_to`
+### `draw`
 
 ```mojo
-def draw_to(self, mut canvas: Canvas)
+def draw(self, mut canvas: Canvas)
 ```
 
 ## Special methods

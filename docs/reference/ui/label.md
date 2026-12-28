@@ -55,10 +55,10 @@ Work out its look from its fields: call it before drawing it.
 It is drawn in the canvas's colours,
 `canvas.color_scheme()`.
 
-### `draw_to`
+### `draw`
 
 ```mojo
-def draw_to(self, mut canvas: Canvas)
+def draw(self, mut canvas: Canvas)
 ```
 
 Draw this onto `canvas`.

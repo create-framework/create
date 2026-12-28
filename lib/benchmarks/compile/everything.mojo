@@ -32,7 +32,7 @@ struct Badge(Copyable, Drawable):
     var plate: Rectangle
     var label: String
 
-    def draw_to(self, mut canvas: Canvas):
+    def draw(self, mut canvas: Canvas):
         canvas.draw(self.plate)
         with canvas.style(text_color=Color.WHITE):
             canvas.text(self.label, self.plate.center())

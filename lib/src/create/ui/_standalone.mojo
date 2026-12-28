@@ -3,7 +3,7 @@ by the compiled library.
 
 A widget's update and drawing reach much of `drawing` and the theme, which
 would make every program that uses a widget compile them. So a widget's
-public `update` and `draw_to` hand the widget to the library by address,
+public `update` and `draw` hand the widget to the library by address,
 with its kind's number (`_Kind`), and the library updates or draws it as
 itself. See `create/_native.mojo`.
 """
@@ -85,9 +85,8 @@ def _update_through_library[
 
 @always_inline
 def _draw_through_library[W: _Kind](widget: W, mut canvas: Canvas):
-    """Draw `widget`, used on its own, in the library: a widget's
-    `draw_to`."""
-    # `draw_to` can't raise, as `Drawable` asks, so a library that can't
+    """Draw `widget`, used on its own, in the library: a widget's `draw`."""
+    # `draw` can't raise, as `Drawable` asks, so a library that can't
     # draw the widget ends the program, as drawing a `UI` through one does.
     var drawn: Bool
     try:

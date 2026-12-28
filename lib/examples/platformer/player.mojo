@@ -1,7 +1,7 @@
 from create import *
 
 
-struct Player(Copyable, Drawable, Movable):
+struct Player(Copyable, Movable):
     """A body with a round head that runs, jumps, and double-jumps under
     gravity, and lands on whichever platform it falls onto.
 
@@ -10,8 +10,7 @@ struct Player(Copyable, Drawable, Movable):
     keeps a press of jump made just before landing, to jump as the player
     lands.
 
-    `Drawable`, so the game draws it with `canvas.draw(player)`, in the
-    game's style.
+    `draw` sets no colour, so the game draws it in the game's style.
     """
 
     # All rates are per second, integrated with app.time.delta so the feel
@@ -127,6 +126,6 @@ struct Player(Copyable, Drawable, Movable):
                 return True
         return False
 
-    def draw_to(self, mut canvas: Canvas):
+    def draw(self, mut canvas: Canvas):
         canvas.draw(self.body())
         canvas.draw(self.head())

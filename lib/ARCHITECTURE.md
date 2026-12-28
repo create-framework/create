@@ -260,7 +260,7 @@ run native`), and a program calls into it. That machinery is:
   `snapshot`, `save_image`, `save_svg`, and `start_recording` make and the building of an offscreen
   `Canvas`;
 - a `UI`'s tree: its widgets, which the library builds, keeps, and drops (`ui.add`, `ui[handle]`,
-  `ui.remove`), and its update and drawing (`UI.update` and `UI.draw_to`);
+  `ui.remove`), and its update and drawing (`UI.update` and `UI.draw`);
 - a widget's own update, drawing, and look, for a widget used outside a `UI` (`widget.update`,
   `canvas.draw(widget)`, and its constructor);
 - every loader and save: reading and decoding an `Image`, an `Animation`'s frames, a `Font`, a

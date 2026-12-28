@@ -458,7 +458,7 @@ struct Dropdown(
         return self._pointer
 
     @always_inline
-    def draw_to(self, mut canvas: Canvas):
+    def draw(self, mut canvas: Canvas):
         _draw_through_library(self, canvas)
 
     def _draw_field(self, mut canvas: Canvas):

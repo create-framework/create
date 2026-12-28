@@ -336,10 +336,10 @@ def just_clicked(self) -> Bool
 
 Whether it was clicked this frame: let go over it, after being pressed on it. A press that starts elsewhere doesn't count. In a `UI`, a widget that Enter, Space, or a gamepad's south button press as a click does (a button, checkbox, switch, or dropdown) reports that too.
 
-### `draw_to`
+### `draw`
 
 ```mojo
-def draw_to(self, mut canvas: Canvas)
+def draw(self, mut canvas: Canvas)
 ```
 
 Draw this onto `canvas`.

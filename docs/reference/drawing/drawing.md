@@ -81,10 +81,10 @@ Read SVG text already in memory, as `load` reads a file.
 
 ## Methods
 
-### `draw_to`
+### `draw`
 
 ```mojo
-def draw_to(self, mut canvas: Canvas)
+def draw(self, mut canvas: Canvas)
 ```
 
 Draw every shape, in the order the file has them, each in its own style over the canvas's.

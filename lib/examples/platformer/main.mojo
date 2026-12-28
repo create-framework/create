@@ -87,7 +87,7 @@ struct Game(Program):
                 canvas.draw(self.platforms[i])
 
             canvas.fill(PLAYER)
-            canvas.draw(self.player)
+            self.player.draw(canvas)
 
         with canvas.overlay():
             with canvas.style(

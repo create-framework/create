@@ -144,7 +144,7 @@ def _update_alone(
 
 def _draw_alone(kind: Int, widget: Int, mut canvas: Canvas):
     """Draw the widget of kind `kind` at `widget`, used on its own: the
-    library's half of a widget's `draw_to`."""
+    library's half of a widget's `draw`."""
     comptime for i in range(len(_Widget.Ts)):
         comptime T = _Widget.Ts[i]
         if kind == i:

@@ -25,7 +25,7 @@ draws, so a `Text` can be kept in a field and be one part of a [type of your
 own](canvas.md#your-own-types), drawn beside its shapes in a style of its own:
 
 ```mojo
-# In a `Drawable`'s `draw_to`, with `plate: Rectangle` and `text: Text` fields:
+# In a `Drawable`'s `draw`, with `plate: Rectangle` and `text: Text` fields:
 canvas.draw(self.plate)
 with canvas.style(text_color=Color.WHITE):
     canvas.draw(self.text)

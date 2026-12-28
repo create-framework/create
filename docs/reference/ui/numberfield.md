@@ -93,10 +93,10 @@ def just_changed(self) -> Bool
 
 Whether its last `update` changed `value`, by typing, a button, an arrow, or a gamepad.
 
-### `draw_to`
+### `draw`
 
 ```mojo
-def draw_to(self, mut canvas: Canvas)
+def draw(self, mut canvas: Canvas)
 ```
 
 ### `is_hovered`

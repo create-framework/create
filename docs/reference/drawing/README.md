@@ -28,4 +28,4 @@ Drawing: `Canvas`, `Drawable`, `Drawing` (vector art from an SVG file), `Text`, 
 
 | Trait | Description |
 |---|---|
-| [`Drawable`](drawable.md) | Something drawn onto a canvas through `canvas.draw`: a program's own type, made of the shapes and curves it draws. |
+| [`Drawable`](drawable.md) | Something that draws itself onto a canvas: a program's own type, made of the shapes and curves it draws. |

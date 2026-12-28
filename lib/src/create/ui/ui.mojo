@@ -1694,8 +1694,8 @@ struct UI(Drawable, Movable):
                 c -= 1
         return order^
 
-    def draw_to(self, mut canvas: Canvas):
-        # `draw_to` can't raise, as `Drawable` asks, so a library that
+    def draw(self, mut canvas: Canvas):
+        # `draw` can't raise, as `Drawable` asks, so a library that
         # can't draw this `UI` ends the program, with the message `update`
         # would have raised.
         var message: String

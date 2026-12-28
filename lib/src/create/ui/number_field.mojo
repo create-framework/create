@@ -338,11 +338,11 @@ struct NumberField(
         return state
 
     @always_inline
-    def draw_to(self, mut canvas: Canvas):
+    def draw(self, mut canvas: Canvas):
         _draw_through_library(self, canvas)
 
     def _draw_here(self, mut canvas: Canvas):
-        """Draw its field and buttons: `draw_to`, in the library."""
+        """Draw its field and buttons: `draw`, in the library."""
         self._field._draw_framed(canvas)
         self._minus._draw_framed(canvas)
         self._plus._draw_framed(canvas)

@@ -62,10 +62,10 @@ def update(mut self, mut app: App, mut canvas: Canvas) raises
 
 Work out its look from its fields: call it before drawing it.
 
-### `draw_to`
+### `draw`
 
 ```mojo
-def draw_to(self, mut canvas: Canvas)
+def draw(self, mut canvas: Canvas)
 ```
 
 Draw this onto `canvas`.

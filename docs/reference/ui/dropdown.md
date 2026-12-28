@@ -113,10 +113,10 @@ def just_changed(self) -> Bool
 
 Whether its last `update` chose another option.
 
-### `draw_to`
+### `draw`
 
 ```mojo
-def draw_to(self, mut canvas: Canvas)
+def draw(self, mut canvas: Canvas)
 ```
 
 ### `is_hovered`
