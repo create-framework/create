@@ -6,8 +6,6 @@ from create._native import Slot, address, check, entry, layout_of
 from create._path import _caller_relative, _read_text_file, _write_text_file
 from create._stop import _stop
 
-from .json_kind import JSONKind
-
 
 comptime _ReadJSON = def(Int, Int, Int, Int) thin abi("C") -> Bool
 """`create_json_load` and `create_json_parse`: the address of the resolved
@@ -28,6 +26,39 @@ the program passes it to the library, which refuses a value laid out differently
 from its own."""
 
 
+struct _JSONKind(Equatable, ImplicitlyCopyable, Movable):
+    """Which of JSON's six kinds of value a node holds."""
+
+    var value: Int
+
+    comptime NULL = _JSONKind(0)
+    comptime BOOL = _JSONKind(1)
+    comptime NUMBER = _JSONKind(2)
+    comptime STRING = _JSONKind(3)
+    comptime ARRAY = _JSONKind(4)
+    comptime OBJECT = _JSONKind(5)
+
+    def __init__(out self, value: Int):
+        self.value = value
+
+    def __eq__(self, other: _JSONKind) -> Bool:
+        return self.value == other.value
+
+    def name(self) -> String:
+        """The kind as a sentence names it: "a number", "an object"."""
+        if self == _JSONKind.NULL:
+            return "null"
+        if self == _JSONKind.BOOL:
+            return "a bool"
+        if self == _JSONKind.NUMBER:
+            return "a number"
+        if self == _JSONKind.STRING:
+            return "a string"
+        if self == _JSONKind.ARRAY:
+            return "an array"
+        return "an object"
+
+
 @fieldwise_init
 struct _Node(Copyable, Movable):
     """One value in a document. Children are indices into the same document.
@@ -37,7 +68,7 @@ struct _Node(Copyable, Movable):
     `flag` is a bool's value; `text` a string's.
     """
 
-    var kind: JSONKind
+    var kind: _JSONKind
     var flag: Bool
     var number: Float64
     var integer: Int
@@ -47,7 +78,7 @@ struct _Node(Copyable, Movable):
     var children: List[Int]
 
     @staticmethod
-    def scalar(kind: JSONKind) -> _Node:
+    def scalar(kind: _JSONKind) -> _Node:
         return _Node(kind, False, 0.0, 0, False, "", [], [])
 
 
@@ -112,14 +143,14 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
     @implicit
     def __init__(out self, value: Float64):
         """A number."""
-        var node = _Node.scalar(JSONKind.NUMBER)
+        var node = _Node.scalar(_JSONKind.NUMBER)
         node.number = value
         self = JSON(_node=node^)
 
     @implicit
     def __init__(out self, value: Int):
         """A whole number, kept exact."""
-        var node = _Node.scalar(JSONKind.NUMBER)
+        var node = _Node.scalar(_JSONKind.NUMBER)
         node.number = Float64(value)
         node.integer = value
         node.integral = True
@@ -128,14 +159,14 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
     @implicit
     def __init__(out self, value: String):
         """A string."""
-        var node = _Node.scalar(JSONKind.STRING)
+        var node = _Node.scalar(_JSONKind.STRING)
         node.text = value
         self = JSON(_node=node^)
 
     @implicit
     def __init__(out self, value: Bool):
         """A bool."""
-        var node = _Node.scalar(JSONKind.BOOL)
+        var node = _Node.scalar(_JSONKind.BOOL)
         node.flag = value
         self = JSON(_node=node^)
 
@@ -155,17 +186,17 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
     @staticmethod
     def object() -> JSON:
         """An empty object, to fill with `json[key] = value`."""
-        return JSON(_node=_Node.scalar(JSONKind.OBJECT))
+        return JSON(_node=_Node.scalar(_JSONKind.OBJECT))
 
     @staticmethod
     def array() -> JSON:
         """An empty array, to fill with `append`."""
-        return JSON(_node=_Node.scalar(JSONKind.ARRAY))
+        return JSON(_node=_Node.scalar(_JSONKind.ARRAY))
 
     @staticmethod
     def null() -> JSON:
         """`null`."""
-        return JSON(_node=_Node.scalar(JSONKind.NULL))
+        return JSON(_node=_Node.scalar(_JSONKind.NULL))
 
     @staticmethod
     @always_inline
@@ -224,13 +255,29 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
         var parsed = json^.take()
         return parsed.take()
 
-    def kind(self) -> JSONKind:
-        """Which kind of value this is."""
-        return self._node().kind
+    def is_object(self) -> Bool:
+        """Whether this is an object."""
+        return self._node().kind == _JSONKind.OBJECT
+
+    def is_array(self) -> Bool:
+        """Whether this is an array."""
+        return self._node().kind == _JSONKind.ARRAY
+
+    def is_string(self) -> Bool:
+        """Whether this is a string."""
+        return self._node().kind == _JSONKind.STRING
+
+    def is_number(self) -> Bool:
+        """Whether this is a number, whole or not."""
+        return self._node().kind == _JSONKind.NUMBER
+
+    def is_bool(self) -> Bool:
+        """Whether this is a bool."""
+        return self._node().kind == _JSONKind.BOOL
 
     def is_null(self) -> Bool:
         """Whether this is `null`."""
-        return self.kind() == JSONKind.NULL
+        return self._node().kind == _JSONKind.NULL
 
     def __len__(self) -> Int:
         """The number of an object's keys or an array's items; 0 otherwise."""
@@ -242,7 +289,7 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
 
     def __getitem__(self, key: String) raises -> JSON:
         """The value under `key` in an object; raises if there is none."""
-        ref node = self._expect(JSONKind.OBJECT, "JSON.__getitem__")
+        ref node = self._expect(_JSONKind.OBJECT, "JSON.__getitem__")
         for i in range(len(node.keys)):
             if node.keys[i] == key:
                 return self._at(node.children[i])
@@ -250,14 +297,14 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
 
     def __getitem__(self, index: Int) raises -> JSON:
         """Item `index` of an array, from 0; raises if out of range."""
-        ref node = self._expect(JSONKind.ARRAY, "JSON.__getitem__")
+        ref node = self._expect(_JSONKind.ARRAY, "JSON.__getitem__")
         _check_array_index("JSON.__getitem__", index, len(node.children))
         return self._at(node.children[index])
 
     def __setitem__(self, key: String, value: JSON) raises:
         """Set `key` in an object to a copy of `value`, adding the key last
         if it is new."""
-        ref node = self._expect(JSONKind.OBJECT, "JSON.__setitem__")
+        ref node = self._expect(_JSONKind.OBJECT, "JSON.__setitem__")
         var slot = -1
         for i in range(len(node.keys)):
             if node.keys[i] == key:
@@ -274,7 +321,7 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
 
     def __setitem__(self, index: Int, value: JSON) raises:
         """Set item `index` of an array to a copy of `value`."""
-        ref node = self._expect(JSONKind.ARRAY, "JSON.__setitem__")
+        ref node = self._expect(_JSONKind.ARRAY, "JSON.__setitem__")
         _check_array_index("JSON.__setitem__", index, len(node.children))
         if self._is_node(value, node.children[index]):
             return  # the write-back of a nested assignment
@@ -287,7 +334,7 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
         Either way the result is a handle, as every copy of a `JSON` is:
         changing it changes the document the value is in, or `default`
         itself. Call `detach()` on it for a document of its own."""
-        ref node = self._expect(JSONKind.OBJECT, "JSON.get")
+        ref node = self._expect(_JSONKind.OBJECT, "JSON.get")
         for i in range(len(node.keys)):
             if node.keys[i] == key:
                 return self._at(node.children[i])
@@ -295,13 +342,13 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
 
     def append(self, value: JSON) raises:
         """Add a copy of `value` to the end of an array."""
-        _ = self._expect(JSONKind.ARRAY, "JSON.append")
+        _ = self._expect(_JSONKind.ARRAY, "JSON.append")
         var child = self._graft(value)
         self._node().children.append(child)
 
     def remove(self, key: String) raises:
         """Remove `key` from an object; raises if it has none."""
-        ref node = self._expect(JSONKind.OBJECT, "JSON.remove")
+        ref node = self._expect(_JSONKind.OBJECT, "JSON.remove")
         for i in range(len(node.keys)):
             if node.keys[i] == key:
                 _ = node.keys.pop(i)
@@ -311,13 +358,13 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
 
     def remove(self, index: Int) raises:
         """Remove item `index` from an array; later items move up by one."""
-        ref node = self._expect(JSONKind.ARRAY, "JSON.remove")
+        ref node = self._expect(_JSONKind.ARRAY, "JSON.remove")
         _check_array_index("JSON.remove", index, len(node.children))
         _ = node.children.pop(index)
 
     def keys(self) raises -> List[String]:
         """An object's keys, in the order the document has them."""
-        return self._expect(JSONKind.OBJECT, "JSON.keys").keys.copy()
+        return self._expect(_JSONKind.OBJECT, "JSON.keys").keys.copy()
 
     def values(self) raises -> List[JSON]:
         """An array's items, or an object's values, in order.
@@ -325,10 +372,10 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
         Each is a handle into this document, like `[]`'s.
         """
         ref node = self._node()
-        if node.kind != JSONKind.ARRAY and node.kind != JSONKind.OBJECT:
+        if node.kind != _JSONKind.ARRAY and node.kind != _JSONKind.OBJECT:
             raise Error(
                 "JSON.values: expected an array or an object, got ",
-                node.kind._name(),
+                node.kind.name(),
             )
         var values = List[JSON](capacity=len(node.children))
         for child in node.children:
@@ -342,7 +389,7 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
 
         Each value is a handle into this document, like `[]`'s.
         """
-        ref node = self._expect(JSONKind.OBJECT, "JSON.items")
+        ref node = self._expect(_JSONKind.OBJECT, "JSON.items")
         var items = List[Tuple[String, JSON]](capacity=len(node.children))
         for i in range(len(node.children)):
             items.append((node.keys[i], self._at(node.children[i])))
@@ -350,7 +397,7 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
 
     def float(self) raises -> Float64:
         """A number, as a float."""
-        return self._expect(JSONKind.NUMBER, "JSON.float").number
+        return self._expect(_JSONKind.NUMBER, "JSON.float").number
 
     def int(self) raises -> Int:
         """A whole number. Raises for one with a fraction, like `1.5`.
@@ -358,7 +405,7 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
         A number written without a fraction or exponent is read exactly,
         all 64 bits; `3.0` and `3e2` are whole too.
         """
-        ref node = self._expect(JSONKind.NUMBER, "JSON.int")
+        ref node = self._expect(_JSONKind.NUMBER, "JSON.int")
         if node.integral:
             return node.integer
         var number = node.number
@@ -372,11 +419,11 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
 
     def string(self) raises -> String:
         """A string's text."""
-        return self._expect(JSONKind.STRING, "JSON.string").text
+        return self._expect(_JSONKind.STRING, "JSON.string").text
 
     def bool(self) raises -> Bool:
         """A bool's value."""
-        return self._expect(JSONKind.BOOL, "JSON.bool").flag
+        return self._expect(_JSONKind.BOOL, "JSON.bool").flag
 
     def write_to[W: Writer](self, mut writer: W):
         _write_value(writer, self._document[].nodes, self._index)
@@ -454,16 +501,16 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
         return JSON(_document=self._document, _index=index)
 
     def _expect(
-        self, kind: JSONKind, subject: StaticString
+        self, kind: _JSONKind, subject: StaticString
     ) raises -> ref[self._document[].nodes[0]] _Node:
         ref node = self._node()
         if node.kind != kind:
             raise Error(
                 subject,
                 ": expected ",
-                kind._name(),
+                kind.name(),
                 ", got ",
-                node.kind._name(),
+                node.kind.name(),
             )
         return node
 
@@ -556,20 +603,20 @@ struct _Parser:
         if c == UInt8(ord("[")):
             return self.array(depth + 1)
         if c == UInt8(ord('"')):
-            var node = _Node.scalar(JSONKind.STRING)
+            var node = _Node.scalar(_JSONKind.STRING)
             node.text = self.string()
             return self.add(node^)
         if c == UInt8(ord("t")):
             self.expect_word("true")
-            var node = _Node.scalar(JSONKind.BOOL)
+            var node = _Node.scalar(_JSONKind.BOOL)
             node.flag = True
             return self.add(node^)
         if c == UInt8(ord("f")):
             self.expect_word("false")
-            return self.add(_Node.scalar(JSONKind.BOOL))
+            return self.add(_Node.scalar(_JSONKind.BOOL))
         if c == UInt8(ord("n")):
             self.expect_word("null")
-            return self.add(_Node.scalar(JSONKind.NULL))
+            return self.add(_Node.scalar(_JSONKind.NULL))
         if c == UInt8(ord("-")) or (
             c >= UInt8(ord("0")) and c <= UInt8(ord("9"))
         ):
@@ -589,7 +636,7 @@ struct _Parser:
     def object(mut self, depth: Int) raises -> Int:
         self.nest(depth)
         self.position += 1  # {
-        var index = self.add(_Node.scalar(JSONKind.OBJECT))
+        var index = self.add(_Node.scalar(_JSONKind.OBJECT))
         var keys = List[String]()
         var children = List[Int]()
         self.skip_whitespace()
@@ -632,7 +679,7 @@ struct _Parser:
     def array(mut self, depth: Int) raises -> Int:
         self.nest(depth)
         self.position += 1  # [
-        var index = self.add(_Node.scalar(JSONKind.ARRAY))
+        var index = self.add(_Node.scalar(_JSONKind.ARRAY))
         var children = List[Int]()
         self.skip_whitespace()
         if not self.at_end() and self.peek() == UInt8(ord("]")):
@@ -770,7 +817,7 @@ struct _Parser:
         var text = String(
             unsafe_from_utf8=Span(self.bytes)[start : self.position]
         )
-        var node = _Node.scalar(JSONKind.NUMBER)
+        var node = _Node.scalar(_JSONKind.NUMBER)
         try:
             node.number = _to_float(text)
         except:
@@ -900,7 +947,7 @@ def _write_value[
     while len(containers) > 0:
         var top = len(containers) - 1
         ref node = nodes[containers[top]]
-        var is_object = node.kind == JSONKind.OBJECT
+        var is_object = node.kind == _JSONKind.OBJECT
         var i = next[top]
         if i == len(node.children):
             _ = containers.pop()
@@ -925,21 +972,21 @@ def _write_value[
 def _write_start[W: Writer](mut writer: W, node: _Node) -> Bool:
     """Write a scalar whole, or an array's or object's opening bracket;
     return whether it was an array or an object, whose items come next."""
-    if node.kind == JSONKind.NULL:
+    if node.kind == _JSONKind.NULL:
         writer.write("null")
-    elif node.kind == JSONKind.BOOL:
+    elif node.kind == _JSONKind.BOOL:
         writer.write("true" if node.flag else "false")
-    elif node.kind == JSONKind.NUMBER:
+    elif node.kind == _JSONKind.NUMBER:
         if node.integral:
             writer.write(node.integer)
         elif isnan(node.number) or isinf(node.number):
             writer.write("null")
         else:
             writer.write(node.number)
-    elif node.kind == JSONKind.STRING:
+    elif node.kind == _JSONKind.STRING:
         _write_string(writer, node.text)
     else:
-        writer.write("{" if node.kind == JSONKind.OBJECT else "[")
+        writer.write("{" if node.kind == _JSONKind.OBJECT else "[")
         return True
     return False
 
@@ -963,13 +1010,13 @@ def _non_finite_path(nodes: List[_Node], index: Int) -> Optional[String]:
         var at = indices.pop()
         var path = paths.pop()
         ref node = nodes[at]
-        if node.kind == JSONKind.NUMBER:
+        if node.kind == _JSONKind.NUMBER:
             if not node.integral and (isnan(node.number) or isinf(node.number)):
                 return path
             continue
         for i in reversed(range(len(node.children))):
             indices.append(node.children[i])
-            if node.kind == JSONKind.OBJECT:
+            if node.kind == _JSONKind.OBJECT:
                 paths.append(path + '["' + node.keys[i] + '"]')
             else:
                 paths.append(path + "[" + String(i) + "]")

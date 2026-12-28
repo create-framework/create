@@ -10,7 +10,7 @@ from scripts.lint.rules.surface import imports, packages
 
 def snake_case(name: str) -> str:
     """A type's name as its file is named: `FontWeight` is `font_weight`,
-    `JSONKind` is `json_kind`."""
+    `HTTPServer` is `http_server`."""
     return re.sub(
         r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", "_", name
     ).lower()

@@ -22,9 +22,10 @@ config.save("config.json")
 ```
 
 - **Reading:** `[]` picks a field of an object by its name, or an item of an array by its position,
-  and `float()`, `int()`, `string()`, or `bool()` reads the value found. `kind()` says which kind of
-  value it is, as a `JSONKind`. `values()` gives an array's items or an object's values, `keys()` an
-  object's field names, and `items()` its fields as `(name, value)` pairs, as in Python.
+  and `float()`, `int()`, `string()`, or `bool()` reads the value found. `is_object()`,
+  `is_array()`, `is_string()`, `is_number()`, `is_bool()`, and `is_null()` ask which kind of value
+  it is. `values()` gives an array's items or an object's values, `keys()` an object's field names,
+  and `items()` its fields as `(name, value)` pairs, as in Python.
 - **A value is part of its document, not a copy of it.** `[]`, `values()`, and `items()` copy
   nothing, so a change made through what they give changes the document:
   `config["player"]["speed"] = 3.0` does, and so does `enemy["hp"] = ...` in a loop over `values()`.

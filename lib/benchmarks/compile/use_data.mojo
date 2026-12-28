@@ -29,7 +29,7 @@ def exercise() raises:
     print(
         "level" in save, save.get("missing", 0).int(), save["nothing"].is_null()
     )
-    print(save.kind() == JSONKind.OBJECT, len(save.keys()), save)
+    print(save.is_object(), len(save.keys()), save)
     for item in save.items():
         print(item[0], item[1])
     save["inventory"].remove(0)
