@@ -488,46 +488,12 @@ def test_equal_oklch_lightness_looks_equally_light() raises -> None:
     assert_true(abs(yellow.luminance() - blue.luminance()) < 0.06)
 
 
-def test_float32_numbers_make_the_same_colours() raises -> None:
-    for i in range(11):
-        var x = Float64(i) / 10
-        var y = Float32(x)
-        var mixed = Color.MAGENTA.lerp(Color.CYAN, y)
-        _assert_close(mixed, Color.MAGENTA.lerp(Color.CYAN, x))
-        _assert_close(Color.hsv(y * 360, y, 1), Color.hsv(x * 360, x, 1))
-        _assert_close(
-            Color.oklch(y, 0.1, y * 360), Color.oklch(x, 0.1, x * 360)
-        )
-        _assert_close(
-            Color.RED.`with`(alpha=y * 255), Color.RED.`with`(alpha=x * 255)
-        )
-
-
 def _assert_close(a: Color, b: Color) raises:
     """Within one step in every channel, which rounding may leave."""
     assert_true(abs(Int(a.red) - Int(b.red)) <= 1)
     assert_true(abs(Int(a.green) - Int(b.green)) <= 1)
     assert_true(abs(Int(a.blue) - Int(b.blue)) <= 1)
     assert_true(abs(Int(a.alpha) - Int(b.alpha)) <= 1)
-
-
-def test_float32_readings_match_float64_ones() raises -> None:
-    for color in [
-        Color.BLACK,
-        Color.WHITE,
-        Color.GRAY,
-        Color.RED,
-        Color.ORANGE,
-        Color(12, 200, 90),
-        Color(40, 3, 250),
-    ]:
-        # Each only compiles if the result is a Float32.
-        var luminance: Float32 = color.luminance32()
-        assert_almost_equal(Float64(luminance), color.luminance(), atol=1e-6)
-        var hsv: Tuple[Float32, Float32, Float32] = color.to_hsv32()
-        _assert_near(hsv, color.to_hsv())
-        var oklch: Tuple[Float32, Float32, Float32] = color.to_oklch32()
-        _assert_near(oklch, color.to_oklch())
 
 
 def _assert_near(

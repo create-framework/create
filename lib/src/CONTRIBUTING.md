@@ -141,9 +141,11 @@ ordinary number. A whole number, such as a count or an index, stays an `Int`. A 
 number matters, such as `JSON`'s and `TableRow.set`'s, keeps its `Int` and `Float64` overloads.
 
 **What a `Shader` calls calculates in `Float32` too,** since graphics cards may not have `Float64`
-at all. `Point`, `Vector`, `Number`, and `OptionalNumber` are each the `Float64` form of a type
-generic over its precision, such as `PointOf[dtype]`, and `Point32` and the others are its `Float32`
-form. A program never names the generic type, so `math` doesn't export it. Three rules go with them:
+at all. `Point`, `Vector`, `Color`, `Number`, and `OptionalNumber` are each the `Float64` form of a
+type generic over its precision, such as `PointOf[dtype]`, and `Point32` and the others are its
+`Float32` form. A program never names the generic type, so its package doesn't export it. A
+`Color32` holds the same bytes as a `Color`: only its calculations are in `Float32`. Two rules go
+with them:
 
 - **A maths function has an overload for `Float32`,** with a parameter nothing uses:
 
@@ -154,11 +156,9 @@ form. A program never names the generic type, so `math` doesn't export it. Three
 
   `sin(1)` fits both, and Mojo then prefers the one without parameters. Without `_float32`, the call
   would be ambiguous. The reference leaves the parameter out.
-- **A method that takes no number has a second name instead,** ending in `32`, such as
-  `luminance32`, since nothing in the call could pick an overload.
-- **Crossing from one precision to the other is written out:** `Point32(point)` and `Float32(x)`. A
-  `Number` doesn't take a `Float32`, nor a `Number32` a `Float64` variable, so a shader can't slip
-  into `Float64` by accident.
+- **Crossing from one precision to the other is written out:** `Point32(point)`, `Color32(color)`,
+  and `Float32(x)`. A `Number` doesn't take a `Float32`, nor a `Number32` a `Float64` variable, so a
+  shader can't slip into `Float64` by accident.
 
 ## Printing
 
