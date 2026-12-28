@@ -1,11 +1,6 @@
 from std.math import abs, atan2, cos, max, min, pi, sin, sqrt
-from create.math import (
-    Number,
-    Number32,
-    OptionalNumber,
-    OptionalNumber32,
-)
-from create.math.number import NumberOf
+from create.math import Number32, OptionalNumber32
+from create.math.number import NumberOf, _name
 from create.math.optional_number import OptionalNumberOf
 
 
@@ -129,7 +124,17 @@ def _tinted(color: Color, tint: Color, opacity: Float64 = 1.0) -> Color:
     )
 
 
-struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
+comptime Color = ColorOf[.float64]
+comptime Color32 = ColorOf[.float32]
+"""A `Color` that calculates in `Float32`, the precision graphics cards
+calculate in, for a `Shader`. It does everything a `Color` does, and holds the
+same bytes, so `Color32(color)` makes one from a `Color`, and `Color(color)`
+turns it back, with nothing lost."""
+
+
+struct ColorOf[dtype: DType](
+    Copyable, Equatable, ImplicitlyCopyable, Movable, Writable
+):
     """A colour: red, green, and blue, each from 0 to 255, and an alpha from 0
     (invisible) to 255 (opaque, the default).
 
@@ -154,9 +159,15 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         self.alpha = alpha
 
     def __init__(out self, gray: UInt8):
-        self = Color(gray, gray, gray)
+        self = Self(gray, gray, gray)
 
-    def __eq__(self, other: Color) -> Bool:
+    def __init__[other: DType, //](out self, color: ColorOf[other]):
+        """The same colour in this type's precision: `Color32(color)` makes a
+        `Color32` from a `Color`, and `Color(color)` turns it back. Nothing is
+        lost either way, since both hold the same bytes."""
+        self = Self(color.red, color.green, color.blue, color.alpha)
+
+    def __eq__(self, other: Self) -> Bool:
         return (
             self.red == other.red
             and self.green == other.green
@@ -164,12 +175,13 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             and self.alpha == other.alpha
         )
 
-    def __ne__(self, other: Color) -> Bool:
+    def __ne__(self, other: Self) -> Bool:
         return not (self == other)
 
     def write_to[W: Writer](self, mut writer: W):
         writer.write(
-            "Color(",
+            _name[Self.dtype]("Color"),
+            "(",
             self.red,
             ", ",
             self.green,
@@ -180,46 +192,36 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             ")",
         )
 
-    def luminance(self) -> Float64:
+    def luminance(self) -> Scalar[Self.dtype]:
         """WCAG relative luminance, 0.0 (black) to 1.0 (white).
 
         Answers "is this background light or dark": the usual caller picks
         black or white text against it, with 0.18 as the crossover.
         """
-        return self._luminance[.float64]()
-
-    def luminance32(self) -> Float32:
-        """`luminance`, calculated in `Float32`, for a `Shader`."""
-        return self._luminance[.float32]()
-
-    def _luminance[dtype: DType](self) -> Scalar[dtype]:
         return _luminance(
-            _linear[dtype](self.red),
-            _linear[dtype](self.green),
-            _linear[dtype](self.blue),
+            _linear[Self.dtype](self.red),
+            _linear[Self.dtype](self.green),
+            _linear[Self.dtype](self.blue),
         )
 
-    def to_hsv(self) -> Tuple[Float64, Float64, Float64]:
+    def luminance32(self) -> Float32 where Self.dtype == DType.float64:
+        """`luminance`, calculated in `Float32`, for a `Shader`."""
+        return Color32(self).luminance()
+
+    def to_hsv(
+        self,
+    ) -> Tuple[Scalar[Self.dtype], Scalar[Self.dtype], Scalar[Self.dtype]]:
         """Inverse of `hsv`: hue in degrees, saturation, and value in 0..1.
 
         Hue is 0.0 for grays, which have none.
         """
-        return self._to_hsv[.float64]()
-
-    def to_hsv32(self) -> Tuple[Float32, Float32, Float32]:
-        """`to_hsv`, calculated in `Float32`, for a `Shader`."""
-        return self._to_hsv[.float32]()
-
-    def _to_hsv[
-        dtype: DType
-    ](self) -> Tuple[Scalar[dtype], Scalar[dtype], Scalar[dtype]]:
-        var r = Scalar[dtype](Int(self.red)) / 255.0
-        var g = Scalar[dtype](Int(self.green)) / 255.0
-        var b = Scalar[dtype](Int(self.blue)) / 255.0
+        var r = Scalar[Self.dtype](Int(self.red)) / 255.0
+        var g = Scalar[Self.dtype](Int(self.green)) / 255.0
+        var b = Scalar[Self.dtype](Int(self.blue)) / 255.0
         var mx = max(r, max(g, b))
         var mn = min(r, min(g, b))
         var d = mx - mn
-        var h = Scalar[dtype](0)
+        var h = Scalar[Self.dtype](0)
         if d > 0.0:
             if mx == r:
                 h = 60.0 * ((g - b) / d)
@@ -229,10 +231,16 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
                 h = 60.0 * ((r - g) / d + 4.0)
             if h < 0.0:
                 h += 360.0
-        var s = Scalar[dtype](0) if mx == 0.0 else d / mx
+        var s = Scalar[Self.dtype](0) if mx == 0.0 else d / mx
         return (h, s, mx)
 
-    def over(self, dst: Color) -> Color:
+    def to_hsv32(
+        self,
+    ) -> Tuple[Float32, Float32, Float32] where Self.dtype == DType.float64:
+        """`to_hsv`, calculated in `Float32`, for a `Shader`."""
+        return Color32(self).to_hsv()
+
+    def over(self, dst: Self) -> Self:
         """Composite this colour over `dst`, source-over.
 
         `self.alpha` decides how much of `self` shows through. Compositing over an
@@ -251,7 +259,7 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         var a = Int(self.alpha)
         var ia = 255 - a
         if dst.alpha == 255:
-            return Color(
+            return Self(
                 UInt8((Int(self.red) * a + Int(dst.red) * ia) // 255),
                 UInt8((Int(self.green) * a + Int(dst.green) * ia) // 255),
                 UInt8((Int(self.blue) * a + Int(dst.blue) * ia) // 255),
@@ -264,7 +272,7 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         var under = Int(dst.alpha) * ia
         var total = top + under
         var half = total // 2
-        return Color(
+        return Self(
             UInt8((Int(self.red) * top + Int(dst.red) * under + half) // total),
             UInt8(
                 (Int(self.green) * top + Int(dst.green) * under + half) // total
@@ -278,11 +286,11 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     def `with`(
         self,
         *,
-        red: OptionalNumber = None,
-        green: OptionalNumber = None,
-        blue: OptionalNumber = None,
-        alpha: OptionalNumber = None,
-    ) -> Color:
+        red: OptionalNumberOf[Self.dtype] = None,
+        green: OptionalNumberOf[Self.dtype] = None,
+        blue: OptionalNumberOf[Self.dtype] = None,
+        alpha: OptionalNumberOf[Self.dtype] = None,
+    ) -> Self:
         """This colour with the channels named changed, and the rest kept.
 
         `Color.RED.with(alpha=128)` is red, half transparent, and
@@ -290,7 +298,7 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         a whole number and kept from 0 to 255, so `alpha=opacity * 255`
         works for an `opacity` from 0 to 1.
         """
-        return Color(
+        return Self(
             _byte(red, self.red),
             _byte(green, self.green),
             _byte(blue, self.blue),
@@ -306,26 +314,23 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         green: OptionalNumber32 = None,
         blue: OptionalNumber32 = None,
         alpha: OptionalNumber32 = None,
-    ) -> Color:
+    ) -> Self where (Self.dtype == DType.float64):
         """`with`, calculated in `Float32`."""
-        return Color(
-            _byte(red, self.red),
-            _byte(green, self.green),
-            _byte(blue, self.blue),
-            _byte(alpha, self.alpha),
+        return Self(
+            Color32(self).`with`(red=red, green=green, blue=blue, alpha=alpha)
         )
 
     @staticmethod
-    def hex(rgb: Int) -> Color:
+    def hex(rgb: Int) -> Self:
         """Build a color from a packed literal: `Color.hex(0x336699)`."""
-        return Color(
+        return Self(
             UInt8((rgb >> 16) & 0xFF),
             UInt8((rgb >> 8) & 0xFF),
             UInt8(rgb & 0xFF),
         )
 
     @staticmethod
-    def hex(code: String) raises -> Color:
+    def hex(code: String) raises -> Self:
         """Build a color from a CSS hex string: `Color.hex("#336699")`.
 
         Accepts `#rgb`, `#rgba`, `#rrggbb`, and `#rrggbbaa`; the leading `#` is
@@ -368,14 +373,14 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
         if count <= 4:
             var a = 255 if count == 3 else digits[3] * 17
-            return Color(
+            return Self(
                 UInt8(digits[0] * 17),
                 UInt8(digits[1] * 17),
                 UInt8(digits[2] * 17),
                 UInt8(a),
             )
         var a = 255 if count == 6 else (digits[6] << 4) | digits[7]
-        return Color(
+        return Self(
             UInt8((digits[0] << 4) | digits[1]),
             UInt8((digits[2] << 4) | digits[3]),
             UInt8((digits[4] << 4) | digits[5]),
@@ -383,44 +388,31 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         )
 
     @staticmethod
-    def hsv(hue: Number, saturation: Number, value: Number) -> Color:
+    def hsv(
+        hue: NumberOf[Self.dtype],
+        saturation: NumberOf[Self.dtype],
+        value: NumberOf[Self.dtype],
+    ) -> Self:
         """Build a colour from hue in degrees (wraps) and saturation and value
         in 0..1.
 
         Hue cycling is the point: `Color.hsv(app.time.frame_count() % 360, 1, 1)`
         sweeps the spectrum without hand-mixing channels.
         """
-        return Color._hsv(hue, saturation, value)
-
-    @staticmethod
-    def hsv[
-        _float32: Bool = True
-    ](hue: Number32, saturation: Number32, value: Number32) -> Color:
-        """`hsv`, calculated in `Float32`."""
-        return Color._hsv(hue, saturation, value)
-
-    @staticmethod
-    def _hsv[
-        dtype: DType, //
-    ](
-        hue: NumberOf[dtype],
-        saturation: NumberOf[dtype],
-        value: NumberOf[dtype],
-    ) -> Color:
         var hh = hue._value
-        hh -= 360.0 * Scalar[dtype](Int(hh / 360.0))
+        hh -= 360.0 * Scalar[Self.dtype](Int(hh / 360.0))
         if hh < 0.0:
             hh += 360.0
         var ss = min(max(saturation._value, 0.0), 1.0)
         var vv = min(max(value._value, 0.0), 1.0)
         var c = vv * ss
         var seg = hh / 60.0
-        var f = seg - 2.0 * Scalar[dtype](Int(seg / 2.0))
+        var f = seg - 2.0 * Scalar[Self.dtype](Int(seg / 2.0))
         var x = c * (1.0 - abs(f - 1.0))
         var m = vv - c
-        var r = Scalar[dtype](0)
-        var g = Scalar[dtype](0)
-        var b = Scalar[dtype](0)
+        var r = Scalar[Self.dtype](0)
+        var g = Scalar[Self.dtype](0)
+        var b = Scalar[Self.dtype](0)
         if hh < 60.0:
             r = c
             g = x
@@ -439,10 +431,23 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         else:
             r = c
             b = x
-        return Color(_channel(r + m), _channel(g + m), _channel(b + m))
+        return Self(_channel(r + m), _channel(g + m), _channel(b + m))
 
     @staticmethod
-    def oklch(lightness: Number, chroma: Number, hue: Number) -> Color:
+    def hsv[
+        _float32: Bool = True
+    ](hue: Number32, saturation: Number32, value: Number32) -> Self where (
+        Self.dtype == DType.float64
+    ):
+        """`hsv`, calculated in `Float32`."""
+        return Self(Color32.hsv(hue, saturation, value))
+
+    @staticmethod
+    def oklch(
+        lightness: NumberOf[Self.dtype],
+        chroma: NumberOf[Self.dtype],
+        hue: NumberOf[Self.dtype],
+    ) -> Self:
         """Build a colour from OKLCH: perceived lightness from 0 (black) to 1
         (white), chroma (how colourful, 0 for a grey, up to about 0.37 for
         the most vivid colours a screen shows) and hue in degrees (wraps).
@@ -453,31 +458,14 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         the screen to show is brought inside by lowering its chroma, keeping
         its lightness and hue.
         """
-        return Color._oklch(lightness, chroma, hue)
-
-    @staticmethod
-    def oklch[
-        _float32: Bool = True
-    ](lightness: Number32, chroma: Number32, hue: Number32) -> Color:
-        """`oklch`, calculated in `Float32`."""
-        return Color._oklch(lightness, chroma, hue)
-
-    @staticmethod
-    def _oklch[
-        dtype: DType, //
-    ](
-        lightness: NumberOf[dtype],
-        chroma: NumberOf[dtype],
-        hue: NumberOf[dtype],
-    ) -> Color:
-        comptime assert dtype.is_floating_point(), "a hue is a float"
+        comptime assert Self.dtype.is_floating_point(), "a hue is a float"
         var l = min(max(lightness._value, 0.0), 1.0)
         var c = max(chroma._value, 0.0)
         var h = hue._value * pi / 180.0
         var rgb = _oklab_to_linear(l, c * cos(h), c * sin(h))
         if not _in_gamut(rgb):
             # Lower the chroma until the colour fits, by halving the gap.
-            var low = Scalar[dtype](0)
+            var low = Scalar[Self.dtype](0)
             var high = c
             for _ in range(24):
                 var middle = (low + high) / 2
@@ -488,29 +476,31 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
                 else:
                     high = middle
             rgb = _oklab_to_linear(l, low * cos(h), low * sin(h))
-        return Color(
+        return Self(
             _channel(_encode(rgb[0])),
             _channel(_encode(rgb[1])),
             _channel(_encode(rgb[2])),
         )
 
-    def to_oklch(self) -> Tuple[Float64, Float64, Float64]:
+    @staticmethod
+    def oklch[
+        _float32: Bool = True
+    ](lightness: Number32, chroma: Number32, hue: Number32) -> Self where (
+        Self.dtype == DType.float64
+    ):
+        """`oklch`, calculated in `Float32`."""
+        return Self(Color32.oklch(lightness, chroma, hue))
+
+    def to_oklch(
+        self,
+    ) -> Tuple[Scalar[Self.dtype], Scalar[Self.dtype], Scalar[Self.dtype]]:
         """Inverse of `oklch`: perceived lightness from 0 to 1, chroma, and
         hue in degrees from 0 to 360. Hue is 0.0 for greys, which have none.
         """
-        return self._to_oklch[.float64]()
-
-    def to_oklch32(self) -> Tuple[Float32, Float32, Float32]:
-        """`to_oklch`, calculated in `Float32`, for a `Shader`."""
-        return self._to_oklch[.float32]()
-
-    def _to_oklch[
-        dtype: DType
-    ](self) -> Tuple[Scalar[dtype], Scalar[dtype], Scalar[dtype]]:
-        comptime assert dtype.is_floating_point(), "a hue is a float"
-        var r = _linear[dtype](self.red)
-        var g = _linear[dtype](self.green)
-        var b = _linear[dtype](self.blue)
+        comptime assert Self.dtype.is_floating_point(), "a hue is a float"
+        var r = _linear[Self.dtype](self.red)
+        var g = _linear[Self.dtype](self.green)
+        var b = _linear[Self.dtype](self.blue)
         var l_ = _cube_root(
             0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b
         )
@@ -526,7 +516,7 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         var a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_
         var bb = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_
         var chroma = sqrt(a * a + bb * bb)
-        var hue = Scalar[dtype](0)
+        var hue = Scalar[Self.dtype](0)
         if chroma > 1e-4:
             hue = atan2(bb, a) * 180.0 / pi
             if hue < 0.0:
@@ -535,46 +525,49 @@ struct Color(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             chroma = 0.0
         return (lightness, chroma, hue)
 
-    def lerp(self, other: Color, t: Number) -> Color:
+    def to_oklch32(
+        self,
+    ) -> Tuple[Float32, Float32, Float32] where Self.dtype == DType.float64:
+        """`to_oklch`, calculated in `Float32`, for a `Shader`."""
+        return Color32(self).to_oklch()
+
+    def lerp(self, other: Self, t: NumberOf[Self.dtype]) -> Self:
         """A new colour `t` of the way from this one to `other`, `t` clamped
         to 0..1; this one is unchanged. Mixes in sRGB, like a paint program's
         gradient, not perceptually uniform, but what the eye expects from two
         swatches."""
-        return self._lerp(other, t)
-
-    def lerp[_float32: Bool = True](self, other: Color, t: Number32) -> Color:
-        """`lerp`, calculated in `Float32`."""
-        return self._lerp(other, t)
-
-    def _lerp[
-        dtype: DType, //
-    ](self, other: Color, t: NumberOf[dtype]) -> Color:
         var tt = min(max(t._value, 0.0), 1.0)
-        return Color(
+        return Self(
             _mix(self.red, other.red, tt),
             _mix(self.green, other.green, tt),
             _mix(self.blue, other.blue, tt),
             _mix(self.alpha, other.alpha, tt),
         )
 
-    comptime TRANSPARENT = Color(0, 0, 0, 0)
+    def lerp[
+        _float32: Bool = True
+    ](self, other: Self, t: Number32) -> Self where Self.dtype == DType.float64:
+        """`lerp`, calculated in `Float32`."""
+        return Self(Color32(self).lerp(Color32(other), t))
 
-    comptime BLACK = Color(0)
-    comptime WHITE = Color(255)
+    comptime TRANSPARENT = Self(0, 0, 0, 0)
 
-    comptime DARK_GRAY = Color(0x40)
-    comptime GRAY = Color(0x80)
-    comptime LIGHT_GRAY = Color(0xC0)
+    comptime BLACK = Self(0)
+    comptime WHITE = Self(255)
 
-    comptime RED = Color(255, 0, 0)
-    comptime GREEN = Color(0, 255, 0)
-    comptime BLUE = Color(0, 0, 255)
+    comptime DARK_GRAY = Self(0x40)
+    comptime GRAY = Self(0x80)
+    comptime LIGHT_GRAY = Self(0xC0)
 
-    comptime CYAN = Color(0, 255, 255)
-    comptime MAGENTA = Color(255, 0, 255)
-    comptime YELLOW = Color(255, 255, 0)
+    comptime RED = Self(255, 0, 0)
+    comptime GREEN = Self(0, 255, 0)
+    comptime BLUE = Self(0, 0, 255)
 
-    comptime ORANGE = Color(255, 128, 0)
-    comptime PINK = Color(255, 128, 192)
-    comptime PURPLE = Color(128, 0, 255)
-    comptime BROWN = Color(128, 64, 0)
+    comptime CYAN = Self(0, 255, 255)
+    comptime MAGENTA = Self(255, 0, 255)
+    comptime YELLOW = Self(255, 255, 0)
+
+    comptime ORANGE = Self(255, 128, 0)
+    comptime PINK = Self(255, 128, 192)
+    comptime PURPLE = Self(128, 0, 255)
+    comptime BROWN = Self(128, 64, 0)

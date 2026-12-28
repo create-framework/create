@@ -47,6 +47,13 @@ def __init__(out self, red: UInt8, green: UInt8, blue: UInt8, alpha: UInt8 = UIn
 def __init__(out self, gray: UInt8)
 ```
 
+```mojo
+@staticmethod
+def __init__(out self, color: Color32)
+```
+
+The same colour in this type's precision: `Color32(color)` makes a `Color32` from a `Color`, and `Color(color)` turns it back. Nothing is lost either way, since both hold the same bytes.
+
 ### `hex`
 
 ```mojo
@@ -75,47 +82,6 @@ at compile time.
 **Raises** If the string is not one of the four accepted lengths, or holds a
 character that is not a hex digit.
 
-### `hsv`
-
-```mojo
-@staticmethod
-def hsv(hue: Number, saturation: Number, value: Number) -> Self
-```
-
-Build a colour from hue in degrees (wraps) and saturation and value in 0..1.
-
-Hue cycling is the point: `Color.hsv(app.time.frame_count() % 360, 1, 1)`
-sweeps the spectrum without hand-mixing channels.
-
-```mojo
-@staticmethod
-def hsv(hue: Number32, saturation: Number32, value: Number32) -> Self
-```
-
-`hsv`, calculated in `Float32`.
-
-### `oklch`
-
-```mojo
-@staticmethod
-def oklch(lightness: Number, chroma: Number, hue: Number) -> Self
-```
-
-Build a colour from OKLCH: perceived lightness from 0 (black) to 1 (white), chroma (how colourful, 0 for a grey, up to about 0.37 for the most vivid colours a screen shows) and hue in degrees (wraps).
-
-Unlike HSV's value, equal steps of lightness look like equal steps
-to the eye, whatever the hue: a yellow and a blue at the same
-lightness look about as light as each other. A colour too vivid for
-the screen to show is brought inside by lowering its chroma, keeping
-its lightness and hue.
-
-```mojo
-@staticmethod
-def oklch(lightness: Number32, chroma: Number32, hue: Number32) -> Self
-```
-
-`oklch`, calculated in `Float32`.
-
 ## Methods
 
 ### `luminance`
@@ -132,7 +98,7 @@ black or white text against it, with 0.18 as the crossover.
 ### `luminance32`
 
 ```mojo
-def luminance32(self) -> Float32
+def luminance32(self) -> Float32 where (dtype == DType.float64)
 ```
 
 `luminance`, calculated in `Float32`, for a `Shader`.
@@ -150,7 +116,7 @@ Hue is 0.0 for grays, which have none.
 ### `to_hsv32`
 
 ```mojo
-def to_hsv32(self) -> Tuple[Float32, Float32, Float32]
+def to_hsv32(self) -> Tuple[Float32, Float32, Float32] where (dtype == DType.float64)
 ```
 
 `to_hsv`, calculated in `Float32`, for a `Shader`.
@@ -200,10 +166,59 @@ def with(
     green: OptionalNumber32 = None,
     blue: OptionalNumber32 = None,
     alpha: OptionalNumber32 = None,
-) -> Self
+) -> Self where (dtype == DType.float64)
 ```
 
 `with`, calculated in `Float32`.
+
+### `hsv`
+
+```mojo
+@staticmethod
+def hsv(hue: Number, saturation: Number, value: Number) -> Self
+```
+
+Build a colour from hue in degrees (wraps) and saturation and value in 0..1.
+
+Hue cycling is the point: `Color.hsv(app.time.frame_count() % 360, 1, 1)`
+sweeps the spectrum without hand-mixing channels.
+
+```mojo
+@staticmethod
+def hsv(
+    hue: Number32,
+    saturation: Number32,
+    value: Number32,
+) -> Self where (dtype == DType.float64)
+```
+
+`hsv`, calculated in `Float32`.
+
+### `oklch`
+
+```mojo
+@staticmethod
+def oklch(lightness: Number, chroma: Number, hue: Number) -> Self
+```
+
+Build a colour from OKLCH: perceived lightness from 0 (black) to 1 (white), chroma (how colourful, 0 for a grey, up to about 0.37 for the most vivid colours a screen shows) and hue in degrees (wraps).
+
+Unlike HSV's value, equal steps of lightness look like equal steps
+to the eye, whatever the hue: a yellow and a blue at the same
+lightness look about as light as each other. A colour too vivid for
+the screen to show is brought inside by lowering its chroma, keeping
+its lightness and hue.
+
+```mojo
+@staticmethod
+def oklch(
+    lightness: Number32,
+    chroma: Number32,
+    hue: Number32,
+) -> Self where (dtype == DType.float64)
+```
+
+`oklch`, calculated in `Float32`.
 
 ### `to_oklch`
 
@@ -216,7 +231,7 @@ Inverse of `oklch`: perceived lightness from 0 to 1, chroma, and hue in degrees 
 ### `to_oklch32`
 
 ```mojo
-def to_oklch32(self) -> Tuple[Float32, Float32, Float32]
+def to_oklch32(self) -> Tuple[Float32, Float32, Float32] where (dtype == DType.float64)
 ```
 
 `to_oklch`, calculated in `Float32`, for a `Shader`.
@@ -230,7 +245,7 @@ def lerp(self, other: Self, t: Number) -> Self
 A new colour `t` of the way from this one to `other`, `t` clamped to 0..1; this one is unchanged. Mixes in sRGB, like a paint program's gradient, not perceptually uniform, but what the eye expects from two swatches.
 
 ```mojo
-def lerp(self, other: Self, t: Number32) -> Self
+def lerp(self, other: Self, t: Number32) -> Self where (dtype == DType.float64)
 ```
 
 `lerp`, calculated in `Float32`.
