@@ -8,8 +8,7 @@ from std.testing import (
 from create.app.app import App
 from create.input.input import Input
 from create.input.gamepad_axis import GamepadAxis
-from create.input.gamepad_event import GamepadEvent
-from create.input.gamepad_event_kind import GamepadEventKind
+from create.input.gamepad_event import GamepadEvent, _GamepadEventKind
 from create.input.gamepad import Gamepad
 from create.app._events import apply_events
 from create.drawing._viewport import Viewport
@@ -418,7 +417,7 @@ def test_axis_events_are_raw_and_y_up() raises -> None:
         ],
     )
     ref log = app.input.gamepad_events()
-    assert_equal(log[0].kind, GamepadEventKind.AXIS)
+    assert_true(log[0].is_axis())
     assert_equal(log[0].axis, GamepadAxis.LEFT_X)
     assert_almost_equal(log[0].value, 0.1)
     assert_equal(log[1].axis, GamepadAxis.LEFT_Y)
@@ -504,19 +503,67 @@ def test_a_gamepad_events_time_is_on_the_real_clock() raises -> None:
     assert_almost_equal(app.input.gamepad_events()[1].time, 0.5)
 
 
-def test_a_gamepad_event_prints_in_keyword_form() raises -> None:
+def _kinds(event: GamepadEvent) -> String:
+    """The name of every `is_` method that is true of `event`."""
+    var names = String()
+    if event.is_press():
+        names += "press "
+    if event.is_release():
+        names += "release "
+    if event.is_axis():
+        names += "axis "
+    return names
+
+
+def test_each_event_is_exactly_one_kind_whatever_the_button() raises -> None:
+    var app = App()
+    _frame(
+        app,
+        [
+            Event(GamepadAdded(1, "Pad 1")),
+            Event(GamepadButtonDown(1, Gamepad.EAST.value)),
+            Event(GamepadAxisMoved(1, 0, 0.5)),
+            Event(GamepadButtonUp(1, Gamepad.EAST.value)),
+        ],
+    )
+    ref log = app.input.gamepad_events()
+    assert_equal(_kinds(log[0]), "press ")
+    assert_equal(_kinds(log[1]), "axis ")
+    assert_equal(_kinds(log[2]), "release ")
+
+
+def test_naming_a_button_asks_about_that_one() raises -> None:
+    var app = App()
+    _frame(
+        app,
+        [
+            Event(GamepadAdded(1, "Pad 1")),
+            Event(GamepadButtonDown(1, Gamepad.EAST.value)),
+            Event(GamepadButtonUp(1, Gamepad.EAST.value)),
+        ],
+    )
+    ref log = app.input.gamepad_events()
+    assert_true(log[0].is_press(Gamepad.EAST))
+    assert_false(log[0].is_press(Gamepad.SOUTH))
+    assert_true(log[1].is_release(Gamepad.EAST))
+    assert_false(log[1].is_release(Gamepad.SOUTH))
+
+
+def test_a_gamepad_event_prints_what_happened() raises -> None:
     var event = GamepadEvent(
-        GamepadEventKind.AXIS, axis=GamepadAxis.LEFT_Y, value=0.5, time=2
+        _kind=_GamepadEventKind.AXIS,
+        _axis=GamepadAxis.LEFT_Y,
+        _value=0.5,
+        _time=2,
     )
     assert_equal(
         String(event),
         (
-            "GamepadEvent(kind=GamepadEventKind.AXIS,"
+            "GamepadEvent(axis,"
             " button=Gamepad.NONE, axis=GamepadAxis.LEFT_Y, value=0.5,"
             " time=2.0)"
         ),
     )
-    assert_equal(String(GamepadEventKind.PRESS), "GamepadEventKind.PRESS")
     assert_equal(String(GamepadAxis.RIGHT_TRIGGER), "GamepadAxis.RIGHT_TRIGGER")
     assert_equal(String(GamepadAxis(9)), "GamepadAxis(9)")
 

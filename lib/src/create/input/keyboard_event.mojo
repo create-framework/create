@@ -1,7 +1,36 @@
-from create.math.number import Number
-
 from .key import Key
-from .keyboard_event_kind import KeyboardEventKind
+
+
+struct _KeyboardEventKind(Equatable, ImplicitlyCopyable, Movable, Writable):
+    """What happened in a `KeyboardEvent`."""
+
+    var value: Int
+
+    comptime PRESS = _KeyboardEventKind(0)
+    """A key went down."""
+    comptime REPEAT = _KeyboardEventKind(1)
+    """A held key repeated, at the system's repeat rate."""
+    comptime RELEASE = _KeyboardEventKind(2)
+    """A key came up, or was let go because the window lost focus."""
+    comptime TEXT = _KeyboardEventKind(3)
+    """Text was typed: the event's `text` holds it."""
+
+    def __init__(out self, value: Int):
+        self.value = value
+
+    def __eq__(self, other: _KeyboardEventKind) -> Bool:
+        return self.value == other.value
+
+    def write_to[W: Writer](self, mut writer: W):
+        """The kind as its event prints it, named as its `is_` method is."""
+        if self == _KeyboardEventKind.PRESS:
+            writer.write("press")
+        elif self == _KeyboardEventKind.REPEAT:
+            writer.write("repeat")
+        elif self == _KeyboardEventKind.RELEASE:
+            writer.write("release")
+        else:
+            writer.write("text")
 
 
 struct KeyboardEvent(Copyable, Movable, Writable):
@@ -10,7 +39,7 @@ struct KeyboardEvent(Copyable, Movable, Writable):
     order they came.
 
     The keyboard's presses say where the frame ended, and the events keep
-    what the flags lose: a key tapped twice in one frame is two `PRESS`es,
+    what the flags lose: a key tapped twice in one frame is two presses,
     and of two keys pressed in one frame, the one that went down first
     comes first in the list.
 
@@ -21,18 +50,18 @@ struct KeyboardEvent(Copyable, Movable, Writable):
             self.taps += 1
     ```
 
-    A field the kind doesn't use holds its empty value: `key` is
-    `Key.NONE` for `TEXT`, and `text` is empty for the others.
+    The `is_` methods say what happened. A field the event doesn't use holds
+    its empty value: `key` is `Key.NONE` for typed text, and `text` is empty
+    for the others.
     """
 
-    var kind: KeyboardEventKind
-    """What happened: `PRESS`, `REPEAT`, `RELEASE`, or `TEXT`."""
+    var _kind: _KeyboardEventKind
     var key: Key
     """The key that went down, repeated, or came up; `Key.NONE` for
-    `TEXT`."""
+    typed text."""
     var text: String
-    """The text typed, UTF-8, for `TEXT`: usually one character, but an
-    input method can type several at once. Empty for the other kinds."""
+    """The text typed, UTF-8: usually one character, but an
+    input method can type several at once. Empty for any other event."""
     var ctrl: Bool
     """Whether either Ctrl key was held at the time."""
     var shift: Bool
@@ -55,40 +84,63 @@ struct KeyboardEvent(Copyable, Movable, Writable):
 
     def __init__(
         out self,
-        kind: KeyboardEventKind,
-        key: Key = Key.NONE,
-        text: String = "",
         *,
-        ctrl: Bool = False,
-        shift: Bool = False,
-        alt: Bool = False,
-        super_key: Bool = False,
-        time: Number = 0.0,
+        _kind: _KeyboardEventKind,
+        _key: Key = Key.NONE,
+        _text: String = "",
+        _ctrl: Bool = False,
+        _shift: Bool = False,
+        _alt: Bool = False,
+        _super_key: Bool = False,
+        _time: Float64 = 0.0,
         _label: Int = 0,
     ):
-        self.kind = kind
-        self.key = key
-        self.text = text
-        self.ctrl = ctrl
-        self.shift = shift
-        self.alt = alt
-        self.super_key = super_key
-        self.time = Float64(time)
+        self._kind = _kind
+        self.key = _key
+        self.text = _text
+        self.ctrl = _ctrl
+        self.shift = _shift
+        self.alt = _alt
+        self.super_key = _super_key
+        self.time = _time
         self._label = _label
 
+    def is_press(self) -> Bool:
+        """Whether this is a key going down, whichever it is. A held key
+        repeating is `is_repeat`."""
+        return self._kind == _KeyboardEventKind.PRESS
+
     def is_press(self, key: Key) -> Bool:
-        """Whether this is `key` going down: a `PRESS`, not a `REPEAT`.
-        Whether a key is held now is `Input.is_pressed`."""
-        return self.kind == KeyboardEventKind.PRESS and self.key == key
+        """Whether this is `key` going down, not repeating. Whether a key is
+        held now is `Input.is_pressed`."""
+        return self._kind == _KeyboardEventKind.PRESS and self.key == key
+
+    def is_repeat(self) -> Bool:
+        """Whether this is a held key repeating, whichever it is, at the
+        system's repeat rate."""
+        return self._kind == _KeyboardEventKind.REPEAT
+
+    def is_repeat(self, key: Key) -> Bool:
+        """Whether this is `key` repeating while held."""
+        return self._kind == _KeyboardEventKind.REPEAT and self.key == key
+
+    def is_release(self) -> Bool:
+        """Whether this is a key coming up, whichever it is, or let go
+        because the window lost focus."""
+        return self._kind == _KeyboardEventKind.RELEASE
 
     def is_release(self, key: Key) -> Bool:
         """Whether this is `key` coming up."""
-        return self.kind == KeyboardEventKind.RELEASE and self.key == key
+        return self._kind == _KeyboardEventKind.RELEASE and self.key == key
+
+    def is_text(self) -> Bool:
+        """Whether this is text typed, which `text` holds."""
+        return self._kind == _KeyboardEventKind.TEXT
 
     def write_to[W: Writer](self, mut writer: W):
         writer.write(
-            "KeyboardEvent(kind=",
-            self.kind,
+            "KeyboardEvent(",
+            self._kind,
             ", key=",
             self.key,
             ", text=",

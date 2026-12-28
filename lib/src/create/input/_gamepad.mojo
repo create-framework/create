@@ -1,8 +1,7 @@
 from create.math.vector import Vector
 from .gamepad_axis import GamepadAxis
 from .gamepad import Gamepad
-from .gamepad_event import GamepadEvent
-from .gamepad_event_kind import GamepadEventKind
+from .gamepad_event import GamepadEvent, _GamepadEventKind
 
 
 struct _GamepadState(Copyable, Movable):
@@ -81,8 +80,8 @@ struct _GamepadState(Copyable, Movable):
         nothing happened.
 
         The fields say where the frame ended; the events keep what they
-        lose. A button tapped twice in one frame is two `PRESS`es, though
-        `just_pressed` is true once, and an `AXIS` event holds the reading
+        lose. A button tapped twice in one frame is two presses, though
+        `just_pressed` is true once, and an axis event holds the reading
         before the dead zone.
         """
         return self._events
@@ -115,24 +114,28 @@ struct _GamepadState(Copyable, Movable):
             self._held_buttons |= button._bit()
             self._just_pressed_buttons |= button._bit()
             self._events.append(
-                GamepadEvent(GamepadEventKind.PRESS, button=button, time=time)
+                GamepadEvent(
+                    _kind=_GamepadEventKind.PRESS, _button=button, _time=time
+                )
             )
 
     def _release_all(mut self, time: Float64 = 0.0):
         """Let go of every held button, each with its released edge and a
-        `RELEASE` event at `time`."""
+        release event at `time`."""
         self._release_events(self._held_buttons, time)
         self._just_released_buttons |= self._held_buttons
         self._held_buttons = 0
 
     def _release_events(mut self, buttons: Int, time: Float64):
-        """A `RELEASE` event for each button in the mask `buttons`."""
+        """A release event for each button in the mask `buttons`."""
         for value in range(64):
             var button = Gamepad(value)
             if buttons & button._bit():
                 self._events.append(
                     GamepadEvent(
-                        GamepadEventKind.RELEASE, button=button, time=time
+                        _kind=_GamepadEventKind.RELEASE,
+                        _button=button,
+                        _time=time,
                     )
                 )
 
@@ -150,7 +153,9 @@ struct _GamepadState(Copyable, Movable):
         self._held_buttons &= ~button._bit()
         self._just_released_buttons |= button._bit()
         self._events.append(
-            GamepadEvent(GamepadEventKind.RELEASE, button=button, time=time)
+            GamepadEvent(
+                _kind=_GamepadEventKind.RELEASE, _button=button, _time=time
+            )
         )
 
     def _trigger_as_button(
@@ -163,8 +168,8 @@ struct _GamepadState(Copyable, Movable):
 
     def _set_axis(mut self, axis: Int, value: Float64, time: Float64 = 0.0):
         """Record one axis reading, `value` as `GamepadAxisMoved` carries it:
-        y positive down, which is flipped here. Its `AXIS` event comes before
-        the trigger's `PRESS` or `RELEASE` it causes."""
+        y positive down, which is flipped here. Its axis event comes before
+        the trigger's press or release it causes."""
         var reading = value
         if (
             axis == GamepadAxis.LEFT_Y.value
@@ -173,10 +178,10 @@ struct _GamepadState(Copyable, Movable):
             reading = -value
         self._events.append(
             GamepadEvent(
-                GamepadEventKind.AXIS,
-                axis=GamepadAxis(axis),
-                value=reading,
-                time=time,
+                _kind=_GamepadEventKind.AXIS,
+                _axis=GamepadAxis(axis),
+                _value=reading,
+                _time=time,
             )
         )
         if axis == GamepadAxis.LEFT_X.value:

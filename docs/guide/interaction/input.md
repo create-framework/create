@@ -97,12 +97,13 @@ for event in app.input.keyboard_events():
         self.taps += 1
 ```
 
-Each event has a `kind`, which says what happened, such as `KeyboardEventKind.PRESS` or
-`MouseEventKind.MOVE`, and the fields that go with it. Each device has its own kind of event, with
-only the fields it needs: a `KeyboardEvent`'s key and text, a `MouseEvent`'s position and buttons
-and a `GamepadEvent`'s buttons and sticks. An event's `is_press` and `is_release` ask whether that
-event is a button going down or coming up; the device's `is_pressed` asks whether the button is held
-now. The [Keyboard](keyboard.md#every-key-in-order), [Mouse](mouse.md#the-pointers-whole-path) and
+Each event has methods that ask what happened, such as `event.is_press()` or `event.is_move()`, and
+the fields that go with it. Each device has its own kind of event, with only the fields it needs: a
+`KeyboardEvent`'s key and text, a `MouseEvent`'s position and buttons and a `GamepadEvent`'s buttons
+and sticks. An event's `is_press` and `is_release` ask whether that event is a key or a button going
+down or coming up: any at all, as in `event.is_press()`, or the one you name, as in
+`event.is_press(Key.SPACE)`. `app.input.is_pressed` asks whether it is held now. The
+[Keyboard](keyboard.md#every-key-in-order), [Mouse](mouse.md#the-pointers-whole-path) and
 [Gamepads](gamepads.md#every-press-and-move-in-order) pages describe them.
 
 **Every event has a `time`**, in seconds on the same clock as `app.time.real_elapsed` (see

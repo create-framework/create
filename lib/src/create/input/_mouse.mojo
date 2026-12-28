@@ -3,8 +3,7 @@ from create.math.vector import Vector
 
 from ._claim import _Claim
 from .mouse import Mouse
-from .mouse_event import MouseEvent
-from .mouse_event_kind import MouseEventKind
+from .mouse_event import MouseEvent, _MouseEventKind
 
 
 struct _MouseState(Copyable, Movable):
@@ -48,8 +47,8 @@ struct _MouseState(Copyable, Movable):
         Empty on a frame nothing happened.
 
         The fields say where the frame ended; the events keep what they
-        lose. Three moves in a frame are three `MOVE`s, though `position`
-        holds only the last, and two clicks in one frame are two `PRESS`es,
+        lose. Three moves in a frame are three events, though `position`
+        holds only the last, and two clicks in one frame are two presses,
         each where it happened.
         """
         return self._events
@@ -69,7 +68,10 @@ struct _MouseState(Copyable, Movable):
     ):
         self._events.append(
             MouseEvent(
-                MouseEventKind.MOVE, position, movement=movement, time=time
+                _kind=_MouseEventKind.MOVE,
+                _position=position,
+                _movement=movement,
+                _time=time,
             )
         )
 
@@ -79,7 +81,12 @@ struct _MouseState(Copyable, Movable):
         self._held |= button._bit()
         self._just_pressed |= button._bit()
         self._events.append(
-            MouseEvent(MouseEventKind.PRESS, position, button=button, time=time)
+            MouseEvent(
+                _kind=_MouseEventKind.PRESS,
+                _position=position,
+                _button=button,
+                _time=time,
+            )
         )
 
     def _button_up(
@@ -93,28 +100,36 @@ struct _MouseState(Copyable, Movable):
         self._just_released |= button._bit()
         self._events.append(
             MouseEvent(
-                MouseEventKind.RELEASE, position, button=button, time=time
+                _kind=_MouseEventKind.RELEASE,
+                _position=position,
+                _button=button,
+                _time=time,
             )
         )
 
     def _scroll(mut self, delta: Vector, position: Point, time: Float64 = 0.0):
         self._events.append(
-            MouseEvent(MouseEventKind.WHEEL, position, wheel=delta, time=time)
+            MouseEvent(
+                _kind=_MouseEventKind.WHEEL,
+                _position=position,
+                _wheel=delta,
+                _time=time,
+            )
         )
 
     def _release_all(mut self, position: Point, time: Float64 = 0.0):
         """Let go of every held button, each with its released edge and a
-        `RELEASE` event at `position` and `time`, as
+        release event at `position` and `time`, as
         `_KeyboardState._release_all` does."""
         for value in range(1, 64):
             var button = Mouse(value)
             if self._held & button._bit():
                 self._events.append(
                     MouseEvent(
-                        MouseEventKind.RELEASE,
-                        position,
-                        button=button,
-                        time=time,
+                        _kind=_MouseEventKind.RELEASE,
+                        _position=position,
+                        _button=button,
+                        _time=time,
                     )
                 )
         self._just_released |= self._held

@@ -26,20 +26,20 @@ if app.input.just_pressed(Key.SPACE):
 ## Every key, in order
 
 `app.input.keyboard_events()` lists everything the keyboard did this frame, in the order it came
-(see [Every event, in order](input.md#every-event-in-order)). Each item is a `KeyboardEvent`, whose
-`kind` is one of:
+(see [Every event, in order](input.md#every-event-in-order)). Each item is a `KeyboardEvent`, and
+its methods ask what happened:
 
-| Kind | What happened | Fields that are set |
+| Method | What happened | Fields that are set |
 |---|---|---|
-| `KeyboardEventKind.PRESS` | A key went down | `key` |
-| `KeyboardEventKind.REPEAT` | A held key repeated, at the system's repeat rate | `key` |
-| `KeyboardEventKind.RELEASE` | A key came up | `key` |
-| `KeyboardEventKind.TEXT` | Text was typed (see [Typing](typing.md)) | `text` |
+| `event.is_press()` | A key went down | `key` |
+| `event.is_repeat()` | A held key repeated, at the system's repeat rate | `key` |
+| `event.is_release()` | A key came up | `key` |
+| `event.is_text()` | Text was typed (see [Typing](typing.md)) | `text` |
 
 Every event also has `ctrl`, `shift`, `alt`, and `super_key`, which say whether each modifier was
-held at the time, and its `time`. `event.is_press(key)` and `event.is_release(key)` ask about one
-key; `is_press` is false for a repeat. A key tapped twice within one frame is two `PRESS` events,
-though `just_pressed` is true only once:
+held at the time, and its `time`. `is_press`, `is_repeat`, and `is_release` ask about any key, or
+about one when you name it: `event.is_press(Key.SPACE)`. `is_press` is false for a repeat. A key
+tapped twice within one frame is two presses, though `just_pressed` is true only once:
 
 ```mojo
 # In `update`: fire once for every tap of Space, however fast they come.

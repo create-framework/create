@@ -52,10 +52,7 @@ struct Controls(Program):
                 input.just_typed(Key.A),
             )
         for event in input.keyboard_events():
-            if (
-                event.is_press(Key.SPACE)
-                or event.kind == KeyboardEventKind.RELEASE
-            ):
+            if event.is_press(Key.SPACE) or event.is_release():
                 print(event.time, event.key)
 
         if input.is_pressed(Mouse.RIGHT) or input.just_pressed(Mouse.LEFT):
@@ -66,7 +63,7 @@ struct Controls(Program):
                 input.just_released(Mouse.LEFT),
             )
         for event in input.mouse_events():
-            if event.is_press() or event.kind == MouseEventKind.MOVE:
+            if event.is_press(Mouse.LEFT) or event.is_move():
                 print(event.position, event.time)
 
         if input.is_pressed(Gamepad.START) or input.just_pressed(Gamepad.EAST):
@@ -76,10 +73,7 @@ struct Controls(Program):
                 input.just_released(Gamepad.NORTH),
             )
         for event in input.gamepad_events():
-            if (
-                event.is_press(Gamepad.SOUTH)
-                or event.kind == GamepadEventKind.AXIS
-            ):
+            if event.is_press(Gamepad.SOUTH) or event.is_axis():
                 print(event.time)
         print(
             Key.from_name("space").or_else(Key.NONE),

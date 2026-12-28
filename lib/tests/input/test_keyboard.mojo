@@ -6,8 +6,7 @@ from std.testing import (
     assert_true,
 )
 from create.input.input import Input
-from create.input.keyboard_event import KeyboardEvent
-from create.input.keyboard_event_kind import KeyboardEventKind
+from create.input.keyboard_event import KeyboardEvent, _KeyboardEventKind
 from create.input.key import Key
 from create.app.app import App
 from create.drawing._viewport import Viewport
@@ -419,8 +418,8 @@ def test_a_held_keys_key_down_is_a_repeat() raises -> None:
     var events: List[Event] = [KeyDown(Key.A.value), KeyDown(Key.A.value)]
     _ = apply_events(events, Viewport(), app)
     ref log = app.input.keyboard_events()
-    assert_equal(log[0].kind, KeyboardEventKind.PRESS)
-    assert_equal(log[1].kind, KeyboardEventKind.REPEAT)
+    assert_true(log[0].is_press())
+    assert_true(log[1].is_repeat())
     assert_false(log[1].is_press(Key.A))
 
 
@@ -433,7 +432,7 @@ def test_typed_text_comes_between_its_keys() raises -> None:
     ]
     _ = apply_events(events, Viewport(), app)
     ref log = app.input.keyboard_events()
-    assert_equal(log[1].kind, KeyboardEventKind.TEXT)
+    assert_true(log[1].is_text())
     assert_equal(log[1].text, "a")
     assert_equal(log[1].key, Key.NONE)
     assert_equal(log[0].text, "")
@@ -502,19 +501,64 @@ def test_an_events_time_is_on_the_real_clock() raises -> None:
     assert_almost_equal(log[2].time, 0.5)
 
 
-def test_a_keyboard_event_prints_in_keyword_form() raises -> None:
+def _kinds(event: KeyboardEvent) -> String:
+    """The name of every `is_` method that is true of `event`."""
+    var names = String()
+    if event.is_press():
+        names += "press "
+    if event.is_repeat():
+        names += "repeat "
+    if event.is_release():
+        names += "release "
+    if event.is_text():
+        names += "text "
+    return names
+
+
+def test_each_event_is_exactly_one_kind_whatever_the_key() raises -> None:
+    var app = App()
+    var events: List[Event] = [
+        KeyDown(Key.A.value),
+        KeyDown(Key.A.value),
+        TextInput("a"),
+        KeyUp(Key.A.value),
+    ]
+    _ = apply_events(events, Viewport(), app)
+    ref log = app.input.keyboard_events()
+    assert_equal(_kinds(log[0]), "press ")
+    assert_equal(_kinds(log[1]), "repeat ")
+    assert_equal(_kinds(log[2]), "text ")
+    assert_equal(_kinds(log[3]), "release ")
+
+
+def test_naming_a_key_asks_about_that_one() raises -> None:
+    var app = App()
+    var events: List[Event] = [
+        KeyDown(Key.A.value),
+        KeyDown(Key.A.value),
+        KeyUp(Key.A.value),
+    ]
+    _ = apply_events(events, Viewport(), app)
+    ref log = app.input.keyboard_events()
+    assert_true(log[0].is_press(Key.A))
+    assert_false(log[0].is_press(Key.B))
+    assert_true(log[1].is_repeat(Key.A))
+    assert_false(log[1].is_repeat(Key.B))
+    assert_true(log[2].is_release(Key.A))
+    assert_false(log[2].is_release(Key.B))
+
+
+def test_a_keyboard_event_prints_what_happened() raises -> None:
     var event = KeyboardEvent(
-        KeyboardEventKind.PRESS, Key.A, shift=True, time=0.5
+        _kind=_KeyboardEventKind.PRESS, _key=Key.A, _shift=True, _time=0.5
     )
     assert_equal(
         String(event),
         (
-            "KeyboardEvent(kind=KeyboardEventKind.PRESS, key=Key.A, text='',"
+            "KeyboardEvent(press, key=Key.A, text='',"
             " ctrl=False, shift=True, alt=False, super_key=False, time=0.5)"
         ),
     )
-    assert_equal(String(KeyboardEventKind.TEXT), "KeyboardEventKind.TEXT")
-    assert_equal(String(KeyboardEventKind(9)), "KeyboardEventKind(9)")
 
 
 def main() raises:
