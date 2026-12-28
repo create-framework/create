@@ -1,5 +1,4 @@
 from std.math import abs, atan2, cos, max, min, pi, sin, sqrt
-from create.math import Number32, OptionalNumber32
 from create.math.number import NumberOf, _name
 from create.math.optional_number import OptionalNumberOf
 
@@ -204,10 +203,6 @@ struct ColorOf[dtype: DType](
             _linear[Self.dtype](self.blue),
         )
 
-    def luminance32(self) -> Float32 where Self.dtype == DType.float64:
-        """`luminance`, calculated in `Float32`, for a `Shader`."""
-        return Color32(self).luminance()
-
     def to_hsv(
         self,
     ) -> Tuple[Scalar[Self.dtype], Scalar[Self.dtype], Scalar[Self.dtype]]:
@@ -233,12 +228,6 @@ struct ColorOf[dtype: DType](
                 h += 360.0
         var s = Scalar[Self.dtype](0) if mx == 0.0 else d / mx
         return (h, s, mx)
-
-    def to_hsv32(
-        self,
-    ) -> Tuple[Float32, Float32, Float32] where Self.dtype == DType.float64:
-        """`to_hsv`, calculated in `Float32`, for a `Shader`."""
-        return Color32(self).to_hsv()
 
     def over(self, dst: Self) -> Self:
         """Composite this colour over `dst`, source-over.
@@ -303,21 +292,6 @@ struct ColorOf[dtype: DType](
             _byte(green, self.green),
             _byte(blue, self.blue),
             _byte(alpha, self.alpha),
-        )
-
-    def `with`[
-        _float32: Bool = True
-    ](
-        self,
-        *,
-        red: OptionalNumber32 = None,
-        green: OptionalNumber32 = None,
-        blue: OptionalNumber32 = None,
-        alpha: OptionalNumber32 = None,
-    ) -> Self where (Self.dtype == DType.float64):
-        """`with`, calculated in `Float32`."""
-        return Self(
-            Color32(self).`with`(red=red, green=green, blue=blue, alpha=alpha)
         )
 
     @staticmethod
@@ -434,15 +408,6 @@ struct ColorOf[dtype: DType](
         return Self(_channel(r + m), _channel(g + m), _channel(b + m))
 
     @staticmethod
-    def hsv[
-        _float32: Bool = True
-    ](hue: Number32, saturation: Number32, value: Number32) -> Self where (
-        Self.dtype == DType.float64
-    ):
-        """`hsv`, calculated in `Float32`."""
-        return Self(Color32.hsv(hue, saturation, value))
-
-    @staticmethod
     def oklch(
         lightness: NumberOf[Self.dtype],
         chroma: NumberOf[Self.dtype],
@@ -482,15 +447,6 @@ struct ColorOf[dtype: DType](
             _channel(_encode(rgb[2])),
         )
 
-    @staticmethod
-    def oklch[
-        _float32: Bool = True
-    ](lightness: Number32, chroma: Number32, hue: Number32) -> Self where (
-        Self.dtype == DType.float64
-    ):
-        """`oklch`, calculated in `Float32`."""
-        return Self(Color32.oklch(lightness, chroma, hue))
-
     def to_oklch(
         self,
     ) -> Tuple[Scalar[Self.dtype], Scalar[Self.dtype], Scalar[Self.dtype]]:
@@ -525,12 +481,6 @@ struct ColorOf[dtype: DType](
             chroma = 0.0
         return (lightness, chroma, hue)
 
-    def to_oklch32(
-        self,
-    ) -> Tuple[Float32, Float32, Float32] where Self.dtype == DType.float64:
-        """`to_oklch`, calculated in `Float32`, for a `Shader`."""
-        return Color32(self).to_oklch()
-
     def lerp(self, other: Self, t: NumberOf[Self.dtype]) -> Self:
         """A new colour `t` of the way from this one to `other`, `t` clamped
         to 0..1; this one is unchanged. Mixes in sRGB, like a paint program's
@@ -543,12 +493,6 @@ struct ColorOf[dtype: DType](
             _mix(self.blue, other.blue, tt),
             _mix(self.alpha, other.alpha, tt),
         )
-
-    def lerp[
-        _float32: Bool = True
-    ](self, other: Self, t: Number32) -> Self where Self.dtype == DType.float64:
-        """`lerp`, calculated in `Float32`."""
-        return Self(Color32(self).lerp(Color32(other), t))
 
     comptime TRANSPARENT = Self(0, 0, 0, 0)
 
