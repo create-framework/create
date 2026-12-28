@@ -152,6 +152,23 @@ def test_local_spans_the_shapes_box() raises -> None:
     _near(m.pixel(89, 89), Color(253, 2, 0, 255))
 
 
+def test_local_is_as_precise_far_from_the_origin() raises -> None:
+    # A Float32 near this one only counts in steps of 1.
+    comptime far = 10000000.0
+    var near = Canvas(100, 100, pixel_scale=1.0)
+    var away = Canvas(100, 100, pixel_scale=1.0)
+    away.camera = Camera((far, far))
+    near.fill(Across())
+    away.fill(Across())
+    near.circle((0, 0), 40)
+    away.circle((far, far), 40)
+    var a = near.snapshot()
+    var b = away.snapshot()
+    for y in range(100):
+        for x in range(100):
+            _near(b.pixel(x, y), a.pixel(x, y))
+
+
 def test_local_turns_with_the_shape() raises -> None:
     var m = _render[TURNED]()
     # The shape's own right is the screen's up.

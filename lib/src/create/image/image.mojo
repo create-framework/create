@@ -21,8 +21,10 @@ from create._stop import _stop
 from create.color.blend_mode import BlendMode
 from create.color.color import Color
 from create.math.number import Number
-from create.math.point import Point
+from create.math._transform32 import _Transform32
+from create.math.point import Point, Point32
 from create.math.transform import Transform
+from create.math.vector import Vector
 from ._blur import blur_rgba
 from ._png import write_png
 from ._filters import (
@@ -350,8 +352,8 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         var dst = PixelBuffer(_width=w, _height=h)
         if w == 0 or h == 0:
             return Image(dst^)
-        var fw = Float64(w)
-        var fh = Float64(h)
+        var fw = Float32(w)
+        var fh = Float32(h)
         # From the image's centred, y-up coordinates to its pixels: x across
         # and y down from the top-left corner.
         var source = _Source(
@@ -360,21 +362,25 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
             .unsafe_origin_cast[MutUntrackedOrigin](),
             w,
             h,
-            Transform(
-                _xx=1.0, _xy=0.0, _x0=fw / 2.0, _yx=0.0, _yy=-1.0, _y0=fh / 2.0
+            _Transform32(
+                Transform(
+                    translation=Vector(Float64(w) / 2, Float64(h) / 2),
+                    scale_x=1,
+                    scale_y=-1,
+                )
             ),
         )
         var out = dst._data.unsafe_ptr()
         for row in range(h):
-            var y = fh / 2.0 - (Float64(row) + 0.5)
-            var v = 1.0 - (Float64(row) + 0.5) / fh
+            var y = fh / 2.0 - (Float32(row) + 0.5)
+            var v = 1.0 - (Float32(row) + 0.5) / fh
             for column in range(w):
-                var x = Float64(column) + 0.5 - fw / 2.0
-                var u = (Float64(column) + 0.5) / fw
+                var x = Float32(column) + 0.5 - fw / 2.0
+                var u = (Float32(column) + 0.5) / fw
                 var c = shader.color(
                     Pixel(
-                        _position=Point(x, y),
-                        _local=Point(u, v),
+                        _position=Point32(x, y),
+                        _local=Point32(u, v),
                         _column=column,
                         _row=row,
                         _source=source,
