@@ -631,6 +631,60 @@ field or list instead, use `Variant` from `std.utils`, and check which type it h
 field holds one type, fixed when the program is compiled. See
 [lib/examples/scenes](../../../lib/examples/scenes/main.mojo).
 
+## Structuring a larger program
+
+`Time`, `Input`, and `Window` can be called from anywhere, which keeps a sketch short. In a larger
+program, a call deep inside a helper is easy to miss: a reader can't tell from the helper's
+declaration that it reads the keyboard or pauses the game. Two habits keep that clear.
+
+**Read the run in one place, and pass on what each part needs.** The program's `update`, or a
+scene's, reads the time and the input, and hands plain values to the parts it is made of:
+
+```mojo
+from create import *
+
+
+struct Player:
+    var position: Point
+
+    def __init__(out self):
+        self.position = Point(0, 0)
+
+    def move(mut self, direction: Vector, delta: Float64):
+        self.position = self.position + direction * 240 * delta
+
+    def draw(self, mut canvas: Canvas):
+        canvas.fill(Color.ORANGE)
+        canvas.circle(self.position, 20)
+
+
+struct Game(Program):
+    var player: Player
+
+    def __init__(out self, mut canvas: Canvas):
+        self.player = Player()
+        Input.bind_vector(
+            "move", left=Key.A, right=Key.D, down=Key.S, up=Key.W
+        )
+
+    def update(mut self, mut canvas: Canvas):
+        self.player.move(Input.vector("move"), Time.delta())
+        self.player.draw(canvas)
+
+
+def main() raises:
+    run[Game]()
+```
+
+The declaration of `move` says all that it depends on: a direction and a time. The same `Player` can
+be moved by a second gamepad, by the computer, or by a test that calls `move` with values of its
+own, since nothing in it asks where the values come from.
+
+**Change the run in one place too.** Keep the calls that affect the whole program, such as
+`Time.pause()`, `Window.set_title`, and `Window.close()`, in the program or its scenes. A part that
+wants one can return a value that says so, such as whether the player has lost, and leave the rest
+to its caller. To check, search the other files for `Time.`, `Input.`, and `Window.`.
+
 ## The window's size
 
 **Read the screen's size every frame rather than keeping it.** Before the first frame, and after
