@@ -140,29 +140,33 @@ earlier one saved.
 `save_image("poster.png")` always leaves one `poster.png`, the latest. The folder must exist
 already.
 
-`naming=` chooses for yourself, with a `FileNaming`:
-
-| `naming` | File |
-|---|---|
-| `FileNaming.EXACT` | The path as given. The default when a path is given |
-| `FileNaming.NUMBERED` | The path with a number added before the extension. The default when no path is given |
-
-So a path of your own can be numbered too:
+**To number a path of your own, pass it through `numbered_path`**, which adds the next number before
+the extension. It works for every file a program saves, not only captures (see [Numbering
+files](../data/files.md#numbering-files)):
 
 ```mojo
 # In `update`: P saves posters/poster-0001.png, posters/poster-0002.png, …
 if app.input.just_pressed(Key.P):
-    canvas.save_image("posters/poster.png", naming=FileNaming.NUMBERED)
+    canvas.save_image(numbered_path("posters/poster.png"))
 ```
 
-A number has four digits, and more once it passes 9999.
+**A capture without a path doesn't say which name its file got.** When the program needs the name,
+such as to show it, call `numbered_path` first and keep what it returns:
+
+```mojo
+# In `update`, with a `message: String` field drawn on the screen:
+if app.input.just_pressed(Key.I):
+    var path = numbered_path("image.png")
+    canvas.save_image(path)
+    self.message = "Saved " + path
+```
 
 **Saving every frame** makes a sequence of images to turn into a video. The numbers count up one a
 frame, which is what a video tool such as [ffmpeg](https://ffmpeg.org/) reads:
 
 ```mojo
 # At the end of `update`: frames/frame-0001.png, frames/frame-0002.png, …
-canvas.save_image("frames/frame.png", naming=FileNaming.NUMBERED)
+canvas.save_image(numbered_path("frames/frame.png"))
 ```
 
 ```bash

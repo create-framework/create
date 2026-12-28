@@ -13,6 +13,7 @@ def exercise() raises:
     if len(argv()) > 99:  # never true: no file is read or written
         var save_file = save_path("my-game", "save.json")
         make_folder("out")
+        print(numbered_path("out/notes.txt"))
         save_text(save_file, "saved")
         print(load_text(save_file), len(list_folder("levels")))
 

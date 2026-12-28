@@ -1,6 +1,6 @@
 # create.drawing
 
-Drawing: `Canvas`, `Drawable`, `Drawing` (vector art from an SVG file), `Text`, `Style`, and the type of its `fill=` keyword (`OptionalFill`), `Gradient` and its `GradientStop`, `Pattern`, `Camera`, and the settings that shape a frame (`Antialiasing`, `Autoscale`, `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`), and how a capture's file is named (`FileNaming`).
+Drawing: `Canvas`, `Drawable`, `Drawing` (vector art from an SVG file), `Text`, `Style`, and the type of its `fill=` keyword (`OptionalFill`), `Gradient` and its `GradientStop`, `Pattern`, `Camera`, and the settings that shape a frame (`Antialiasing`, `Autoscale`, `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`).
 
 ## Types
 
@@ -12,7 +12,6 @@ Drawing: `Canvas`, `Drawable`, `Drawing` (vector art from an SVG file), `Text`, 
 | [`StrokeCap`](strokecap.md) | How the two open ends of a stroked line or curve are finished. |
 | [`StrokeJoin`](strokejoin.md) | How a stroke turns a corner. |
 | [`StrokeDash`](strokedash.md) | How a stroke is broken into dashes along its length. |
-| [`FileNaming`](filenaming.md) | How a capture's file is named from the path it is given. |
 | [`Autoscale`](autoscale.md) | How the program's design size maps onto the window. |
 | [`Gradient`](gradient.md) | A smooth run of colours across a shape's fill, or across the background. |
 | [`GradientStop`](gradientstop.md) | A colour placed at a position along a `Gradient`, from 0 at its start to 1 at its end. |

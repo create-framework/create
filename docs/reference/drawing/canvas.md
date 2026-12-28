@@ -721,8 +721,6 @@ def save_image(
     path: Optional[String] = None,
     pixel_scale: Number = 1,
     transparent: Bool = False,
-    *,
-    naming: Optional[FileNaming] = None,
 ) raises
 ```
 
@@ -758,11 +756,11 @@ pixels are already rasterised, so a
 `pixel_scale` other than its own resamples them, and `transparent` keeps
 their alpha rather than dropping a `background` it has painted.
 
-`naming` says how the file is named from `path` (see `FileNaming`).
-Given a path, the file is saved there, replacing one already there;
-with no path, it is saved as `image-0001.png`, `image-0002.png`, and
+Given a path, the file is saved there, replacing one already there.
+With no path, it is saved as `image-0001.png`, `image-0002.png`, and
 so on, numbered on from the highest already in the folder, so it
-never replaces an earlier one.
+never replaces an earlier one. To number a path of your own, or to
+know the name the file gets, pass `numbered_path("poster.png")`.
 
 A relative `path` is resolved against the directory of the calling
 source file, not the working directory, as `Image.load`'s is.
@@ -774,8 +772,6 @@ def save_image(
     path: Optional[String] = None,
     pixel_scale: Number = 1,
     transparent: Bool = False,
-    *,
-    naming: Optional[FileNaming] = None,
 ) raises
 ```
 
@@ -802,13 +798,7 @@ canvas.save_image(quarter, "quarter.png")
 ### `save_svg`
 
 ```mojo
-def save_svg(
-    mut self,
-    path: Optional[String] = None,
-    transparent: Bool = False,
-    *,
-    naming: Optional[FileNaming] = None,
-) raises
+def save_svg(mut self, path: Optional[String] = None, transparent: Bool = False) raises
 ```
 
 Save this frame as an SVG at the design size.
@@ -837,11 +827,9 @@ left on the screen is embedded as an image underneath.
 `transparent` leaves out the frame's `background`, and what earlier
 frames left.
 
-`naming` says how the file is named from `path` (see `FileNaming`).
-Given a path, the file is saved there, replacing one already there;
-with no path, it is saved as `image-0001.svg`, `image-0002.svg`, and
-so on, numbered on from the highest already in the folder. A relative
-`path` is resolved against the directory of the calling source file.
+Given a path, the file is saved there, replacing one already there.
+With no path, it is saved as `image-0001.svg`, `image-0002.svg`, and
+so on, numbered as `save_image`'s files are. A relative `path` is resolved against the directory of the calling source file.
 
 A failure to write, such as a folder that doesn't exist, raises. An
 offscreen canvas has already turned its shapes into pixels, so calling
@@ -859,8 +847,6 @@ def save_svg(
     region: Rectangle,
     path: Optional[String] = None,
     transparent: Bool = False,
-    *,
-    naming: Optional[FileNaming] = None,
 ) raises
 ```
 
@@ -937,12 +923,7 @@ are; any other value resamples them, nearest pixel.
 ### `save_screenshot`
 
 ```mojo
-def save_screenshot(
-    mut self,
-    path: Optional[String] = None,
-    *,
-    naming: Optional[FileNaming] = None,
-) raises
+def save_screenshot(mut self, path: Optional[String] = None) raises
 ```
 
 Save this frame as a PNG at the framebuffer's own resolution.
@@ -966,8 +947,9 @@ with the autoclear off. A failure to write raises here.
 An offscreen canvas writes at once: its own pixels, at its own
 density, alpha kept: it has no window to have been seen in.
 
-`naming` names the file as `save_image`'s does; with no path, it is
-saved as `screenshot-0001.png`, `screenshot-0002.png`, and so on.
+With no path, it is saved as `screenshot-0001.png`,
+`screenshot-0002.png`, and so on, numbered as `save_image`'s files
+are.
 
 A relative `path` is resolved against the directory of the calling
 source file, as `save_image`'s is.
@@ -979,7 +961,6 @@ def start_recording(
     mut self,
     path: Optional[String] = None,
     *,
-    naming: Optional[FileNaming] = None,
     seconds: OptionalNumber = None,
     frames: Optional[Int] = None,
     fps: Number = 30,
@@ -1053,8 +1034,9 @@ or giving both `seconds` and `frames` stops the program. Each of
 `seconds`, `frames`, `fps`, and `pixel_scale` must be more than 0,
 and `fps` must be at most 50. A failure to open the file raises.
 
-`naming` names the file as `save_image`'s does; with no path, it is
-saved as `recording-0001.gif`, `recording-0002.gif`, and so on.
+With no path, it is saved as `recording-0001.gif`,
+`recording-0002.gif`, and so on, numbered as `save_image`'s files
+are.
 
 A relative `path` is resolved against the directory of the calling
 source file, as `save_image`'s is.
@@ -1065,7 +1047,6 @@ def start_recording(
     region: Rectangle,
     path: Optional[String] = None,
     *,
-    naming: Optional[FileNaming] = None,
     seconds: OptionalNumber = None,
     frames: Optional[Int] = None,
     fps: Number = 30,

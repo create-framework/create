@@ -14,7 +14,6 @@ from .stroke_align import StrokeAlign
 from .stroke_cap import StrokeCap
 from .stroke_join import StrokeJoin
 from .stroke_dash import StrokeDash
-from .file_naming import FileNaming, _capture_path
 from create.color.blend_mode import BlendMode
 from .antialiasing import Antialiasing
 from .autoscale import Autoscale
@@ -93,11 +92,12 @@ the `Optional[Canvas]` to build it into and of the error `String`;
 differ."""
 comptime _Snapshot = def(Int, Int, Float64, Int, Int, Int) thin abi("C") -> Bool
 comptime _SaveImage = def(
-    Int, Int, Bool, Int, Int, Float64, Bool, Int, Int
+    Int, Int, Bool, Int, Float64, Bool, Int, Int
 ) thin abi("C") -> Bool
-comptime _SaveSVG = def(Int, Int, Bool, Int, Int, Bool, Int, Int) thin abi(
+comptime _SaveSVG = def(Int, Int, Bool, Int, Bool, Int, Int) thin abi(
     "C"
 ) -> Bool
+comptime _SaveScreenshot = def(Int, Int, Bool, Int) thin abi("C") -> Bool
 comptime _Measure = def(Int, Int, Float64, Bool, Int, Int) thin abi("C") -> Bool
 comptime _InternImage = def(Int, Int) thin abi("C") -> Int
 
@@ -117,9 +117,8 @@ struct _RecordingRequest(Movable):
 
     var path: String
     """The path, resolved but not yet numbered."""
-    var given: Bool
-    """Whether the program gave a path."""
-    var naming: Optional[FileNaming]
+    var numbered: Bool
+    """Whether to number the path: when the program gave none."""
     var at: SourceLocation
     var region: Optional[Rectangle]
     """The region recorded, or `None` for the whole screen."""
@@ -1479,8 +1478,6 @@ struct Canvas(Movable, _GeometryTarget):
         path: Optional[String] = None,
         pixel_scale: Number = 1.0,
         transparent: Bool = False,
-        *,
-        naming: Optional[FileNaming] = None,
     ) raises:
         """Save this frame as a PNG at the design size, times `pixel_scale`.
 
@@ -1514,19 +1511,18 @@ struct Canvas(Movable, _GeometryTarget):
         `pixel_scale` other than its own resamples them, and `transparent` keeps
         their alpha rather than dropping a `background` it has painted.
 
-        `naming` says how the file is named from `path` (see `FileNaming`).
-        Given a path, the file is saved there, replacing one already there;
-        with no path, it is saved as `image-0001.png`, `image-0002.png`, and
+        Given a path, the file is saved there, replacing one already there.
+        With no path, it is saved as `image-0001.png`, `image-0002.png`, and
         so on, numbered on from the highest already in the folder, so it
-        never replaces an earlier one.
+        never replaces an earlier one. To number a path of your own, or to
+        know the name the file gets, pass `numbered_path("poster.png")`.
 
         A relative `path` is resolved against the directory of the calling
         source file, not the working directory, as `Image.load`'s is.
         """
         self._save_image(
             _caller_relative(path.or_else("image.png")),
-            Bool(path),
-            naming,
+            not path,
             None,
             Float64(pixel_scale),
             transparent,
@@ -1540,8 +1536,6 @@ struct Canvas(Movable, _GeometryTarget):
         path: Optional[String] = None,
         pixel_scale: Number = 1.0,
         transparent: Bool = False,
-        *,
-        naming: Optional[FileNaming] = None,
     ) raises:
         """Save what this frame has drawn inside `region` as a PNG of
         `region.width * pixel_scale` by `region.height * pixel_scale`
@@ -1567,8 +1561,7 @@ struct Canvas(Movable, _GeometryTarget):
         """
         self._save_image(
             _caller_relative(path.or_else("image.png")),
-            Bool(path),
-            naming,
+            not path,
             region,
             Float64(pixel_scale),
             transparent,
@@ -1578,26 +1571,23 @@ struct Canvas(Movable, _GeometryTarget):
     def _save_image(
         mut self,
         path: String,
-        given: Bool,
-        naming: Optional[FileNaming],
+        numbered: Bool,
         region: Optional[Rectangle],
         pixel_scale: Float64,
         transparent: Bool,
         at: SourceLocation,
     ) raises:
-        """`save_image`, to a path already resolved, `given` whether the
-        program gave it, of `region`, or of the whole screen when it is
-        `None`. The library checks `region` and `pixel_scale`, stopping the
-        program over a mistake in them, naming `at`, and then names the
-        file as `naming` says."""
+        """`save_image`, to a path already resolved, of `region`, or of the
+        whole screen when it is `None`. The library checks `region` and
+        `pixel_scale`, stopping the program over a mistake in them, naming
+        `at`, and then numbers the path when `numbered`."""
         # The location crosses in a slot, as in `UI.update`.
         var location = Slot(at)
         var error = Slot(String())
         var ok = entry[_SaveImage, "create_canvas_save_image"]()(
             address(self),
             address(path),
-            given,
-            address(naming),
+            numbered,
             address(region),
             pixel_scale,
             transparent,
@@ -1639,8 +1629,6 @@ struct Canvas(Movable, _GeometryTarget):
         mut self,
         path: Optional[String] = None,
         transparent: Bool = False,
-        *,
-        naming: Optional[FileNaming] = None,
     ) raises:
         """Save this frame as an SVG at the design size.
 
@@ -1668,11 +1656,9 @@ struct Canvas(Movable, _GeometryTarget):
         `transparent` leaves out the frame's `background`, and what earlier
         frames left.
 
-        `naming` says how the file is named from `path` (see `FileNaming`).
-        Given a path, the file is saved there, replacing one already there;
-        with no path, it is saved as `image-0001.svg`, `image-0002.svg`, and
-        so on, numbered on from the highest already in the folder. A relative
-        `path` is resolved against the directory of the calling source file.
+        Given a path, the file is saved there, replacing one already there.
+        With no path, it is saved as `image-0001.svg`, `image-0002.svg`, and
+        so on, numbered as `save_image`'s files are. A relative `path` is resolved against the directory of the calling source file.
 
         A failure to write, such as a folder that doesn't exist, raises. An
         offscreen canvas has already turned its shapes into pixels, so calling
@@ -1686,8 +1672,7 @@ struct Canvas(Movable, _GeometryTarget):
         """
         self._save_svg(
             _caller_relative(path.or_else("image.svg")),
-            Bool(path),
-            naming,
+            not path,
             None,
             transparent,
             call_location(),
@@ -1699,8 +1684,6 @@ struct Canvas(Movable, _GeometryTarget):
         region: Rectangle,
         path: Optional[String] = None,
         transparent: Bool = False,
-        *,
-        naming: Optional[FileNaming] = None,
     ) raises:
         """Save what this frame has drawn inside `region` as an SVG of its
         size.
@@ -1718,8 +1701,7 @@ struct Canvas(Movable, _GeometryTarget):
         """
         self._save_svg(
             _caller_relative(path.or_else("image.svg")),
-            Bool(path),
-            naming,
+            not path,
             region,
             transparent,
             call_location(),
@@ -1728,24 +1710,22 @@ struct Canvas(Movable, _GeometryTarget):
     def _save_svg(
         mut self,
         path: String,
-        given: Bool,
-        naming: Optional[FileNaming],
+        numbered: Bool,
         region: Optional[Rectangle],
         transparent: Bool,
         at: SourceLocation,
     ) raises:
-        """`save_svg`, to a path already resolved, `given` whether the program
-        gave it, of `region`, or of the whole screen when it is `None`. The
-        library checks the canvas and the region first, stopping the program
-        over a mistake, naming `at`."""
+        """`save_svg`, to a path already resolved, of `region`, or of the
+        whole screen when it is `None`. The library checks the canvas and the
+        region, stopping the program over a mistake, naming `at`, and then
+        numbers the path when `numbered`."""
         # The location crosses in a slot, as in `UI.update`.
         var location = Slot(at)
         var error = Slot(String())
         var ok = entry[_SaveSVG, "create_canvas_save_svg"]()(
             address(self),
             address(path),
-            given,
-            address(naming),
+            numbered,
             address(region),
             transparent,
             location.address(),
@@ -1971,8 +1951,6 @@ struct Canvas(Movable, _GeometryTarget):
     def save_screenshot(
         mut self,
         path: Optional[String] = None,
-        *,
-        naming: Optional[FileNaming] = None,
     ) raises:
         """Save this frame as a PNG at the framebuffer's own resolution.
 
@@ -1995,25 +1973,23 @@ struct Canvas(Movable, _GeometryTarget):
         An offscreen canvas writes at once: its own pixels, at its own
         density, alpha kept: it has no window to have been seen in.
 
-        `naming` names the file as `save_image`'s does; with no path, it is
-        saved as `screenshot-0001.png`, `screenshot-0002.png`, and so on.
+        With no path, it is saved as `screenshot-0001.png`,
+        `screenshot-0002.png`, and so on, numbered as `save_image`'s files
+        are.
 
         A relative `path` is resolved against the directory of the calling
         source file, as `save_image`'s is.
         """
         self._save_screenshot(
-            _capture_path(
-                _caller_relative(path.or_else("screenshot.png")),
-                Bool(path),
-                naming,
-            )
+            _caller_relative(path.or_else("screenshot.png")), not path
         )
 
-    def _save_screenshot(mut self, path: String) raises:
-        """`save_screenshot`, to a path already resolved."""
+    def _save_screenshot(mut self, path: String, numbered: Bool) raises:
+        """`save_screenshot`, to a path already resolved, which the library
+        numbers when `numbered`."""
         var error = Slot(String())
-        var ok = entry[_CanvasPath, "create_canvas_save_screenshot"]()(
-            address(self), address(path), error.address()
+        var ok = entry[_SaveScreenshot, "create_canvas_save_screenshot"]()(
+            address(self), address(path), numbered, error.address()
         )
         check(ok, error^)
 
@@ -2042,7 +2018,6 @@ struct Canvas(Movable, _GeometryTarget):
         mut self,
         path: Optional[String] = None,
         *,
-        naming: Optional[FileNaming] = None,
         seconds: OptionalNumber = None,
         frames: Optional[Int] = None,
         fps: Number = 30.0,
@@ -2114,16 +2089,16 @@ struct Canvas(Movable, _GeometryTarget):
         `seconds`, `frames`, `fps`, and `pixel_scale` must be more than 0,
         and `fps` must be at most 50. A failure to open the file raises.
 
-        `naming` names the file as `save_image`'s does; with no path, it is
-        saved as `recording-0001.gif`, `recording-0002.gif`, and so on.
+        With no path, it is saved as `recording-0001.gif`,
+        `recording-0002.gif`, and so on, numbered as `save_image`'s files
+        are.
 
         A relative `path` is resolved against the directory of the calling
         source file, as `save_image`'s is.
         """
         self._start_recording(
             _caller_relative(path.or_else("recording.gif")),
-            Bool(path),
-            naming,
+            not path,
             call_location(),
             None,
             seconds,
@@ -2140,7 +2115,6 @@ struct Canvas(Movable, _GeometryTarget):
         region: Rectangle,
         path: Optional[String] = None,
         *,
-        naming: Optional[FileNaming] = None,
         seconds: OptionalNumber = None,
         frames: Optional[Int] = None,
         fps: Number = 30.0,
@@ -2166,8 +2140,7 @@ struct Canvas(Movable, _GeometryTarget):
         """
         self._start_recording(
             _caller_relative(path.or_else("recording.gif")),
-            Bool(path),
-            naming,
+            not path,
             call_location(),
             region,
             seconds,
@@ -2234,8 +2207,7 @@ struct Canvas(Movable, _GeometryTarget):
     def _start_recording(
         mut self,
         path: String,
-        given: Bool,
-        naming: Optional[FileNaming],
+        numbered: Bool,
         at: SourceLocation,
         region: Optional[Rectangle],
         seconds: OptionalNumber,
@@ -2245,16 +2217,14 @@ struct Canvas(Movable, _GeometryTarget):
         dither: Bool,
         transparent: Bool,
     ) raises:
-        """`start_recording`, to a path already resolved, `given` whether
-        the program gave it, of `region`, or of the whole screen when it is
-        `None`. The library checks the arguments and stops the
-        program over a mistake in them, naming `at`: the checks' messages
-        would otherwise be compiled into the program. Only then does it name
-        the file as `naming` says."""
+        """`start_recording`, to a path already resolved, of `region`, or of
+        the whole screen when it is `None`. The library checks the arguments
+        and stops the program over a mistake in them, naming `at`: the
+        checks' messages would otherwise be compiled into the program. Only
+        then does it number the path, when `numbered`."""
         var request = _RecordingRequest(
             path,
-            given,
-            naming,
+            numbered,
             at,
             region,
             seconds,

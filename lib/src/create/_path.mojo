@@ -1,8 +1,9 @@
 """Internal leaf: resolving a path a program passes against its source file,
-reading and writing whole files, and listing and creating folders."""
+reading and writing whole files, numbering files, and listing and creating
+folders."""
 
-from std.ffi import external_call, get_errno
-from std.os import listdir, makedirs, remove, stat
+from std.ffi import _Global, external_call, get_errno
+from std.os import abort, listdir, makedirs, remove, stat
 from std.os.path import exists, realpath
 from std.pathlib import cwd
 from std.reflection import call_location
@@ -262,6 +263,126 @@ def _remove_if_there(path: String):
         remove(path)
     except:
         pass
+
+
+struct _FileNumbers(Movable):
+    """The last number handed out for each numbered path, for the whole
+    process, so two canvases saving to one name don't reuse a number. A path
+    is kept under its `_real_folder` and its name, so every spelling of it
+    shares one count."""
+
+    var last: Dict[String, Int]
+
+    def __init__(out self):
+        self.last = Dict[String, Int]()
+
+
+def _new_file_numbers() -> _FileNumbers:
+    return _FileNumbers()
+
+
+comptime _FILE_NUMBERS = _Global["create_file_numbers", _new_file_numbers]
+
+
+def _numbered_path(path: String) raises -> String:
+    """`path`, already resolved, with the run's next number for it added
+    before the extension. Called in the library, so a program doesn't compile
+    it.
+
+    The first time a path is numbered in a run, its folder is read for the
+    highest number already used; after that the count is kept here, so a
+    save every frame doesn't read the folder every frame.
+    """
+    var slash = path.rfind("/")
+    var folder = String(path[byte = : slash + 1])
+    var name = String(path[byte = slash + 1 :])
+    var dot = name.rfind(".")
+    var stem = name
+    var extension = String()
+    if dot > 0:
+        stem = String(name[byte=:dot])
+        extension = String(name[byte=dot:])
+    var numbers: Pointer[_FileNumbers, MutUntrackedOrigin]
+    try:
+        numbers = _FILE_NUMBERS.get_or_create_ptr()
+    except e:
+        # Only fails if the runtime cannot allocate the global at all.
+        abort(String("create: cannot allocate the file numbers (", e, ")"))
+    var key = _real_folder(folder) + "/" + name
+    var last: Int
+    if key in numbers[].last:
+        last = numbers[].last[key]
+    else:
+        last = _highest_number(folder, stem + "-", extension)
+    var number = last + 1
+    numbers[].last[key] = number
+    return folder + stem + "-" + _padded(number) + extension
+
+
+def _real_folder(folder: String) raises -> String:
+    """`folder` as the one name all its spellings share, without a slash at
+    the end: symbolic links, `.`, `..`, and doubled slashes are resolved.
+
+    The part of it that doesn't exist yet is resolved as it will be once a
+    save creates it, so the name stays the same when that happens.
+    """
+    var end = folder.byte_length()
+    while end > 0 and folder.as_bytes()[end - 1] == UInt8(ord("/")):
+        end -= 1
+    var path = String(folder[byte=:end])
+    if path == "":
+        return path
+    if exists(path):
+        var real = realpath(path)
+        return String() if real == "/" else real
+    var slash = path.rfind("/")
+    if slash < 0:
+        return path
+    var parent = _real_folder(String(path[byte=:slash]))
+    var name = String(path[byte = slash + 1 :])
+    if name == ".":
+        return parent
+    if name == "..":
+        return String(parent[byte = : max(parent.rfind("/"), 0)])
+    return parent + "/" + name
+
+
+def _highest_number(folder: String, prefix: String, extension: String) -> Int:
+    """The highest number in a file in `folder` named `prefix`, digits, then
+    `extension`, or 0 when there is none or the folder can't be read."""
+    var entries: List[String]
+    try:
+        entries = listdir(folder if folder else ".")
+    except:
+        return 0
+    var highest = 0
+    for file in entries:
+        if not file.startswith(prefix) or not file.endswith(extension):
+            continue
+        var start = prefix.byte_length()
+        var end = file.byte_length() - extension.byte_length()
+        # Nine digits at most, so the number can't overflow.
+        if end <= start or end - start > 9:
+            continue
+        var number = 0
+        var all_digits = True
+        for byte in file.as_bytes()[start:end]:
+            var digit = Int(byte) - ord("0")
+            if digit < 0 or digit > 9:
+                all_digits = False
+                break
+            number = number * 10 + digit
+        if all_digits:
+            highest = max(highest, number)
+    return highest
+
+
+def _padded(number: Int) -> String:
+    """`number` with zeros before it, to four digits at least."""
+    var digits = String(number)
+    while digits.byte_length() < 4:
+        digits = "0" + digits
+    return digits
 
 
 def _sorted_names(folder: String) raises -> List[String]:

@@ -2,10 +2,10 @@
 
 A program often needs files of its own: a word list, a level written as text, a folder of images, or
 a save file that keeps the player's progress between runs. This page explains how to load and save
-plain text, how to list, create, and check folders, where to keep save files and settings, why a
-save never leaves a half-written file behind, and how Create finds a file from the path you give it.
-Text with a structure of its own is easier to work with as a [table](tables.md) or as
-[JSON](json.md).
+plain text, how to list, create, and check folders, where to keep save files and settings, how to
+number files so that each save keeps the ones before it, why a save never leaves a half-written file
+behind, and how Create finds a file from the path you give it. Text with a structure of its own is
+easier to work with as a [table](tables.md) or as [JSON](json.md).
 
 ## Loading and saving text
 
@@ -85,6 +85,31 @@ save_text(save_path("my-game", "settings.txt"), self.settings)
   stops the program. So does a `file` that doesn't name a file inside the folder: one that is empty,
   absolute, or ends in `/`, or has a part that is empty, `.`, or `..`.
 
+## Numbering files
+
+A save replaces the file already at its path. To keep every version instead, such as each take of a
+recorded sound or each level a program generates, pass the path through `numbered_path(path)`. It
+returns the path with the next number added before the extension:
+
+```mojo
+# In `update`, with a `level: JSON` field: S saves levels/level-0001.json, then level-0002.json, …
+if app.input.just_pressed(Key.S):
+    var path = numbered_path("levels/level.json")
+    self.level.save(path)
+    print("Saved", path)
+```
+
+- **Each call gives a new number**, whether or not a file is then saved. So call it once for each
+  save, and keep the path it returns to show it or to load the file again.
+- **A new run carries on after the last one.** The first call for a path in a run looks in the
+  folder for the highest number already there, and later calls count on from it.
+- **A number has four digits**, and more once it passes 9999.
+- **The path is absolute**, so it goes straight into any saver. It takes an absolute path too, so
+  `numbered_path(save_path("my-game", "notes.txt"))` numbers a file in the save folder.
+
+Captures number their own files when they are given no path (see [Naming the
+files](../media/capture.md#naming-the-files)).
+
 ## Saves happen whole
 
 **A save never leaves a half-written file.** `save_text`, `JSON.save`, `Table.save`, and
@@ -114,8 +139,9 @@ var player = Image.load("assets/player.png")
 
 - **Every loader and saver works this way:** `Image.load`, `Animation.from_folder`, `Font.load`
   (both paths), `Sound.load` and `save`, `Table.load` and `save`, `JSON.load` and `save`,
-  `load_text`, `save_text`, `list_folder`, `make_folder`, `path_exists`, and the canvas's
-  `save_image`, `save_screenshot`, and `start_recording`. An absolute path is used as it is.
+  `load_text`, `save_text`, `list_folder`, `make_folder`, `path_exists`, `numbered_path`, and the
+  canvas's `save_image`, `save_screenshot`, and `start_recording`. An absolute path is used as it
+  is.
 - **A call in another file** resolves against that file, as Python's `__file__` does: a helper in
   `game/enemies/spawn.mojo` loading `"sprites/bat.png"` opens `game/enemies/sprites/bat.png`.
 - **Built programs:** the caller's path is baked in at compile time, so a `mojo build` binary finds

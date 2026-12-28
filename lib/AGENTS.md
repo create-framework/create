@@ -76,8 +76,8 @@ page:
 | [audio](../docs/guide/media/audio.md) | `Sound`, `Audio`, and `Playback`: loading, making from samples, and playing sounds, stale playbacks, volume and speed, pausing |
 | [synthesis](../docs/guide/media/synthesis.md) | `Oscillator`, `Envelope`, `Filter`, and `Synth`, `Sound.synthesize`, playing a synth live and `release`, `set_frequency`/`set_oscillator`/`set_filter` and their glide, the audio clock (`audio.time()`, `at=`) and sequencing |
 | [sound analysis](../docs/guide/media/sound-analysis.md) | `audio.level()` and `audio.spectrum(bands=)`, of everything playing or of one playback, their smoothing (`set_smoothing`), the bands and decibels, `Microphone` |
-| [capture](../docs/guide/media/capture.md) | `save_image`, `save_screenshot`, recording GIFs, saving or recording part of the screen with a `Rectangle`, naming the files with `FileNaming` |
-| [files](../docs/guide/data/files.md) | the `files` package: `load_text` and `save_text`, `list_folder`, `make_folder`, `path_exists`, `save_path` and the save folder, atomic saves, file paths and `source_path` |
+| [capture](../docs/guide/media/capture.md) | `save_image`, `save_screenshot`, recording GIFs, saving or recording part of the screen with a `Rectangle`, naming the files |
+| [files](../docs/guide/data/files.md) | the `files` package: `load_text` and `save_text`, `list_folder`, `make_folder`, `path_exists`, `save_path` and the save folder, numbering files with `numbered_path`, atomic saves, file paths and `source_path` |
 | [tables](../docs/guide/data/tables.md) | `Table` and `TableRow` (CSV/TSV): reading, saving, finding, counting, and removing rows and columns |
 | [json](../docs/guide/data/json.md) | `JSON`: reading, asking what kind of value one is, editing, building a document, missing fields |
 | [xml](../docs/guide/data/xml.md) | `XML`: attributes and child elements, `find_all`, text and mixed content, what a file may hold, building and saving a document |
