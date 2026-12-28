@@ -33,9 +33,11 @@ struct _ShadeRow(Movable):
 
     The run is the pixels `x` to `x + count - 1` of device row `y`; each
     pixel's centre, `(x + i + 0.5, y + 0.5)`, maps through `to_position` to
-    the `Pixel`'s `position` and through `to_local` to its `local`. The
-    colours go to `colors`, four bytes each, red, green, blue, and alpha,
-    straight rather than premultiplied, as `Color` holds them."""
+    the `Pixel`'s `position` and through `to_local` to its `local`. `source`,
+    if it has pixels, is as large as the device's, so the pixel is over the
+    one in the same column and row of it. The colours go to `colors`, four
+    bytes each, red, green, blue, and alpha, straight rather than
+    premultiplied, as `Color` holds them."""
 
     var y: Int
     var x: Int
@@ -77,6 +79,8 @@ def _shade_row[S: Shader](shader: Int, row: Int) abi("C"):
             Pixel(
                 _position=r.to_position.apply(center),
                 _local=r.to_local.apply(center),
+                _column=r.x + i,
+                _row=r.y,
                 _source=r.source,
             )
         )
