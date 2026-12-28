@@ -46,7 +46,7 @@ def exercise() raises:
     print(sin(1.0), cos(1.0), atan2(1.0, 2.0), floor(1.5), exp(1.0))
     print(Point(0, 0).angle_to(Point(1, 2)))
     print(ease(Easing.IN_OUT_CUBIC, 0.3), ease(Easing.OUT_BOUNCE, 0.6))
-    print(Easing.OUT_ELASTIC, Easing.LINEAR == Easing.IN_QUAD)
+    print(Easing.OUT_ELASTIC, Easing.LINEAR == Easing.IN_QUADRATIC)
 
     # Numbers.
     var number: Number = 3

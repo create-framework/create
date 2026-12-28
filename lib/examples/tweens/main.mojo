@@ -13,7 +13,7 @@ comptime ACTIVE_LABEL = Color.RED
 
 comptime ROW_SPACING = 70.0
 comptime TOP_ROW = 250.0
-comptime TRACK_START = -360.0
+comptime TRACK_START = -340.0
 comptime TRACK_END = 580.0
 
 
@@ -85,11 +85,11 @@ def curves() -> List[Easing]:
     # LINEAR first so every other row reads as a departure from it.
     return [
         Easing.LINEAR,
-        Easing.IN_OUT_QUAD,
+        Easing.IN_OUT_QUADRATIC,
         Easing.OUT_CUBIC,
         Easing.IN_OUT_CUBIC,
         Easing.OUT_SINE,
-        Easing.OUT_EXPO,
+        Easing.OUT_EXPONENTIAL,
         Easing.OUT_BACK,
         Easing.OUT_ELASTIC,
         Easing.OUT_BOUNCE,

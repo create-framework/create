@@ -48,7 +48,7 @@ struct Logo(Program):
             Easing.OUT_BACK,
             Easing.OUT_ELASTIC,
             Easing.OUT_BOUNCE,
-            Easing.OUT_EXPO,
+            Easing.OUT_EXPONENTIAL,
             Easing.OUT_CUBIC,
             Easing.IN_OUT_BACK,
         ]

@@ -17,8 +17,8 @@ bounce. `ease(curve, t)` applies a curve to the fraction `t`:
 
 ```mojo
 ease(Easing.LINEAR, 0.5)  # 0.5: no change
-ease(Easing.IN_QUAD, 0.5)  # 0.25: still slow halfway through
-ease(Easing.OUT_QUAD, 0.5)  # 0.75: already most of the way there
+ease(Easing.IN_QUADRATIC, 0.5)  # 0.25: still slow halfway through
+ease(Easing.OUT_QUADRATIC, 0.5)  # 0.75: already most of the way there
 ```
 
 Feed the eased fraction to `lerp` to move anything with that character (see
@@ -50,9 +50,9 @@ Each curve's name is made of two parts: *where* the easing happens, and *what ki
 | Kind | Character |
 |---|---|
 | `SINE` | Very gentle, barely more than constant speed |
-| `QUAD` | Gentle and natural, a good default |
+| `QUADRATIC` | Gentle and natural, a good default |
 | `CUBIC` | Noticeably stronger |
-| `EXPO` | Very strong: almost still at one end, very fast at the other |
+| `EXPONENTIAL` | Very strong: almost still at one end, very fast at the other |
 | `BACK` | Pulls back a little before it starts (`IN_`), or overshoots and settles back (`OUT_`) |
 | `ELASTIC` | Wobbles past the end like a spring before settling |
 | `BOUNCE` | Bounces against the end, like a dropped ball |
@@ -61,8 +61,8 @@ So `OUT_BACK` arrives quickly, overshoots slightly, and settles into place, whic
 for a button popping up. `OUT_BOUNCE` drops something into place with a bounce. `LINEAR`, with no
 easing at all, is the constant speed you started with.
 
-All 22 curves: `LINEAR`, then `IN_`, `OUT_`, and `IN_OUT_` versions of `QUAD`, `CUBIC`, `SINE`,
-`EXPO`, `BACK`, `ELASTIC`, and `BOUNCE`, such as `Easing.IN_OUT_SINE`.
+All 22 curves: `LINEAR`, then `IN_`, `OUT_`, and `IN_OUT_` versions of `QUADRATIC`, `CUBIC`, `SINE`,
+`EXPONENTIAL`, `BACK`, `ELASTIC`, and `BOUNCE`, such as `Easing.IN_OUT_SINE`.
 
 ## Values outside 0 to 1
 
