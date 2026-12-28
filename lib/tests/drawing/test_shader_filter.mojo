@@ -92,6 +92,22 @@ def test_a_filter_giving_each_pixel_back_changes_nothing() raises -> None:
     _assert_same(filtered.snapshot(), plain.snapshot())
 
 
+def test_it_changes_nothing_at_any_scale_or_in_a_clip() raises -> None:
+    # A `position` that is rounded must not pick the pixel beside this one.
+    for scale in [1.0, 1.25, 2.0]:
+        var plain = Canvas(100, 80, pixel_scale=scale)
+        _scene(plain)
+        var filtered = Canvas(100, 80, pixel_scale=scale)
+        _scene(filtered)
+        filtered.filter(Same())
+        with filtered.clip(Circle((5, 0), 30)):
+            filtered.filter(Same())
+        _assert_same(
+            filtered.snapshot(pixel_scale=scale),
+            plain.snapshot(pixel_scale=scale),
+        )
+
+
 def test_a_filter_reads_the_pixel_it_replaces() raises -> None:
     var plain = _offscreen()
     _scene(plain)

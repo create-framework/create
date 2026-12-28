@@ -41,15 +41,6 @@ struct _Source(Copyable, ImplicitlyCopyable, Movable):
             p[unsafe_offset=off + 3],
         )
 
-    def nearest(self, point: Point) -> Color32:
-        """The pixel under `point`, clamped to the buffer's edge."""
-        var t = self.to_texel.apply(point)
-        # Written so that NaN reads the first pixel rather than an
-        # out-of-range one: `Int` of NaN is undefined.
-        var tx = t.x if t.x == t.x else 0.0
-        var ty = t.y if t.y == t.y else 0.0
-        return self.texel(Int(floor(tx)), Int(floor(ty)))
-
     def sample(self, point: Point32) -> Color32:
         """The colour at `point`, read bilinearly between the four pixels
         around it, the edge's colour past the edge. Mixed with the colours

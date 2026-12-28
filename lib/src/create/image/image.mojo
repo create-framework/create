@@ -375,6 +375,8 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
                     Pixel(
                         _position=Point(x, y),
                         _local=Point(u, v),
+                        _column=column,
+                        _row=row,
                         _source=source,
                     )
                 )

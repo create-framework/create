@@ -38,15 +38,21 @@ struct Pixel(Copyable, ImplicitlyCopyable, Movable, Writable):
     var _source: _Source
 
     def __init__(
-        out self, *, _position: Point, _local: Point, _source: _Source
+        out self,
+        *,
+        _position: Point,
+        _local: Point,
+        _column: Int,
+        _row: Int,
+        _source: _Source,
     ):
-        """The pixel at `_position` and `_local`, reading `_source`; for the
-        library's own use. They are rounded to `Float32` only after the
-        source is read, so the rounding can't pick the pixel beside this one.
-        """
+        """The pixel at `_position` and `_local`, over the one in `_column`
+        of `_row` of `_source`; for the library's own use. The column and row
+        are given rather than worked out from `_position`, whose rounding to
+        `Float32` could pick the pixel beside this one."""
         self.position = Point32(_position)
         self.local = Point32(_local)
-        self.color = _source.nearest(_position)
+        self.color = _source.texel(_column, _row)
         self._source = _source
 
     def sample(self, point: Point32) -> Color32:

@@ -155,7 +155,7 @@ def test_an_empty_image_filters_to_an_empty_image() raises -> None:
     assert_equal(filtered.height(), 0)
 
 
-def test_color_is_read_before_the_position_is_rounded() raises -> None:
+def test_color_is_the_sources_pixel_in_the_same_column_and_row() raises -> None:
     # So far out that a Float32 can't tell this pixel from the next.
     comptime far = 16777216.0
     var bytes: List[UInt8] = [10, 0, 0, 255, 20, 0, 0, 255, 30, 0, 0, 255]
@@ -166,7 +166,11 @@ def test_color_is_read_before_the_position_is_rounded() raises -> None:
         Transform(translation=Vector(-far, 0)),
     )
     var pixel = Pixel(
-        _position=Point(far + 1.5, 0.5), _local=Point(0, 0), _source=source
+        _position=Point(far + 1.5, 0.5),
+        _local=Point(0, 0),
+        _column=1,
+        _row=0,
+        _source=source,
     )
     assert_equal(Float64(pixel.position.x), far + 2)
     assert_equal(pixel.color, Color32(20, 0, 0))

@@ -79,6 +79,8 @@ def test_shading_a_run_calls_the_shader_for_each_pixel() raises -> None:
             Pixel(
                 _position=Transform(translation=Vector(-10, 5)).apply(center),
                 _local=Transform(scale=0.1).apply(center),
+                _column=2 + i,
+                _row=3,
                 _source=_Source.none(),
             )
         )
@@ -87,7 +89,11 @@ def test_shading_a_run_calls_the_shader_for_each_pixel() raises -> None:
 
 def test_a_fill_has_no_source() raises -> None:
     var pixel = Pixel(
-        _position=Point(0, 0), _local=Point(0, 0), _source=_Source.none()
+        _position=Point(0, 0),
+        _local=Point(0, 0),
+        _column=0,
+        _row=0,
+        _source=_Source.none(),
     )
     assert_equal(pixel.color, Color32.TRANSPARENT)
     assert_equal(pixel.sample(Point32(3, 4)), Color32.TRANSPARENT)
