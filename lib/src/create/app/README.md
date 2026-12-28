@@ -268,7 +268,9 @@ decides whether the program's state can go on in its code. If so, it puts the ne
 in the driver, and the loop runs its next frame with them: the `App`, the canvas state, the
 renderer, and the program in its `_Host` stay as they are, and the time this took is left out of
 scaled time. A build that no longer has an `update` shows it only when it is called, so
-`_lost_update` ends the run after that frame, before it is presented.
+`_lost_update` ends the run after that frame, before it is presented. Otherwise it reports the
+update. While a build runs or after it failed, `_apply_title` adds that to the title the program
+set, each frame and each 100 ms of an idle wait.
 
 When the state can't be kept, the loop ends as if the program had closed, but `_run` puts the window
 in `_kept_windows()` rather than drop it. The next build's `run` takes it over with

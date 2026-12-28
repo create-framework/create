@@ -131,8 +131,9 @@ Once it succeeds, the new code takes over in the same window. The program's
 state is kept, unless the change makes that unsafe, such as a new field: the
 program then starts again, and says why. Press Ctrl+Shift+R in the window to
 start it again yourself, such as after a change to __init__. If the build fails,
-the old program runs on. A program that has ended starts again after the next
-save. Stop watching with Ctrl-C.
+the old program runs on. The window's title shows a build that is running or
+has failed. A program that has ended starts again after the next save. Stop
+watching with Ctrl-C.
 watchexec does the watching; pixi downloads it the first time.
 
 To pass --help to the program, put '--' first: $(out command 'create watch -- --help')
@@ -554,6 +555,8 @@ cmd_run() {
 #   launcher/<project>  the launcher, named for the project as its process is
 #   newest              the path of a library for the launcher to run next,
 #                       which it removes as soon as it sees it
+#   newest.progress     `building` during a build and `failed` after one that
+#                       failed, which the window's title shows
 #
 # With an older Create, $reload is empty, each build is a program of its own,
 # and the one running is stopped and the next started.
@@ -715,6 +718,14 @@ start_program() {
         pixi run sh "$watch/start" "$watch/program.pid" "$watch/$build/${root##*/}" "$@"
 }
 
+# report_progress <building|failed>: has the window's title say how the build is
+# going. It is removed once a build succeeds.
+report_progress() {
+    # Whole at once, as in announce_build.
+    printf '%s\n' "$1" >"$watch/newest.progress.part"
+    mv "$watch/newest.progress.part" "$watch/newest.progress"
+}
+
 # Names the library just built as the one for the launcher to run next.
 announce_build() {
     # Whole at once, so the launcher never reads half a path.
@@ -752,12 +763,16 @@ build_and_run() {
     list_sources >"$watch/sources"
     mkdir "$watch/$build"
     step "Building project '${root##*/}'"
+    report_progress building
     if ! build_program; then
+        report_progress failed
         rm -rf "${watch:?}/$build"
         printf '%s %s\n' "$(err bad 'create:')" \
             'the build failed; save a change to build again' >&2
         return
     fi
+    # Before the build is announced, so that its title never shows the last.
+    rm -f "$watch/newest.progress"
     if [ -z "$reload" ] || ! reload_program; then
         start_program "$@"
     fi

@@ -361,6 +361,12 @@ The file is removed as soon as the run sees it, before the new `main` is called,
 long. Its removal says that the build was taken. A program that is stuck in a loop never looks for
 it, so whoever announced the build can tell, and start the program again.
 
+`create watch` says how a build is going in a second file, named as the first with `.progress` after
+it: `building`, then `failed` or, once the build succeeds, no file. The loops read it as they look
+for a newer library, an idle one too, and end the window's title in `(building...)` or `(build
+failed)`. A build that is announced but can't take over counts as failed. After the first frame in
+new code, the loop prints how long the update took since the build was first seen.
+
 Each build has a file of its own, and none is closed, since a value that is still alive can point
 into it. A library that can't be opened is reported, and the running program goes on. The [`app`
 README](src/create/app/README.md) describes how a run goes on or ends, and what the next one takes

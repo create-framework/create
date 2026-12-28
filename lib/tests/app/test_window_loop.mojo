@@ -2,11 +2,13 @@
 # them, and pace frames under `max_frame_rate`. Driven through a stand-in
 # window, so no display is needed.
 
+from std.os import remove
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
 from create.app._platform import NativeWindow
 from create.app._platform.event import Event
+from create.app._reload import _reload
 from create.app._window_loop import (
     _AppliedWindow,
     _FramePacer,
@@ -390,7 +392,8 @@ def _on_demand() -> App:
 def test_a_continuous_loop_never_waits() raises -> None:
     var win = CountingWindow()
     var app = App()
-    assert_equal(_wait_if_idle(win, app, False), 0)
+    var applied = _AppliedWindow(app)
+    assert_equal(_wait_if_idle(win, applied, app, False), 0)
     assert_equal(len(win.waits), 0)
 
 
@@ -398,7 +401,8 @@ def test_an_idle_loop_waits_for_an_event() raises -> None:
     var win = CountingWindow()
     win.now = 1_000_000_000
     var app = _on_demand()
-    assert_equal(_wait_if_idle(win, app, False), 5_000_000)
+    var applied = _AppliedWindow(app)
+    assert_equal(_wait_if_idle(win, applied, app, False), 5_000_000)
     assert_equal(win.waits, [-1])
 
 
@@ -406,17 +410,49 @@ def test_an_idle_loop_waits_until_the_time_asked_for() raises -> None:
     var win = CountingWindow()
     win.now = 1_200_000_000  # 0.2 s on the real clock
     var app = _on_demand()
+    var applied = _AppliedWindow(app)
     app.time._request_frame_at(0.5)
-    assert_equal(_wait_if_idle(win, app, False), 300_000_000)
+    assert_equal(_wait_if_idle(win, applied, app, False), 300_000_000)
     assert_equal(win.waits, [300])
+
+
+def test_an_idle_loop_shows_how_the_build_goes() raises -> None:
+    var announcement = String("/tmp/create_test_window_loop_announcement")
+    var progress = announcement + ".progress"
+    var win = CountingWindow()
+    var app = _on_demand()
+    app.window.set_title("Game")
+    var applied = _AppliedWindow(app)
+    ref reload = _reload()[]
+    reload.begin(announcement, "old.so")
+    with open(progress, "w") as file:
+        file.write("building\n")
+    app.time._request_frame_at(0.3)
+    # Until the time asked for: the title alone doesn't run a frame.
+    win.now = 1_000_000_000
+    assert_equal(_wait_if_idle(win, applied, app, False), 300_000_000)
+    assert_equal(win.title, "Game (building.)")
+    assert_equal(app.window.title(), "Game")
+    with open(progress, "w") as file:
+        file.write("failed\n")
+    reload.checked = 0
+    win.now = 1_000_000_000
+    _ = _wait_if_idle(win, applied, app, False)
+    assert_equal(win.title, "Game (build failed)")
+    # As for the other tests, whose programs can't reload.
+    remove(progress)
+    reload.begin("", "")
+    _apply_window_dials(win, applied, app)
+    assert_equal(win.title, "Game")
 
 
 def test_a_time_already_past_does_not_wait() raises -> None:
     var win = CountingWindow()
     win.now = 2_000_000_000
     var app = _on_demand()
+    var applied = _AppliedWindow(app)
     app.time._request_frame_at(0.5)
-    assert_equal(_wait_if_idle(win, app, False), 0)
+    assert_equal(_wait_if_idle(win, applied, app, False), 0)
     assert_equal(len(win.waits), 0)
 
 
@@ -424,17 +460,19 @@ def test_a_request_or_every_frame_does_not_wait() raises -> None:
     # Every frame runs while a recording runs or a frame limit is set.
     var win = CountingWindow()
     var app = _on_demand()
-    assert_equal(_wait_if_idle(win, app, True), 0)
+    var applied = _AppliedWindow(app)
+    assert_equal(_wait_if_idle(win, applied, app, True), 0)
     app.time.request_frame()
-    assert_equal(_wait_if_idle(win, app, False), 0)
+    assert_equal(_wait_if_idle(win, applied, app, False), 0)
     assert_equal(len(win.waits), 0)
 
 
 def test_a_quitting_loop_does_not_wait() raises -> None:
     var win = CountingWindow()
     var app = _on_demand()
+    var applied = _AppliedWindow(app)
     app.window.close()
-    assert_equal(_wait_if_idle(win, app, False), 0)
+    assert_equal(_wait_if_idle(win, applied, app, False), 0)
     assert_equal(len(win.waits), 0)
 
 

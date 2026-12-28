@@ -100,6 +100,10 @@ check_run() {
     announce "$out/kept.so"
     wait_for "could not run the new build"
     rm "$out/fails"
+    # As `create watch` says while it builds, for long enough to be seen.
+    echo building > "$out/newest.progress"
+    sleep 0.5
+    rm "$out/newest.progress"
     announce "$out/kept.so"
     wait_for "kept holds"
     # Ctrl+Shift+R, which starts the code that runs again, not the first.
@@ -126,9 +130,10 @@ check_run() {
     wait "$launcher" || status=$?
     launcher=
 
-    # The system words why it can't open a library, so that isn't compared, and
+    # How long an update took differs from run to run. The system words why it can't open a library, so that isn't compared, and
     # neither are the Vulkan driver's own warnings.
-    sed 's/\(could not load.*goes on:\).*/\1/' "$out/output" \
+    sed -e 's/\(could not load.*goes on:\).*/\1/' \
+        -e 's/^Updated in [0-9]*\.[0-9] s$/Updated in a while/' "$out/output" \
         | grep -v -e "stack trace" -e "^MESA" > "$out/printed" \
         || true
     cat > "$out/expected" <<EOF
@@ -138,12 +143,14 @@ create: could not load the new build, so the program running goes on:
 create: could not run the new build, so the program running goes on: the build's error
 kept returns
 kept holds first kept
+Updated in a while
 first drops 2 balls
 first returns
 kept starts with $2 at frame 1
 kept holds kept
 first returns
 first holds kept first
+Updated
 field returns
 create: the program starts again: what its state holds changed: build.Ball
 kept drops 2 balls

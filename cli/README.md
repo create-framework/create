@@ -43,10 +43,12 @@ create doctor             # checks pixi, this machine and the project for proble
   such as a field added to a struct the program holds, the program starts again in that window, and
   the reason is printed. Press Ctrl+Shift+R in the window to start it again yourself. [Changing a
   program while it runs](../docs/guide/basics/programs.md#changing-a-program-while-it-runs) says
-  what is kept. If the build fails, the compiler's error is printed and the program runs on. A
-  program that has ended starts again after the next save. With an older Create, whose package has
-  no launcher for this, the window closes and a new one opens. It uses
-  [watchexec](https://github.com/watchexec/watchexec), which pixi downloads the first time.
+  what is kept. The window's title ends in `(building...)` during a build and in `(build failed)`
+  after one that failed, and the terminal says how long each update took. If the build fails, the
+  compiler's error is printed and the program runs on. A program that has ended starts again after
+  the next save. With an older Create, whose package has no launcher for this, the window closes and
+  a new one opens. It uses [watchexec](https://github.com/watchexec/watchexec), which pixi downloads
+  the first time.
 - `create build [options]` builds `main.mojo` into `build/<project name>`; options go to `mojo
   build`, so `create build -o app` writes `./app` instead.
 - `create update` runs `pixi update` from anywhere in the project, then shows how Mojo and Create

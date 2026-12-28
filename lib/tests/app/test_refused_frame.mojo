@@ -12,6 +12,7 @@ from std.testing import TestSuite, assert_equal, assert_false, assert_true
 from create import *
 from create._library import load_library
 from create.app._platform import GPUWindow, HeadlessVideo
+from create.app._window_loop import _AppliedWindow
 from create.app._run_gpu import _RETRY_MS, _show, _wait_until_shown
 from create.drawing._gpu_renderer import GPURenderer
 
@@ -32,6 +33,7 @@ def test_a_refused_frame_is_shown_while_the_program_waits() raises -> None:
     assert_false(window.waits_for_display(), "only Wayland's does")
     renderer.prepare(64, 64, Antialiasing.OFF)
     var app = App()
+    var applied = _AppliedWindow(app)
     app.time.set_frame_mode(FrameMode.ON_DEMAND)
     app.time._start(window.ticks())
     var refused = not _show(window, renderer)
@@ -40,7 +42,9 @@ def test_a_refused_frame_is_shown_while_the_program_waits() raises -> None:
 
     # A frame that has to run at once doesn't wait for the window.
     assert_equal(
-        _wait_until_shown(window, renderer, app, True, refused) // 1_000_000, 0
+        _wait_until_shown(window, renderer, applied, app, True, refused)
+        // 1_000_000,
+        0,
     )
     assert_true(refused)
 
@@ -48,7 +52,9 @@ def test_a_refused_frame_is_shown_while_the_program_waits() raises -> None:
     app.time._request_frame_at(
         app.time._seconds_at(window.ticks()) + 2.5 * _RETRY_MS / 1000
     )
-    var waited = _wait_until_shown(window, renderer, app, False, refused)
+    var waited = _wait_until_shown(
+        window, renderer, applied, app, False, refused
+    )
     assert_true(waited >= 2 * _RETRY_MS * 1_000_000, "it ended early")
     assert_true(refused, "a hidden window took a frame")
 
@@ -61,7 +67,7 @@ def test_a_refused_frame_is_shown_while_the_program_waits() raises -> None:
         app.time._request_frame_at(
             app.time._seconds_at(window.ticks()) + 2.5 * _RETRY_MS / 1000
         )
-        _ = _wait_until_shown(window, renderer, app, False, refused)
+        _ = _wait_until_shown(window, renderer, applied, app, False, refused)
         if not refused:
             break
     assert_false(refused, "the frame was never shown")
