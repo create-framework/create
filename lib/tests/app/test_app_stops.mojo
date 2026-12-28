@@ -120,6 +120,88 @@ def test_a_step_needs_frames_a_delta_and_a_run_that_goes_on() raises:
     )
 
 
+def test_a_press_and_a_release_need_a_key_or_a_button() raises:
+    assert_stops(
+        "stops_app.mojo",
+        "test-run-press-key",
+        "TestRun.press: key must be a single key, such as Key.LEFT_CTRL,",
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "test-run-press-mouse",
+        "TestRun.press: button must be a mouse button, got Mouse.NONE",
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "test-run-press-button",
+        "TestRun.press: button must be a gamepad button, got",
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "test-run-release-key",
+        "TestRun.release: key must be a single key, such as",
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "test-run-release-mouse",
+        "TestRun.release: button must be a mouse button, got",
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "test-run-release-button",
+        "TestRun.release: button must be a gamepad button, got",
+    )
+
+
+def test_a_gamepad_must_be_connected_to_be_used() raises:
+    assert_stops(
+        "stops_app.mojo",
+        "test-run-press-player",
+        "TestRun.press: player 0 has no gamepad; connect one first",
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "test-run-release-player",
+        "TestRun.release: player -1 has no gamepad; connect one first",
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "test-run-disconnect",
+        (
+            "TestRun.disconnect_gamepad: player 1 has no gamepad; connect one"
+            " first"
+        ),
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "test-run-stick-player",
+        "TestRun.move_stick: player 0 has no gamepad; connect one first",
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "test-run-trigger-player",
+        "TestRun.pull_trigger: player 0 has no gamepad; connect one first",
+    )
+
+
+def test_a_stick_and_a_trigger_have_limits() raises:
+    assert_stops(
+        "stops_app.mojo",
+        "test-run-stick-position",
+        "TestRun.move_stick: position must be from -1 to 1 each way, got",
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "test-run-trigger-button",
+        "TestRun.pull_trigger: trigger must be Gamepad.LEFT_TRIGGER or",
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "test-run-trigger-amount",
+        "TestRun.pull_trigger: amount must be from 0 to 1, got -0.5",
+    )
+
+
 def test_a_nan_that_would_be_kept_stops() raises:
     assert_stops(
         "stops_app.mojo",

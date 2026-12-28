@@ -38,6 +38,34 @@ def test_run(which: String) raises:
         blank.step(delta=-1)
     elif which == "test-run-delta-nan":
         blank.step(delta=Float64(0.0) / 0.0)
+    elif which == "test-run-press-key":
+        blank.press(Key.CTRL)
+    elif which == "test-run-press-mouse":
+        blank.press(Mouse.NONE)
+    elif which == "test-run-press-button":
+        blank.press(Gamepad.NONE)
+    elif which == "test-run-press-player":
+        blank.press(Gamepad.SOUTH)
+    elif which == "test-run-release-key":
+        blank.release(Key.NONE)
+    elif which == "test-run-release-mouse":
+        blank.release(Mouse.NONE)
+    elif which == "test-run-release-button":
+        blank.release(Gamepad.NONE)
+    elif which == "test-run-release-player":
+        blank.release(Gamepad.SOUTH, player=-1)
+    elif which == "test-run-disconnect":
+        blank.disconnect_gamepad(player=1)
+    elif which == "test-run-stick-position":
+        blank.move_stick(Stick.LEFT, Vector(0, 2))
+    elif which == "test-run-stick-player":
+        blank.move_stick(Stick.LEFT, Vector(0, 1))
+    elif which == "test-run-trigger-button":
+        blank.pull_trigger(Gamepad.SOUTH, 1)
+    elif which == "test-run-trigger-amount":
+        blank.pull_trigger(Gamepad.LEFT_TRIGGER, -0.5)
+    elif which == "test-run-trigger-player":
+        blank.pull_trigger(Gamepad.LEFT_TRIGGER, 1)
 
 
 def outside_a_run(which: String) raises:

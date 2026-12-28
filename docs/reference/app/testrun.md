@@ -7,16 +7,23 @@ struct TestRun[P: Program]
 A run of the program `P` for a test: without a window, and one step at a time, so the test can look at the program between two frames.
 
 ```mojo
-def test_the_ball_falls() raises:
+def test_space_jumps() raises:
     var game = TestRun[Game]()
-    var start = game.program().ball.y
+    var ground = game.program().player.y
+    game.press(Key.SPACE)
     game.step(frames=10)
-    assert_true(game.program().ball.y < start)
+    assert_true(game.program().player.y > ground)
 ```
 
 Making one runs frame 1: the program's `__init__` and its first
 `update`. Each `step` runs one more frame, or as many as it is asked for,
 exactly as `run_headless` runs them, on the CPU.
+
+**Input made between two steps reaches the next frame,** as a key pressed
+between two frames of a window does: `Input.just_pressed` is true for that
+one frame, and `Input.is_pressed` until `release`. It goes the way of a
+window's input, so it reaches actions, the event lists, and a `UI`'s
+widgets too.
 
 **Each run has its own time, input, and window.** `Time`, `Input`, and
 `Window.main()` mean the run's own while it steps. So one test never
@@ -88,6 +95,129 @@ further frames: `is_running` says whether it did. Raises what
 `update` raises, which also ends the run. Stepping a run that has
 ended stops the program, as does a `frames` that isn't more than 0 or
 a negative `delta`.
+
+### `press`
+
+```mojo
+def press(mut self, key: Key)
+```
+
+Press `key` and hold it, until `release`. Pressing a key that is already down repeats it, as holding one down does.
+
+`Key.CTRL` and the like stand for either side of a modifier, which no
+keyboard sends, so press `Key.LEFT_CTRL`. One of those, or
+`Key.NONE`, stops the program.
+
+```mojo
+def press(mut self, button: Mouse)
+```
+
+Press the mouse's `button` where the pointer is, and hold it, until `release`. `Mouse.NONE` stops the program.
+
+```mojo
+def press(mut self, button: Gamepad, *, player: Int = Int(0))
+```
+
+Press `button` on player `player`'s gamepad and hold it, until `release`. Pressing a trigger pulls it all the way.
+
+`Gamepad.NONE`, or a player without a gamepad, stops the program:
+connect one first with `connect_gamepad`.
+
+### `release`
+
+```mojo
+def release(mut self, key: Key)
+```
+
+Let go of `key`. One that isn't down stays up. `Key.NONE`, or a key that stands for either side of a modifier, stops the program.
+
+```mojo
+def release(mut self, button: Mouse)
+```
+
+Let go of the mouse's `button`, where the pointer is. `Mouse.NONE` stops the program.
+
+```mojo
+def release(mut self, button: Gamepad, *, player: Int = Int(0))
+```
+
+Let go of `button` on player `player`'s gamepad. Releasing a trigger lets it all the way out. `Gamepad.NONE`, or a player without a gamepad, stops the program.
+
+### `type_text`
+
+```mojo
+def type_text(mut self, text: String)
+```
+
+Type `text`, as `Input.typed_text()` and a text field read it.
+
+As in a window, text arrives only while the program takes it: after
+`Input.enable_text_input()`, or once a text field had the focus in
+the last frame. Otherwise nothing happens. No key is pressed: use
+`press` for keys such as `Key.ENTER`.
+
+### `move_mouse`
+
+```mojo
+def move_mouse(mut self, var position: Point)
+```
+
+Move the pointer to `position`, in screen space, as `Input.mouse_position()` reads it: from the centre, y up. So `game.move_mouse(game.program().button.rect.position)` points at a button.
+
+### `move_mouse_by`
+
+```mojo
+def move_mouse_by(mut self, var movement: Vector)
+```
+
+Move the mouse by `movement`, which `Input.mouse_movement()` reads. While the program locks the mouse (`Input.lock_mouse`), only the movement counts and the pointer stays where it is.
+
+### `scroll`
+
+```mojo
+def scroll(mut self, var amount: Vector)
+```
+
+Turn the mouse's wheel by `amount`, which `Input.mouse_wheel()` reads: `Vector(0, 1)` is one notch up.
+
+### `connect_gamepad`
+
+```mojo
+def connect_gamepad(mut self, name: String = "Gamepad") -> Int
+```
+
+Connect a gamepad called `name`, and return its player: 0 for the first, or the first player whose gamepad has been disconnected.
+
+### `disconnect_gamepad`
+
+```mojo
+def disconnect_gamepad(mut self, *, player: Int = Int(0))
+```
+
+Unplug player `player`'s gamepad, which lets go of all it held. A player without one stops the program.
+
+### `move_stick`
+
+```mojo
+def move_stick(mut self, stick: Stick, var position: Vector, *, player: Int = Int(0))
+```
+
+Hold `stick` on player `player`'s gamepad at `position`, until it is moved again: `Vector(1, 0)` is all the way to the right, `Vector(0, 1)` all the way up, and `Vector.ZERO` lets go.
+
+The program reads it with the dead zone applied, as it reads a real
+stick. An `x` or `y` outside -1 to 1, or a player without a gamepad,
+stops the program.
+
+### `pull_trigger`
+
+```mojo
+def pull_trigger(mut self, trigger: Gamepad, amount: Number, *, player: Int = Int(0))
+```
+
+Hold `trigger`, `Gamepad.LEFT_TRIGGER` or `Gamepad.RIGHT_TRIGGER`, on player `player`'s gamepad at `amount`, from 0 (let go) to 1 (all the way). About halfway it counts as pressed, as a real one does.
+
+Another button, an `amount` outside 0 to 1, or a player without a
+gamepad stops the program.
 
 ### `program`
 

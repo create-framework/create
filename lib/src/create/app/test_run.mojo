@@ -10,7 +10,15 @@ from create.color.color_scheme import ColorScheme
 from create.drawing.antialiasing import Antialiasing
 from create.drawing.autoscale import Autoscale
 from create.image.image import Image
+from create.input._input_state import _InputState
+from create.input.gamepad import Gamepad
+from create.input.gamepad_axis import GamepadAxis
+from create.input.key import Key
+from create.input.mouse import Mouse
+from create.input.stick import Stick
 from create.math.number import Number
+from create.math.point import Point
+from create.math.vector import Vector
 from create.time._time_state import _set_run_clock
 from ._driver import _Driver, _Host, _RunSettings
 from ._run_state import _RunState
@@ -29,16 +37,23 @@ struct TestRun[P: Program](Movable):
     at a time, so the test can look at the program between two frames.
 
     ```mojo
-    def test_the_ball_falls() raises:
+    def test_space_jumps() raises:
         var game = TestRun[Game]()
-        var start = game.program().ball.y
+        var ground = game.program().player.y
+        game.press(Key.SPACE)
         game.step(frames=10)
-        assert_true(game.program().ball.y < start)
+        assert_true(game.program().player.y > ground)
     ```
 
     Making one runs frame 1: the program's `__init__` and its first
     `update`. Each `step` runs one more frame, or as many as it is asked for,
     exactly as `run_headless` runs them, on the CPU.
+
+    **Input made between two steps reaches the next frame,** as a key pressed
+    between two frames of a window does: `Input.just_pressed` is true for that
+    one frame, and `Input.is_pressed` until `release`. It goes the way of a
+    window's input, so it reaches actions, the event lists, and a `UI`'s
+    widgets too.
 
     **Each run has its own time, input, and window.** `Time`, `Input`, and
     `Window.main()` mean the run's own while it steps. So one test never
@@ -202,6 +217,219 @@ struct TestRun[P: Program](Movable):
         self._show_clock()
         check(ok, error^)
 
+    @always_inline
+    def press(mut self, key: Key):
+        """Press `key` and hold it, until `release`. Pressing a key that is
+        already down repeats it, as holding one down does.
+
+        `Key.CTRL` and the like stand for either side of a modifier, which no
+        keyboard sends, so press `Key.LEFT_CTRL`. One of those, or
+        `Key.NONE`, stops the program.
+        """
+        _check_key("TestRun.press", key, call_location())
+        self._input()._key_down(key, time=self._now())
+
+    @always_inline
+    def press(mut self, button: Mouse):
+        """Press the mouse's `button` where the pointer is, and hold it, until
+        `release`. `Mouse.NONE` stops the program."""
+        _check_mouse("TestRun.press", button, call_location())
+        self._input()._mouse_button_down(
+            button, self._input().mouse_position, self._now()
+        )
+
+    @always_inline
+    def press(mut self, button: Gamepad, *, player: Int = 0):
+        """Press `button` on player `player`'s gamepad and hold it, until
+        `release`. Pressing a trigger pulls it all the way.
+
+        `Gamepad.NONE`, or a player without a gamepad, stops the program:
+        connect one first with `connect_gamepad`.
+        """
+        _check_button("TestRun.press", button, call_location())
+        self._check_pad("TestRun.press", player, call_location())
+        self._press(button, True, player)
+
+    @always_inline
+    def release(mut self, key: Key):
+        """Let go of `key`. One that isn't down stays up. `Key.NONE`, or a
+        key that stands for either side of a modifier, stops the program."""
+        _check_key("TestRun.release", key, call_location())
+        self._input()._key_up(key, self._now())
+
+    @always_inline
+    def release(mut self, button: Mouse):
+        """Let go of the mouse's `button`, where the pointer is. `Mouse.NONE`
+        stops the program."""
+        _check_mouse("TestRun.release", button, call_location())
+        self._input()._mouse_button_up(
+            button, self._input().mouse_position, self._now()
+        )
+
+    @always_inline
+    def release(mut self, button: Gamepad, *, player: Int = 0):
+        """Let go of `button` on player `player`'s gamepad. Releasing a
+        trigger lets it all the way out. `Gamepad.NONE`, or a player without
+        a gamepad, stops the program."""
+        _check_button("TestRun.release", button, call_location())
+        self._check_pad("TestRun.release", player, call_location())
+        self._press(button, False, player)
+
+    def type_text(mut self, text: String):
+        """Type `text`, as `Input.typed_text()` and a text field read it.
+
+        As in a window, text arrives only while the program takes it: after
+        `Input.enable_text_input()`, or once a text field had the focus in
+        the last frame. Otherwise nothing happens. No key is pressed: use
+        `press` for keys such as `Key.ENTER`.
+        """
+        if self._input()._takes_text_input():
+            self._input()._type_text(text, self._now())
+
+    def move_mouse(mut self, var position: Point):
+        """Move the pointer to `position`, in screen space, as
+        `Input.mouse_position()` reads it: from the centre, y up. So
+        `game.move_mouse(game.program().button.rect.position)` points at a
+        button."""
+        # The positions and movements are taken by value, so that one read
+        # from the program, which this run owns, can be passed as it is.
+        self.move_mouse_by(position - self._input().mouse_position)
+
+    def move_mouse_by(mut self, var movement: Vector):
+        """Move the mouse by `movement`, which `Input.mouse_movement()`
+        reads. While the program locks the mouse (`Input.lock_mouse`), only
+        the movement counts and the pointer stays where it is."""
+        var position = self._input().mouse_position
+        if not self._input()._lock_mouse:
+            position = position + movement
+        self._input()._mouse_move(position, movement, self._now())
+
+    def scroll(mut self, var amount: Vector):
+        """Turn the mouse's wheel by `amount`, which
+        `Input.mouse_wheel()` reads: `Vector(0, 1)` is one notch up."""
+        self._input()._mouse_scroll(amount, self._now())
+
+    def connect_gamepad(mut self, name: String = "Gamepad") -> Int:
+        """Connect a gamepad called `name`, and return its player: 0 for the
+        first, or the first player whose gamepad has been disconnected."""
+        ref gamepads = self._input()._gamepads
+        var player = 0
+        while player < len(gamepads._slots) and (
+            gamepads._slots[player].connected
+        ):
+            player += 1
+        # The player's number is the pad's id: a pad keeps its slot, so no
+        # two connected pads share one.
+        gamepads._connect(player, name)
+        return player
+
+    @always_inline
+    def disconnect_gamepad(mut self, *, player: Int = 0):
+        """Unplug player `player`'s gamepad, which lets go of all it held. A
+        player without one stops the program."""
+        self._check_pad("TestRun.disconnect_gamepad", player, call_location())
+        self._input()._gamepads._disconnect(player, self._now())
+
+    @always_inline
+    def move_stick(
+        mut self, stick: Stick, var position: Vector, *, player: Int = 0
+    ):
+        """Hold `stick` on player `player`'s gamepad at `position`, until it
+        is moved again: `Vector(1, 0)` is all the way to the right,
+        `Vector(0, 1)` all the way up, and `Vector.ZERO` lets go.
+
+        The program reads it with the dead zone applied, as it reads a real
+        stick. An `x` or `y` outside -1 to 1, or a player without a gamepad,
+        stops the program.
+        """
+        if not (abs(position.x) <= 1 and abs(position.y) <= 1):
+            _stop(
+                "TestRun.move_stick",
+                String(
+                    "position must be from -1 to 1 each way, got ", position
+                ),
+                call_location(),
+            )
+        self._check_pad("TestRun.move_stick", player, call_location())
+        self._move_stick(stick, position, player)
+
+    @always_inline
+    def pull_trigger(
+        mut self, trigger: Gamepad, amount: Number, *, player: Int = 0
+    ):
+        """Hold `trigger`, `Gamepad.LEFT_TRIGGER` or `Gamepad.RIGHT_TRIGGER`,
+        on player `player`'s gamepad at `amount`, from 0 (let go) to 1 (all
+        the way). About halfway it counts as pressed, as a real one does.
+
+        Another button, an `amount` outside 0 to 1, or a player without a
+        gamepad stops the program.
+        """
+        if trigger != Gamepad.LEFT_TRIGGER and trigger != Gamepad.RIGHT_TRIGGER:
+            _stop(
+                "TestRun.pull_trigger",
+                String(
+                    (
+                        "trigger must be Gamepad.LEFT_TRIGGER or"
+                        " Gamepad.RIGHT_TRIGGER, got "
+                    ),
+                    trigger,
+                ),
+                call_location(),
+            )
+        var pulled = Float64(amount)
+        if not (pulled >= 0 and pulled <= 1):
+            _stop(
+                "TestRun.pull_trigger",
+                String("amount must be from 0 to 1, got ", pulled),
+                call_location(),
+            )
+        self._check_pad("TestRun.pull_trigger", player, call_location())
+        self._pull_trigger(trigger, pulled, player)
+
+    def _press(mut self, button: Gamepad, down: Bool, player: Int):
+        """Press or let go of `button`; a trigger is an axis."""
+        if button == Gamepad.LEFT_TRIGGER or button == Gamepad.RIGHT_TRIGGER:
+            self._pull_trigger(button, 1.0 if down else 0.0, player)
+        elif down:
+            self._input()._gamepads._button_down(player, button, self._now())
+        else:
+            self._input()._gamepads._button_up(player, button, self._now())
+
+    def _move_stick(mut self, stick: Stick, position: Vector, player: Int):
+        var x = GamepadAxis.LEFT_X
+        var y = GamepadAxis.LEFT_Y
+        if stick == Stick.RIGHT:
+            x = GamepadAxis.RIGHT_X
+            y = GamepadAxis.RIGHT_Y
+        ref gamepads = self._input()._gamepads
+        gamepads._axis_moved(player, x.value, position.x, self._now())
+        # A pad reports y positive down, which the state flips.
+        gamepads._axis_moved(player, y.value, -position.y, self._now())
+
+    def _pull_trigger(mut self, trigger: Gamepad, amount: Float64, player: Int):
+        var axis = GamepadAxis.LEFT_TRIGGER
+        if trigger == Gamepad.RIGHT_TRIGGER:
+            axis = GamepadAxis.RIGHT_TRIGGER
+        self._input()._gamepads._axis_moved(
+            player, axis.value, amount, self._now()
+        )
+
+    def _check_pad(
+        self, subject: StaticString, player: Int, at: SourceLocation
+    ):
+        """Stop the program unless player `player` has a gamepad."""
+        ref slots = self._input()._gamepads._slots
+        if player < 0 or player >= len(slots) or not slots[player].connected:
+            _stop(
+                subject,
+                String(
+                    "player ",
+                    player,
+                    " has no gamepad; connect one first with connect_gamepad",
+                ),
+                at,
+            )
+
     def program(ref self) -> ref[self] Self.P:
         """The program, with the values its fields have after the last frame.
         A test can read them, and change them before the next step."""
@@ -248,6 +476,13 @@ struct TestRun[P: Program](Movable):
         `Time.frame_count()`."""
         return self._run_state().time._frame_count
 
+    def _input(self) -> ref[MutUntrackedOrigin] _InputState:
+        return self._run_state().input
+
+    def _now(self) -> Float64:
+        """When an event sent now happens: at the last frame's time."""
+        return self._run_state().time.real_elapsed
+
     def _run_state(self) -> ref[MutUntrackedOrigin] _RunState:
         return at[_RunState](self._state.address())
 
@@ -259,3 +494,35 @@ struct TestRun[P: Program](Movable):
         if not _running()[]:
             ref time = self._run_state().time
             _set_run_clock(time.elapsed, time.real_elapsed)
+
+
+def _check_key(subject: StaticString, key: Key, at: SourceLocation):
+    """Stop the program unless `key` is one a keyboard sends."""
+    if key.value <= 0:
+        _stop(
+            subject,
+            String(
+                "key must be a single key, such as Key.LEFT_CTRL, got ", key
+            ),
+            at,
+        )
+
+
+def _check_mouse(subject: StaticString, button: Mouse, at: SourceLocation):
+    """Stop the program unless `button` is a button of a mouse."""
+    if button._bit() == 0:
+        _stop(
+            subject,
+            String("button must be a mouse button, got ", button),
+            at,
+        )
+
+
+def _check_button(subject: StaticString, button: Gamepad, at: SourceLocation):
+    """Stop the program unless `button` is a button of a gamepad."""
+    if button._bit() == 0:
+        _stop(
+            subject,
+            String("button must be a gamepad button, got ", button),
+            at,
+        )
