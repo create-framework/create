@@ -4,8 +4,8 @@
 
 A file's name says how it is drawn: `logo` is in colour on white, `-dark` is
 black on white, and `-light` is white on black. A `-cutout` has no background,
-a `-trim` is cut to the triangle's edges as well, and the `-outline` has a white
-edge that keeps it apart from anything behind it.
+and a `-trim` has none either and is cut to the logo's edges. The `-outline` is
+a cutout with a white edge that keeps it apart from anything behind it.
 """
 
 from create import *
@@ -24,8 +24,8 @@ the largest circle that fits in the file, whose edge they touch. A round crop,
 such as a profile picture, then keeps the whole triangle, and it looks centred
 in the square too."""
 comptime OUTLINE = 60
-"""The width of the outlined file's edge, before the file is drawn smaller to
-make room for it. It is about a pixel wide where the logo is 32 pixels high, as
+"""The width of the outlined files' edge, before the untrimmed one is drawn
+smaller to make room for it. It is about a pixel wide where the logo is 32 pixels high, as
 in a website's header."""
 
 
@@ -61,13 +61,13 @@ struct Generator(Program):
                 canvas.draw(triangle)
         else:
             with canvas.transform():
-                if variant.outlined:
+                if variant.outlined and not variant.trimmed:
                     canvas.scale(outlined_scale())
                 draw_in_colour(canvas, outlined=variant.outlined)
 
         var area = canvas.bounds()
         if variant.trimmed:
-            area = trim()
+            area = trim(outlined=variant.outlined)
         var transparent = not variant.background
         canvas.save_image(
             area, "png/" + variant.name + ".png", transparent=transparent
@@ -93,11 +93,13 @@ def variants() -> List[Variant]:
         Variant("logo-cutout", None, None, False, False),
         Variant("logo-trim", None, None, True, False),
         Variant("logo-outline", None, None, False, True),
+        Variant("logo-outline-trim", None, None, True, True),
         Variant("logo-dark", black, white, False, False),
         Variant("logo-dark-cutout", black, None, False, False),
+        Variant("logo-dark-trim", black, None, True, False),
         Variant("logo-light", white, black, False, False),
         Variant("logo-light-cutout", white, None, False, False),
-        Variant("logo-light-cutout-trim", white, None, True, False),
+        Variant("logo-light-trim", white, None, True, False),
     ]
 
 
@@ -176,7 +178,7 @@ def corner(row: Int, index: Int) -> Point:
 
 
 def outlined_scale() -> Float64:
-    """How much smaller the outlined file is drawn, so that the bottom two
+    """How much smaller the untrimmed outlined file is drawn, so that the bottom two
     corners of its edge touch the circle the triangle's touch in the others."""
     # The edge meets in a point at each corner, sqrt(3) times its width further
     # out to the side than the triangle's.
@@ -185,9 +187,14 @@ def outlined_scale() -> Float64:
     return SIZE / 2 / sqrt(x * x + y * y)
 
 
-def trim() -> Rectangle:
-    """The triangle's bounding box, in whole pixels."""
-    return Rectangle((0, BASE + HEIGHT / 2), SIDE, HEIGHT)
+def trim(*, outlined: Bool) -> Rectangle:
+    """The logo's bounding box, in whole pixels."""
+    if not outlined:
+        return Rectangle((0, BASE + HEIGHT / 2), SIDE, HEIGHT)
+    # The edge adds its width under the base and twice that over the apex, where
+    # it meets in a point. The box is 2155.85 wide before rounding up.
+    var height = Float64(HEIGHT + 3 * OUTLINE)
+    return Rectangle((0, BASE - OUTLINE + height / 2), 2156, height)
 
 
 def main() raises:
