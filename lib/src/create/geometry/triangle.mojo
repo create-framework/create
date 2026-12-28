@@ -3,7 +3,6 @@ from create.math import PI, Point, Vector
 from create.math import Number, OptionalNumber
 from ._fillet import triangle_corner_radius
 from .bezier import _curve_segments
-from ._overlap import _shapes_overlap
 from .curve import Curve
 from .geometry import Geometry
 from .region import Region
@@ -47,7 +46,7 @@ struct Triangle(
     `contains` treats every edge as inside (boundary-inclusive), matching
     `Rectangle`/`Circle`. When the three vertices are collinear (including
     all three coincident), the hull has zero area and collapses to the
-    longest edge as a segment; `contains`/`overlaps`/`area` all remain
+    longest edge as a segment; `contains`/`intersects`/`area` all remain
     exact for this degenerate case rather than reporting a false
     containment, overlap, or a divide-by-zero.
 
@@ -262,13 +261,6 @@ struct Triangle(
         if e._is_flat():
             return self.contains(e._segment())
         return e._to_unit(self).contains(_UNIT_CIRCLE)
-
-    def overlaps[S: Region](self, other: S) -> Bool:
-        """Whether this and `other`, any shape, share any point, their
-        boundaries included: shapes that only touch, along an edge or at a
-        corner, overlap. Symmetric: `other.overlaps(self)` gives the same
-        answer."""
-        return _shapes_overlap(self, other)
 
     def move_by(self, delta: Vector) -> Self:
         """It moved by `delta`; this one is unchanged."""

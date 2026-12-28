@@ -3,6 +3,7 @@ from create.math import TAU, Number, Point, Vector
 from .bezier import Bezier, _curve_segments
 from .spline import Spline
 from .curve import Curve
+from ._curve_tests import _CurveTests
 from ._shared import (
     _MAX_ARC_BEZIER_ANGLE,
     _MAX_ARC_FLATTEN_SEGMENTS,
@@ -23,7 +24,15 @@ from .sector import Sector
 from .triangle import Triangle
 
 
-struct Arc(Copyable, Curve, Equatable, ImplicitlyCopyable, Movable, Writable):
+struct Arc(
+    Copyable,
+    Curve,
+    Equatable,
+    ImplicitlyCopyable,
+    Movable,
+    Writable,
+    _CurveTests,
+):
     """A circular arc: part of the circle around `position` with `radius`, from
     `start_angle` round by `sweep_angle`. `end_angle`, `at`, `tangent`,
     `length`, `at_distance`, `split`, `bounds`, `to_points`, `to_beziers`,
@@ -38,7 +47,7 @@ struct Arc(Copyable, Curve, Equatable, ImplicitlyCopyable, Movable, Writable):
     methods read the sweep clamped to a turn.
 
     Like `Line` and `Bezier`, an arc is a curve with no interior: there is
-    no `area`, `contains`, or `overlaps` for it. `position` is the circle's
+    no `area` or `contains` for it. `position` is the circle's
     centre, which the arc passes through only when `radius` is zero, and
     `move_to` moves that centre. A zero `radius` or sweep collapses the arc to a
     point.
@@ -335,7 +344,7 @@ struct Arc(Copyable, Curve, Equatable, ImplicitlyCopyable, Movable, Writable):
         point with it, a shape's inside included."""
         # An arc mapped onto the ellipse's unit circle is no arc, so it is
         # followed as a curve is, by its segments.
-        if not self.bounds().overlaps(e.bounds()):
+        if not self.bounds().intersects(e.bounds()):
             return False
         for segment in _curve_segments(self):
             if segment.intersects(e):

@@ -91,7 +91,7 @@ apart without reading the docs:
   the widget's `update` that saw it, and false after that. `is_pressed` is the held state beside it.
 - **`has_` and `wants_` say what something holds or asks for:** `table.has_column("name")`,
   `ui.wants_keyboard(app)`. A relation between two values keeps its own verb: `contains`,
-  `overlaps`.
+  `intersects`.
 - **A command keeps its verb,** even beside a setting it changes: `tween.play()`,
   `audio.stop_all()`, `app.window.close()`. So does a conversion, such as `json.bool()`, and a
   `with` guard, such as `canvas.transform(t)`.

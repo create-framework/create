@@ -3,7 +3,6 @@ from create.math import PI, Number, Point, Vector
 from create.math import OptionalNumber
 from ._fillet import rect_corner_radius
 from .bezier import _curve_segments
-from ._overlap import _shapes_overlap
 from .curve import Curve
 from .align import Align
 from .geometry import Geometry
@@ -53,7 +52,7 @@ struct Rectangle(
     `contains` and `closest_point` treat the boundary as inside: a point
     exactly on an edge is contained, and `closest_point` returns it
     unchanged. A zero `width`/`height` collapses the rectangle to a segment or a
-    point; `contains`/`overlaps` remain exact for it rather than reporting
+    point; `contains`/`intersects` remain exact for it rather than reporting
     a false containment or overlap. `width`/`height` are assumed non-negative.
 
     `corner_radius` rounds all four corners, as `canvas.rectangle` draws
@@ -285,13 +284,6 @@ struct Rectangle(
         if not self._is_plain():
             return self._outline().contains(e)
         return self.contains(e.bounds())
-
-    def overlaps[S: Region](self, other: S) -> Bool:
-        """Whether this and `other`, any shape, share any point, their
-        boundaries included: shapes that only touch, along an edge or at a
-        corner, overlap. Symmetric: `other.overlaps(self)` gives the same
-        answer."""
-        return _shapes_overlap(self, other)
 
     def move_to(self, position: Point) -> Self:
         """It moved so its `position` is at `position`; this one is

@@ -24,7 +24,6 @@ from ._fillet import (
     rounded_sector_corners,
 )
 from ._outline import _Outline, _Segment, _arc, _line
-from ._overlap import _shapes_overlap
 from ._rings import (
     _Rings,
     _area,
@@ -62,7 +61,7 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
     """The free-form shape, whose outlines mix straight lines and curves,
     and may have holes: a letter, a keyhole, a ring with a cut-out. `add`,
     `with`, `merge`, `xor`, `subtract`, `clip`, `cut`, `area`, `bounds`,
-    `center`, `closest_point`, `contains`, `overlaps`, `move_to`,
+    `center`, `closest_point`, `contains`, `intersects`, `move_to`,
     `move_by`, `rotate`, `scale`.
 
     An outline is built as a `Path` and closed into a shape, and more
@@ -90,7 +89,7 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
     square added inside it is a ring with a square hole.
 
     It is a `Region`. Its tests (`contains`, `closest_point`, `area`,
-    `center`, `overlaps`) follow each curve flattened to within 1e-4 of its
+    `center`, `intersects`) follow each curve flattened to within 1e-4 of its
     own size, as `Polygon.contains` follows a curve, so a point grazing a
     curved edge is decided only that closely. `bounds` is exact.
     """
@@ -522,13 +521,6 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
             if not _contains_arc(self._flat, a):
                 return False
         return True
-
-    def overlaps[S: Region](self, other: S) -> Bool:
-        """Whether this and `other` share any point, their boundaries
-        included: shapes that only touch overlap, and a shape wholly inside
-        a hole doesn't. Symmetric: `other.overlaps(self)` gives the same
-        answer."""
-        return _shapes_overlap(self, other)
 
     # Moving it.
 

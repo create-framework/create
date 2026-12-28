@@ -3,6 +3,7 @@ from create.math import Number, Point, Vector
 from .bezier import Bezier
 from .spline import Spline
 from .curve import Curve
+from ._curve_tests import _CurveTests
 from ._collider import _Collider, _Core, _overlaps
 from ._shared import (
     _closest_on_segment,
@@ -23,7 +24,14 @@ from .triangle import Triangle
 
 
 struct Line(
-    Copyable, Curve, Equatable, ImplicitlyCopyable, Movable, Writable, _Collider
+    Copyable,
+    Curve,
+    Equatable,
+    ImplicitlyCopyable,
+    Movable,
+    Writable,
+    _Collider,
+    _CurveTests,
 ):
     """A line segment from `start` to `end`: `length`, `at`, `tangent`,
     `at_distance`, `split`, `midpoint`, `bounds`, `to_points`, `to_beziers`,
@@ -32,9 +40,7 @@ struct Line(
 
     A `Curve`, like `Arc`, `Bezier`, and `Spline`: a straight one, as in
     mathematics, with `t` proportional to distance. It has no interior, so
-    unlike the `Region`s it has no `center()`, `area()`, or `overlaps`, and
-    is the *subject* of `l.intersects(x)`: see the comment above
-    `intersects` for why that method exists only on curves.
+    unlike the `Region`s it has no `area()` or `contains`.
 
     `intersects` and `_point_on_segment`-based checks treat the endpoints
     and any touching/collinear-overlapping point as inclusive. A
@@ -125,9 +131,9 @@ struct Line(
         point with it, a shape's inside included."""
         return _segments_meet(self.start, self.end, other.start, other.end)
 
-    # `x.intersects(y)` is the curve-as-subject relation, for every
-    # `Curve`: asymmetric, unlike `overlaps`, because a curve has no interior
-    # and cannot be an operand of a symmetric region test. Two curves meet
+    # Every test with a curve in it is one of that curve's `intersects`
+    # overloads: a shape hands the test to the curve (`Region.intersects`),
+    # so either way round runs the same code. Two curves meet
     # where they cross or touch: exactly for two `Line`s, within
     # `_RADIUS_EPSILON` once an `Arc` is involved, since its points are
     # rounded. A region is tested by the cheapest exact method for that

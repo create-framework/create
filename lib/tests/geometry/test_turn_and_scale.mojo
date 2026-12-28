@@ -160,15 +160,15 @@ def test_a_factor_below_0_scales_as_0() raises -> None:
 def test_a_turned_capsule_hits_what_it_missed_upright() raises -> None:
     var bat = Capsule((-20.0, 0.0), (20.0, 0.0), 2.0)
     var ball = Circle((0.0, 15.0), 3.0)
-    assert_false(bat.overlaps(ball))
-    assert_true(bat.rotate(PI / 2.0).overlaps(ball))
+    assert_false(bat.intersects(ball))
+    assert_true(bat.rotate(PI / 2.0).intersects(ball))
 
 
 def test_a_pulsing_shape_overlaps_only_when_grown() raises -> None:
     var pickup = Ellipse((0.0, 0.0), 20.0, 10.0, rotation=0.4)
     var player = Circle((14.0, 0.0), 2.0)
-    assert_false(pickup.overlaps(player))
-    assert_true(pickup.scale(1.5).overlaps(player))
+    assert_false(pickup.intersects(player))
+    assert_true(pickup.scale(1.5).intersects(player))
 
 
 def test_a_line_and_an_arc_are_anchored_where_they_are_placed() raises -> None:

@@ -2,11 +2,11 @@
 
 A game needs to know when things touch: when the player reaches a coin, when a ball hits a wall,
 when a laser crosses an enemy. Create's shapes answer this with tests that say yes or no. This page
-explains the three tests, how exact they are, and a few ways to use them.
+explains the two tests, how exact they are, and a few ways to use them.
 
-## The three tests
+## The two tests
 
-Three tests answer whether shapes touch. A circle following the mouse turns red against the wall and
+Two tests answer whether shapes touch. A circle following the mouse turns red against the wall and
 orange on the laser:
 
 ```mojo
@@ -30,9 +30,9 @@ struct Collisions(Program):
 
         var player = Circle(app.input.mouse_position, 30)
         canvas.stroke(Color.BLACK, 1)
-        if player.overlaps(self.wall):  # two shapes touch
+        if player.intersects(self.wall):  # two shapes touch
             canvas.fill(Color.RED)
-        elif self.laser.intersects(player):  # a curve crosses a shape
+        elif player.intersects(self.laser):  # a shape touches a curve
             canvas.fill(Color.ORANGE)
         else:
             canvas.fill(Color.GREEN)
@@ -48,19 +48,16 @@ def main() raises:
     run[Collisions]("Collisions")
 ```
 
-- **`shape.overlaps(other)`** asks whether two shapes (`Rectangle`, `Circle`, `Ellipse`, `Capsule`,
-  `Triangle`, `Sector`, `Polygon`, `Shape`) share any point. A shape wholly inside a `Shape`'s hole
-  doesn't overlap the `Shape`. It works both ways round: `a.overlaps(b)` and `b.overlaps(a)` always
-  agree.
-- **`curve.intersects(x)`** asks whether a curve (`Line`, `Arc`, `Bezier`, `Spline`, `Path`) crosses
-  or touches `x`, which can be any shape, curve, or `Point`. It is a method of curves only, since
-  crossing is all a curve can do: write `line.intersects(circle)`, not the other way round.
+- **`a.intersects(b)`** asks whether `a` and `b` share any point. Each can be any shape
+  (`Rectangle`, `Circle`, `Ellipse`, `Capsule`, `Triangle`, `Sector`, `Polygon`, `Shape`) or any
+  curve (`Line`, `Arc`, `Bezier`, `Spline`, `Path`), and `b` can be a `Point` too. Touching counts,
+  and so does one lying wholly inside the other, except in a `Shape`'s hole, which is outside the
+  `Shape`. It works both ways round: `a.intersects(b)` and `b.intersects(a)` always agree.
 - **`shape.contains(x)`** asks whether `x`, which can be a point, shape, or curve, lies wholly
   inside the shape. It works one way only: a big circle can contain a small one, but not the other
-  way round.
+  way round. A curve has no inside, so it has no `contains`.
 
-A curve has no inside, so `overlaps` never takes a `Line`; use `intersects` instead. All three tests
-take a shape's rounded corners into account.
+Both tests take a shape's rounded corners into account.
 
 **How exact are they?** Tests involving a `Line` or an `Arc` are exact. A `Bezier`, `Spline`, or
 `Path` is tested as a chain of very short straight lines that follow it to within a ten-thousandth
@@ -81,12 +78,12 @@ test sees it as it is, so a spinning blade is tested against the player at its c
 ```mojo
 # In `update`, with a `blade: Capsule` field, a `player: Circle` and a `hurt` method:
 self.blade = self.blade.rotate(3 * app.time.delta)
-if self.blade.overlaps(player):
+if self.blade.intersects(player):
     self.hurt()
 ```
 
 **Fast objects can skip through thin walls.** A ball moving 30 units a frame can be on one side of a
-10-unit wall in one frame and past it in the next, without its circle ever overlapping the wall. A
+10-unit wall in one frame and past it in the next, without its circle ever touching the wall. A
 [`Capsule`](shapes.md#capsule) from where the ball was last frame to where it is now, with the
 ball's radius, covers every point the ball passed through. Testing the capsule instead of the circle
 catches the hit:
@@ -95,7 +92,7 @@ catches the hit:
 # In `update`, with `position`, `velocity` and `radius` fields:
 var previous = self.position
 self.position = self.position + self.velocity * app.time.delta
-if Capsule(previous, self.position, self.radius).overlaps(self.wall):
+if Capsule(previous, self.position, self.radius).intersects(self.wall):
     self.position = previous  # stop where it was, before the wall
     self.velocity = Vector.ZERO
 ```

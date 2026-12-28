@@ -1,7 +1,6 @@
-"""Shapes and curves, the traits they share, and the collision tests: each
-shape's `overlaps` and `contains`, and each curve's `intersects`, and
-`Align`, which point of a box a position names. How they are drawn is
-`drawing`'s.
+"""Shapes and curves, the traits they share, and the collision tests: `intersects`,
+between any two of them, and each shape's `contains`. Also `Align`, which
+point of a box a position names. How they are drawn is `drawing`'s.
 """
 from .rectangle import Rectangle
 from .circle import Circle

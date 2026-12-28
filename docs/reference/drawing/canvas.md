@@ -369,7 +369,7 @@ It answers in world space whatever transform is current. Inside
 ```mojo
 # In `update`:
 for tree in self.trees:
-    if canvas.view().overlaps(tree.bounds()):
+    if canvas.view().intersects(tree.bounds()):
         canvas.draw(tree)
 ```
 

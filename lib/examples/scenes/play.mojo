@@ -76,7 +76,7 @@ struct Play(Movable):
         var falling = List[Point]()
         for dot in self.dots:
             var moved = dot + Vector.DOWN * FALL_SPEED * delta
-            if Circle(moved, DOT_RADIUS).overlaps(self.paddle):
+            if Circle(moved, DOT_RADIUS).intersects(self.paddle):
                 self.score += 1
             elif moved.y > canvas.bottom() - DOT_RADIUS:
                 falling.append(moved)

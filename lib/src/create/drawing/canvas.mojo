@@ -1065,7 +1065,7 @@ struct Canvas(Movable, _GeometryTarget):
         ```mojo
         # In `update`:
         for tree in self.trees:
-            if canvas.view().overlaps(tree.bounds()):
+            if canvas.view().intersects(tree.bounds()):
                 canvas.draw(tree)
         ```
         """

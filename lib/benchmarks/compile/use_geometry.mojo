@@ -1,7 +1,7 @@
 """Compile benchmark: the `geometry` package, used as programs use it.
 
 Every shape and curve is built, moved, turned, and scaled, and tested against
-the others: `overlaps`, `contains`, and `intersects` are generic, so a few
+the others: `intersects` and `contains` are generic, so a few
 pairs of each are instantiated, as a game's collisions would. See
 lib/scripts/benchmark_compile.py. Calls only need to compile, so the values make
 no sense.
@@ -87,21 +87,21 @@ def exercise() raises:
         spline.length(),
     )
 
-    # Collisions: overlaps between shapes, contains, and curves meeting shapes.
+    # Collisions: shapes and curves meeting either way round, and contains.
     print(
-        circle.overlaps(rectangle),
-        circle.overlaps(circle),
-        rectangle.overlaps(polygon),
+        circle.intersects(rectangle),
+        circle.intersects(circle),
+        rectangle.intersects(polygon),
     )
     print(
-        capsule.overlaps(triangle),
-        ellipse.overlaps(sector),
-        path.overlaps(circle),
+        capsule.intersects(triangle),
+        ellipse.intersects(sector),
+        path.intersects(circle),
     )
     print(
-        polygon.overlaps(path),
-        star.overlaps(regular),
-        triangle.overlaps(ellipse),
+        polygon.intersects(path),
+        star.intersects(regular),
+        triangle.intersects(ellipse),
     )
     print(
         rectangle.contains(origin),
@@ -116,6 +116,7 @@ def exercise() raises:
     )
     print(
         line.intersects(circle),
+        circle.intersects(line),
         line.intersects(path),
         arc.intersects(rectangle),
     )
@@ -123,6 +124,7 @@ def exercise() raises:
         bezier.intersects(polygon),
         spline.intersects(line),
         arc.intersects(spline),
+        polygon.intersects(bezier),
     )
 
 

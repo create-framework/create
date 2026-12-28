@@ -1,7 +1,6 @@
 from std.math import atan2, min, sqrt
 from create.math import PI, Number, Point, Vector
 from .bezier import _curve_segments
-from ._overlap import _shapes_overlap
 from .curve import Curve
 from .geometry import Geometry
 from .region import Region
@@ -175,13 +174,6 @@ struct Capsule(
         if e._is_flat():
             return self.contains(e._segment())
         return self.contains(e._outline())
-
-    def overlaps[S: Region](self, other: S) -> Bool:
-        """Whether this and `other`, any shape, share any point, their
-        boundaries included: shapes that only touch, along an edge or at a
-        corner, overlap. Symmetric: `other.overlaps(self)` gives the same
-        answer."""
-        return _shapes_overlap(self, other)
 
     def move_by(self, delta: Vector) -> Self:
         """It moved by `delta`; this one is unchanged."""

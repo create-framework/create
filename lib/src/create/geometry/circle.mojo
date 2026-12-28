@@ -1,7 +1,6 @@
 from std.math import sqrt
 from create.math import PI, Number, Point, Vector
 from .bezier import _curve_segments
-from ._overlap import _shapes_overlap
 from .curve import Curve
 from .geometry import Geometry
 from .region import Region
@@ -37,8 +36,8 @@ struct Circle(
     `closest_point` returns the query point itself when it is already
     inside or exactly at the centre, rather than an arbitrary point on the
     circumference. A zero `radius` collapses the circle to a point; `contains`
-    then holds only for that exact point, and `overlaps`/`intersects`
-    remain exact rather than always-false. `radius` is assumed non-negative.
+    then holds only for that exact point, and `intersects` remains exact
+    rather than always-false. `radius` is assumed non-negative.
     """
 
     var position: Point
@@ -159,13 +158,6 @@ struct Circle(
         return Ellipse(
             self.position, self.diameter(), self.diameter()
         ).contains(e)
-
-    def overlaps[S: Region](self, other: S) -> Bool:
-        """Whether this and `other`, any shape, share any point, their
-        boundaries included: shapes that only touch, along an edge or at a
-        corner, overlap. Symmetric: `other.overlaps(self)` gives the same
-        answer."""
-        return _shapes_overlap(self, other)
 
     def move_to(self, position: Point) -> Self:
         """It moved so its `position` is at `position`; this one is

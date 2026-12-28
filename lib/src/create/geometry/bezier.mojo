@@ -12,6 +12,7 @@ from .sector import Sector
 from .triangle import Triangle
 from create.math import Number, Point
 from .curve import Curve
+from ._curve_tests import _CurveTests
 from .spline import Spline
 from create.math import Vector
 
@@ -122,7 +123,13 @@ def _axis_extremes(
 
 
 struct Bezier(
-    Copyable, Curve, Equatable, ImplicitlyCopyable, Movable, Writable
+    Copyable,
+    Curve,
+    Equatable,
+    ImplicitlyCopyable,
+    Movable,
+    Writable,
+    _CurveTests,
 ):
     """A cubic Bézier curve from `start` to `end`, shaped by `control1` and
     `control2`: `at`, `tangent`, `split`, `bounds`, `to_points`, `to_beziers`,
@@ -136,7 +143,7 @@ struct Bezier(
     given points instead, see `Spline`.
 
     Like `Line`, a curve has no interior and is not a `Region`: there is no
-    `area`, `contains`, or `overlaps` for it.
+    `area` or `contains` for it.
 
     `t` runs from 0 at `start` to 1 at `end`, but it is not proportional to
     distance along the curve: equal steps in `t` bunch up where the
@@ -293,7 +300,7 @@ struct Bezier(
     def intersects(self, l: Line) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        if not self._reach().overlaps(l.bounds()):
+        if not self._reach().intersects(l.bounds()):
             return False
         for s in self._segments():
             if s.intersects(l):
@@ -303,7 +310,7 @@ struct Bezier(
     def intersects(self, a: Arc) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        if not self._reach().overlaps(a.bounds()):
+        if not self._reach().intersects(a.bounds()):
             return False
         for s in self._segments():
             if s.intersects(a):
@@ -313,11 +320,11 @@ struct Bezier(
     def intersects(self, other: Bezier) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        if not self._reach().overlaps(other._reach()):
+        if not self._reach().intersects(other._reach()):
             return False
         var theirs = other._segments()
         for s in self._segments():
-            if not s.bounds().overlaps(other._reach()):
+            if not s.bounds().intersects(other._reach()):
                 continue
             for o in theirs:
                 if s.intersects(o):
@@ -339,7 +346,7 @@ struct Bezier(
     def intersects(self, c: Circle) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        if not self._reach().overlaps(c.bounds()):
+        if not self._reach().intersects(c.bounds()):
             return False
         for segment in self._segments():
             if segment.intersects(c):
@@ -349,7 +356,7 @@ struct Bezier(
     def intersects(self, c: Capsule) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        if not self._reach().overlaps(c.bounds()):
+        if not self._reach().intersects(c.bounds()):
             return False
         for segment in self._segments():
             if segment.intersects(c):
@@ -359,7 +366,7 @@ struct Bezier(
     def intersects(self, e: Ellipse) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        if not self._reach().overlaps(e.bounds()):
+        if not self._reach().intersects(e.bounds()):
             return False
         for segment in self._segments():
             if segment.intersects(e):
@@ -369,7 +376,7 @@ struct Bezier(
     def intersects(self, r: Rectangle) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        if not self._reach().overlaps(r.bounds()):
+        if not self._reach().intersects(r.bounds()):
             return False
         for segment in self._segments():
             if segment.intersects(r):
@@ -379,7 +386,7 @@ struct Bezier(
     def intersects(self, t: Triangle) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        if not self._reach().overlaps(t.bounds()):
+        if not self._reach().intersects(t.bounds()):
             return False
         for segment in self._segments():
             if segment.intersects(t):
@@ -389,7 +396,7 @@ struct Bezier(
     def intersects(self, s: Sector) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        if not self._reach().overlaps(s.bounds()):
+        if not self._reach().intersects(s.bounds()):
             return False
         for segment in self._segments():
             if segment.intersects(s):
@@ -399,7 +406,7 @@ struct Bezier(
     def intersects(self, p: Polygon) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        if not self._reach().overlaps(p.bounds()):
+        if not self._reach().intersects(p.bounds()):
             return False
         for segment in self._segments():
             if segment.intersects(p):
@@ -409,7 +416,7 @@ struct Bezier(
     def intersects(self, p: Shape) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        if not self._reach().overlaps(p.bounds()):
+        if not self._reach().intersects(p.bounds()):
             return False
         for segment in self._segments():
             if segment.intersects(p):

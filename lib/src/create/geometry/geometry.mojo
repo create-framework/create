@@ -12,9 +12,8 @@ from create.math import Vector
 trait Geometry(Copyable, Deinitable):
     """A piece of geometry: a `Region` or a `Curve`. What every one of them
     answers, whichever it is, and a plain value generic code can keep, copy,
-    and drop. `contains` and `intersects` between two of them are methods
-    overloaded per type they take, not part of this; `overlaps` is
-    `Region`'s."""
+    and drop. `contains`, which only a shape answers, is `Region`'s for a
+    point, and a method of each shape for the rest."""
 
     def bounds(self) -> Rectangle:
         """The tightest axis-aligned rectangle around it."""
@@ -22,6 +21,18 @@ trait Geometry(Copyable, Deinitable):
 
     def closest_point(self, p: Point) -> Point:
         """Its point nearest `p`: `p` itself inside a `Region`."""
+        ...
+
+    def intersects[G: Geometry](self, other: G) -> Bool:
+        """Whether this and `other`, any shape or curve, share any point: a
+        shape's inside and its boundary both count, so touching is enough,
+        but a `Shape`'s hole is outside it. Symmetric:
+        `other.intersects(self)` gives the same answer."""
+        ...
+
+    def intersects(self, p: Point) -> Bool:
+        """Whether `p` is one of its points: on a curve, or inside a
+        `Region`, its boundary included."""
         ...
 
     def center(self) -> Point:

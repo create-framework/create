@@ -219,7 +219,7 @@ def test_cut_missing_goes_to_the_side_it_is_on() raises -> None:
     assert_equal(left.area(), 10000.0)
     assert_equal(len(right._outlines), 0)
     assert_equal(right.area(), 0.0)
-    assert_false(right.overlaps(_square()))
+    assert_false(right.intersects(_square()))
 
 
 def test_cut_ending_inside_cuts_nothing_off() raises -> None:

@@ -91,11 +91,11 @@ Which part is set by two angles, in radians (see [Angles](../math/angles.md)):
 
 `end_angle()` is where the arc ends, `start_angle + sweep_angle`. `canvas.arc` draws one.
 
-An arc is a curve, like `Line`: it has no inside, so it is never tested with `overlaps`. A pie-slice
-shape with an inside is a [`Sector`](shapes.md#sector) instead. Equal steps of `t` move equal
-distances along an arc, so `at(t)` and `at_distance(d)` are both exact. `to_beziers()` approximates
-it with Bézier curves, each covering at most an eighth of a turn, and `canvas.arc` draws those as
-one unbroken stroke.
+An arc is a curve, like `Line`: it has no inside, so it has no `contains`. A pie-slice shape with an
+inside is a [`Sector`](shapes.md#sector) instead. Equal steps of `t` move equal distances along an
+arc, so `at(t)` and `at_distance(d)` are both exact. `to_beziers()` approximates it with Bézier
+curves, each covering at most an eighth of a turn, and `canvas.arc` draws those as one unbroken
+stroke.
 
 ## `Bezier`
 
@@ -171,7 +171,7 @@ an open line or a filled shape.
 - `t` is shared out evenly between the pieces, as a spline's is between its stretches, so with four
   pieces, `t = 0.25` is where the second begins. `at_distance(d)` moves along it at a steady speed.
 - A path with no pieces yet is its one point: `at` and `at_distance` give it, and `length()` is 0.
-- `intersects` takes any shape, curve, or point, and every other curve's `intersects` takes a path.
+- `intersects` takes any shape, curve, or point, as every curve's does.
 - A path prints as the calls that build it. A quadratic curve and an arc are kept as the cubic
   Bézier curves they make, so they print as `bezier_to`.
 

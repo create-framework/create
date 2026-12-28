@@ -7,6 +7,7 @@ from .bezier import Bezier
 from .capsule import Capsule
 from .circle import Circle
 from .curve import Curve
+from ._curve_tests import _CurveTests
 from .ellipse import Ellipse
 from .line import Line
 from .polygon import Polygon
@@ -28,7 +29,7 @@ from ._chain import (
 from ._outline import _Outline, _Segment, _arc, _line, _quadratic
 
 
-struct Path(Copyable, Curve, Equatable, Movable, Writable):
+struct Path(Copyable, Curve, Equatable, Movable, Writable, _CurveTests):
     """An open line of straight lines and curves, one after another: a wave,
     a signature, a road on a map. `line_to`, `quadratic_to`, `bezier_to`,
     `arc_to`, `lines_to`, `beziers_to`, `close`, `at`, `tangent`, `length`,

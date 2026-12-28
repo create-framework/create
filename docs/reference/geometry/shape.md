@@ -4,7 +4,7 @@
 struct Shape
 ```
 
-The free-form shape, whose outlines mix straight lines and curves, and may have holes: a letter, a keyhole, a ring with a cut-out. `add`, `with`, `merge`, `xor`, `subtract`, `clip`, `cut`, `area`, `bounds`, `center`, `closest_point`, `contains`, `overlaps`, `move_to`, `move_by`, `rotate`, `scale`.
+The free-form shape, whose outlines mix straight lines and curves, and may have holes: a letter, a keyhole, a ring with a cut-out. `add`, `with`, `merge`, `xor`, `subtract`, `clip`, `cut`, `area`, `bounds`, `center`, `closest_point`, `contains`, `intersects`, `move_to`, `move_by`, `rotate`, `scale`.
 
 An outline is built as a `Path` and closed into a shape, and more
 outlines are added to it, so the calls chain:
@@ -31,7 +31,7 @@ and `add` adds one to it, so shapes combine into one: a circle with a
 square added inside it is a ring with a square hole.
 
 It is a `Region`. Its tests (`contains`, `closest_point`, `area`,
-`center`, `overlaps`) follow each curve flattened to within 1e-4 of its
+`center`, `intersects`) follow each curve flattened to within 1e-4 of its
 own size, as `Polygon.contains` follows a curve, so a point grazing a
 curved edge is decided only that closely. `bounds` is exact.
 
@@ -155,14 +155,6 @@ def contains(self, other: Self) -> Bool
 
 Whether the whole of the other shape, or the line, lies inside, its boundary included, within the flattening of the shape's curves. Rounded corners count.
 
-### `overlaps`
-
-```mojo
-def overlaps[S: Region](self, other: S) -> Bool
-```
-
-Whether this and `other` share any point, their boundaries included: shapes that only touch overlap, and a shape wholly inside a hole doesn't. Symmetric: `other.overlaps(self)` gives the same answer.
-
 ### `move_by`
 
 ```mojo
@@ -186,6 +178,20 @@ def scale(self, factor: Number, *, about: Point) -> Self
 ```
 
 It scaled evenly by `factor` about `about`: its outlines, and their distance from `about`. A factor below 0 scales as 0, collapsing it onto `about`; this one is unchanged.
+
+### `intersects`
+
+```mojo
+def intersects[G: Geometry](self, other: G) -> Bool
+```
+
+Whether this and `other`, any shape or curve, share any point: a shape's inside and its boundary both count, so touching is enough, but a `Shape`'s hole is outside it. Symmetric: `other.intersects(self)` gives the same answer.
+
+```mojo
+def intersects(self, p: Point) -> Bool
+```
+
+Whether `p` is one of its points: on a curve, or inside a `Region`, its boundary included.
 
 ### `move_to`
 

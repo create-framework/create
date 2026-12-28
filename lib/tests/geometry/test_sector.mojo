@@ -172,23 +172,23 @@ def test_move_to_and_move_by_move_the_tip() raises -> None:
 
 
 def _assert_overlap(a: Sector, b: Circle, expected: Bool) raises:
-    assert_equal(a.overlaps(b), expected)
-    assert_equal(b.overlaps(a), expected)
+    assert_equal(a.intersects(b), expected)
+    assert_equal(b.intersects(a), expected)
 
 
 def _assert_overlap(a: Sector, b: Rectangle, expected: Bool) raises:
-    assert_equal(a.overlaps(b), expected)
-    assert_equal(b.overlaps(a), expected)
+    assert_equal(a.intersects(b), expected)
+    assert_equal(b.intersects(a), expected)
 
 
 def _assert_overlap(a: Sector, b: Triangle, expected: Bool) raises:
-    assert_equal(a.overlaps(b), expected)
-    assert_equal(b.overlaps(a), expected)
+    assert_equal(a.intersects(b), expected)
+    assert_equal(b.intersects(a), expected)
 
 
 def _assert_overlap(a: Sector, b: Sector, expected: Bool) raises:
-    assert_equal(a.overlaps(b), expected)
-    assert_equal(b.overlaps(a), expected)
+    assert_equal(a.intersects(b), expected)
+    assert_equal(b.intersects(a), expected)
 
 
 def test_overlaps_a_circle() raises -> None:

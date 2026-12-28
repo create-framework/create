@@ -246,23 +246,23 @@ def test_shapes_overlap_unless_one_sits_in_a_hole() raises -> None:
     var in_hole = _square(Point(0, 0), 5)
     var touching = _square(Point(105, 0), 5)
     var far = _square(Point(500, 0), 5)
-    assert_true(ring.overlaps(in_band) and in_band.overlaps(ring))
-    assert_false(ring.overlaps(in_hole) or in_hole.overlaps(ring))
-    assert_true(ring.overlaps(touching) and touching.overlaps(ring))
-    assert_false(ring.overlaps(far) or far.overlaps(ring))
+    assert_true(ring.intersects(in_band) and in_band.intersects(ring))
+    assert_false(ring.intersects(in_hole) or in_hole.intersects(ring))
+    assert_true(ring.intersects(touching) and touching.intersects(ring))
+    assert_false(ring.intersects(far) or far.intersects(ring))
     # A path round the whole ring overlaps it, though no edges meet.
     var around = _square(Point(0, 0), 300)
-    assert_true(ring.overlaps(around) and around.overlaps(ring))
+    assert_true(ring.intersects(around) and around.intersects(ring))
     # Only a second outline of a path reaches the ring.
     var two = _square(Point(500, 0), 5).add(in_band)
-    assert_true(ring.overlaps(two) and two.overlaps(ring))
+    assert_true(ring.intersects(two) and two.intersects(ring))
 
 
 def test_a_shape_overlaps_no_empty_polygon() raises -> None:
     var square = _square(Point(0, 0), 100)
     var empty = Polygon(List[Point]())
-    assert_false(square.overlaps(empty))
-    assert_false(empty.overlaps(square))
+    assert_false(square.intersects(empty))
+    assert_false(empty.intersects(square))
 
 
 def _assert_converts[S: Region](shape: S, rtol: Float64 = 1e-3) raises:
