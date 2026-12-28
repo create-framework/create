@@ -163,11 +163,11 @@ struct Drawing(Copyable, Drawable, Movable):
 
     # Drawing.
 
-    def draw_to(self, mut canvas: Canvas):
+    def draw(self, mut canvas: Canvas):
         """Draw every shape, in the order the file has them, each in its
         own style over the canvas's."""
         for part in self._parts[]:
-            part.draw_to(canvas)
+            part.draw(canvas)
 
     # What it is.
 

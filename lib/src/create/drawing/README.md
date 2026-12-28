@@ -105,8 +105,8 @@ to its kind when the program is compiled and calls the target's primitive for it
 `Canvas`, each records `shape_command(shape, transform, style, scale)`. The targets are `Canvas` and
 `RegionCapture`, each a `_GeometryTarget`. The named methods (`rectangle(position, width, height)`,
 …) only build the shape, resolving `corner_radius` against the style, and call `draw`. A program's
-own type is a `Drawable` (`drawable.mojo`), whose `draw_to(canvas)` draws its parts. A new shape
-kind needs a geometry type, a branch in `draw_geometry`, a primitive on `_GeometryTarget`, and its
+own type is a `Drawable` (`drawable.mojo`), whose `draw(canvas)` draws its parts. A new shape kind
+needs a geometry type, a branch in `draw_geometry`, a primitive on `_GeometryTarget`, and its
 targets, a `shape_command` overload, and the payload above.
 
 **A command is a header and a payload.** The header (`transform`, `paint`, `clip`, `stroke_grow`) is

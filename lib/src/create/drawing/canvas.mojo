@@ -2596,9 +2596,10 @@ struct Canvas(Movable, _GeometryTarget):
         draw_geometry(shape, self)
 
     def draw[D: Drawable](mut self, drawable: D):
-        """Draw a `Drawable` of the program's own: its `draw_to` draws its
-        parts, each in the current style and transform."""
-        drawable.draw_to(self)
+        """Draw a `Drawable` of the program's own: its `draw` method
+        draws its parts, each in the current style and transform.
+        `canvas.draw(player)` is `player.draw(canvas)`."""
+        drawable.draw(self)
 
     def draw[G: Geometry](mut self, shape: G, *, style: Style):
         """Draw `shape` in `style`, applied over the current style for this
@@ -2624,7 +2625,7 @@ struct Canvas(Movable, _GeometryTarget):
         part drawn with a style of its own applies that over it in turn.
 
         ```mojo
-        # In a `Drawable`'s `draw_to`, with an `accent: Style` field: the
+        # In a `Drawable`'s `draw`, with an `accent: Style` field: the
         # plate in the style around it, the disc in `accent` over that.
         canvas.draw(self.plate)
         canvas.draw(self.disc, style=self.accent)
@@ -2632,9 +2633,9 @@ struct Canvas(Movable, _GeometryTarget):
         """
         var saved = self._style
         self._style.apply(style, self._state.color_scheme)
-        drawable.draw_to(self)
+        drawable.draw(self)
         self._style = saved
-        # `draw_to` may have changed the colour scheme.
+        # The drawable may have changed the colour scheme.
         self._style._resolve_roles(self._state.color_scheme)
 
     def draw(
@@ -2675,8 +2676,8 @@ struct Canvas(Movable, _GeometryTarget):
             self.translate(Vector(position))
             self.scale(sx, sy)
             self.translate(-Vector(drawing.center()))
-            drawing.draw_to(self)
-        # `draw_to` may have changed the colour scheme.
+            drawing.draw(self)
+        # The drawing may have changed the colour scheme.
         self._style._resolve_roles(self._state.color_scheme)
 
     # The geometry primitives: the one place a shape becomes a recorded

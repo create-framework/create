@@ -79,10 +79,10 @@ def content_color(self) -> Color
 
 The colour for text on it.
 
-### `draw_to`
+### `draw`
 
 ```mojo
-def draw_to(self, mut canvas: Canvas)
+def draw(self, mut canvas: Canvas)
 ```
 
 Draw this onto `canvas`.

@@ -74,10 +74,10 @@ def fraction(self) -> Float64
 
 How far along it is, from 0 when empty to 1 when full.
 
-### `draw_to`
+### `draw`
 
 ```mojo
-def draw_to(self, mut canvas: Canvas)
+def draw(self, mut canvas: Canvas)
 ```
 
 Draw this onto `canvas`.

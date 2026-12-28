@@ -15,7 +15,7 @@ rules.
 | `_text_buffer.mojo` | `_TextBuffer`, the editing behind a text field: the text, the caret, the selection, and what each key does to them |
 | `state_layers.mojo` | `StateLayers`, how strongly a widget shows its state |
 | `focus_ring.mojo` | `FocusRing`, the ring around a focused widget |
-| `ui.mojo` | `UI`, the widget tree: its `_Node`s, `add`, `remove`, and `visible`; `update` (layout, then the topmost widget under the pointer unless another tree holds the mouse, then focus moved for this frame's clicks, Tab, Escape, and gamepad, then every widget in drawing order with its `_Focus` and whether its part of the tree is disabled, each panel passing its surface down, then the device claims) and `draw_to`, the focus ring last; `wants_mouse` and `wants_keyboard`; focus and its navigation; tooltips |
+| `ui.mojo` | `UI`, the widget tree: its `_Node`s, `add`, `remove`, and `visible`; `update` (layout, then the topmost widget under the pointer unless another tree holds the mouse, then focus moved for this frame's clicks, Tab, Escape, and gamepad, then every widget in drawing order with its `_Focus` and whether its part of the tree is disabled, each panel passing its surface down, then the device claims) and `draw`, the focus ring last; `wants_mouse` and `wants_keyboard`; focus and its navigation; tooltips |
 | `_node.mojo` | `_Node`, a node of the tree: a `_Widget` variant of the built-in widgets and layout nodes, a parent, children, whether the tree enables and shows it, and its generation; `_Description`; `_describe_widget`, which turns what `_describe_kind` gives onto the canvas, `_describe_kind`, `_draw_widget`, `_update_widget`, `_measure_widget`, and `_place_widget`, the only code that knows which kinds of node a tree holds |
 | `_tree_layout.mojo` | The tree's layout in two passes over its nodes, sizes from the inside out (`_measure_from`), then places from the top level in (`_place_from`, `_place_stack`), after taking in the rects the program set (`_take_moves`) |
 | `_navigation.mojo` | `_Focus`, what the tree's focus means for a widget this frame (focused, keys act, activated, a gamepad's step); the readings of the built-in `UI_` actions that move it (`_keys`, `_pad`); the arrows' and the gamepad's push, with `_PadRepeat` repeating a held direction, and the nearest-in-a-direction choice |
@@ -43,17 +43,17 @@ rules.
 
 ## A widget on its own
 
-**`update` reads the input; `draw_to` only draws.** A widget's `update(app, canvas)` finds the
-pointer with `canvas.to_local`, so a widget under a camera or a transform is hit where it is drawn,
-and feeds it to the widget's `_Pointer`, which keeps whether it is hovered and held and this frame's
+**`update` reads the input; `draw` only draws.** A widget's `update(app, canvas)` finds the pointer
+with `canvas.to_local`, so a widget under a camera or a transform is hit where it is drawn, and
+feeds it to the widget's `_Pointer`, which keeps whether it is hovered and held and this frame's
 press and click. A widget that hit-tests one shape does both with `_pointer.update_over`; one that
 counts Enter, Space, or a gamepad's south button as a click passes `activated`, so `just_clicked()`
 reports it. The queries `Clickable` declares, `is_hovered`, `just_pressed`, `is_pressed`, and
 `just_clicked`, are written once, in `_Clickable`, from the `_Pointer` a widget's `_pointer_state`
 gives: a number field gives its field's and buttons' together. It then resolves the widget's look
-for that state from a `_Theme` and keeps it, so `draw_to` only places the parts and draws each in
-its resolved style through `canvas._with_style`. Hover shows in the frame it happens. Anything that
-can fail, such as measuring text, happens in `update`, since `draw_to` can't raise.
+for that state from a `_Theme` and keeps it, so `draw` only places the parts and draws each in its
+resolved style through `canvas._with_style`. Hover shows in the frame it happens. Anything that can
+fail, such as measuring text, happens in `update`, since `draw` can't raise.
 
 **Each widget's public `update` calls a private `_update`** with
 `_Theme.default(canvas.color_scheme())`, in the canvas's colours, and no tree. A `UI` calls
@@ -67,10 +67,10 @@ argument, so enabling a part of the tree again restores each widget as it was.
 **A widget used on its own reaches the compiled library too** (`_standalone.mojo`). Its public
 `update` is `@always_inline` and hands the widget, the `App`, and the `Canvas` to
 `create_widget_update` by address, with the widget's kind (`_KIND`); the library calls `_update`.
-`_Framed`'s `draw_to`, and a dropdown's and a number field's, go through `create_widget_draw` the
-same way. So a program that names a `Button` compiles its fields and queries, not its update or
-drawing. The library refuses a program whose widget, `App`, `Canvas`, or widgets' looks have other
-sizes (`_STANDALONE_LAYOUT`, `_LOOKS_LAYOUT`).
+`_Framed`'s `draw`, and a dropdown's and a number field's, go through `create_widget_draw` the same
+way. So a program that names a `Button` compiles its fields and queries, not its update or drawing.
+The library refuses a program whose widget, `App`, `Canvas`, or widgets' looks have other sizes
+(`_STANDALONE_LAYOUT`, `_LOOKS_LAYOUT`).
 
 **A widget's look sits behind an `ArcPointer`,** and is worked out in the library. A constructor
 starts from a blank look the library builds (`create_widget_blank_look`, `_blank_look`), and then
@@ -84,7 +84,7 @@ in its place keeps a program with many widgets quick to compile.
 turns anything itself:
 
 - **Drawing.** A widget conforms to `_Framed` and draws its parts against the upright rect
-  `_draw_upright` is given; `_Framed`'s `draw_to` draws them inside
+  `_draw_upright` is given; `_Framed`'s `draw` draws them inside
   `canvas.transform(_frame_transform(rect))`, so its text, clips, and shadows turn with it, and the
   transform is the identity when the rect is upright.
 - **The pointer.** `_update` measures the pointer as `_pointer_in(rect, app, canvas)` gives it,
@@ -167,10 +167,10 @@ worked out only when the assert fails.
 5. lay out again, if a scroll area moved;
 6. renew or release the device claims.
 
-`draw_to` draws every node in the same order, walking the tree from the roots so it can clip what is
+`draw` draws every node in the same order, walking the tree from the roots so it can clip what is
 inside a scroll area to its window, then the focus ring, so nothing covers it.
 
-**The tree's `update` and `draw_to` run in the compiled library.** A program's `ui.update` calls
+**The tree's `update` and `draw` run in the compiled library.** A program's `ui.update` calls
 `create_ui_update` in `libcreate`, and `canvas.draw(ui)` calls `create_ui_draw`, so the program
 doesn't compile the layout, hit-testing, focus, tooltips, and drawing behind them (see [The compiled
 library](../../../ARCHITECTURE.md#the-compiled-library)). They call it through `entry` even in the
@@ -178,8 +178,8 @@ library's own build, where `entry` finds the library itself. The program's line 
 in a `_native.Slot`, so a stop inside it names the program's line. Each entry point also takes the
 program's `_UI_LAYOUT`, a number made from the sizes of `UI`, its nodes, its styles, and every
 widget's look (`_LOOKS_LAYOUT`), and the library refuses a `UI` whose number differs from its own:
-`update` raises, and `draw_to`, which can't raise, ends the program, as it does when the library has
-no `create_ui_draw`. A widget's own size is checked as it crosses, by `ui.add`.
+`update` raises, and `draw`, which can't raise, ends the program, as it does when the library has no
+`create_ui_draw`. A widget's own size is checked as it crosses, by `ui.add`.
 
 ## Layout
 
@@ -255,9 +255,9 @@ the rect along for the areas further out. So a widget's update sees where it is 
 was found from where it was before.
 
 **A widget can draw over everything: a popup.** `_describe` gives a node's `popup`, the area it
-draws over everything else, such as a dropdown's open list. `draw_to` draws each popup after the
-whole tree, through `_draw_popup`, outside any scroll area's clip, and before the focus ring. While
-a popup is open, `_topmost` gives its owner for every pointer, so a click elsewhere reaches only the
+draws over everything else, such as a dropdown's open list. `draw` draws each popup after the whole
+tree, through `_draw_popup`, outside any scroll area's clip, and before the focus ring. While a
+popup is open, `_topmost` gives its owner for every pointer, so a click elsewhere reaches only the
 owner, which closes it; the owner reports itself `held`, so it holds the mouse against other `UI`s
 too.
 
@@ -269,10 +269,10 @@ topmost node that takes the pointer, which shows its own or the nearest node rou
 once the pointer has rested on it for `_TOOLTIP_DELAY` by the real clock and no press has hidden it,
 or else the focused node's while its focus shows. It measures the text and places the box below the
 node in the node's own frame, turned with it, or above it where that sticks out of the canvas less
-(`_sticks_out`), then moves it back inside the canvas from side to side. `draw_to` draws it last,
-over the focus ring, its text turned with the box. It never takes part in hit-testing. While
-`_tooltips` is off, `set_tooltips_enabled(False)`, `_place_tooltip` leaves `_tip` empty and forgets
-`_tip_node`, so switched on again a tooltip waits for the pointer to rest.
+(`_sticks_out`), then moves it back inside the canvas from side to side. `draw` draws it last, over
+the focus ring, its text turned with the box. It never takes part in hit-testing. While `_tooltips`
+is off, `set_tooltips_enabled(False)`, `_place_tooltip` leaves `_tip` empty and forgets `_tip_node`,
+so switched on again a tooltip waits for the pointer to rest.
 
 **What is timed wakes an on-demand loop.** In `FrameMode.ON_DEMAND` the loop runs a frame only for
 an event or a request, and three things in `ui` change with time alone, by the real clock. Each asks

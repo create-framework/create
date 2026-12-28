@@ -520,10 +520,10 @@ def disable[W: Copyable](mut self, handle: WidgetHandle[W])
 
 Stop the widget `handle` names, and everything inside it, from reacting: drawn faded, taking no focus, and letting go of focus it has, its widgets' own `enabled` kept for `enable`. See `set_enabled`.
 
-### `draw_to`
+### `draw`
 
 ```mojo
-def draw_to(self, mut canvas: Canvas)
+def draw(self, mut canvas: Canvas)
 ```
 
 ### `set_tooltip`

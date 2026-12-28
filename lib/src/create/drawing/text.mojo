@@ -23,7 +23,7 @@ struct Text(Copyable, Drawable, Equatable, Movable, Writable):
         var plate: Rectangle
         var text: Text
 
-        def draw_to(self, mut canvas: Canvas):
+        def draw(self, mut canvas: Canvas):
             canvas.draw(self.plate)
             with canvas.style(text_color=Color.WHITE):
                 canvas.draw(self.text)
@@ -90,7 +90,7 @@ struct Text(Copyable, Drawable, Equatable, Movable, Writable):
         moved.position = moved.position + delta
         return moved^
 
-    def draw_to(self, mut canvas: Canvas):
+    def draw(self, mut canvas: Canvas):
         canvas._text(self.value, self.position, self._wrap())
 
     def _wrap(self) -> Float64:

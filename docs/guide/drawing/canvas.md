@@ -59,7 +59,8 @@ for star in self.stars:
 
 ## Your own types
 
-A program's own type is drawn the same way, by conforming to `Drawable` and drawing its parts:
+A program's own type draws itself with a `draw` method, which draws its parts. Adding the `Drawable`
+trait lets the canvas draw it too, as it draws a shape:
 
 ```mojo
 # From lib/examples/drawables:
@@ -75,33 +76,45 @@ struct Rocket(Copyable, Drawable, Movable):
         self.left_fin = Triangle((-30, -45), (-30, -100), (-70, -90))
         self.right_fin = Triangle((30, -45), (30, -100), (70, -90))
 
-    def draw_to(self, mut canvas: Canvas):
+    def draw(self, mut canvas: Canvas):
         canvas.draw(self.nose)
         canvas.draw(self.left_fin)
         canvas.draw(self.right_fin)
         canvas.draw(self.body)
 ```
 
-`canvas.draw(rocket)` then draws every part. This `draw_to` sets no style, so the whole rocket takes
-the style and transform current at the `canvas.draw` call, as a single shape would. Each part is
-still a shape of its own: an outline goes round every part, even where two overlap, and so does a
-shadow. See [lib/examples/drawables](../../../lib/examples/drawables/main.mojo).
+**Call `rocket.draw(canvas)` to draw it.** This `draw` sets no style, so the whole rocket takes the
+style and transform current at the call, as a single shape would. Each part is still a shape of its
+own: an outline goes round every part, even where two overlap, and so does a shadow.
+
+**Call `canvas.draw(rocket, style=...)` to draw it in a style**, for that call alone:
+
+```mojo
+# In `update`, with `rocket: Rocket` and `enemy: Style` fields:
+self.rocket.draw(canvas)  # in the current style
+canvas.draw(self.rocket, style=self.enemy)  # in the `enemy` style
+```
+
+`canvas.draw(rocket)`, without a style, does the same as `rocket.draw(canvas)`. A type that is only
+ever drawn with `rocket.draw(canvas)` doesn't need the trait: add `Drawable` when you want to give
+it a style this way, or to pass it to a function that draws any `Drawable`. The trait asks for
+exactly `def draw(self, mut canvas: Canvas)`, so a `draw` that `raises` or takes more arguments
+doesn't fit it. See [lib/examples/drawables](../../../lib/examples/drawables/main.mojo).
 
 **`canvas.draw(shape, style=...)` draws in a style for that call alone.** The parts the style sets
 are applied over the current style, the rest are kept, and the style is as it was afterwards. So one
 part can take a look of its own, such as a window on the rocket, while the rest take the style
-around the `canvas.draw` call:
+around the rocket:
 
 ```mojo
-# In `Rocket.draw_to`, with `window: Circle` and `glass: Style` fields:
+# In `Rocket.draw`, with `window: Circle` and `glass: Style` fields:
 canvas.draw(self.body)
 canvas.draw(self.window, style=self.glass)
 ```
 
-A `Drawable` takes a style the same way, `canvas.draw(rocket, style=enemy)`, and a part drawn in a
-style of its own applies that over it in turn. Pass a style you have named this way; one written out
-in the call reads better as a `with canvas.style(...)` block around it (see
-[Style](style.md#four-ways-to-style)).
+When the rocket is itself drawn in a style, the window's is applied over it in turn. Pass a style
+you have named this way; one written out in the call reads better as a `with canvas.style(...)`
+block around it (see [Style](style.md#four-ways-to-style)).
 
 `canvas.draw` takes any shape or curve, which the canvas knows how to draw, or any type that is
 `Drawable`: a program's own, and Create's `Text`, widgets, and `UI`. A shape knows nothing about

@@ -161,7 +161,7 @@ struct _DrawingPart(Copyable, Movable):
             part.restyle()  # a length scaled, or the gradient's box moved
         return part^
 
-    def draw_to(self, mut canvas: Canvas):
+    def draw(self, mut canvas: Canvas):
         if len(self.open) == 0:
             canvas.draw(self.shape, style=self.style)
             return

@@ -106,7 +106,7 @@ struct _Badge(Drawable):
     var plate: Rectangle
     var disc: Circle
 
-    def draw_to(self, mut canvas: Canvas):
+    def draw(self, mut canvas: Canvas):
         canvas.draw(self.plate)
         canvas.draw(self.disc)
 
@@ -122,6 +122,9 @@ def test_a_compound_drawable_draws_its_parts() raises -> None:
     parts.draw(badge.plate)
     parts.draw(badge.disc)
     _assert_same(drawn, parts, "badge")
+    var itself = _canvas()
+    badge.draw(itself)
+    _assert_same(itself, parts, "badge.draw(canvas)")
 
 
 def _draw_all[G: Geometry](mut canvas: Canvas, shapes: List[G]):
@@ -187,7 +190,7 @@ struct _Target(Drawable):
     var ring: Circle
     var centre: Circle
 
-    def draw_to(self, mut canvas: Canvas):
+    def draw(self, mut canvas: Canvas):
         canvas.draw(self.ring)
         canvas.draw(self.centre, style=Style(fill=Color.BLUE))
 

@@ -1349,7 +1349,7 @@ Draw `shape`, any shape or curve, in the current style and transform: `canvas.dr
 def draw[D: Drawable](mut self, drawable: D)
 ```
 
-Draw a `Drawable` of the program's own: its `draw_to` draws its parts, each in the current style and transform.
+Draw a `Drawable` of the program's own: its `draw` method draws its parts, each in the current style and transform. `canvas.draw(player)` is `player.draw(canvas)`.
 
 ```mojo
 def draw[G: Geometry](mut self, shape: G, *, style: Style)
@@ -1372,7 +1372,7 @@ def draw[D: Drawable](mut self, drawable: D, *, style: Style)
 Draw a `Drawable` of the program's own in `style`, applied over the current style for this call alone. Its parts are drawn in it, and a part drawn with a style of its own applies that over it in turn.
 
 ```mojo
-# In a `Drawable`'s `draw_to`, with an `accent: Style` field: the
+# In a `Drawable`'s `draw`, with an `accent: Style` field: the
 # plate in the style around it, the disc in `accent` over that.
 canvas.draw(self.plate)
 canvas.draw(self.disc, style=self.accent)
