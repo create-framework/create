@@ -1,7 +1,7 @@
 from std.iter import downcast
 from std.reflection import reflect
 
-from create.color.color import Color32
+from create.color.color import Color, Color32
 from .pixel import Pixel
 
 
@@ -116,14 +116,14 @@ def _is_plain[T: AnyType]() -> Bool:
 
 
 def _holds_float64[T: AnyType]() -> Bool:
-    """Whether `T`, which is plain, is a `Float64`, holds one, or is a type
-    that calculates in it, such as a `Color`, which holds only bytes."""
+    """Whether `T`, which is plain, is a `Float64` or a `Color`, or holds one.
+    A `Color` holds only bytes, but it calculates in `Float64`."""
     comptime if _is_container[T]():
         return _holds_float64[_Element[T]]()
-    elif "DType.float64" in reflect[T].name():
-        return True
     elif _is_number[T]():
-        return False
+        return "DType.float64" in reflect[T].name()
+    elif reflect[T].name() == reflect[Color].name():
+        return True
     else:
         comptime type = reflect[T]
         comptime fields = type.field_types()

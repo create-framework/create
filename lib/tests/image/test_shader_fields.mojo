@@ -16,6 +16,13 @@ struct _Inner(Copyable, ImplicitlyCopyable, Movable):
 
 
 @fieldwise_init
+struct _Wave[speed: Float64](Copyable, ImplicitlyCopyable, Movable):
+    """Holds no `Float64`, though its type's name spells one out."""
+
+    var height: Float32
+
+
+@fieldwise_init
 struct _Plain(Shader):
     """A field of every kind a shader may have."""
 
@@ -29,6 +36,7 @@ struct _Plain(Shader):
     var weights: Array[Float32, 3]
     var inners: Array[_Inner, 2]
     var limit: Optional[Float32]
+    var wave: _Wave[0.5]
 
     def color(self, pixel: Pixel) -> Color32:
         return self.tone
@@ -46,6 +54,7 @@ def test_plain_fields_compile() raises -> None:
         [1, 2, 3],
         [_Inner(8, True), _Inner(9, False)],
         None,
+        _Wave[0.5](10),
     )
     var filtered = Image.solid(1, 1, Color.BLACK).filter(shader)
     assert_equal(filtered.pixel(0, 0), Color.RED)
@@ -58,6 +67,9 @@ def _program(type: String, use: String) -> String:
         "@fieldwise_init\n",
         "struct Inner(Copyable, ImplicitlyCopyable, Movable):\n",
         "    var x: Float64\n",
+        "@fieldwise_init\n",
+        "struct Coloured(Copyable, ImplicitlyCopyable, Movable):\n",
+        "    var tone: Color\n",
         "@fieldwise_init\n",
         "struct Refused(Shader):\n",
         "    var held: ",
@@ -91,6 +103,7 @@ def test_other_fields_are_refused_by_name() raises -> None:
         ("Array[Color, 2]", FILTER, SINGLE),
         ("Optional[Color]", FILTER, SINGLE),
         ("Array[Float64, 2]", FILTER, SINGLE),
+        ("Coloured", FILTER, SINGLE),
         ("Inner", FILTER, SINGLE),
         ("Array[Inner, 2]", FILTER, SINGLE),
         ("Optional[Inner]", FILTER, SINGLE),
