@@ -45,9 +45,9 @@ Shapes and curves, the traits they share, and the collision tests: `intersects`,
 
 ## [`create.color`](color/README.md)
 
-Colours: `Color` and `BlendMode`, and the colour schemes that name colours by what they are for: `ColorScheme`, `ColorRole`, and `OptionalColor`.
+Colours: `Color`, `Color32`, and `BlendMode`, and the colour schemes that name colours by what they are for: `ColorScheme`, `ColorRole`, and `OptionalColor`.
 
-- **Types:** [`Color`](color/color.md), [`BlendMode`](color/blendmode.md), [`ColorScheme`](color/colorscheme.md), [`ColorRole`](color/colorrole.md), [`OptionalColor`](color/optionalcolor.md)
+- **Types:** [`Color`](color/color.md), [`Color32`](color/color32.md), [`BlendMode`](color/blendmode.md), [`ColorScheme`](color/colorscheme.md), [`ColorRole`](color/colorrole.md), [`OptionalColor`](color/optionalcolor.md)
 
 ## [`create.drawing`](drawing/README.md)
 

@@ -5,7 +5,7 @@ from std.testing import (
     assert_almost_equal,
     assert_raises,
 )
-from create.color.color import Color
+from create.color.color import Color, Color32
 
 
 def test_rgba_constructor() raises -> None:
@@ -538,6 +538,64 @@ def _assert_near(
     assert_almost_equal(Float64(a[0]), b[0], atol=1e-3)
     assert_almost_equal(Float64(a[1]), b[1], atol=1e-3)
     assert_almost_equal(Float64(a[2]), b[2], atol=1e-3)
+
+
+def test_color32_makes_the_same_colours() raises -> None:
+    for i in range(11):
+        var x = Float64(i) / 10
+        var y = Float32(x)
+        _assert_close(
+            Color(Color32.MAGENTA.lerp(Color32.CYAN, y)),
+            Color.MAGENTA.lerp(Color.CYAN, x),
+        )
+        _assert_close(
+            Color(Color32.hsv(y * 360, y, 1)), Color.hsv(x * 360, x, 1)
+        )
+        _assert_close(
+            Color(Color32.oklch(y, 0.1, y * 360)),
+            Color.oklch(x, 0.1, x * 360),
+        )
+        _assert_close(
+            Color(Color32.RED.`with`(alpha=y * 255)),
+            Color.RED.`with`(alpha=x * 255),
+        )
+
+
+def test_color32_readings_match_a_colors() raises -> None:
+    for color in [
+        Color.BLACK,
+        Color.WHITE,
+        Color.GRAY,
+        Color.RED,
+        Color.ORANGE,
+        Color(12, 200, 90),
+        Color(40, 3, 250),
+    ]:
+        var single = Color32(color)
+        # Each only compiles if the result is a Float32.
+        var luminance: Float32 = single.luminance()
+        assert_almost_equal(Float64(luminance), color.luminance(), atol=1e-6)
+        var hsv: Tuple[Float32, Float32, Float32] = single.to_hsv()
+        _assert_near(hsv, color.to_hsv())
+        var oklch: Tuple[Float32, Float32, Float32] = single.to_oklch()
+        _assert_near(oklch, color.to_oklch())
+
+
+def test_converting_to_color32_and_back_changes_nothing() raises -> None:
+    var color = Color(12, 200, 90, 77)
+    assert_equal(Color32(color), Color32(12, 200, 90, 77))
+    assert_equal(Color(Color32(color)), color)
+
+
+def test_color32_has_the_same_constants() raises -> None:
+    assert_equal(Color32.TRANSPARENT, Color32(Color.TRANSPARENT))
+    assert_equal(Color32.WHITE, Color32(Color.WHITE))
+    assert_equal(Color32.ORANGE, Color32(Color.ORANGE))
+
+
+def test_color32_prints_under_its_own_name() raises -> None:
+    assert_equal(String(Color32.RED), "Color32(255, 0, 0, 255)")
+    assert_equal(String(Color.RED), "Color(255, 0, 0, 255)")
 
 
 def main() raises:
