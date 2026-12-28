@@ -54,12 +54,12 @@ struct Paths(Program):
 
     def update(mut self, mut app: App, mut canvas: Canvas):
         if app.input.just_pressed(Key.C):
-            if self.cap == StrokeCap.BUTT:
+            if self.cap == StrokeCap.FLAT:
                 self.cap = StrokeCap.ROUND
             elif self.cap == StrokeCap.ROUND:
                 self.cap = StrokeCap.SQUARE
             else:
-                self.cap = StrokeCap.BUTT
+                self.cap = StrokeCap.FLAT
         if app.input.just_pressed(Key.J):
             if self.join == StrokeJoin.MITER:
                 self.join = StrokeJoin.ROUND
@@ -129,8 +129,8 @@ struct Paths(Program):
 
 
 def cap_name(cap: StrokeCap) -> String:
-    if cap == StrokeCap.BUTT:
-        return "butt"
+    if cap == StrokeCap.FLAT:
+        return "flat"
     if cap == StrokeCap.ROUND:
         return "round"
     return "square"

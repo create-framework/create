@@ -123,7 +123,7 @@ struct CrossingStrokes[before: Int, clipped_first: Bool](Program):
         canvas.background(Color.WHITE)
         canvas.disable_fill()
         canvas.stroke(Color(255, 0, 0, 128), thickness=10)
-        canvas.stroke_cap(StrokeCap.BUTT)
+        canvas.stroke_cap(StrokeCap.FLAT)
         for _ in range(Self.before):
             canvas.bezier((-95, -45), (-75, -45), (-95, -45), (-85, -45))
         comptime if Self.clipped_first:
@@ -190,7 +190,7 @@ struct ClipAfterStroke[clipped: Bool](Program):
     def _stroke(self, mut canvas: Canvas) raises:
         canvas.disable_fill()
         canvas.stroke(Color(255, 0, 0, 128), thickness=20)
-        canvas.stroke_cap(StrokeCap.BUTT)
+        canvas.stroke_cap(StrokeCap.FLAT)
         canvas.bezier((-40, 0), (60, 0), (-60, 0), (40, 0))
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:

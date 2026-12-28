@@ -295,7 +295,7 @@ def test_caps_and_joins() raises -> None:
     assert_equal(parts[0].style.stroke_join().value(), StrokeJoin.BEVEL)
     assert_equal(parts[1].style.stroke_cap().value(), StrokeCap.SQUARE)
     assert_equal(parts[1].style.stroke_join().value(), StrokeJoin.ROUND)
-    assert_equal(parts[2].style.stroke_cap().value(), StrokeCap.BUTT)
+    assert_equal(parts[2].style.stroke_cap().value(), StrokeCap.FLAT)
     assert_equal(parts[2].style.stroke_join().value(), StrokeJoin.MITER)
 
 

@@ -641,7 +641,7 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
     """Where a region's stroke sits against its edge; `INSIDE` unless
     set. Lines and curves are always stroked centred."""
     var stroke_cap: StrokeCap
-    """How the open ends of lines and curves are finished; `BUTT` unless
+    """How the open ends of lines and curves are finished; `FLAT` unless
     set. Regions' strokes and closed curves have no ends, unless dashed."""
     var stroke_join: StrokeJoin
     """How a stroke turns a corner; `MITER` unless set."""
@@ -681,7 +681,7 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
         stroke_thickness: OptionalNumber = None,
         stroke_enabled: Optional[Bool] = None,
         stroke_alignment: StrokeAlign = StrokeAlign.INSIDE,
-        stroke_cap: StrokeCap = StrokeCap.BUTT,
+        stroke_cap: StrokeCap = StrokeCap.FLAT,
         stroke_join: StrokeJoin = StrokeJoin.MITER,
         stroke_dash: StrokeDash = StrokeDash.SOLID,
         corner_radius: OptionalNumber = None,

@@ -120,8 +120,8 @@ def test_a_line_or_curve_casts_an_inset_shadow_on_its_stroke() raises -> None:
     assert_true(casts_inset_shadow(line_command(Transform(), s, 0, 0, 9, 0)))
     var curve = Bezier((0.0, 0.0), (1.0, 2.0), (3.0, 2.0), (4.0, 0.0))
     assert_true(casts_inset_shadow(bezier_command(Transform(), s, curve)))
-    # A butt line of no length paints nothing, so casts nothing.
-    s.stroke_cap = StrokeCap.BUTT
+    # A flat-capped line of no length paints nothing, so casts nothing.
+    s.stroke_cap = StrokeCap.FLAT
     assert_false(casts_inset_shadow(line_command(Transform(), s, 1, 1, 1, 1)))
     s.stroke_enabled = False
     assert_false(casts_inset_shadow(bezier_command(Transform(), s, curve)))
@@ -525,7 +525,7 @@ def _line_end() -> Float64:
 
 
 def test_a_butt_line_shadow_fades_past_its_end() raises -> None:
-    var b = _blurred_line(StrokeCap.BUTT)
+    var b = _blurred_line(StrokeCap.FLAT)
     assert_almost_equal(b.coverage(20, 0), _line_end(), atol=1e-6)
     assert_true(b.coverage(23, 0) < 0.07)
 
@@ -555,15 +555,15 @@ def test_a_thin_round_line_blurs_as_faintly_as_a_butt_one() raises -> None:
     # 2 thick under blur 20 (sigma 10): away from the ends, both are the
     # same thin band blurred, about 8% dark rather than half.
     var round = _blurred_line(StrokeCap.ROUND, thickness=2, blur=20)
-    var butt = _blurred_line(StrokeCap.BUTT, thickness=2, blur=20)
-    # Butt: the band across (0.1 sigma either side) times 1 sigma along.
+    var flat = _blurred_line(StrokeCap.FLAT, thickness=2, blur=20)
+    # Flat: the band across (0.1 sigma either side) times 1 sigma along.
     var band = gaussian_cdf(0.1) - gaussian_cdf(-0.1)
     var along = gaussian_cdf(1.0) - gaussian_cdf(-1.0)
-    assert_almost_equal(butt.coverage(10, 0), band * along, atol=1e-6)
+    assert_almost_equal(flat.coverage(10, 0), band * along, atol=1e-6)
     # Round: the same, its caps adding their little area.
     var r = round.coverage(10, 0)
     assert_almost_equal(r, _capsule_reference(0.0, 0.0, 1.0, 0.1), atol=1e-5)
-    assert_true(r > butt.coverage(10, 0) and r < 0.1)
+    assert_true(r > flat.coverage(10, 0) and r < 0.1)
 
 
 def test_a_square_line_shadow_reaches_the_corner() raises -> None:
@@ -599,8 +599,8 @@ def _mask_mass(cap: StrokeCap) -> Int:
 
 
 def test_a_bezier_shadow_mask_includes_its_caps() raises -> None:
-    var butt = _mask_mass(StrokeCap.BUTT)
-    assert_true(_mask_mass(StrokeCap.ROUND) > butt)
+    var flat = _mask_mass(StrokeCap.FLAT)
+    assert_true(_mask_mass(StrokeCap.ROUND) > flat)
     assert_true(_mask_mass(StrokeCap.SQUARE) > _mask_mass(StrokeCap.ROUND))
 
 

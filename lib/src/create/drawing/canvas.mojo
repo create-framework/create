@@ -1300,7 +1300,7 @@ struct Canvas(Movable, _GeometryTarget):
 
     def stroke_cap(mut self, cap: StrokeCap):
         """Finish the open ends of lines and curves with `cap`:
-        `StrokeCap.BUTT` (the default) flush with the end point, `ROUND` a
+        `StrokeCap.FLAT` (the default) flush with the end point, `ROUND` a
         half disc, `SQUARE` pushed out by half the thickness. A region's
         stroke and a closed curve have no ends, so it changes nothing there
         unless the stroke is dashed, when it finishes every dash.
@@ -2484,7 +2484,7 @@ struct Canvas(Movable, _GeometryTarget):
         """Stroke the line from `start` to `end` in the stroke colour and
         thickness, its ends finished as `stroke_cap` says. A line has no
         interior, so `fill` never applies; a line of no length is a dot under
-        `StrokeCap.ROUND` or `SQUARE` and nothing under `BUTT`."""
+        `StrokeCap.ROUND` or `SQUARE` and nothing under `FLAT`."""
         self.draw(Line(start, end))
 
     def point(mut self, position: Point):

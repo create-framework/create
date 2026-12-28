@@ -19,7 +19,7 @@ def test_the_default_style() raises -> None:
     assert_equal(s.stroke_thickness, 1)
     assert_true(s.stroke_enabled)
     assert_equal(s.stroke_alignment, StrokeAlign.INSIDE)
-    assert_equal(s.stroke_cap, StrokeCap.BUTT)
+    assert_equal(s.stroke_cap, StrokeCap.FLAT)
     assert_equal(s.stroke_join, StrokeJoin.MITER)
     assert_equal(s.stroke_dash, StrokeDash.SOLID)
     assert_equal(s.text_color, Color.BLACK)
@@ -386,7 +386,7 @@ def test_stroke_join_prints_its_name() raises -> None:
 
 
 def test_stroke_cap_prints_its_name() raises -> None:
-    assert_equal(String(StrokeCap.BUTT), "StrokeCap.BUTT")
+    assert_equal(String(StrokeCap.FLAT), "StrokeCap.FLAT")
     assert_equal(String(StrokeCap.ROUND), "StrokeCap.ROUND")
     assert_equal(String(StrokeCap.SQUARE), "StrokeCap.SQUARE")
     assert_equal(String(StrokeCap(7)), "StrokeCap(7)")

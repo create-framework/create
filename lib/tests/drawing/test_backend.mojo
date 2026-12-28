@@ -333,7 +333,7 @@ def test_bezier_replays_along_the_curve_without_gaps() raises -> None:
     var m = _replay(cmds)
     # Four wide, so the pixel holding any point on the curve is covered,
     # joints between flattened segments included. The ends are left out:
-    # each lands on a pixel boundary, where the butt end cuts square.
+    # each lands on a pixel boundary, where the flat end cuts square.
     var curve = _s_curve()
     for i in range(1, 200):
         var q = curve.at(Float64(i) / 200.0)
@@ -442,7 +442,7 @@ def test_translucent_closed_bezier_chain_has_no_seam() raises -> None:
     var once = m.pixel(Int(mid[0]), Int(mid[1]))
     assert_true(once != Color.BLACK and once != Color.WHITE)
     # Three units out from the seam's corner, along its bisector: inside the
-    # mitre, outside both butt ends.
+    # mitre, outside both flat ends.
     var centroid = Point(0.0, -20.0 / 3.0)
     var outward = (a - centroid).normalize()
     var tip = a + outward * 3.0
@@ -1283,7 +1283,7 @@ def test_a_concave_polygon_takes_an_inset_shadow() raises -> None:
 
 
 def test_a_line_takes_an_inset_shadow_inside_its_stroke() raises -> None:
-    # A butt line 10 thick along row 50, over device rows 45 to 55; the
+    # A flat-capped line 10 thick along row 50, over device rows 45 to 55; the
     # silhouette moves 4 down, uncovering the stroke's top 4 rows.
     var s = _inset(Color.WHITE, Vector(0, -4))
     s.stroke_enabled = True

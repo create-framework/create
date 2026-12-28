@@ -95,10 +95,10 @@ def casts_inset_shadow(c: RenderCommand) -> Bool:
 
 def _strokes_something(c: RenderCommand) -> Bool:
     """Whether the line or curve `c` paints anything: its stroke, when it is
-    visible, unless `c` is a butt line of no length."""
+    visible, unless `c` is a flat-capped line of no length."""
     if c.payload.isa[LinePayload]():
         ref line = c.payload[LinePayload]
-        if c.paint.stroke_cap == StrokeCap.BUTT and line.start == line.end:
+        if c.paint.stroke_cap == StrokeCap.FLAT and line.start == line.end:
             return False
     return c.paint._stroke_visible()
 
@@ -545,7 +545,7 @@ def capsule_coverage[
 
     The core's rectangle is exact (`box_coverage`) and each half-disc cap
     a short integral (`_cap_coverage`), so a thin round-capped stroke
-    blurs as faintly as a butt-capped one, where `rounded_rect_coverage`'s
+    blurs as faintly as a flat-capped one, where `rounded_rect_coverage`'s
     one step across the outline sees only the nearer edge. A dozen-odd
     more `exp` per pixel than a box, which a line's narrow shadow can
     afford and a large disc's would not: circles keep the one step.
@@ -727,7 +727,7 @@ struct BlurredSilhouette(Copyable, Movable):
             var ux = ex / l if l > 0.0 else 1.0
             var uy = ey / l if l > 0.0 else 0.0
             var cap = sh.paint.stroke_cap
-            if cap != StrokeCap.BUTT:
+            if cap != StrokeCap.FLAT:
                 # Both caps reach half the thickness past the ends; a
                 # round one is the capsule that rounds them by as much.
                 ax -= ux * h

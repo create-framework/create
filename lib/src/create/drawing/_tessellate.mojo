@@ -92,7 +92,7 @@ comptime MODE_SILHOUETTE: Float32 = 3.0
 `s0` is the image slot, as for `MODE_TEXTURE`, and `s1` 1 to read the texel
 whole, for an upright glyph too large for the atlas (see `emit_glyph`)."""
 comptime MODE_SHADOW_BOX: Float32 = 4.0
-"""Blurred rectangle, rounded rectangle, circle, or butt- or square-capped
+"""Blurred rectangle, rounded rectangle, circle, or flat- or square-capped
 line shadow: `uv` is the
 position relative to the box's centre, `s0, s1` its half-extents, `s2` its
 corner radius, and `s3` its ring thickness, all over sigma."""

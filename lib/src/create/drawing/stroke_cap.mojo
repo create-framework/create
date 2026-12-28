@@ -3,16 +3,18 @@ struct StrokeCap(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
     | Cap | End |
     |---|---|
-    | `BUTT` | Square, flush with the end point (the default) |
+    | `FLAT` | Square, flush with the end point (the default) |
     | `ROUND` | A half disc, its diameter the stroke thickness |
     | `SQUARE` | Square, pushed out past the end point by half the thickness |
+
+    SVG and many libraries call `FLAT` a "butt" cap.
 
     Only open ends have caps: a `Line`, a `Bezier`, an `Arc` short of a whole
     turn, and an open `Spline`. A closed curve and the stroke of a region
     (rectangle, circle, triangle, sector, polygon) have none, unless the
     stroke is dashed (`StrokeDash`): then each dash has two. A line of no
     length draws a dot under `ROUND`, a square lined up with the local axes
-    under `SQUARE`, and nothing under `BUTT`.
+    under `SQUARE`, and nothing under `FLAT`.
 
     Set with `canvas.stroke_cap(cap)`, `Style(stroke_cap=)`, or
     `canvas.style(stroke_cap=)`; like all style, it lasts for every frame when
@@ -22,7 +24,7 @@ struct StrokeCap(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
     var value: Int
 
-    comptime BUTT = StrokeCap(0)
+    comptime FLAT = StrokeCap(0)
     comptime ROUND = StrokeCap(1)
     comptime SQUARE = StrokeCap(2)
 
@@ -36,8 +38,8 @@ struct StrokeCap(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         return self.value != other.value
 
     def write_to[W: Writer](self, mut writer: W):
-        if self == StrokeCap.BUTT:
-            writer.write("StrokeCap.BUTT")
+        if self == StrokeCap.FLAT:
+            writer.write("StrokeCap.FLAT")
         elif self == StrokeCap.ROUND:
             writer.write("StrokeCap.ROUND")
         elif self == StrokeCap.SQUARE:

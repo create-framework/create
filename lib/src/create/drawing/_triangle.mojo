@@ -106,7 +106,7 @@ def _tile_triangle(
             for i in range(4):
                 path.append(m._apply_xy(xs[i % 3], ys[i % 3]))
             var pieces = stroke_pieces(
-                path, t * sf, StrokeCap.BUTT, c.paint.stroke_join
+                path, t * sf, StrokeCap.FLAT, c.paint.stroke_join
             )
             ring = pieces.quads.copy()
             joins = pieces.polygons.copy()

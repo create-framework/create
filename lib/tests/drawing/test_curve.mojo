@@ -149,7 +149,7 @@ def test_chain_stroke_shares_edges_across_the_joint() raises -> None:
         stroke_pieces(
             bezier_device_points(c, c.transform),
             6.0,
-            StrokeCap.BUTT,
+            StrokeCap.FLAT,
             StrokeJoin.MITER,
         )
     )
@@ -170,7 +170,7 @@ def test_closed_polyline_strokes_as_a_ring() raises -> None:
         var next = (q + 1) % 4
         assert_equal(corners[4 * q + 1], corners[4 * next])
         assert_equal(corners[4 * q + 2], corners[4 * next + 3])
-    # The start is mitred like any corner, not butt.
+    # The start is mitred like any corner, not flat.
     _assert_point_near(corners[0], Point(1.0, 1.0))
     _assert_point_near(corners[3], Point(-1.0, -1.0))
 
@@ -198,7 +198,7 @@ def test_neighbouring_quads_share_their_joining_edge() raises -> None:
     var pieces = stroke_pieces(
         bezier_device_points(c, c.transform),
         6.0,
-        StrokeCap.BUTT,
+        StrokeCap.FLAT,
         StrokeJoin.MITER,
     )
     assert_true(len(pieces.quads) // 4 > 2)
@@ -391,7 +391,7 @@ def test_a_segment_of_no_length_or_width_has_no_quad() raises -> None:
 
 
 def test_two_point_stroke_ends_flush_with_the_segment() raises -> None:
-    # Butt ends: covered columns are those whose centre lies in [1, 6).
+    # Flat ends: covered columns are those whose centre lies in [1, 6).
     var mem = MemorySurface(8, 8)
     _stroke_line(mem, 1.0, 1.5, 6.0, 1.5, Color.WHITE, 1)
     assert_equal(mem.pixel(1, 1), Color.WHITE)
@@ -568,7 +568,7 @@ def test_a_square_dot_lines_up_with_the_axis() raises -> None:
 
 def test_a_butt_dot_is_nothing() raises -> None:
     var pieces = stroke_pieces(
-        [Point(5, 5)], 8.0, StrokeCap.BUTT, StrokeJoin.MITER
+        [Point(5, 5)], 8.0, StrokeCap.FLAT, StrokeJoin.MITER
     )
     assert_equal(len(pieces.quads), 0)
     assert_equal(len(pieces.polygons), 0)
@@ -577,7 +577,7 @@ def test_a_butt_dot_is_nothing() raises -> None:
 def _corner(join: StrokeJoin) -> StrokePieces:
     """A right-angle turn to the left at (10, 0), 4 wide."""
     return stroke_pieces(
-        [Point(0, 0), Point(10, 0), Point(10, 10)], 4.0, StrokeCap.BUTT, join
+        [Point(0, 0), Point(10, 0), Point(10, 10)], 4.0, StrokeCap.FLAT, join
     )
 
 
@@ -615,7 +615,7 @@ def test_a_sharp_mitre_is_bevelled() raises -> None:
     var pieces = stroke_pieces(
         [Point(0, 0), Point(50, 0), Point(0, 10)],
         2.0,
-        StrokeCap.BUTT,
+        StrokeCap.FLAT,
         StrokeJoin.MITER,
     )
     assert_equal(_assert_joined(pieces), 1)
@@ -627,9 +627,9 @@ def test_a_curve_s_slight_turns_take_no_join() raises -> None:
     # not show, so it is mitred and adds no pieces.
     var c = bezier_command(Transform(), _ResolvedStyle(), _s_curve())
     var points = bezier_device_points(c, c.transform)
-    var mitred = stroke_pieces(points, 6.0, StrokeCap.BUTT, StrokeJoin.MITER)
+    var mitred = stroke_pieces(points, 6.0, StrokeCap.FLAT, StrokeJoin.MITER)
     for join in [StrokeJoin.ROUND, StrokeJoin.BEVEL]:
-        var pieces = stroke_pieces(points, 6.0, StrokeCap.BUTT, join)
+        var pieces = stroke_pieces(points, 6.0, StrokeCap.FLAT, join)
         # Only the cusp, which the mitre bevels too.
         assert_equal(len(pieces.polygons), len(mitred.polygons))
 
@@ -709,7 +709,7 @@ def test_no_piece_crosses_itself_where_the_path_folds() raises -> None:
         var width = random.float(4, 34)
         for join in [StrokeJoin.MITER, StrokeJoin.ROUND, StrokeJoin.BEVEL]:
             var pieces = stroke_pieces(
-                points, width, StrokeCap.BUTT, join, open=True
+                points, width, StrokeCap.FLAT, join, open=True
             )
             for i in range(0, len(pieces.quads), 4):
                 assert_true(_is_convex(_quad(pieces, i)))
