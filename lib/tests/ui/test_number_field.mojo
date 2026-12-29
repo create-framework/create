@@ -149,5 +149,27 @@ def test_a_value_set_by_the_program_is_shown_but_no_change() raises -> None:
     assert_false(driver.field.just_changed())
 
 
+def test_leaving_an_untouched_field_keeps_the_programs_value() raises -> None:
+    var driver = _Driver(NumberField(2, 1, 8, _RECT))
+    driver.click(_FIELD)
+    driver.field.value = 5
+    driver.frame()
+    driver.click((180, 140))  # somewhere else
+    assert_equal(driver.field.value, 5.0)
+    assert_equal(driver.field._field.text(), "5")
+    assert_false(driver.field.just_changed())
+
+
+def test_typing_that_isnt_finite_puts_the_value_back() raises -> None:
+    for text in ["nan", "inf", "-inf"]:
+        var driver = _Driver(NumberField(2, 1, 8, _RECT))
+        driver.click(_FIELD)
+        driver.key(Key.BACKSPACE)
+        driver.type(text)
+        driver.key(Key.ENTER)
+        assert_equal(driver.field.value, 2.0)
+        assert_equal(driver.field._field.text(), "2")
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
