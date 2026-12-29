@@ -104,10 +104,15 @@ def _axis_extremes(
             roots.append(-c / b)
     else:
         var disc = b * b - 4.0 * a * c
+        # `b` and the root's sign agree, so nothing cancels: a quadratic
+        # Bézier made cubic has an `a` that is only a rounding error, and
+        # `(-b + s) / (2 * a)` would lose its one extreme.
         if disc >= 0.0:
             var s = sqrt(disc)
-            roots.append((-b + s) / (2.0 * a))
-            roots.append((-b - s) / (2.0 * a))
+            var q = -(b + (s if b >= 0.0 else -s)) / 2.0
+            roots.append(q / a)
+            if q != 0.0:
+                roots.append(c / q)
     for t in roots:
         if t > 0.0 and t < 1.0:
             var mt = 1.0 - Float64(t)

@@ -12,6 +12,7 @@ from create.geometry import (
     Arc,
     Circle,
     Line,
+    Path,
     Polygon,
     Rectangle,
     Sector,
@@ -428,6 +429,21 @@ def test_writes_keyword_form() raises -> None:
             " control2=Point(3.0, 4.0), end=Point(5.0, 6.0))"
         ),
     )
+
+
+def test_bounds_hold_a_quadratic_curves_extremes() raises -> None:
+    # A quadratic made cubic: its cubic term is only a rounding error.
+    var path = Path((0, 0)).quadratic_to((20, -47), (10, -5))
+    var bounds = path.bounds()
+    for i in range(101):
+        var p = path.at(Float64(i) / 100.0)
+        assert_true(bounds.left() - 1e-9 <= p.x <= bounds.right() + 1e-9)
+        assert_true(bounds.bottom() - 1e-9 <= p.y <= bounds.top() + 1e-9)
+    # The least y of -94 t (1 - t) - 5 t^2, at t = 47 / 89.
+    assert_almost_equal(bounds.bottom(), -2209.0 / 89.0, atol=1e-9)
+    # What reads the bounds first sees the curve's whole reach.
+    var tip = Circle(path.at(47.0 / 89.0), 0.5)
+    assert_true(path.close().intersects(tip))
 
 
 def main() raises:
