@@ -110,7 +110,6 @@ struct _ActionMapState(Copyable, Movable):
         if player == 0:
             map._default(Action.FULLSCREEN, Key.F11)
             map._default(Action.FULLSCREEN, Binding(Key.ENTER, alt=True))
-            _ = map._declare(Action.QUIT)
             map._default(Action.UI_UP, Key.UP)
             map._default(Action.UI_DOWN, Key.DOWN)
             map._default(Action.UI_LEFT, Key.LEFT)
@@ -126,6 +125,9 @@ struct _ActionMapState(Copyable, Movable):
         map._default(Action.UI_RIGHT, Gamepad.DPAD_RIGHT)
         map._default(Action.UI_ACCEPT, Gamepad.SOUTH)
         map._default(Action.UI_BACK, Gamepad.EAST)
+        # Known to every player, bound or not, so reading one never stops.
+        _ = map._declare(Action.FULLSCREEN)
+        _ = map._declare(Action.QUIT)
         _ = map._declare(Action.UI_NEXT)
         _ = map._declare(Action.UI_PREVIOUS)
         return map^
@@ -218,8 +220,7 @@ struct _ActionMapState(Copyable, Movable):
 
     def _started(self, action: Action) -> Bool:
         """Whether `action` started this frame, as `just_pressed` reads it;
-        false for an action not in the map, as `Action.QUIT` isn't in
-        player 1's until the program binds it there."""
+        false for an action not in the map."""
         var index = self._find(action)
         return index != -1 and self._actions[index].just_pressed
 
