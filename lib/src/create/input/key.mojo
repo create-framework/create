@@ -175,6 +175,24 @@ struct Key(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
                     return entry[1]
         return None
 
+    def _either_side(self) -> Key:
+        """The either-side modifier this key is a side of, such as `SHIFT`
+        for `LEFT_SHIFT`; any other key is itself."""
+        if self == Key.LEFT_CTRL or self == Key.RIGHT_CTRL:
+            return Key.CTRL
+        if self == Key.LEFT_SHIFT or self == Key.RIGHT_SHIFT:
+            return Key.SHIFT
+        if self == Key.LEFT_ALT or self == Key.RIGHT_ALT:
+            return Key.ALT
+        if self == Key.LEFT_SUPER or self == Key.RIGHT_SUPER:
+            return Key.SUPER
+        return self
+
+    def _matches(self, pressed: Key) -> Bool:
+        """Whether `pressed`, a key SDL sent, is this one: either side, for
+        an either-side modifier."""
+        return self == pressed or self == pressed._either_side()
+
 
 # Every `Key` constant with its name, for printing and `from_name`.
 comptime _NAMED_KEYS = [
@@ -319,15 +337,10 @@ struct _KeySet(Copyable, Movable):
         it while a key SDL has no scancode for is down."""
         if key == Key.NONE:
             return False
-        if key == Key.CTRL:
-            return self.has(Key.LEFT_CTRL) or self.has(Key.RIGHT_CTRL)
-        if key == Key.SHIFT:
-            return self.has(Key.LEFT_SHIFT) or self.has(Key.RIGHT_SHIFT)
-        if key == Key.ALT:
-            return self.has(Key.LEFT_ALT) or self.has(Key.RIGHT_ALT)
-        if key == Key.SUPER:
-            return self.has(Key.LEFT_SUPER) or self.has(Key.RIGHT_SUPER)
-        return self.has(key)
+        for held in self._keys:
+            if key._matches(held):
+                return True
+        return False
 
     def has(self, key: Key) -> Bool:
         """Whether exactly `key` was added, `Key.NONE` included."""

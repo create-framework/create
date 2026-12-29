@@ -214,6 +214,34 @@ def test_named_key_shift_both_sides() raises -> None:
     assert_true(input.is_pressed(Key.SHIFT))
 
 
+def test_the_second_side_of_a_modifier_is_no_new_press() raises -> None:
+    var app = App()
+    _ = apply_events([KeyDown(Key.LEFT_SHIFT.value)], Viewport(), app)
+    assert_true(app.input.just_pressed(Key.SHIFT))
+    assert_true(app.input.just_typed(Key.SHIFT))
+
+    _ = apply_events([KeyDown(Key.RIGHT_SHIFT.value)], Viewport(), app)
+    assert_true(app.input.just_pressed(Key.RIGHT_SHIFT))
+    assert_false(app.input.just_pressed(Key.SHIFT))
+    assert_false(app.input.just_typed(Key.SHIFT))
+
+    _ = apply_events([KeyUp(Key.LEFT_SHIFT.value)], Viewport(), app)
+    assert_true(app.input.just_released(Key.LEFT_SHIFT))
+    assert_false(app.input.just_released(Key.SHIFT))
+    assert_true(app.input.is_pressed(Key.SHIFT))
+
+    _ = apply_events([KeyUp(Key.RIGHT_SHIFT.value)], Viewport(), app)
+    assert_true(app.input.just_released(Key.SHIFT))
+    assert_false(app.input.is_pressed(Key.SHIFT))
+
+
+def test_focus_lost_releases_an_either_side_modifier() raises -> None:
+    var app = App()
+    _ = apply_events([KeyDown(Key.RIGHT_ALT.value)], Viewport(), app)
+    _ = apply_events([FocusLost()], Viewport(), app)
+    assert_true(app.input.just_released(Key.ALT))
+
+
 def test_named_key_left_shift_specific() raises -> None:
     var input = Input()
     input._keyboard._held.set(Key(225))

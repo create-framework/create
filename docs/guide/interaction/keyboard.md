@@ -62,9 +62,10 @@ type. With [text input enabled](typing.md#enabling-text-input), read characters 
 ## Modifier keys
 
 `Key.CTRL`, `Key.SHIFT`, `Key.ALT`, and `Key.SUPER` match the key on either side of the keyboard, so
-`is_pressed(Key.SHIFT)` is true while either Shift is held. To tell the two sides apart, use
-`LEFT_SHIFT` and `RIGHT_SHIFT`, and likewise for the others. (`SUPER` is the Windows key on a PC and
-Command on a Mac.)
+`is_pressed(Key.SHIFT)` is true while either Shift is held. `just_pressed(Key.SHIFT)` is true when
+the first of the two goes down, and `just_released(Key.SHIFT)` when the last comes up. To tell the
+two sides apart, use `LEFT_SHIFT` and `RIGHT_SHIFT`, and likewise for the others. (`SUPER` is the
+Windows key on a PC and Command on a Mac.)
 
 ## Key bindings
 

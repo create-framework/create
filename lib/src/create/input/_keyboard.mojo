@@ -7,6 +7,10 @@ struct _KeyboardState(Copyable, Movable):
     """The keyboard's keys for `Input`: which are held, which went down,
     came up, or were typed this frame, and the frame's events in order.
     Held keys persist from frame to frame; the edges and the events clear.
+
+    An either-side modifier, such as `Key.SHIFT`, goes down with the first of
+    its sides and comes up with the last, so the edges hold it as a key of its
+    own beside the side that moved.
     The most recent key and the typed text are `Input`'s own fields."""
 
     var _held: _KeySet
@@ -33,16 +37,16 @@ struct _KeyboardState(Copyable, Movable):
 
     def just_pressed(self, key: Key) -> Bool:
         """Whether `key` went down this frame: true once per press."""
-        return self._just_pressed.test(key)
+        return key != Key.NONE and self._just_pressed.has(key)
 
     def just_released(self, key: Key) -> Bool:
         """Whether `key` came up this frame: true once per release."""
-        return self._just_released.test(key)
+        return key != Key.NONE and self._just_released.has(key)
 
     def just_typed(self, key: Key) -> Bool:
         """Whether `key` went down or auto-repeated this frame: true once
         per press, then at the system's repeat rate while held."""
-        return self._typed.test(key)
+        return key != Key.NONE and self._typed.has(key)
 
     def events(self) -> ref[self._events] List[KeyboardEvent]:
         """This frame's events, in the order they came: every press, repeat,
@@ -67,12 +71,18 @@ struct _KeyboardState(Copyable, Movable):
     def _key_down(mut self, key: Key, label: Int = 0, time: Float64 = 0.0):
         # A KeyDown for a key already held is SDL's auto-repeat: typed, but
         # not a new press.
-        self._typed.set(key)
+        var either = key._either_side()
         var kind = _KeyboardEventKind.REPEAT
-        if not self._held.has(key):
+        self._typed.set(key)
+        if self._held.has(key):
+            self._typed.set(either)
+        else:
             kind = _KeyboardEventKind.PRESS
-            self._held.set(key)
             self._just_pressed.set(key)
+            if not self.is_pressed(either):
+                self._typed.set(either)
+                self._just_pressed.set(either)
+            self._held.set(key)
         self._events.append(self._event(kind, key, label, "", time))
 
     def _key_up(mut self, key: Key, time: Float64 = 0.0):
@@ -82,6 +92,9 @@ struct _KeyboardState(Copyable, Movable):
             return
         self._held.clear(key)
         self._just_released.set(key)
+        var either = key._either_side()
+        if not self.is_pressed(either):
+            self._just_released.set(either)
         self._events.append(
             self._event(_KeyboardEventKind.RELEASE, key, 0, "", time)
         )
@@ -94,6 +107,7 @@ struct _KeyboardState(Copyable, Movable):
         self._held.clear_all()
         for key in held:
             self._just_released.set(key)
+            self._just_released.set(key._either_side())
             self._events.append(
                 self._event(_KeyboardEventKind.RELEASE, key, 0, "", time)
             )
