@@ -263,10 +263,9 @@ struct TextField(
 
         # a press places the caret under the pointer
         if self._pointer.just_pressed:
-            var typed = self._buffer.text
             var x = pointer.x - left + self._buffer.scroll
             self._buffer._place(
-                _offset_at(canvas, typed, x, look), select=False
+                _offset_at(canvas, self._buffer, x, look), select=False
             )
             self._buffer.last_change = now
         self._submitted = False
@@ -539,17 +538,16 @@ def _measure(
 
 
 def _offset_at(
-    mut canvas: Canvas, text: String, x: Float64, look: _ResolvedStyle
+    mut canvas: Canvas, buffer: _TextBuffer, x: Float64, look: _ResolvedStyle
 ) raises -> Int:
-    """The byte offset of the character boundary in `text` nearest to `x`
-    units from its start."""
+    """The byte offset of the character boundary in `buffer`'s text nearest
+    to `x` units from its start."""
     var best = 0
     var best_distance = abs(x)
-    var prefix = String()
     var offset = 0
-    for character in text.codepoint_slices():
-        prefix += character
-        offset += character.byte_length()
+    while offset < buffer.text.byte_length():
+        offset = buffer._next_boundary(offset)
+        var prefix = String(buffer.text[byte=0:offset])
         var distance = abs(x - _measure(canvas, prefix, look))
         if distance < best_distance:
             best = offset
