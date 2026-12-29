@@ -21,6 +21,8 @@ def main() raises:
         app.time.set_scale(-1)
     elif which == "time-scale-nan":
         app.time.set_scale(Float64(0.0) / 0.0)
+    elif which == "time-scale-infinite":
+        app.time.set_scale(Float64(1.0) / 0.0)
     elif which == "pixel-density":
         app.window.set_pixel_density(0)
     elif which == "max-frame-rate":

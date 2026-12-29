@@ -60,8 +60,8 @@ which keep time by them; `real_delta` and `real_elapsed` are
 untouched, as are audio and recordings. Applies from the next
 frame's tick: the frame being drawn keeps the delta it was given. A
 negative scale stops the program, since time does not run
-backwards. A scale of `0.0` stops time. Use `pause()` to stop it and
-keep the scale to resume at.
+backwards, and so does one that isn't finite. A scale of `0.0` stops
+time. Use `pause()` to stop it and keep the scale to resume at.
 
 ### `is_paused`
 

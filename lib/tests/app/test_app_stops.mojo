@@ -10,7 +10,7 @@ def test_time_scale_must_not_be_negative() raises:
     assert_stops(
         "stops_app.mojo",
         "time-scale",
-        "Time.set_scale: scale must be 0 or more, got -1.0",
+        "Time.set_scale: scale must be finite and 0 or more, got -1.0",
     )
 
 
@@ -77,7 +77,15 @@ def test_a_nan_that_would_be_kept_stops() raises:
     assert_stops(
         "stops_app.mojo",
         "time-scale-nan",
-        "Time.set_scale: scale must be 0 or more, got nan",
+        "Time.set_scale: scale must be finite and 0 or more, got nan",
+    )
+
+
+def test_time_scale_must_be_finite() raises:
+    assert_stops(
+        "stops_app.mojo",
+        "time-scale-infinite",
+        "Time.set_scale: scale must be finite and 0 or more, got inf",
     )
 
 

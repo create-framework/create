@@ -185,8 +185,9 @@ saves every frame between them.
 
 `delta` and `elapsed` are **scaled time**: `app.time.set_scale(0.5)` runs them at half speed, and
 `app.time.pause()` stops them: `delta` reads zero until `app.time.resume()`. Time doesn't run
-backwards, so a negative scale stops the program. What moves by `delta`, and every animator and
-tween, slows and stops together, so slow motion and a pause screen are one call each.
+backwards, so a negative scale stops the program, and so does an infinite one. What moves by
+`delta`, and every animator and tween, slows and stops together, so slow motion and a pause screen
+are one call each.
 
 `app.time.set_paused(paused)` takes a condition, so one key can pause and resume:
 
