@@ -140,11 +140,12 @@ Run a frame every frame (`FrameMode.CONTINUOUS`, the default), or only when some
 
 In `ON_DEMAND`, the loop waits once `update` returns, using no CPU or
 GPU, until there is an event (a key, the mouse, a gamepad, the
-window) or a frame was asked for with `request_frame()`. A frame
-whose `update` draws nothing keeps the last image on screen, unless
-`is_redraw_needed()`. The time spent waiting is left out of `delta`
-and `elapsed`, as a pause is, so no animation jumps ahead after a
-wait; `real_elapsed` counts it.
+window) or a frame was asked for with `request_frame()`. It doesn't
+wait after a change of the design size, autoscale, or pixel density,
+which applies from the next frame. A frame whose `update` draws
+nothing keeps the last image on screen, unless `is_redraw_needed()`.
+The time spent waiting is left out of `delta` and `elapsed`, as a pause
+is, so no animation jumps ahead after a wait; `real_elapsed` counts it.
 
 A running recording runs every frame, whatever the mode, and so does
 a run limited to a number of frames (`RunSettings.frames`).

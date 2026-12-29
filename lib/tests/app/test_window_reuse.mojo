@@ -52,6 +52,33 @@ struct DrawsOverTheLastFrame(Program):
             app.window.close()
 
 
+struct ChangesItsDesign(Program):
+    """Waits for events, and changes its design size in frame 5, after the
+    events of the window's opening. Closes in the frame that applies it."""
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        app.time.set_frame_mode(FrameMode.ON_DEMAND)
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        var frame = app.time.frame_count()
+        if frame < 5:
+            app.time.request_frame()
+        elif frame == 5:
+            app.window.set_design_size(32, 32)
+        else:
+            assert_equal(frame, 6)
+            assert_equal(canvas.width(), 32)
+            assert_true(app.time.is_redraw_needed())
+            app.window.close()
+
+
+def test_a_new_design_size_is_shown_without_an_event() raises -> None:
+    # It would wait for ever if the change didn't run a frame.
+    var settings = RunSettings(width=64, height=64)
+    var kept = _KeptWindow(CPUWindow("design", 64, 64), settings)
+    _run_in_window[ChangesItsDesign](kept, "design")
+
+
 def test_a_window_one_unit_wide_or_high_runs() raises -> None:
     # It would never reach its first frame if the loop took the size for one
     # the window doesn't have yet.

@@ -353,9 +353,26 @@ def test_only_drawing_makes_a_picture() raises -> None:
     _ = canvas^._release()
 
 
+def test_a_setting_made_in_init_runs_frame_2_at_once() raises -> None:
+    var state = _PersistentCanvasState()
+    var app = App()
+    app.window.set_design_size(100, 100)
+    app.window._set_viewport(state, 100, 100)
+    var host = Slot(_Host[ExtendsInInit]())
+    var driver = _Driver.of[ExtendsInInit](host.address())
+    first_step(driver, app, state)
+    assert_true(app.window._needs_remap(), "frame 2 applies the autoscale")
+    app._advance_frame(16_000_000)
+    state = step(driver, app, state^)
+    assert_false(app.window._needs_remap(), "then the loop waits")
+    _ = state^
+    _ = driver^
+    _ = host^
+
+
 def test_a_resize_draws_the_picture_at_the_new_size() raises -> None:
-    # As a windowed loop runs it: frame 1 at 100x100, an idle frame, which
-    # keeps the image, then one after the window has grown to 200x240.
+    # As a windowed loop runs it: frame 1 at 100x100, a frame for an event,
+    # which keeps the image, then one after the window has grown to 200x240.
     var state = _PersistentCanvasState()
     var app = App()
     app.window.set_design_size(100, 100)
@@ -366,11 +383,12 @@ def test_a_resize_draws_the_picture_at_the_new_size() raises -> None:
     var small = MemorySurface(100, 100)
     state._backend[].present(small.surface(), state._view.scale)
     assert_equal(app.time.frame_mode(), FrameMode.CONTINUOUS)
-    assert_false(Bool(app.time._wake_time(False)), "frame 2 runs at once")
+    assert_true(Bool(app.time._wake_time(False)), "the loop waits")
+    assert_false(app.window._needs_remap())
 
     app._advance_frame(16_000_000)
     state = step(driver, app, state^)
-    assert_true(Bool(app.time._wake_time(False)), "then the loop waits")
+    assert_true(Bool(app.time._wake_time(False)), "it waits again")
     assert_true(app.time._keeps_last_image(state.drew, False))
     state._backend[]._keep_last_frame()
 

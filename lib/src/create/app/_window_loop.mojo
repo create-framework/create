@@ -175,7 +175,9 @@ def _idle_ms[
 ](win: W, app: App, every_frame: Bool) raises -> Int:
     """The milliseconds `_wait_if_idle` has to wait: 0 to run the next frame at
     once, and -1 to wait for an event, however long that takes."""
-    var wake = app.time._wake_time(every_frame or app.window._closing)
+    var wake = app.time._wake_time(
+        every_frame or app.window._closing or app.window._needs_remap()
+    )
     if not wake:
         return 0
     if wake.value() == Float64.MAX:

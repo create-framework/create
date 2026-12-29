@@ -10,6 +10,17 @@ from .window_mode import WindowMode
 from .cursor import Cursor
 
 
+@fieldwise_init
+struct _Mapping(Equatable, ImplicitlyCopyable, Movable):
+    """The settings that map the design onto the window, which the loop reads
+    at the top of each frame."""
+
+    var autoscale: Autoscale
+    var design_w: Int
+    var design_h: Int
+    var pixel_density: Float64
+
+
 struct Window(Copyable, Movable):
     """The run's window and its settings: the design size and how it maps
     onto the window, the pixel density, the title, resizing, the window
@@ -60,6 +71,8 @@ struct Window(Copyable, Movable):
     var _letterbox_color: Color
     var _closing: Bool
     """Whether `close` was called: the loop ends the run after the frame."""
+    var _frame_mapping: _Mapping
+    """The mapping settings the frame started with; see `_needs_remap`."""
     var _exposed: Bool
     """Whether the window was exposed this frame: uncovered, or its contents
     otherwise lost, so the last frame has to be shown again."""
@@ -80,6 +93,7 @@ struct Window(Copyable, Movable):
         self._cursor_requested = False
         self._letterbox_color = Color.BLACK
         self._closing = False
+        self._frame_mapping = _Mapping(Autoscale.FIT, 0, 0, 1.0)
         self._exposed = False
 
     def backend(self) -> RenderBackend:
@@ -264,8 +278,24 @@ struct Window(Copyable, Movable):
         self._closing = True
 
     def _start_frame(mut self):
-        """Drop last frame's cursor request, before a frame's `update`."""
+        """Drop last frame's cursor request, and note the settings this frame
+        is mapped by, before its `update`."""
         self._cursor_requested = False
+        self._frame_mapping = self._mapping()
+
+    def _mapping(self) -> _Mapping:
+        return _Mapping(
+            self._autoscale,
+            self._design_w,
+            self._design_h,
+            self.pixel_density(),
+        )
+
+    def _needs_remap(self) -> Bool:
+        """Whether the program changed the design size, autoscale, or pixel
+        density since the frame started. The change applies from the next
+        frame, so the loop runs that one without waiting for an event."""
+        return self._mapping() != self._frame_mapping
 
     def _request_cursor(mut self, cursor: Cursor):
         """Ask for `cursor` for this frame only, over the program's own: a
