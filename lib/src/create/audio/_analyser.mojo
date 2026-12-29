@@ -58,6 +58,19 @@ struct _Ring(Movable):
         self.written += 1
 
 
+struct _Bands(Copyable, Movable):
+    """The last spectrum of one number of bands, which the next is smoothed
+    from."""
+
+    var values: List[Float64]
+    var written: Int
+    """The source's `written` when it was worked out."""
+
+    def __init__(out self, var values: List[Float64], written: Int):
+        self.values = values^
+        self.written = written
+
+
 struct _Analyser(Movable):
     """The main thread's side of measuring a source: a copy of its ring, and
     the level and spectrum worked out from the copy, smoothed over time."""
@@ -73,8 +86,9 @@ struct _Analyser(Movable):
     var level_value: Float64
     var level_written: Int
     """`written` when the level was last worked out; -1 before it was."""
-    var bands: List[Float64]
-    var bands_written: Int
+    var spectra: List[_Bands]
+    """The last spectrum of each number of bands asked for, so spectra of
+    different sizes are smoothed apart."""
     var fft: _FFT
     var window: List[Float64]
     """The Hann window, which fades the samples in and out at the edges of
@@ -89,8 +103,7 @@ struct _Analyser(Movable):
         self.written = 0
         self.level_value = 0.0
         self.level_written = -1
-        self.bands = List[Float64]()
-        self.bands_written = -1
+        self.spectra = List[_Bands]()
         self.fft = _FFT(_WINDOW)
         self.window = List[Float64](capacity=_WINDOW)
         for i in range(_WINDOW):
@@ -173,14 +186,17 @@ struct _Analyser(Movable):
             var value = (decibels - _QUIETEST_DB) / (_LOUDEST_DB - _QUIETEST_DB)
             raw.append(min(max(value, 0.0), 1.0))
 
-        var kept = self._kept(self.bands_written)
-        if len(self.bands) != count:
-            kept = 0.0
-            self.bands = List[Float64](length=count, fill=0.0)
-        for i in range(count):
-            self.bands[i] = raw[i] + (self.bands[i] - raw[i]) * kept
-        self.bands_written = self.written
-        return self.bands.copy()
+        for i in range(len(self.spectra)):
+            if len(self.spectra[i].values) != count:
+                continue
+            var kept = self._kept(self.spectra[i].written)
+            ref bands = self.spectra[i].values
+            for band in range(count):
+                bands[band] = raw[band] + (bands[band] - raw[band]) * kept
+            self.spectra[i].written = self.written
+            return bands.copy()
+        self.spectra.append(_Bands(raw.copy(), self.written))
+        return raw^
 
 
 def _level_of(mut analyser: _Analyser) raises -> Float64:
