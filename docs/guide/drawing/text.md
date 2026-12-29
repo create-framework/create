@@ -120,6 +120,8 @@ var under = corner.y - canvas.text_height(caption) - 4
 canvas.line((corner.x, under), (corner.x + canvas.text_width(caption), under))
 ```
 
+A tab (`"\t"`) is drawn as four spaces.
+
 ## Wrapping
 
 `canvas.text(string, position, width)` also wraps each line so that it is at most `width` units

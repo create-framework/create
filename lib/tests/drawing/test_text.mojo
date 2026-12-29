@@ -786,5 +786,31 @@ def test_an_outline_comes_from_the_fallback_too() raises -> None:
     assert_equal(len(placed[0].outline.contours), len(expected.contours))
 
 
+def test_a_tab_is_laid_out_as_four_spaces() raises -> None:
+    var t = TextRenderer()
+    var style = _style(Align.TOP_LEFT)
+    for wrap in [-1.0, 20.0]:
+        var tab = t.layout("H\tH", 40.0, 30.0, style, 1.0, wrap=wrap)
+        var spaces = t.layout("H    H", 40.0, 30.0, style, 1.0, wrap=wrap)
+        assert_equal(len(tab), 2)
+        assert_equal(len(spaces), 2)
+        for i in range(2):
+            assert_equal(tab[i].x, spaces[i].x)
+            assert_equal(tab[i].y, spaces[i].y)
+    assert_equal(len(t.layout_outlines("H\tH", style, 1.0)), 2)
+
+
+def test_a_variation_selector_draws_nothing() raises -> None:
+    var t = TextRenderer()
+    var style = _style(Align.TOP_LEFT)
+    var plain = t.width("☀H", style, 1.0)
+    for selector in [0xFE0E, 0xFE0F, 0xE0100]:
+        var text = String(
+            "☀", Codepoint(unsafe_unchecked_codepoint=UInt32(selector)), "H"
+        )
+        assert_equal(t.width(text, style, 1.0), plain)
+        assert_equal(len(t.layout(text, 40.0, 30.0, style, 1.0)), 2)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
