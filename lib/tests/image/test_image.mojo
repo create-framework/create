@@ -252,6 +252,61 @@ def test_load_jpeg_with_fill_byte_before_marker() raises -> None:
     assert_true(filled._pixels[] == plain._pixels[])
 
 
+def test_load_jpeg_with_harmless_oddities() raises -> None:
+    # test_2x2.jpeg with one oddity each, all but the last of which the decoder
+    # warns about: three stray bytes after the start marker, a JFIF version of
+    # 9, an unknown Adobe colour transform, scan parameters that a sequential
+    # JPEG can't have, and no end marker.
+    var plain = Image.load("../fixtures/test_2x2.jpeg")
+    for name in [
+        "jpeg_extra_bytes.jpeg",
+        "jpeg_jfif_version.jpeg",
+        "jpeg_adobe_transform.jpeg",
+        "jpeg_scan_parameters.jpeg",
+        "jpeg_no_end_marker.jpeg",
+    ]:
+        var odd = Image.load(String("../fixtures/", name))
+        assert_equal(odd.width(), 2)
+        assert_equal(odd.height(), 2)
+        assert_true(odd._pixels[] == plain._pixels[])
+
+
+def test_load_jpeg_cut_short_in_its_pixels_raises() raises:
+    # test_2x2.jpeg without its last 8 bytes: the end marker and some of the
+    # pixels, which the decoder fills in with a warning.
+    _assert_load_error(
+        "jpeg_cut_short.jpeg", "cannot decode the JPEG (corrupt data)"
+    )
+
+
+def test_load_jpeg_with_an_oddity_and_cut_short_raises() raises:
+    # jpeg_extra_bytes.jpeg without its last 8 bytes. The decoder's warning
+    # about the stray bytes would hide the one about the missing pixels.
+    _assert_load_error(
+        "jpeg_extra_bytes_cut_short.jpeg",
+        "cannot decode the JPEG (corrupt data)",
+    )
+
+
+def test_load_jpeg_with_damaged_pixels_raises() raises:
+    # A 32 x 32 JPEG with one bit of its pixels flipped, so that the decoder
+    # loses its place and finds bytes left over before the end marker.
+    _assert_load_error(
+        "jpeg_damaged_pixels.jpeg", "cannot decode the JPEG (corrupt data)"
+    )
+
+
+def test_load_progressive_jpeg_cut_between_scans() raises -> None:
+    # A 32 x 32 progressive JPEG, black on the left and white on the right, cut
+    # after its first scan. That scan holds the whole picture in 8 x 8 blocks,
+    # so it loads with less detail.
+    var image = Image.load("../fixtures/jpeg_progressive_cut.jpeg")
+    assert_equal(image.width(), 32)
+    assert_equal(image.height(), 32)
+    _assert_close(Int(image.pixel(2, 16).red), 0, 8)
+    _assert_close(Int(image.pixel(29, 16).red), 255, 8)
+
+
 def test_load_truncated_jpeg_raises() raises:
     _assert_load_error(
         "truncated.jpeg", "cannot decode the JPEG (corrupt data)"
