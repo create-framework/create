@@ -59,11 +59,12 @@ struct NumberField(
     Typing works as in a `TextField`. What was typed becomes the value on
     Enter, or when the field loses focus: kept within the range and rounded
     to `decimals` places. Text that isn't a number puts the value back as
-    it was, and a field left as it was keeps the value, one the program
-    set meanwhile included. The − and + buttons step the value by `step`, and so do the up
-    and down arrows while the field has focus, and a gamepad's push in a
-    `UI`. `is_hovered()`, `just_pressed()`, `is_pressed()`, and `just_clicked()` answer for
-    the field and both buttons together.
+    it was, and a field nothing was typed into keeps the value, one the
+    program set meanwhile included. The − and + buttons step the value by
+    `step`, and so do the up and down arrows while the field has focus, and
+    a gamepad's push in a `UI`. `is_hovered()`, `just_pressed()`,
+    `is_pressed()`, and `just_clicked()` answer for the field and both
+    buttons together.
 
     Its parts: `container` and `text_style` are the field's, as a text
     field's are, and `buttons` is the style of both buttons, as a button's
@@ -100,9 +101,6 @@ struct NumberField(
     var _field: TextField
     var _minus: Button
     var _plus: Button
-    var _field_shown: String
-    """The text the value was last put in the field as: while the field still
-    holds it, nothing has been typed."""
     var _was_focused: Bool
     var _changed: Bool
 
@@ -132,8 +130,7 @@ struct NumberField(
         self.text_style = text_style
         self.buttons = buttons
         self.enabled = enabled
-        self._field_shown = _shown(self.value, self.decimals)
-        self._field = TextField(self._field_shown)
+        self._field = TextField(_shown(self.value, self.decimals))
         self._minus = Button("−", style=Button.TONAL)
         self._plus = Button("+", style=Button.TONAL)
         self._was_focused = False
@@ -244,7 +241,7 @@ struct NumberField(
         text that isn't a finite number puts the value back. A field nothing
         was typed into leaves the value alone, since the program may have set
         it since it was shown."""
-        if self._field.text() != self._field_shown:
+        if self._field._buffer.edited:
             try:
                 var typed = atof(self._field.text().strip())
                 if isfinite(typed):  # "nan" and "inf" parse too
@@ -258,8 +255,7 @@ struct NumberField(
     def _show_value(mut self):
         """Put the value in the field, with the caret after it, so typing
         carries on from its end."""
-        self._field_shown = _shown(self.value, self.decimals)
-        self._field.set_text(self._field_shown)
+        self._field.set_text(_shown(self.value, self.decimals))
         self._field.move_to_end()
 
     def _place_parts(mut self):
