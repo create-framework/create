@@ -280,6 +280,46 @@ struct _GlyphInfo(Movable):
         self.advance_x = advance_x
 
 
+def _scaled_glyph(g: _GlyphInfo, to: Int, of: Int) -> _GlyphInfo:
+    """`g`, a glyph of size `of`, drawn at size `to` with its advance as it
+    is. Each pixel is the average of what it covers of `g`, so a smaller glyph
+    is smooth and one a whole number of times larger keeps its hard edges.
+
+    Lengths are counted in units that make a pixel of `g` `to` long and a
+    pixel of the result `of` long, which keeps every edge a whole number.
+    """
+    var left = g.bearing_x * to
+    var top = -g.bearing_y * to  # y down from the baseline
+    var x0 = left // of
+    var y0 = top // of
+    var x1 = -(-(left + g.width * to) // of)
+    var y1 = -(-(top + g.height * to) // of)
+    var out = _GlyphInfo(x1 - x0, y1 - y0, x0, -y0, g.advance_x)
+    var area = of * of
+    for y in range(out.height):
+        var y_start = (y0 + y) * of - top
+        var y_end = y_start + of
+        var rows = range(max(y_start // to, 0), min(-(-y_end // to), g.height))
+        for x in range(out.width):
+            var x_start = (x0 + x) * of - left
+            var x_end = x_start + of
+            var total = 0
+            for row in rows:
+                var across = 0
+                for column in range(
+                    max(x_start // to, 0), min(-(-x_end // to), g.width)
+                ):
+                    var covered = min(x_end, (column + 1) * to) - max(
+                        x_start, column * to
+                    )
+                    across += covered * Int(g.pixels[row * g.width + column])
+                total += across * (
+                    min(y_end, (row + 1) * to) - max(y_start, row * to)
+                )
+            out.pixels[y * out.width + x] = UInt8((total + area // 2) // area)
+    return out^
+
+
 def _new_font_ids() -> Atomic[Int64]:
     return Atomic[Int64](0)
 
@@ -313,6 +353,7 @@ struct _Face(Movable):
     var _lib: Int  # FT_Library opaque pointer
     var _face: Int  # FT_Face opaque pointer
     var _size: Int  # last set pixel height
+    var _strike: Int  # size of the bitmaps scaled to `_size` (26.6), else 0
     var _weight: Int  # last set design-space weight (100–900)
     var _italic_tag: Int  # 'ital' or 'slnt' when slanted by an axis, else 0
     var _italic_coord: Int  # that axis's design value (16.16)
@@ -376,6 +417,7 @@ struct _Face(Movable):
             )
         self._face = face
         self._size = 0
+        self._strike = 0
         self._weight = 0
         self._italic_tag = 0
         self._italic_coord = 0
@@ -398,10 +440,11 @@ struct _Face(Movable):
 
     def _set_size(mut self, size: Int) raises:
         """Scale the face to `size` pixels, or, for a face that holds only
-        bitmaps and has none of that size, pick the nearest size it has: its
-        glyphs and its metrics are then both that size's."""
+        bitmaps and has none of that size, pick the nearest size it has, which
+        its metrics here and its glyphs in `render` are scaled from."""
         if size == self._size:
             return
+        self._strike = 0
         if (
             self._ft.call["FT_Set_Pixel_Sizes", Int32](
                 self._face, UInt32(0), UInt32(size)
@@ -412,28 +455,50 @@ struct _Face(Movable):
         self._size = size
         var size_ptr = _read_ptr(self._face + _FACE_SIZE)
         var m = size_ptr + _SIZE_METRICS
-        self.ascender = _read_ptr(m + _METRICS_ASC) >> 6
-        self.descender = _read_ptr(m + _METRICS_DESC) >> 6
-        self.line_height = _read_ptr(m + _METRICS_HEIGHT) >> 6
+        var ascender = _read_ptr(m + _METRICS_ASC)
+        var descender = _read_ptr(m + _METRICS_DESC)
+        var line_height = _read_ptr(m + _METRICS_HEIGHT)
+        if self._strike == 0:
+            self.ascender = ascender >> 6
+            self.descender = descender >> 6
+            self.line_height = line_height >> 6
+            return
+        # Rounded as FreeType rounds an outline font's: the ascent and descent
+        # outwards, so they hold the glyphs, and the line height to nearest.
+        self.ascender = -(-ascender * size // self._strike)
+        self.descender = descender * size // self._strike
+        self.line_height = self._scaled(line_height)
+
+    def _scaled(self, length: Int) -> Int:
+        """A length in the selected bitmaps, in 26.6 fixed point, as whole
+        pixels at the face's size."""
+        return (length * self._size + self._strike // 2) // self._strike
 
     def _select_nearest_size(mut self, size: Int) raises:
         """Select the fixed size nearest to `size` pixels, the first of two
-        as near. A face with no fixed sizes is left as it was."""
+        as near, and keep it in `_strike`. A face with no fixed sizes is left
+        as it was."""
         var sizes = _read_ptr(self._face + _FACE_AVAILABLE_SIZES)
         var nearest = -1
+        var nearest_ppem = 0
         var nearest_distance = Int.MAX
         for i in range(_read_i32(self._face + _FACE_NUM_FIXED_SIZES)):
             var ppem = _read_ptr(
                 sizes + i * _FIXED_SIZE_SIZE + _FIXED_SIZE_Y_PPEM
             )
             var distance = abs(ppem - (size << 6))
-            if distance < nearest_distance:
+            if ppem > 0 and distance < nearest_distance:
                 nearest = i
+                nearest_ppem = ppem
                 nearest_distance = distance
-        if nearest >= 0:
-            _ = self._ft.call["FT_Select_Size", Int32](
+        if (
+            nearest >= 0
+            and self._ft.call["FT_Select_Size", Int32](
                 self._face, Int32(nearest)
             )
+            == 0
+        ):
+            self._strike = nearest_ppem
 
     def _slant(mut self) raises:
         """Find this file's italic axis, or shear the face if it has none.
@@ -576,9 +641,10 @@ struct _Face(Movable):
         var buf_ptr = _read_ptr(bmp + _BMP_BUFFER)
         var bmp_left = _read_i32(glyph + _GLYPH_BMP_LEFT)
         var bmp_top = _read_i32(glyph + _GLYPH_BMP_TOP)
-        var advance_x = (
-            _read_ptr(glyph + _GLYPH_ADVANCE) >> 6
-        )  # 26.6 fixed-point
+        var advance = _read_ptr(glyph + _GLYPH_ADVANCE)  # 26.6 fixed-point
+        var advance_x = advance >> 6 if self._strike == 0 else self._scaled(
+            advance
+        )
 
         var g = _GlyphInfo(width, rows, bmp_left, bmp_top, advance_x)
         if buf_ptr == 0 or width == 0 or rows == 0:
@@ -618,6 +684,8 @@ struct _Face(Movable):
             _ = ft.call["FT_Bitmap_Done", Int32](self._lib, converted_address)
         # Passed by address only, so kept alive past the calls by hand.
         _ = converted^
+        if self._strike != 0:
+            return _scaled_glyph(g, size << 6, self._strike)
         return g^
 
     def outline(mut self, codepoint: Int) raises -> _GlyphOutline:
