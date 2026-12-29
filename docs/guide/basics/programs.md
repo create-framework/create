@@ -175,16 +175,17 @@ pixi run example shadows --headless --frames 60
 | `--antialiasing off`, `low`, `medium`, or `high` | `antialiasing` |
 | `--autoscale fit`, `extend`, or `off` | `autoscale` |
 | `--color-scheme light` or `dark` | `color_scheme`, as `ColorScheme.light()` or `ColorScheme.dark()` |
-| `--headless` | `headless` to `True` |
+| `--headless`, or `--headless=true` or `=false` | `headless`, to `True` when no value is given |
 | `--frames 60` | `frames` |
 | `--gpu`, `--cpu` | `backend`, as `--backend gpu` and `--backend cpu` |
 | `--fullscreen`, `--maximized` | `mode`, as `--mode fullscreen` and `--mode maximized` |
 | `--light`, `--dark` | `color_scheme`, as `--color-scheme light` and `--color-scheme dark` |
 
-A flag's value can also follow an `=`: `--width=800`. When a setting is named twice, the last one
-wins. Arguments `run` doesn't know are left for the program, so a program can read flags of its own
-beside these. A value the setting doesn't take, such as `--width abc`, raises an error naming the
-flag.
+A flag's value can also follow an `=`: `--width=800`. The value of `--headless` can only be given
+that way. When a setting is named twice, the last one wins. Arguments `run` doesn't know are left
+for the program, so a program can read flags of its own beside these. A value the setting doesn't
+take, such as `--width abc`, raises an error naming the flag, and so does a value given to a flag
+that takes none, such as `--gpu=false`.
 
 **To turn the flags off**, pass `command_line=False` to `run`. A program does so when it reads flags
 of the same names for something else, or when its settings must stay as they are:

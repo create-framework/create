@@ -74,8 +74,9 @@ Each setting has a flag named after its keyword: `--mode
 fullscreen`, `--width 800`, `--height 600`, `--backend gpu`,
 `--resizable false`, `--antialiasing off`, `--autoscale extend`,
 `--color-scheme light`, `--headless`, and `--frames 60`; a flag's
-value can also follow an `=`, as in `--width=800`. A few shortcuts
-name a value directly: `--gpu`, `--cpu`, `--fullscreen`,
+value can also follow an `=`, as in `--width=800`. `--headless` alone
+means `--headless=true`, and `--headless=false` runs in a window. A few
+shortcuts name a value directly: `--gpu`, `--cpu`, `--fullscreen`,
 `--maximized`, `--light`, and `--dark`. When a setting is
 named twice, the last one wins. Arguments it doesn't know
 are left for the program.
@@ -86,7 +87,8 @@ and pass the result to `run` with `command_line=False`:
 `RunSettings.from_arguments(base).with(backend=RenderBackend.CPU)`.
 
 Raises when a flag's value is missing or isn't one the setting
-takes, such as `--width abc`.
+takes, such as `--width abc`, and when a shortcut is given a value,
+such as `--gpu=false`.
 
 ## Methods
 
