@@ -111,7 +111,8 @@ press of its button.
 
 `app.input.rumble(seconds)` makes player 0's pad rumble for that long. Optional `low_frequency=` and
 `high_frequency=` set the strengths of the pad's heavy and light motors, from 0 to 1; both are full
-by default. `player=` picks another pad. A new rumble replaces one that is still running.
+by default. `player=` picks another pad. A new rumble replaces one that is still running, so
+`app.input.rumble(0)` stops it. A negative `seconds` does the same.
 
 It takes effect when `update` returns.
 
