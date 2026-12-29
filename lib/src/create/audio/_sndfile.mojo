@@ -23,6 +23,9 @@ comptime _OFF_FRAMES = 0
 comptime _OFF_SAMPLERATE = 8
 comptime _OFF_CHANNELS = 12
 comptime _OFF_FORMAT = 16
+comptime _CHUNK_FRAMES = 4096
+"""How many frames are read or written in one call. libvorbis encodes all of
+a call's frames on the stack, so a long sound in one call overflows it."""
 
 # `SF_INFO.format`: a container's major format with an encoding's subtype.
 comptime _SF_FORMAT_WAV: Int32 = 0x010000
@@ -150,20 +153,24 @@ struct SndFile:
                 ")",
             )
 
-        var floats = List[Float32](capacity=len(samples))
-        for sample in samples:
-            floats.append(Float32(sample) / 32767.0)
-        var frames = Int64(len(samples) // channels)
-        var written = self.lib.call["sf_writef_float", Int64](
-            handle, floats.unsafe_ptr(), frames
-        )
-        if written != frames:
-            var reason = self.lib.call[
-                "sf_strerror", Pointer[UInt8, MutUntrackedOrigin]
-            ](handle)
-            var detail = String(unsafe_from_utf8_ptr=reason)
-            _ = self.lib.call["sf_close", Int32](handle)
-            raise Error("cannot write the samples (", detail, ")")
+        var frames = len(samples) // channels
+        var floats = List[Float32](length=_CHUNK_FRAMES * channels, fill=0.0)
+        var start = 0
+        while start < frames:
+            var count = min(_CHUNK_FRAMES, frames - start)
+            for i in range(count * channels):
+                floats[i] = Float32(samples[start * channels + i]) / 32767.0
+            var written = self.lib.call["sf_writef_float", Int64](
+                handle, floats.unsafe_ptr(), Int64(count)
+            )
+            if written != Int64(count):
+                var reason = self.lib.call[
+                    "sf_strerror", Pointer[UInt8, MutUntrackedOrigin]
+                ](handle)
+                var detail = String(unsafe_from_utf8_ptr=reason)
+                _ = self.lib.call["sf_close", Int32](handle)
+                raise Error("cannot write the samples (", detail, ")")
+            start += count
         # Closing finishes the file: an encoder writes what it holds back.
         if self.lib.call["sf_close", Int32](handle) != 0:
             raise Error("cannot write the samples")

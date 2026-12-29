@@ -215,6 +215,19 @@ def test_save_as_ogg_or_mp3_keeps_the_sound_close() raises -> None:
         assert_true(abs(peak - 0.5) < 0.05, String(extension, ": ", peak))
 
 
+def test_save_a_minute_as_ogg() raises -> None:
+    # The Vorbis encoder works on the stack, so a long sound written whole
+    # overflows it.
+    var samples = List[Float64](capacity=60 * 44100 * 2)
+    for i in range(60 * 44100):
+        var value = 0.5 * sin(TAU * 440.0 * Float64(i) / 44100.0)
+        samples.append(value)
+        samples.append(value)
+    var path = _scratch("minute.ogg")
+    Sound.from_samples(samples, channels=2).save(path)
+    assert_equal(Sound.load(path).frame_count(), 60 * 44100)
+
+
 def test_save_replaces_a_file_and_leaves_nothing_beside_it() raises -> None:
     var path = _scratch("replaced.wav")
     with open(path, "w") as file:
