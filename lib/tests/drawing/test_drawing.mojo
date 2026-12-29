@@ -581,5 +581,18 @@ def test_a_gradient_turns_with_the_drawing() raises -> None:
     assert_almost_equal(fill.direction.y, 1, atol=1e-9)
 
 
+def test_an_unclosed_quote_in_a_url_is_unreadable() raises -> None:
+    # Left out as any paint that can't be read is, so the group's stands.
+    for paint in ["url(')", "url( ' )", "url('#a)"]:
+        var d = _svg(
+            String(
+                '<g fill="red"><rect width="1" height="1" fill="',
+                paint,
+                '"/></g>',
+            )
+        )
+        assert_equal(d._parts[][0].fill.value(), Color(255, 0, 0))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
