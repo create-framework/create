@@ -240,5 +240,45 @@ def test_the_mark_scrolls_a_long_list() raises -> None:
     assert_equal(keys.ui[keys.size]._scroll, 3 * 40.0)
 
 
+def _levels(count: Int) -> List[String]:
+    var options = List[String]()
+    for i in range(count):
+        options.append(String("Level ", i + 1))
+    return options^
+
+
+def test_a_scrolled_list_draws_the_items_a_click_chooses() raises -> None:
+    # Opened scrolled to the last of 20, which it marks in its bottom row.
+    var ui = UI()
+    var level = ui.add(Dropdown(_levels(20), _FIELD, selected=19, max_items=4))
+    var app = App()
+    _click(ui, app, _FIELD.position)
+    var canvas = Canvas(400, 300, antialiasing=Antialiasing.OFF)
+    canvas.background(Color.WHITE)
+    next_frame(app)
+    point_at(app, (180, 140))
+    ui.update(app, canvas)
+    canvas.draw(ui)
+    # right of the text, where only the mark differs from the list
+    var plain = canvas.color_at(_item(2) + Vector(60, 0))
+    assert_equal(canvas.color_at(_item(1) + Vector(60, 0)), plain)
+    assert_true(canvas.color_at(_item(3) + Vector(60, 0)) != plain)
+    _click(ui, app, _item(3))
+    assert_equal(ui[level].selected, 19)
+
+
+def test_an_open_list_scrolls_back_when_its_options_shrink() raises -> None:
+    var ui = UI()
+    var level = ui.add(Dropdown(_levels(20), _FIELD, selected=19, max_items=4))
+    var app = App()
+    _click(ui, app, _FIELD.position)
+    assert_equal(ui[level]._scroll, 16 * 40.0)
+    ui[level].options = _levels(6)
+    next_frame(app)
+    var canvas = Canvas(400, 300)
+    ui.update(app, canvas)
+    assert_equal(ui[level]._scroll, 2 * 40.0)  # the last at the foot
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
