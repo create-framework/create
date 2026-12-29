@@ -54,6 +54,9 @@ struct _GamepadState(Copyable, Movable):
     var _held_buttons: Int
     var _just_pressed_buttons: Int
     var _just_released_buttons: Int
+    # The triggers let go while still pulled, as focus loss does, one bit
+    # each: none presses again until it falls back below `TRIGGER_RELEASE`.
+    var _spent_triggers: Int
     var _events: List[GamepadEvent]
 
     def __init__(out self):
@@ -72,6 +75,7 @@ struct _GamepadState(Copyable, Movable):
         self._held_buttons = 0
         self._just_pressed_buttons = 0
         self._just_released_buttons = 0
+        self._spent_triggers = 0
         self._events = []
 
     def events(self) -> ref[self._events] List[GamepadEvent]:
@@ -121,7 +125,12 @@ struct _GamepadState(Copyable, Movable):
 
     def _release_all(mut self, time: Float64 = 0.0):
         """Let go of every held button, each with its released edge and a
-        release event at `time`."""
+        release event at `time`. A trigger still pulled stays up until it is
+        let go and pulled again."""
+        comptime TRIGGERS = (
+            Gamepad.LEFT_TRIGGER._bit() | Gamepad.RIGHT_TRIGGER._bit()
+        )
+        self._spent_triggers |= self._held_buttons & TRIGGERS
         self._release_events(self._held_buttons, time)
         self._just_released_buttons |= self._held_buttons
         self._held_buttons = 0
@@ -161,10 +170,13 @@ struct _GamepadState(Copyable, Movable):
     def _trigger_as_button(
         mut self, value: Float64, button: Gamepad, time: Float64
     ):
-        if value >= Self.TRIGGER_PRESS:
-            self._press(button, time)
-        elif value < Self.TRIGGER_RELEASE:
+        if value < Self.TRIGGER_RELEASE:
+            self._spent_triggers &= ~button._bit()
             self._release(button, time)
+        elif value >= Self.TRIGGER_PRESS and not (
+            self._spent_triggers & button._bit()
+        ):
+            self._press(button, time)
 
     def _set_axis(mut self, axis: Int, value: Float64, time: Float64 = 0.0):
         """Record one axis reading, `value` as `GamepadAxisMoved` carries it:
