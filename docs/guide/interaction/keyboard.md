@@ -63,7 +63,8 @@ type. With [text input enabled](typing.md#enabling-text-input), read characters 
 
 `Key.CTRL`, `Key.SHIFT`, `Key.ALT`, and `Key.SUPER` match the key on either side of the keyboard, so
 `is_pressed(Key.SHIFT)` is true while either Shift is held. `just_pressed(Key.SHIFT)` is true when
-the first of the two goes down, and `just_released(Key.SHIFT)` when the last comes up. To tell the
+the first of the two goes down, and `just_released(Key.SHIFT)` when the last comes up. An event's
+`is_press(Key.SHIFT)` is true for each side that goes down, and its `key` says which. To tell the
 two sides apart, use `LEFT_SHIFT` and `RIGHT_SHIFT`, and likewise for the others. (`SUPER` is the
 Windows key on a PC and Command on a Mac.)
 

@@ -111,9 +111,10 @@ struct KeyboardEvent(Copyable, Movable, Writable):
         return self._kind == _KeyboardEventKind.PRESS
 
     def is_press(self, key: Key) -> Bool:
-        """Whether this is `key` going down, not repeating. Whether a key is
-        held now is `Input.is_pressed`."""
-        return self._kind == _KeyboardEventKind.PRESS and self.key == key
+        """Whether this is `key` going down, not repeating. `Key.SHIFT` and
+        the other either-side modifiers match each of their sides. Whether a
+        key is held now is `Input.is_pressed`."""
+        return self._kind == _KeyboardEventKind.PRESS and key._matches(self.key)
 
     def is_repeat(self) -> Bool:
         """Whether this is a held key repeating, whichever it is, at the
@@ -121,8 +122,11 @@ struct KeyboardEvent(Copyable, Movable, Writable):
         return self._kind == _KeyboardEventKind.REPEAT
 
     def is_repeat(self, key: Key) -> Bool:
-        """Whether this is `key` repeating while held."""
-        return self._kind == _KeyboardEventKind.REPEAT and self.key == key
+        """Whether this is `key` repeating while held, either side of an
+        either-side modifier."""
+        return self._kind == _KeyboardEventKind.REPEAT and key._matches(
+            self.key
+        )
 
     def is_release(self) -> Bool:
         """Whether this is a key coming up, whichever it is, or let go
@@ -130,8 +134,11 @@ struct KeyboardEvent(Copyable, Movable, Writable):
         return self._kind == _KeyboardEventKind.RELEASE
 
     def is_release(self, key: Key) -> Bool:
-        """Whether this is `key` coming up."""
-        return self._kind == _KeyboardEventKind.RELEASE and self.key == key
+        """Whether this is `key` coming up, either side of an either-side
+        modifier."""
+        return self._kind == _KeyboardEventKind.RELEASE and key._matches(
+            self.key
+        )
 
     def is_text(self) -> Bool:
         """Whether this is text typed, which `text` holds."""

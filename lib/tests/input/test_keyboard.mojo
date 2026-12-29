@@ -450,6 +450,32 @@ def test_two_taps_in_one_frame_are_two_presses() raises -> None:
     assert_true(app.input.just_pressed(Key.SPACE))
 
 
+def test_an_event_matches_either_side_of_a_modifier() raises -> None:
+    var sides: List[Tuple[Key, Key, Key]] = [
+        (Key.CTRL, Key.LEFT_CTRL, Key.RIGHT_CTRL),
+        (Key.SHIFT, Key.LEFT_SHIFT, Key.RIGHT_SHIFT),
+        (Key.ALT, Key.LEFT_ALT, Key.RIGHT_ALT),
+        (Key.SUPER, Key.LEFT_SUPER, Key.RIGHT_SUPER),
+    ]
+    for entry in sides:
+        var either = entry[0]
+        for side in [entry[1], entry[2]]:
+            var app = App()
+            var events: List[Event] = [
+                KeyDown(side.value),
+                KeyDown(side.value),
+                KeyUp(side.value),
+            ]
+            _ = apply_events(events, Viewport(), app)
+            ref log = app.input.keyboard_events()
+            assert_true(log[0].is_press(either))
+            assert_true(log[0].is_press(side))
+            assert_false(log[0].is_press(Key.A))
+            assert_true(log[1].is_repeat(either))
+            assert_true(log[2].is_release(either))
+            assert_equal(log[0].key, side)
+
+
 def test_events_keep_the_order_keys_went_down() raises -> None:
     var app = App()
     var events: List[Event] = [KeyDown(Key.B.value), KeyDown(Key.A.value)]

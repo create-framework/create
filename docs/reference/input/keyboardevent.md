@@ -48,7 +48,7 @@ Whether this is a key going down, whichever it is. A held key repeating is `is_r
 def is_press(self, key: Key) -> Bool
 ```
 
-Whether this is `key` going down, not repeating. Whether a key is held now is `Input.is_pressed`.
+Whether this is `key` going down, not repeating. `Key.SHIFT` and the other either-side modifiers match each of their sides. Whether a key is held now is `Input.is_pressed`.
 
 ### `is_repeat`
 
@@ -62,7 +62,7 @@ Whether this is a held key repeating, whichever it is, at the system's repeat ra
 def is_repeat(self, key: Key) -> Bool
 ```
 
-Whether this is `key` repeating while held.
+Whether this is `key` repeating while held, either side of an either-side modifier.
 
 ### `is_release`
 
@@ -76,7 +76,7 @@ Whether this is a key coming up, whichever it is, or let go because the window l
 def is_release(self, key: Key) -> Bool
 ```
 
-Whether this is `key` coming up.
+Whether this is `key` coming up, either side of an either-side modifier.
 
 ### `is_text`
 
