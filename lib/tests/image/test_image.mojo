@@ -8,6 +8,7 @@ from std.testing import (
     assert_false,
     assert_raises,
 )
+from _saves import partial_files
 from create.color.color import Color
 from create.math.point import Point
 from create._native import (
@@ -830,7 +831,7 @@ def test_save_replaces_a_file_and_leaves_nothing_beside_it() raises -> None:
         file.write("not an image")
     _four_colours().save(path)
     assert_equal(Image.load(path).width(), 3)
-    assert_false(exists(path + ".partial"))
+    assert_equal(len(partial_files(path)), 0)
 
 
 def test_save_creates_missing_folders() raises -> None:
@@ -848,7 +849,7 @@ def test_save_to_a_folder_raises_naming_the_file() raises -> None:
         )
     ):
         _four_colours().save(path)
-    assert_false(exists(path + ".partial"))
+    assert_equal(len(partial_files(path)), 0)
 
 
 def test_save_of_an_empty_image_raises() raises -> None:
@@ -858,7 +859,7 @@ def test_save_of_an_empty_image_raises() raises -> None:
     ):
         Image.solid(0, 3, Color.RED).save(path)
     assert_false(exists(path))
-    assert_false(exists(path + ".partial"))
+    assert_equal(len(partial_files(path)), 0)
 
 
 def test_a_save_from_another_layout_is_refused() raises -> None:

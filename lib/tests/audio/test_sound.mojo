@@ -7,6 +7,7 @@ from std.testing import (
     assert_raises,
     assert_true,
 )
+from _saves import partial_files
 from create.audio import Sound
 from create.audio.sound import _LoadSound, _SaveSound
 from create._native import (
@@ -304,7 +305,7 @@ def test_save_replaces_a_file_and_leaves_nothing_beside_it() raises -> None:
         file.write("not a sound")
     _stereo_tone().save(path)
     assert_equal(Sound.load(path).frame_count(), 5512)
-    assert_false(exists(path + ".partial"))
+    assert_equal(len(partial_files(path)), 0)
 
 
 def test_save_creates_missing_folders() raises -> None:
@@ -322,7 +323,7 @@ def test_save_to_a_folder_raises_naming_the_file() raises -> None:
         )
     ):
         _stereo_tone().save(path)
-    assert_false(exists(path + ".partial"))
+    assert_equal(len(partial_files(path)), 0)
 
 
 def test_save_of_a_sound_the_format_cannot_hold_raises() raises -> None:
@@ -339,7 +340,7 @@ def test_save_of_a_sound_the_format_cannot_hold_raises() raises -> None:
         )
         assert_true(message.endswith(String("): ", path)), message)
         assert_false(exists(path))
-        assert_false(exists(path + ".partial"))
+        assert_equal(len(partial_files(path)), 0)
         return
     raise Error("expected Sound.save to raise")
 

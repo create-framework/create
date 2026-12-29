@@ -854,16 +854,16 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         # Opened here first, so a file that can't be created raises the
         # system's reason, as every other save does.
         try:
-            var file = open(partial, "w")
+            var file = open(partial.path, "w")
             file.close()
         except e:
-            raise _file_open_error(path, e, opened=partial)
+            raise _file_open_error(path, e, opened=partial.path)
         try:
-            write_png(self._pixels[], self._width, self._height, partial)
+            write_png(self._pixels[], self._width, self._height, partial.path)
         except e:
-            _remove_if_there(partial)
-            raise Error(String(e).replace(partial, path))
-        _sync_file(path, partial)
+            _remove_if_there(partial.path)
+            raise Error(String(e).replace(partial.path, path))
+        _sync_file(path, partial.path)
         _replace_with_partial(path, partial)
 
     @staticmethod
