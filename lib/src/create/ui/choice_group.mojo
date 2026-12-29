@@ -199,7 +199,11 @@ struct ChoiceGroup(
         if self._pointer.just_pressed:
             self._pressed_option = under
         var before = self.selected
-        if self._pointer.just_released and under == self._pressed_option:
+        if (
+            self._pointer.just_released
+            and under >= 0
+            and under == self._pressed_option
+        ):
             self.selected = under
         if enabled and self.options:
             # down moves the choice to the option below, up to the one
@@ -262,14 +266,15 @@ struct ChoiceGroup(
 
     def _option_at(self, point: Point) -> Int:
         """The option `point`, in the frame where its rect is upright, is on,
-        by height, or -1 off them all."""
+        by height, or -1 off them all. The rect's bottom edge, which counts as
+        inside it, is the last option's."""
         var height = self._option_height()
         if height <= 0:
             return -1
-        var i = Int((_upright(self.rect).top() - point.y) / height)
-        if i < 0 or i >= len(self.options):
+        var rect = _upright(self.rect)
+        if point.y > rect.top() or point.y < rect.bottom():
             return -1
-        return i
+        return min(Int((rect.top() - point.y) / height), len(self.options) - 1)
 
     def _circle_at(self, option: Int) -> Circle:
         """The circle of the option counted `option` from the top, in the
