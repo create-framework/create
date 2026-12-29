@@ -185,6 +185,10 @@ def lerp(self, other: Self, t: Number) -> Self
 
 A new colour `t` of the way from this one to `other`, `t` clamped to 0..1; this one is unchanged. Mixes in sRGB, like a paint program's gradient, not perceptually uniform, but what the eye expects from two swatches.
 
+Each colour counts by how much of it shows, as in a `Gradient`: a
+fade to `TRANSPARENT` keeps its colour as it goes, rather than
+darkening towards the transparent colour's black.
+
 ## Special methods
 
 ### `__eq__`

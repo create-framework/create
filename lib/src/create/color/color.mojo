@@ -485,12 +485,25 @@ struct ColorOf[dtype: DType](
         """A new colour `t` of the way from this one to `other`, `t` clamped
         to 0..1; this one is unchanged. Mixes in sRGB, like a paint program's
         gradient, not perceptually uniform, but what the eye expects from two
-        swatches."""
+        swatches.
+
+        Each colour counts by how much of it shows, as in a `Gradient`: a
+        fade to `TRANSPARENT` keeps its colour as it goes, rather than
+        darkening towards the transparent colour's black."""
         var tt = min(max(t._value, 0.0), 1.0)
+        # How far the red, green, and blue go: `other`'s share of the mixed
+        # alpha, which is `tt` itself when both have the same alpha.
+        var share = tt
+        if self.alpha != other.alpha:
+            var start = Scalar[Self.dtype](Int(self.alpha))
+            var end = Scalar[Self.dtype](Int(other.alpha))
+            var mixed = start + (end - start) * tt
+            if mixed > 0.0:
+                share = end * tt / mixed
         return Self(
-            _mix(self.red, other.red, tt),
-            _mix(self.green, other.green, tt),
-            _mix(self.blue, other.blue, tt),
+            _mix(self.red, other.red, share),
+            _mix(self.green, other.green, share),
+            _mix(self.blue, other.blue, share),
             _mix(self.alpha, other.alpha, tt),
         )
 

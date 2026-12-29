@@ -241,6 +241,30 @@ def test_lerp_blends_alpha() raises -> None:
     assert_equal(c.alpha, UInt8(128))
 
 
+def test_lerp_to_transparent_keeps_the_colour() raises -> None:
+    assert_equal(Color.RED.lerp(Color.TRANSPARENT, 0.5), Color(255, 0, 0, 128))
+    assert_equal(Color.TRANSPARENT.lerp(Color.RED, 0.25), Color(255, 0, 0, 64))
+    assert_equal(
+        Color32.RED.lerp(Color32.TRANSPARENT, 0.5), Color32(255, 0, 0, 128)
+    )
+
+
+def test_lerp_weights_each_colour_by_its_alpha() raises -> None:
+    # Halfway, red counts three times as much as blue.
+    var c = Color(255, 0, 0, 240).lerp(Color(0, 0, 255, 80), 0.5)
+    assert_equal(c, Color(191, 0, 64, 160))
+
+
+def test_lerp_ends_are_exact_when_transparent() raises -> None:
+    var clear = Color(10, 20, 30, 0)
+    assert_equal(clear.lerp(Color.RED, 0), clear)
+    assert_equal(clear.lerp(Color.RED, 1), Color.RED)
+    assert_equal(Color.RED.lerp(clear, 0), Color.RED)
+    assert_equal(Color.RED.lerp(clear, 1), clear)
+    # Neither shows, so they mix evenly.
+    assert_equal(clear.lerp(Color(20, 40, 60, 0), 0.5), Color(15, 30, 45, 0))
+
+
 def test_lerp_clamps_t() raises -> None:
     var lo = Color.BLACK.lerp(Color.WHITE, -2.0)
     assert_equal(lo.red, UInt8(0))
