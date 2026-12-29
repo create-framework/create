@@ -112,6 +112,23 @@ def test_smoothing_moves_half_way_in_a_half_life() raises:
     assert_almost_equal(analyser.level(), 0.5, atol=0.01)
 
 
+def test_spectra_of_two_sizes_are_each_smoothed() raises:
+    var analyser = _Analyser(_RATE)
+    analyser.read(_Ring())
+    _ = analyser.spectrum(8)
+    _ = analyser.spectrum(32)
+    # A half-life's worth of a full-scale sine moves the strongest band of
+    # each half way.
+    var ring = _Ring()
+    for i in range(Int(0.05 * Float64(_RATE))):
+        ring.write(Float32(sin(TAU * 1000.0 * Float64(i) / Float64(_RATE))))
+    analyser.read(ring)
+    for count in [8, 32]:
+        var bands = analyser.spectrum(count)
+        assert_equal(len(bands), count)
+        assert_almost_equal(bands[_strongest(bands)], 0.5, atol=0.01)
+
+
 def test_no_smoothing_reads_at_once() raises:
     var analyser = _Analyser(_RATE)
     analyser.smoothing = 0.0
