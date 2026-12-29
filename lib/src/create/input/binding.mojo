@@ -115,20 +115,16 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         specific than another."""
         return pop_count(self._modifiers)
 
-    def _modifiers_held(self, keyboard: _KeyboardState) -> Bool:
-        """Whether every modifier it needs is held."""
-        return self._allows(
-            ctrl=keyboard.is_pressed(Key.CTRL),
-            shift=keyboard.is_pressed(Key.SHIFT),
-            alt=keyboard.is_pressed(Key.ALT),
-            super=keyboard.is_pressed(Key.SUPER),
-        )
-
     def _modifiers_match(self, keyboard: _KeyboardState) -> Bool:
         """Whether every modifier it needs is held, or was as its key went
         down this frame: a shortcut tapped within one frame has let go of
         them by the end of it."""
-        if self._modifiers_held(keyboard):
+        if self._allows(
+            ctrl=keyboard.is_pressed(Key.CTRL),
+            shift=keyboard.is_pressed(Key.SHIFT),
+            alt=keyboard.is_pressed(Key.ALT),
+            super=keyboard.is_pressed(Key.SUPER),
+        ):
             return True
         var key = Key(self._code)
         if not keyboard.just_pressed(key):
@@ -165,10 +161,14 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     def _is_pressed(
         self, keyboard: _KeyboardState, mouse: _MouseState, pad: _GamepadState
     ) -> Bool:
+        """Whether its key or button is held, a key with its modifiers. A
+        shortcut whose modifier came up in the frame its key went down is held
+        for that frame, so an action also bound to the key alone carries on
+        into the next."""
         if self._kind == _KEY:
             return keyboard.is_pressed(
                 Key(self._code)
-            ) and self._modifiers_held(keyboard)
+            ) and self._modifiers_match(keyboard)
         if self._kind == _MOUSE_BUTTON:
             return mouse.is_pressed(Mouse(self._code))
         return pad.is_pressed(Gamepad(self._code))

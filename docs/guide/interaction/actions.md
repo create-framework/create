@@ -139,6 +139,10 @@ it, such as Alt+S.
 Which binding wins is decided every frame, from the keys held in it. So a player who holds Ctrl+S
 and lets go of Ctrl ends "save" and starts "down" in that frame, while S is still held.
 
+In the frame a key goes down, the modifiers held at that moment count too, even if the player lets
+go of them before the frame ends. So Ctrl+S tapped within one frame still saves, and doesn't read as
+"down".
+
 ## A mistyped name stops the program
 
 **Reading an action that was never bound stops the program**, naming the action, so a typo is caught
