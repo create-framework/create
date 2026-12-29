@@ -36,6 +36,38 @@ def _lay_out_tree(
     every widget, from what is inside it outwards, then place them, from
     the top level inwards."""
     _take_moves(nodes, widgets)
+    # A scroll area's width has room for its bar, but whether it has one
+    # depends on its height, which is known only once it is placed. So it is
+    # measured with the bar it had, and the tree is laid out again when a
+    # bar came or went. Heights never depend on widths, so once is enough.
+    var barred = _barred(nodes, widgets)
+    _size_and_place(nodes, widgets, roots, order, canvas, theme)
+    if _barred(nodes, widgets) != barred:
+        _size_and_place(nodes, widgets, roots, order, canvas, theme)
+
+
+def _barred(nodes: List[_Node], widgets: _Widgets) -> List[Int]:
+    """The scroll areas that have a scroll bar, as last placed: those whose
+    stack is taller than they are."""
+    var barred = List[Int]()
+    for index in range(len(nodes)):
+        if (
+            not nodes[index].removed
+            and _describe_widget(widgets[index]).overflows
+        ):
+            barred.append(index)
+    return barred^
+
+
+def _size_and_place(
+    mut nodes: List[_Node],
+    mut widgets: _Widgets,
+    roots: List[Int],
+    order: List[Int],
+    mut canvas: Canvas,
+    theme: _Theme,
+) raises:
+    """Lay the tree out once: size every widget, then place them all."""
     var sizes = List[Tuple[Float64, Float64]](
         length=len(nodes), fill=(0.0, 0.0)
     )
@@ -109,8 +141,8 @@ def _measure_from(
             height = node.rect.height
         else:
             # as big as what it stacks, with room round it for a focus
-            # ring, up to its `max_height`, and for its bar when the stack
-            # is taller than that or than the height `ui.add` was given
+            # ring, up to its `max_height`, and for the bar it was last
+            # placed with
             var margin = 2 * theme.ring_reach()
             var placed = List[Tuple[Float64, Float64]]()
             for child in _placed_children(nodes, index):
@@ -119,11 +151,10 @@ def _measure_from(
                 placed, node.gap.or_else(theme.spacing), True
             )
             width = size[0] + margin
-            var content = size[1] + margin
-            height = content
+            height = size[1] + margin
             if node.max_height:
                 height = min(height, node.max_height.value())
-            if content > nodes[index].placement.height.or_else(height):
+            if node.overflows:
                 width += theme.scroll_bar_width()
     elif node.kind == _PANEL:
         if not nodes[index].sized_by_ui:

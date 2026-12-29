@@ -418,6 +418,43 @@ def test_a_capped_scroll_area_leaves_its_widest_widget_its_width() raises:
         assert_equal(ui[slider].rect.width, 200.0)
 
 
+def test_a_scroll_area_grown_past_its_stack_has_no_room_for_a_bar() raises:
+    for starts_at_0 in [True, False]:
+        var ui = UI()
+        var column = ui.add(
+            Column(Rectangle((0, 0), 300, 400), align=Align.LEFT)
+        )
+        var window: WidgetHandle[ScrollArea]
+        if starts_at_0:
+            window = ui.add(ScrollArea(), column, height=0, grow=1)
+        else:
+            window = ui.add(ScrollArea(max_height=100), column, grow=1)
+        _ = _straight_list(ui, window)
+        _laid_out(ui)
+        assert_equal(ui[window].rect.height, 400.0)
+        assert_equal(ui[window].rect.width, 100.0 + 2 * _REACH)
+        # what is left is shorter than the stack: the bar comes back
+        var below = ui.add(Space(), column, height=300)
+        _laid_out(ui)
+        assert_true(ui[window].rect.height < _RUN)
+        assert_equal(ui[window].rect.width, 100.0 + 2 * _REACH + _BAR)
+        ui.remove(below)
+        _laid_out(ui)
+        assert_equal(ui[window].rect.width, 100.0 + 2 * _REACH)
+
+
+def test_a_row_s_height_decides_a_scroll_area_s_bar() raises:
+    # A row stretches what is in it to its own height, whatever it measured.
+    for height in [100.0, 250.0]:
+        var ui = UI()
+        var row = ui.add(Row(Rectangle((0, 0), 400, height)))
+        var window = ui.add(ScrollArea(), row)
+        _ = _straight_list(ui, window)
+        _laid_out(ui)
+        var bar = _BAR if height < _RUN else 0.0
+        assert_equal(ui[window].rect.width, 100.0 + 2 * _REACH + bar)
+
+
 def test_a_new_widget_isnt_scrolled_to_for_the_one_it_replaced() raises:
     var ui = UI()
     var window = ui.add(ScrollArea(Rectangle((0, 0), 200, 100)))
