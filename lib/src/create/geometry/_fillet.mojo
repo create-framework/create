@@ -436,7 +436,9 @@ def sector_vertices(
 
     Not `rounded_sector_vertices` with no radius: when the compiled library
     called that with a constant 0.0 as well as a real radius, Mojo 1.2
-    compiled it as if the radius were always 0.0."""
+    compiled it as if the radius were always 0.0. Whether Mojo 1.3 still does
+    is unknown: the tests pass without this function on both, so passing
+    tests don't show that it can go."""
     return flattened(
         [_Turn.sharp(position), _Turn(position, r, start, sweep, _ARC)],
         max_step,
