@@ -19,6 +19,7 @@ from create.geometry import (
     Shape,
     Triangle,
 )
+from create.geometry._combine import _Flat, _Pieces, _find_cuts, _split
 from create.math import PI, Point, Random, Vector
 
 
@@ -467,6 +468,60 @@ def test_an_edge_passing_almost_through_a_vertex_loses_no_area() raises -> None:
             Polygon(corners^),
             Polygon(start, end, end + across * 80, start + across * 30),
         )
+
+
+def _sliver(mut random: Random, corners: Int) -> Polygon:
+    """A polygon with every corner within 4e-8 of one sloped line."""
+    var points = List[Point]()
+    for _ in range(corners):
+        var x = random.float(-100, 100)
+        points.append(Point(x, x * 0.37 + random.float(-4e-8, 4e-8)))
+    return Polygon(points^)
+
+
+def test_edges_almost_on_one_line_are_not_split_twice_over() raises -> None:
+    # Pieces lying on each other are merged after every split. Left apart,
+    # each is cut again on its own, and there are soon thousands.
+    var random = Random(1)
+    var flat = _Flat.of(_sliver(random, 10))
+    var grid = 1.0 / Float64(1 << 26)
+    var edges = _Pieces(flat, len(flat.rings.points))
+    var reach = grid
+    var passes = 0
+    while True:
+        for i in range(1, len(edges.pieces)):
+            assert_false(edges.pieces[i].same_place(edges.pieces[i - 1]))
+        var cuts = _find_cuts(edges, grid, reach)
+        if not cuts:
+            break
+        edges = _split(edges, cuts.value())
+        reach = grid / 2.0
+        passes += 1
+    assert_true(passes > 1)
+
+
+def test_slivers_almost_on_one_line_combine() raises -> None:
+    var random = Random(1)
+    for _ in range(5):
+        _assert_areas_agree(_sliver(random, 8), _sliver(random, 8))
+
+
+def test_pieces_lying_on_each_other_add_their_windings() raises -> None:
+    # Twice round the first square and once back round the second: one
+    # piece for each side, wound 2 by the first and -1 by the second.
+    var flat = _Flat(even_odd=False)
+    for turn in range(3):
+        var corners: List[Point] = [(0, 0), (10, 0), (10, 10), (0, 10)]
+        if turn == 2:
+            corners.reverse()
+        flat.begin_loop(corners[0])
+        for k in range(1, 4):
+            flat.append_point(corners[k], -1, 0.0, 1.0)
+    var edges = _Pieces(flat, 8)
+    assert_equal(len(edges.pieces), 4)
+    for piece in edges.pieces:
+        assert_equal(abs(piece.winding_a), 2)
+        assert_equal(piece.winding_a, -2 * piece.winding_b)
 
 
 def main() raises:
