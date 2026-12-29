@@ -330,7 +330,8 @@ def _run_flags_program(arguments: String) raises -> String:
     it printed, then `EXIT:` and its exit status."""
     var test_file = String(call_location().file_name())
     var program = String(
-        test_file[byte = 0 : test_file.rfind("/") + 1], "_flags_program.mojo"
+        test_file[byte = 0 : test_file.rfind("/").or_else(-1) + 1],
+        "_flags_program.mojo",
     )
     return run_command(
         String("'", _built(program), "' ", arguments, " 2>&1; echo EXIT:$?")

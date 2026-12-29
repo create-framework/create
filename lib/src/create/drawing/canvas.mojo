@@ -867,7 +867,7 @@ struct Canvas(Movable, _GeometryTarget):
             canvas.circle(position, 10)
         ```
         """
-        var guard = _StyleGuard[origin_of(self)](_canvas=self)
+        var style_guard = _StyleGuard[origin_of(self)](_canvas=self)
         if fill._gradient:
             self.fill(fill._gradient.value())
         elif fill._pattern:
@@ -932,7 +932,7 @@ struct Canvas(Movable, _GeometryTarget):
         # `shadow_enabled=False` beside them wins.
         if shadow_enabled:
             self.shadow_enabled(shadow_enabled.value())
-        return guard^
+        return style_guard^
 
     def style(mut self, style: Style) -> _StyleGuard[origin_of(self)]:
         """Apply the parts `style` sets for a `with` block, then restore the
@@ -948,9 +948,9 @@ struct Canvas(Movable, _GeometryTarget):
             canvas.text("Score", (0, canvas.top() - 20))
         ```
         """
-        var guard = _StyleGuard[origin_of(self)](_canvas=self)
+        var style_guard = _StyleGuard[origin_of(self)](_canvas=self)
         self._style.apply(style, self._state.color_scheme)
-        return guard^
+        return style_guard^
 
     def _with_style(
         mut self, style: _ResolvedStyle
@@ -1769,7 +1769,7 @@ struct Canvas(Movable, _GeometryTarget):
         raises."""
         # `XML` creates missing folders, where every other capture raises: a
         # mistyped folder is likelier than a new one.
-        if not isdir(String(path[byte = : path.rfind("/") + 1])):
+        if not isdir(String(path[byte = : path.rfind("/").or_else(-1) + 1])):
             raise Error(
                 "cannot open the file (no such file or directory): ", path
             )

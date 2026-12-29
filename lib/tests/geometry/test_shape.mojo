@@ -412,12 +412,12 @@ def test_a_shape_holds_a_circle_in_its_band_only() raises -> None:
 def test_a_union_holds_a_shape_across_an_outline_s_start() raises -> None:
     # Two overlapping discs, the first circle starting at (100, 0) inside
     # the second: that point is a seam, not the rim.
-    var union = Shape(Circle((0, 0), 100), fill_rule=FillRule.NONZERO).add(
+    var joined = Shape(Circle((0, 0), 100), fill_rule=FillRule.NONZERO).add(
         Circle((50, 0), 100)
     )
-    assert_true(union.contains(Circle((90, 0), 20)))
-    assert_true(union.contains(_square(Point(100, 0), 10)))
-    assert_false(union.contains(Circle((150, 0), 20)))
+    assert_true(joined.contains(Circle((90, 0), 20)))
+    assert_true(joined.contains(_square(Point(100, 0), 10)))
+    assert_false(joined.contains(Circle((150, 0), 20)))
 
 
 def test_a_shape_holds_every_shape_in_its_band() raises -> None:

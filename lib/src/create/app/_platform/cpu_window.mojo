@@ -96,7 +96,9 @@ struct CPUWindow(Movable, NativeWindow):
         this size is drawn at the display's full density."""
         return self._native.sdl.get_window_size_in_pixels(self._native.handle)
 
-    def pixels(mut self) -> Pointer[UInt8, origin_of(self._pixels)]:
+    def pixels(
+        mut self,
+    ) -> Pointer[UInt8, origin_of(self._pixels[0])]:
         """Mutable RGBA8 framebuffer, row-major top-down,
         `width() * height() * 4` bytes. Write into it, then call
         `present()` to show it, stretched over the whole window.

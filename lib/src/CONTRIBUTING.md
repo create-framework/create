@@ -407,13 +407,18 @@ installs that one, so the library is found even on a system without `-devel` pac
 
 ## Mojo
 
-Create is on Mojo 1.2, and some older forms are gone or deprecated:
+Create is on Mojo 1.3, and some older forms are gone or deprecated:
 
 - Don't use `alias`; it is deprecated for `comptime`.
-- Don't use `UnsafePointer`; it is deprecated for `Pointer`.
+- Don't use `UnsafePointer`; it is removed. Use `Pointer`.
 - Don't use `fn`; it is removed. Use `def`.
 - Don't hold a `Pointer` to `Canvas` outside the guards in `canvas.mojo`; take the canvas as a `mut`
   argument or a `ref`.
+
+- `find` and `rfind` return an `Optional[Int]`. Never compare one with `-1`, which compiles and is
+  never equal, and don't slice to one that may be `None`, which slices to the end of the string.
+  Take the offset with `guard case .some(at) = text.find(":") else:`, or with `or_else`.
+- A `Pointer` built from the address 0 aborts, so check an address from C before building one.
 
 **Don't name anything `where`.** The compiler accepts it, but `mojo format` reserves it and fails on
 the file, which stops the commit.

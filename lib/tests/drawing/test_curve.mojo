@@ -688,7 +688,7 @@ def _covers(corners: List[Point], p: Point) -> Bool:
 
 def _distance_to(points: List[Point], p: Point) -> Float64:
     """How far `p` is from the polyline `points`."""
-    var nearest = Float64.MAX
+    var nearest = Float64.max
     for i in range(len(points) - 1):
         var a = points[i]
         var along = points[i + 1] - a

@@ -101,8 +101,8 @@ and a test run, a switch back to a branch, or an edit undone costs a copy.
 - **What each is built from:** the package from every file under `lib/src/create`, and the compiled
   library from `lib/src/native` and the packages its imports reach, which is every package but
   `files`. So a change under `lib/src/create` builds both, unless it is confined to `files`.
-- **What a build costs:** about 20 s for the package and 16 s for the compiled library, or about 50
-  s for the first build, while the compiler's own cache is empty.
+- **What a build costs:** about 20 s for the package and up to 30 s for the compiled library, or
+  about 50 s for the first build, while the compiler's own cache is empty.
 - **Another CPU:** set `CREATE_TARGET_CPU` to build the compiled library and the tests for another
   CPU, such as `x86-64-v3`. CI does, so that what one runner builds and caches serves runners with
   other CPUs too.

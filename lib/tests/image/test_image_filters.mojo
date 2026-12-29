@@ -84,7 +84,7 @@ def test_a_transparent_pixel_doesnt_tint_its_neighbours() raises -> None:
 def test_a_huge_blur_is_finite_and_keeps_a_solid_image() raises -> None:
     var color = Color(200, 100, 50, 180)
     var image = Image.solid(5, 3, color)
-    for radius in [1.0e6, Float64.MAX, Float64(1.0) / 0.0]:
+    for radius in [1.0e6, Float64.max, Float64(1.0) / 0.0]:
         _assert_same_pixels(image.blur(radius), image)
 
 

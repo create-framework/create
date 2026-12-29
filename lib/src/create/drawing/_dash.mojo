@@ -1307,8 +1307,8 @@ struct _Band(Movable):
         self.starts.append(len(self.points))
         self.sides = List[Float64](capacity=count)
         self.boxes = List[Tuple[Point, Point]](capacity=count)
-        var y_lo = Float64.MAX
-        var y_hi = -Float64.MAX
+        var y_lo = Float64.max
+        var y_hi = -Float64.max
         for k in range(count):
             var a = self.starts[k]
             var b = self.starts[k + 1]

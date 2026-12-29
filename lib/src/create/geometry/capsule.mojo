@@ -294,10 +294,10 @@ def _across(l: Line, p: Point) -> Float64:
     var along = l.end - l.start
     var length_squared = along.dot(along)
     if length_squared == 0.0:
-        return Float64.MAX
+        return Float64.max
     var t = (p - l.start).dot(along) / length_squared
     if t < 0.0 or t > 1.0:
-        return Float64.MAX
+        return Float64.max
     return p.distance(l.start + along * t)
 
 
@@ -355,7 +355,7 @@ def _spine_distance(l: Line, p: Polygon) -> Float64:
         return _spine_distance(l, p._outline())
     if l.intersects(p):
         return 0.0
-    var best = Float64.MAX
+    var best = Float64.max
     for i in range(len(p.vertices)):
         best = min(best, _spine_distance(l, p._edge(i)))
     return best

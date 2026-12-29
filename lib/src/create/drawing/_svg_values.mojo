@@ -90,8 +90,7 @@ def _parse_color(text: String, current: Color) raises -> Optional[Color]:
         return _parse_hue_color(value)
     var key = String(";", value, ":")
     var table = String(_NAMED_COLORS)
-    var at = table.find(key)
-    if at < 0:
+    guard case .some(at) = table.find(key) else:
         raise Error("unknown colour '", text, "'")
     var start = at + key.byte_length()
     return _parse_hex(String("#", table[byte = start : start + 6]))

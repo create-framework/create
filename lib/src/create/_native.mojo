@@ -183,8 +183,8 @@ def stale_source(library: String, source: String) -> String:
     the files' times is cleared by running it. An installed package keeps no source, and is not
     checked.
     """
-    var create_dir = String(source[byte = : source.rfind("/")])
-    var src = String(create_dir[byte = : create_dir.rfind("/")])
+    var create_dir = String(source[byte = : source.rfind("/").value()])
+    var src = String(create_dir[byte = : create_dir.rfind("/").value()])
     if not exists(src + "/native/libcreate.mojo"):
         return ""
     try:
@@ -347,7 +347,7 @@ def hand_over[T: Movable](var value: T) -> Int:
     Unlike a `Slot`, nothing on this side drops the cell, so the value
     changes hands without this side compiling its destructor. Each cell is
     taken exactly once, or the value leaks."""
-    var allocation = alloc(Layout[T](count=1))
+    var allocation = alloc(Layout[T](length=1))
     allocation.unsafe_ptr().unsafe_write(value^)
     return Int(allocation^.unsafe_leak())
 
@@ -357,7 +357,7 @@ def take[T: Deinitable & Movable](address: Int) -> T:
     a `Slot`'s, or one `hand_over` made."""
     var pointer = Pointer[T, MutUntrackedOrigin](unsafe_from_address=address)
     var value = pointer.unsafe_take_pointee()
-    dealloc(Allocation(unsafe_owned_ptr=pointer, layout=Layout[T](count=1)))
+    dealloc(Allocation(unsafe_owned_ptr=pointer, layout=Layout[T](length=1)))
     return value^
 
 

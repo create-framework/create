@@ -187,8 +187,8 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         if self.is_finished():
             # Put the start too far back for any duration to reach past now.
             # A paused run reads `_held` instead.
-            self._began = -Float64.MAX_FINITE
-            self._held = Float64.MAX_FINITE
+            self._began = -Float64.max_finite
+            self._held = Float64.max_finite
         self._duration = Float64(seconds)
 
     def delay(self) -> Float64:

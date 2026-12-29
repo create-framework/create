@@ -644,10 +644,7 @@ def _check_month(subject: StaticString, month: Int, at: SourceLocation):
 
 def _padded(value: Int, width: Int) -> String:
     """`value` written with zeros in front, to at least `width` digits."""
-    var digits = String(value)
-    while digits.byte_length() < width:
-        digits = "0" + digits
-    return digits^
+    return String(value).ascii_rjust(width, "0")
 
 
 def _local(seconds: Int64, millisecond: Int) -> Optional[DateTime]:

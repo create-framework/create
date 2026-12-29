@@ -22,6 +22,13 @@ def _one(d: String) raises -> Path:
     return subpaths[0].path.copy()
 
 
+def _assert_same(a: Path, b: Path) raises:
+    """That two paths print the same. A straight piece's control points can
+    differ in the last digit, since the compiler works out a constant one
+    without the fused multiply a program uses."""
+    assert_equal(String(a), String(b))
+
+
 def _assert_near(a: Point, b: Point) raises:
     assert_almost_equal(a.x, b.x, atol=1e-6)
     assert_almost_equal(a.y, b.y, atol=1e-6)
@@ -29,21 +36,21 @@ def _assert_near(a: Point, b: Point) raises:
 
 def test_lines_absolute_and_relative() raises -> None:
     var expected = Path((10, 20)).line_to((30, 20)).line_to((30, 50))
-    assert_equal(_one("M10 20 L30 20 L30 50"), expected)
-    assert_equal(_one("m10 20 l20 0 l0 30"), expected)
-    assert_equal(_one("M10 20 H30 V50"), expected)
-    assert_equal(_one("M10 20 h20 v30"), expected)
+    _assert_same(_one("M10 20 L30 20 L30 50"), expected)
+    _assert_same(_one("m10 20 l20 0 l0 30"), expected)
+    _assert_same(_one("M10 20 H30 V50"), expected)
+    _assert_same(_one("M10 20 h20 v30"), expected)
 
 
 def test_numbers_after_a_move_are_lines() raises -> None:
     var expected = Path((10, 20)).line_to((30, 20)).line_to((30, 50))
-    assert_equal(_one("M10 20 30 20 30 50"), expected)
-    assert_equal(_one("m10 20 20 0 0 30"), expected)
+    _assert_same(_one("M10 20 30 20 30 50"), expected)
+    _assert_same(_one("m10 20 20 0 0 30"), expected)
 
 
 def test_compact_numbers() raises -> None:
-    assert_equal(_one("M1.5.5L-1-2"), Path((1.5, 0.5)).line_to((-1, -2)))
-    assert_equal(_one("M1e1,2E-1 L+3 , 4"), Path((10, 0.2)).line_to((3, 4)))
+    _assert_same(_one("M1.5.5L-1-2"), Path((1.5, 0.5)).line_to((-1, -2)))
+    _assert_same(_one("M1e1,2E-1 L+3 , 4"), Path((10, 0.2)).line_to((3, 4)))
     assert_equal(
         _one("M0 0L1.12345678901234567890 0"),
         Path((0, 0)).line_to((1.1234567890123457, 0)),
@@ -56,8 +63,8 @@ def test_cubic_and_smooth_cubic() raises -> None:
         .bezier_to((0, 10), (10, 10), (10, 0))
         .bezier_to((10, -10), (20, -10), (20, 0))
     )
-    assert_equal(_one("M0 0 C0 10 10 10 10 0 S20 -10 20 0"), expected)
-    assert_equal(_one("M0 0 c0 10 10 10 10 0 s10 -10 10 0"), expected)
+    _assert_same(_one("M0 0 C0 10 10 10 10 0 S20 -10 20 0"), expected)
+    _assert_same(_one("M0 0 c0 10 10 10 10 0 s10 -10 10 0"), expected)
 
 
 def test_smooth_cubic_after_a_line_starts_at_the_point() raises -> None:
@@ -73,8 +80,8 @@ def test_quadratic_and_smooth_quadratic() raises -> None:
         .quadratic_to((5, 10), (10, 0))
         .quadratic_to((15, -10), (20, 0))
     )
-    assert_equal(_one("M0 0 Q5 10 10 0 T20 0"), expected)
-    assert_equal(_one("M0 0 q5 10 10 0 t10 0"), expected)
+    _assert_same(_one("M0 0 Q5 10 10 0 T20 0"), expected)
+    _assert_same(_one("M0 0 q5 10 10 0 t10 0"), expected)
     # After something other than a quadratic, `T`'s control is the point.
     assert_equal(
         _one("M0 0 L10 0 T20 0"),
@@ -122,7 +129,7 @@ def test_a_turned_elliptical_arc_ends_on_its_end() raises -> None:
 
 
 def test_an_arc_with_a_zero_radius_is_a_line() raises -> None:
-    assert_equal(_one("M0 0 A0 10 0 0 1 20 0"), Path((0, 0)).line_to((20, 0)))
+    _assert_same(_one("M0 0 A0 10 0 0 1 20 0"), Path((0, 0)).line_to((20, 0)))
 
 
 def test_closed_and_open_subpaths() raises -> None:
@@ -130,13 +137,13 @@ def test_closed_and_open_subpaths() raises -> None:
     assert_equal(len(subpaths), 2)
     assert_true(subpaths[0].closed)
     assert_false(subpaths[1].closed)
-    assert_equal(subpaths[1].path, Path((20, 0)).line_to((30, 0)))
+    _assert_same(subpaths[1].path, Path((20, 0)).line_to((30, 0)))
 
 
 def test_a_line_after_close_starts_where_the_subpath_began() raises -> None:
     var subpaths = _parse_path_data("M5 5 L10 5 L10 10 z l5 0")
     assert_equal(len(subpaths), 2)
-    assert_equal(subpaths[1].path, Path((5, 5)).line_to((10, 5)))
+    _assert_same(subpaths[1].path, Path((5, 5)).line_to((10, 5)))
     # A relative move after a close is from where the subpath began.
     var moved = _parse_path_data("M5 5 L10 5 Z m1 1 l1 0")
     assert_equal(moved[1].path, Path((6, 6)).line_to((7, 6)))

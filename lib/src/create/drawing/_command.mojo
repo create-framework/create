@@ -523,10 +523,10 @@ def _fill_box(c: RenderCommand) -> Tuple[Point, Vector]:
     if c.payload.isa[SectorPayload]():
         ref sector = c.payload[SectorPayload]
         return (sector.center, Vector(sector.r, sector.r))
-    var lo_x = Float64.MAX
-    var lo_y = Float64.MAX
-    var hi_x = -Float64.MAX
-    var hi_y = -Float64.MAX
+    var lo_x = Float64.max
+    var lo_y = Float64.max
+    var hi_x = -Float64.max
+    var hi_y = -Float64.max
     if c.payload.isa[TrianglePayload]():
         var g = c.payload[TrianglePayload].corners.copy()
         if c.stroke_grow != 0.0:

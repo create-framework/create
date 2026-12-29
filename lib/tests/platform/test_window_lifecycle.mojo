@@ -189,7 +189,7 @@ def test_a_rumbles_length_is_in_whole_milliseconds() raises -> None:
     assert_equal(_rumble_milliseconds(0.0004), 1)
     assert_equal(_rumble_milliseconds(0), 0)
     assert_equal(_rumble_milliseconds(-1), 0)
-    assert_equal(_rumble_milliseconds(1e300), UInt32.MAX)
+    assert_equal(_rumble_milliseconds(1e300), UInt32.max)
 
 
 def _attach_gamepad(window: CPUWindow, strengths: Int = 0) raises -> Int:

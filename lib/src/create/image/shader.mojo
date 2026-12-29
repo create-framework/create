@@ -1,5 +1,6 @@
 from std.iter import downcast
 from std.reflection import reflect
+from std.traits import is_trivially_copyable
 
 from create.color.color import Color, Color32
 from .pixel import Pixel
@@ -135,9 +136,7 @@ def _holds_float64[T: AnyType]() -> Bool:
 
 def _copies_bytes[T: AnyType]() -> Bool:
     """Whether copying a `T` copies its bytes and nothing else."""
-    comptime if conforms_to(T, Copyable):
-        return T.__copy_ctor_is_trivial
-    return False
+    return is_trivially_copyable[T]
 
 
 def _is_number[T: AnyType]() -> Bool:

@@ -79,11 +79,11 @@ def test_float_golden_vectors() raises -> None:
 
 
 def test_float_below_one_at_largest_draw() raises -> None:
-    # A state whose next raw draw is UInt64.MAX, the one most likely to round
+    # A state whose next raw draw is UInt64.max, the one most likely to round
     # up to 1.0 when it becomes a Float64
     var rng = Random(0)
     rng._s0 = 0
-    rng._s1 = UInt64.MAX
+    rng._s1 = UInt64.max
     var v = rng.float()
     assert_true(v < 1.0, "v=" + String(v))
 

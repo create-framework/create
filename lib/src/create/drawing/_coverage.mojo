@@ -224,7 +224,7 @@ def composite_coverage[
         var touches = 0
 
         @always_inline
-        def change(column: Int, key: Int, delta: Int) capturing:
+        def change(column: Int, key: Int, delta: Int) {mut touches, imm}:
             if delta == 0:
                 return
             changes[unsafe_offset=key * stride + column] += delta

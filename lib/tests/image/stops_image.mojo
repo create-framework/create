@@ -10,7 +10,7 @@ def main():
     if which == "buffer-size":
         _ = PixelBuffer(-1, 2)
     elif which == "buffer-overflow":
-        _ = PixelBuffer(Int.MAX, 2)
+        _ = PixelBuffer(Int.max, 2)
     elif which == "solid-size":
         _ = Image.solid(2, -1, Color.RED)
     elif which == "resize":

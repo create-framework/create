@@ -249,7 +249,7 @@ def _edge_distance(alpha: Float64, t: Float64) -> Float64:
         return t
     var s = sin(alpha)
     if s <= 0.0:
-        return Float64.MAX
+        return Float64.max
     return t / s
 
 

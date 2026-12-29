@@ -126,7 +126,7 @@ def test_count_that_would_overflow_the_end_raises() raises -> None:
     with assert_raises(
         contains="Animation.from_sheet: the frames must be on the sheet"
     ):
-        _ = Animation.from_sheet(_sheet(2, 1, 1), 1, 1, start=1, count=Int.MAX)
+        _ = Animation.from_sheet(_sheet(2, 1, 1), 1, 1, start=1, count=Int.max)
 
 
 def test_with_fps_shares_the_frames_at_another_rate() raises -> None:

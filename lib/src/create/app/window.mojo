@@ -52,7 +52,7 @@ struct Window(Copyable, Movable):
     var _design_w: Int
     var _design_h: Int
     var _pixel_density: Float64
-    """The density the program asked for, `Float64.MAX` for the display's:
+    """The density the program asked for, `Float64.max` for the display's:
     read back and drawn at no higher than the display's."""
     var _display_density: Float64
     """The window's pixels per logical pixel, measured by the windowed loops
@@ -82,7 +82,7 @@ struct Window(Copyable, Movable):
         self._autoscale = Autoscale.FIT
         self._design_w = 0
         self._design_h = 0
-        self._pixel_density = Float64.MAX
+        self._pixel_density = Float64.max
         self._display_density = 1.0
         self._title = ""
         self._resizable = True
@@ -159,7 +159,7 @@ struct Window(Copyable, Movable):
         the program.
         """
         if not density:
-            self._pixel_density = Float64.MAX
+            self._pixel_density = Float64.max
             return
         if not density.value() > 0.0:  # NaN included
             _stop(

@@ -162,7 +162,7 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
             # `--width=800` is `--width 800`.
             var flag = argument
             var joined = Optional[String]()
-            var equals = argument.find("=")
+            var equals = argument.find("=").or_else(-1)
             if argument.startswith("--") and equals > 0:
                 joined = String(
                     argument[byte = equals + 1 : argument.byte_length()]

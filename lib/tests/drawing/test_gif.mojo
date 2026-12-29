@@ -286,7 +286,7 @@ def test_a_failed_gif_write_raises_with_the_output_path() raises:
     comptime path = "/tmp/create_test_gif_write_failure.gif"
     var writer = GifWriter(path, 2, 2)
     # Make the partial file read-only after the header has been written.
-    writer._file.close()
+    writer._file.take().close()
     writer._file = open(String(path, ".partial"), "r")
     with assert_raises(
         contains=String("Canvas.start_recording: cannot write the GIF: ", path)

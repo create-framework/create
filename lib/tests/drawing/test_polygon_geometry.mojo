@@ -110,7 +110,7 @@ def _once() -> Color:
 
 
 def _distance(lines: List[Line], p: Point) -> Float64:
-    var d = Float64.MAX
+    var d = Float64.max
     for l in lines:
         d = min(d, p.distance(l.closest_point(p)))
     return d

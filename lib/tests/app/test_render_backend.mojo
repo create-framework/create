@@ -44,7 +44,8 @@ def _run_under(
     and its exit status."""
     var test_file = String(call_location().file_name())
     var program = String(
-        test_file[byte = 0 : test_file.rfind("/") + 1], "_backend_program.mojo"
+        test_file[byte = 0 : test_file.rfind("/").or_else(-1) + 1],
+        "_backend_program.mojo",
     )
     return run_command(
         String(

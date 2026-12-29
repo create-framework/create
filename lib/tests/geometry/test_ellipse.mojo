@@ -58,7 +58,7 @@ def test_moves() raises -> None:
 
 def _brute_closest(e: Ellipse, p: Point) -> Point:
     var best = Point(0.0, 0.0)
-    var best_distance = Float64.MAX
+    var best_distance = Float64.max
     for i in range(20000):
         var t = TAU * Float64(i) / 20000.0
         var q = e.position + Vector(

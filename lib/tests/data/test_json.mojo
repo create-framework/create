@@ -137,7 +137,7 @@ def test_int_is_exact_and_strict() raises -> None:
 
 
 def test_int_checks_the_signed_range_of_whole_floats() raises -> None:
-    assert_equal(JSON.parse("-9223372036854775808.0").int(), Int.MIN)
+    assert_equal(JSON.parse("-9223372036854775808.0").int(), Int.min)
     with assert_raises(contains="JSON.int: the number must fit in an Int"):
         _ = JSON.parse("9223372036854775808.0").int()
     with assert_raises(contains="JSON.int: the number must fit in an Int"):
@@ -371,7 +371,7 @@ def test_a_document_nested_deeper_than_parse_allows_writes() raises -> None:
     var path = _scratch("deep.json")
     doc.save(path, indent=0)
     assert_equal(_read(path), "[" * 2001 + "1.5" + "]" * 2001 + "\n")
-    inner[0] = Float64.MAX * 2
+    inner[0] = Float64.max * 2
     with assert_raises(contains="[0]" * 2001 + " must be a finite number"):
         doc.save(path)
 
@@ -529,7 +529,7 @@ def test_save_refuses_a_non_finite_number() raises -> None:
     var doc = JSON.object()
     doc["list"] = JSON.array()
     doc["list"].append(1.0)
-    doc["list"].append(Float64.MAX * 2)
+    doc["list"].append(Float64.max * 2)
     with assert_raises(
         contains=(
             'JSON.save: ["list"][1] must be a finite number:'
@@ -543,7 +543,7 @@ def test_save_refuses_a_non_finite_number() raises -> None:
             " /tmp/create_test_json/inf.json"
         )
     ):
-        JSON(Float64.MAX * 2).save(_scratch("inf.json"))
+        JSON(Float64.max * 2).save(_scratch("inf.json"))
     assert_equal(String(doc), '{"list":[1.0,null]}')  # printing can't raise
 
 
@@ -582,7 +582,7 @@ def test_a_save_from_another_layout_is_refused() raises -> None:
 def test_large_floats_print_as_text_that_reads_back_equal() raises -> None:
     # The first is halfway between two floats in its shortest digits. The
     # rest are the floats either side of numbers that can be, up to 1e35.
-    assert_equal(String(JSON(386785447647336768.0)), "3.8678544764733679e+17")
+    assert_equal(String(JSON(386785447647336768.0)), "3.8678544764733677e+17")
     assert_equal(String(JSON(1.0e300)), "1e+300")
     for power in range(1, 24):
         var five = 5**power

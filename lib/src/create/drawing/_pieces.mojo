@@ -141,8 +141,8 @@ def pieces_bounds(pieces: Pieces) -> Optional[Tuple[Int, Int, Int, Int]]:
     """`(x, y, width, height)`, the whole device pixels every piece lies
     in, with a pixel to spare on the right and below; `None` for no
     pieces."""
-    var lo = Point(Float64.MAX, Float64.MAX)
-    var hi = Point(-Float64.MAX, -Float64.MAX)
+    var lo = Point(Float64.max, Float64.max)
+    var hi = Point(-Float64.max, -Float64.max)
     _extend(lo, hi, pieces.fill_quads)
     _extend(lo, hi, pieces.stroke_quads)
     for polygon in pieces.fill_polygons:

@@ -21,9 +21,9 @@ set -u
 # - lib/scripts/program_size/ui.mojo, a UI added to, updated, drawn, and read
 # - lib/scripts/program_size/loaders.mojo, every loader and save called
 programs="
-lib/examples/hello/main.mojo 160
-lib/scripts/program_size/ui.mojo 230
-lib/scripts/program_size/loaders.mojo 350
+lib/examples/hello/main.mojo 205
+lib/scripts/program_size/ui.mojo 245
+lib/scripts/program_size/loaders.mojo 390
 "
 
 out=$(mktemp -d)

@@ -1036,8 +1036,8 @@ def fill_quad[
         slope[i] = e[3]
     for row in range(r0, r1):
         var yc = Float64(row) + 0.5
-        var lo = Float64.MAX
-        var hi = -Float64.MAX
+        var lo = Float64.max
+        var hi = -Float64.max
         for i in range(4):
             # Half-open in y, so a vertex on the centre line counts once
             # and a level edge not at all.
@@ -1078,8 +1078,8 @@ def fill_convex[
     var n = len(corners)
     if n < 3:
         return
-    var y_lo = Float64.MAX
-    var y_hi = -Float64.MAX
+    var y_lo = Float64.max
+    var y_hi = -Float64.max
     for p in corners:
         y_lo = min(y_lo, p.y)
         y_hi = max(y_hi, p.y)
@@ -1093,8 +1093,8 @@ def fill_convex[
         edges.append(_edge(a.x, a.y, b.x, b.y))
     for row in range(r0, r1):
         var yc = Float64(row) + 0.5
-        var lo = Float64.MAX
-        var hi = -Float64.MAX
+        var lo = Float64.max
+        var hi = -Float64.max
         for ref e in edges:
             if e[1] <= yc and yc < e[2]:
                 var x = e[0] + e[3] * (yc - e[1])

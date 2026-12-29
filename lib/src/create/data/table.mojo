@@ -182,7 +182,7 @@ struct Table(Copyable, Movable):
         self._check_row("Table.row", index)
         return self._rows[index]
 
-    def rows(ref self) -> Span[TableRow, origin_of(self._rows)]:
+    def rows(ref self) -> Span[TableRow, origin_of(self._rows[0])]:
         """Every row, in order, by reference: `for ref row in t.rows()`.
 
         Rows can be edited through it but not added or removed; that is

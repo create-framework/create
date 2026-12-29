@@ -627,7 +627,7 @@ anything else it needs from the root. There is no scene trait, on purpose: a tra
 same `update` and `enter` signatures on every scene, and they need to differ. So each scene has a
 field of its own type. To keep values of different types in one field or list instead, use `Variant`
 from `std.utils`, and check which type it holds with `isa[T]()`. A field typed by a trait can't do
-this, since Mojo 1.2 has no dynamic trait dispatch: a field holds one type, fixed when the program
+this, since Mojo 1.3 has no dynamic trait dispatch: a field holds one type, fixed when the program
 is compiled. See [lib/examples/scenes](../../../lib/examples/scenes/main.mojo).
 
 ## The window's size

@@ -206,7 +206,7 @@ def _exact(
 def _nearest(palette: List[UInt8], first: Int, r: Int, g: Int, b: Int) -> Int:
     """The palette's colour nearest `r`, `g`, `b`, from index `first` on."""
     var best = first
-    var best_distance = Int.MAX
+    var best_distance = Int.max
     for i in range(first, len(palette) // 3):
         var dr = r - Int(palette[i * 3])
         var dg = g - Int(palette[i * 3 + 1])
@@ -475,7 +475,8 @@ about 11 minutes."""
 struct GifWriter(Movable):
     """An animated GIF being written, looping forever when played."""
 
-    var _file: FileHandle
+    var _file: Optional[FileHandle]
+    """Open until `finish`, `discard`, or `cancel` closes it."""
     var path: String
     """Where the GIF ends up; it is written to `path + ".partial"` until
     `finish`."""
@@ -528,7 +529,7 @@ struct GifWriter(Movable):
 
     def _write(mut self, bytes: List[UInt8]) raises:
         try:
-            self._file.write_all(Span(bytes))
+            self._file.value().write_all(Span(bytes))
         except:
             raise Error(
                 "Canvas.start_recording: cannot write the GIF: ", self.path
@@ -590,7 +591,7 @@ struct GifWriter(Movable):
         var trailer: List[UInt8] = [0x3B]
         self._write(trailer)
         try:
-            self._file.close()
+            self._file.take().close()
         except:
             raise Error(
                 "Canvas.start_recording: cannot finish writing the GIF: ",
@@ -614,10 +615,11 @@ struct GifWriter(Movable):
         `path` as it was. Never raises: the file may already be closed, or
         gone with its folder, and the failure that led here is the one to
         report."""
-        try:
-            self._file.close()
-        except:
-            pass
+        if self._file:
+            try:
+                self._file.take().close()
+            except:
+                pass
         try:
             remove(self.path + ".partial")
         except:
@@ -626,7 +628,7 @@ struct GifWriter(Movable):
     def cancel(mut self) raises:
         """Close and delete the file, leaving `path` as it was."""
         try:
-            self._file.close()
+            self._file.take().close()
             remove(self.path + ".partial")
         except:
             raise Error(

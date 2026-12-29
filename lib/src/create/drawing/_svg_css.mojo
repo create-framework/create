@@ -82,13 +82,11 @@ def _without_comments(text: String) -> String:
     var out = String()
     var rest = text
     while True:
-        var start = rest.find("/*")
-        if start < 0:
+        guard case .some(start) = rest.find("/*") else:
             out += rest
             return out^
         out += String(rest[byte=:start])
-        var end = rest.find("*/", start + 2)
-        if end < 0:
+        guard case .some(end) = rest.find("*/", start + 2) else:
             return out^
         var after = String(rest[byte = end + 2 :])
         rest = after^
@@ -143,14 +141,12 @@ def _parse_declarations(text: String) -> List[_Declaration]:
     """A block's `name: value` declarations, names in lower case."""
     var declarations = List[_Declaration]()
     for piece in text.split(";"):
-        var at = piece.find(":")
-        if at < 0:
+        guard case .some(at) = piece.find(":") else:
             continue
         var name = String(String(piece[byte=:at]).strip()).lower()
         var value = String(String(piece[byte = at + 1 :]).strip())
         var important = False
-        var bang = value.find("!")
-        if bang >= 0:
+        if case .some(bang) = value.find("!"):
             var flag = String(String(value[byte = bang + 1 :]).strip()).lower()
             if flag == "important":
                 important = True
@@ -223,8 +219,7 @@ def _collect_stylesheets(element: XML, mut into: List[_CSSRule]) raises:
     """The rules of every `<style>` in or under `element`, in document
     order."""
     var name = element.name()
-    var at = name.rfind(":")
-    if at >= 0:
+    if case .some(at) = name.rfind(":"):
         var local = String(name[byte = at + 1 :])
         name = local^
     if name == "style":

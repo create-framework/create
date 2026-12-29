@@ -216,7 +216,7 @@ def _no_partial(scenario: Int) raises:
 def _write_text(path: String, text: String) raises:
     var f = open(path, "w")
     f.write(text)
-    f.close()
+    f^.close()
 
 
 def _corner(image: Image) -> Color:

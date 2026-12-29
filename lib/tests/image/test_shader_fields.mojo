@@ -115,7 +115,7 @@ def test_other_fields_are_refused_by_name() raises -> None:
     var include = getenv("LOGS")
     if not include:
         var here = String(call_location().file_name())
-        include = String(here[byte = 0 : here.rfind("/tests/")], "/src")
+        include = String(here[byte = 0 : here.rfind("/tests/").value()], "/src")
     var command = String("cd '", folder, "'")
     for i in range(len(cases)):
         with open(String(folder, "/", i, ".mojo"), "w") as file:

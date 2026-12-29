@@ -46,7 +46,7 @@ struct _Scanner(Movable):
             " at character ",
             self.position + 1,
             " of '",
-            String(StringSlice(unsafe_from_utf8=Span(self.bytes))),
+            String(StringSpan(unsafe_from_utf8=Span(self.bytes))),
             "'",
         )
 
@@ -160,9 +160,7 @@ struct _Scanner(Movable):
         ):
             self.position += 1
         return String(
-            StringSlice(
-                unsafe_from_utf8=Span(self.bytes)[start : self.position]
-            )
+            StringSpan(unsafe_from_utf8=Span(self.bytes)[start : self.position])
         )
 
     def expect(mut self, byte: StaticString) raises:

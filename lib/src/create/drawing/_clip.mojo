@@ -99,7 +99,9 @@ struct _ClipRows(Movable):
             touched.clear()
 
             @always_inline
-            def change(column: Int, delta: Int) capturing:
+            def change(
+                column: Int, delta: Int
+            ) {mut changes, mut stamps, mut touched, imm}:
                 if delta == 0:
                     return
                 changes[column] += delta

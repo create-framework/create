@@ -3,6 +3,7 @@ reading and writing whole files, numbering files, and listing and creating
 folders."""
 
 from std.ffi import _Global, external_call, get_errno
+from std.io import IOError
 from std.os import abort, listdir, makedirs, remove, stat
 from std.os.path import exists, islink, realpath
 from std.pathlib import cwd
@@ -31,7 +32,7 @@ def _caller_relative(path: String) -> String:
     if path.startswith("/"):
         return path
     var file = String(call_location[inline_count=2]().file_name())
-    var folder = String(file[byte = : file.rfind("/") + 1])
+    var folder = String(file[byte = : file.rfind("/").or_else(-1) + 1])
     if not folder.startswith("/"):
         try:
             folder = String(cwd() / folder)
@@ -42,42 +43,38 @@ def _caller_relative(path: String) -> String:
     return folder + path
 
 
-def _file_open_error(
-    path: String, error: Error, opened: Optional[String] = None
-) -> Error:
-    """An open failure with the system's reason and the path at the end.
-
-    `opened` is the file actually opened, when it isn't `path`: a save opens
-    its temporary file, but the message names the file being saved.
-    """
-    # The standard library includes the path before the OS reason.
-    var message = String(error)
-    var prefix = String("Failed to open file '", opened.or_else(path), "': ")
-    if message.startswith(prefix):
-        var reason = String(message[byte = prefix.byte_length() :]).lower()
-        return Error("cannot open the file (", reason, "): ", path)
-    return Error("cannot open the file: ", path)
+def _file_open_error(path: String, error: IOError) -> Error:
+    """An open failure with the system's reason and the path at the end."""
+    return _file_error("open", path, error)
 
 
-def _file_read_error(path: String, error: Error) -> Error:
+def _file_read_error(path: String, error: IOError) -> Error:
     """A read failure with the system's reason and the path at the end."""
-    return _file_io_error("read", "Failed to read from file: ", path, error)
+    return _file_error("read", path, error)
 
 
-def _file_write_error(path: String, error: Error) -> Error:
+def _file_write_error(path: String, error: IOError) -> Error:
     """A write failure with the system's reason and the path at the end."""
-    return _file_io_error("write", "Failed to write to file: ", path, error)
+    return _file_error("write", path, error)
 
 
-def _file_io_error(
-    verb: String, prefix: String, path: String, error: Error
-) -> Error:
-    # The standard library puts the OS reason after a fixed prefix.
-    var message = String(error)
-    if message.startswith(prefix):
-        var reason = String(message[byte = prefix.byte_length() :]).lower()
+def _file_error(verb: String, path: String, error: IOError) -> Error:
+    if case .some(reason) = _system_reason(error):
         return Error("cannot ", verb, " the file (", reason, "): ", path)
     return Error("cannot ", verb, " the file: ", path)
+
+
+def _system_reason(error: IOError) -> Optional[String]:
+    """The operating system's reason for `error`, such as `no such file or
+    directory`, or `None` when the failure didn't come from it."""
+    # The standard library writes `<operation> <path>: <reason> (os error N)`.
+    var message = String(error)
+    guard case .some(end) = message.rfind(" (os error ") else:
+        return None
+    var before = String(message[byte=:end])
+    guard case .some(colon) = before.rfind(": ") else:
+        return None
+    return String(before[byte = colon + 2 :]).lower()
 
 
 def _open_file(path: String, mode: String) raises -> FileHandle:
@@ -123,7 +120,7 @@ def _write_text_file(path: String, text: String) raises:
         file = open(partial.path, "w")
     except e:
         _remove_if_there(partial.path)
-        raise _file_open_error(path, e, opened=partial.path)
+        raise _file_open_error(path, e)
     var error: Optional[Error] = None
     try:
         file.write_all(text.as_bytes())
@@ -133,13 +130,14 @@ def _write_text_file(path: String, text: String) raises:
         error = Error(
             "cannot write the file (", String(get_errno()).lower(), "): ", path
         )
-    if not error:
+    if error:
+        _ = file^  # closed as it is dropped, before it is removed
+    else:
         try:
-            file.close()
+            file^.close()
         except e:
             error = _file_write_error(path, e)
     if error:
-        _ = file^  # closed as it is dropped, before it is removed
         _remove_if_there(partial.path)
         raise error.take()
     _replace_with_partial(path, partial)
@@ -177,7 +175,7 @@ def _partial_file(path: String) raises -> _PartialFile:
         target = _link_target(path)
     if _names_a_folder(target):
         raise Error("cannot open the file (is a directory): ", path)
-    var slash = target.rfind("/")
+    var slash = target.rfind("/").value()
     var folder = String(target[byte=:slash])
     if folder != "":
         _make_folder(folder)
@@ -194,7 +192,7 @@ def _partial_file(path: String) raises -> _PartialFile:
 
 def _names_a_folder(path: String) -> Bool:
     """Whether the way `path` ends means it can only be a folder."""
-    var name = path[byte = path.rfind("/") + 1 :]
+    var name = path[byte = path.rfind("/").or_else(-1) + 1 :]
     return name == "" or name == "." or name == ".."
 
 
@@ -243,7 +241,10 @@ def _link_target(path: String) raises -> String:
         if link.startswith("/"):
             target = link
         else:
-            target = String(target[byte = : target.rfind("/") + 1]) + link
+            target = (
+                String(target[byte = : target.rfind("/").or_else(-1) + 1])
+                + link
+            )
     raise Error(
         "cannot open the file (too many levels of symbolic links): ", path
     )
@@ -294,7 +295,9 @@ def _replace_with_partial(path: String, partial: _PartialFile) raises:
     except e:
         _remove_if_there(partial.path)
         raise Error("cannot replace the file (", e, "): ", path)
-    _sync_folder(String(partial.target[byte = : partial.target.rfind("/")]))
+    _sync_folder(
+        String(partial.target[byte = : partial.target.rfind("/").value()])
+    )
 
 
 def _sync_file(path: String, partial: String) raises:
@@ -303,9 +306,7 @@ def _sync_file(path: String, partial: String) raises:
     var synced = False
     try:
         with open(partial, "r") as handle:
-            synced = (
-                external_call["fsync", Int32](Int32(handle._get_raw_fd())) == 0
-            )
+            synced = external_call["fsync", Int32](handle._get_raw_fd()) == 0
     except:
         pass
     if not synced:
@@ -317,7 +318,7 @@ def _sync_file(path: String, partial: String) raises:
 def _synced(file: FileHandle) -> Bool:
     """Whether an open file's data reached the disk; on `False`, `errno`
     says why."""
-    return external_call["fsync", Int32](Int32(file._get_raw_fd())) == 0
+    return external_call["fsync", Int32](file._get_raw_fd()) == 0
 
 
 def _sync_folder(folder: String):
@@ -326,7 +327,7 @@ def _sync_folder(folder: String):
     failure is ignored: the rename has already happened."""
     try:
         with open(folder if folder != "" else "/", "r") as handle:
-            _ = external_call["fsync", Int32](Int32(handle._get_raw_fd()))
+            _ = external_call["fsync", Int32](handle._get_raw_fd())
     except:
         pass
 
@@ -369,11 +370,7 @@ def _make_folder(folder: String) raises:
     try:
         makedirs(folder, exist_ok=True)
     except e:
-        # The standard library ends its message with `Err: <reason>`.
-        var message = String(e)
-        var at = message.rfind("Err: ")
-        if at >= 0:
-            var reason = String(message[byte = at + 5 :]).lower()
+        if case .some(reason) = _system_reason(e):
             raise Error("cannot create the folder (", reason, "): ", folder)
         raise Error("cannot create the folder: ", folder)
 
@@ -415,10 +412,10 @@ def _numbered_path(path: String) raises -> String:
     highest number already used; after that the count is kept here, so a
     save every frame doesn't read the folder every frame.
     """
-    var slash = path.rfind("/")
+    var slash = path.rfind("/").or_else(-1)
     var folder = String(path[byte = : slash + 1])
     var name = String(path[byte = slash + 1 :])
-    var dot = name.rfind(".")
+    var dot = name.rfind(".").or_else(-1)
     var stem = name
     var extension = String()
     if dot > 0:
@@ -438,7 +435,7 @@ def _numbered_path(path: String) raises -> String:
         last = _highest_number(folder, stem + "-", extension)
     var number = last + 1
     numbers[].last[key] = number
-    return folder + stem + "-" + _padded(number) + extension
+    return folder + stem + "-" + String(number).ascii_rjust(4, "0") + extension
 
 
 def _real_folder(folder: String) raises -> String:
@@ -457,15 +454,14 @@ def _real_folder(folder: String) raises -> String:
     if exists(path):
         var real = realpath(path)
         return String() if real == "/" else real
-    var slash = path.rfind("/")
-    if slash < 0:
+    guard case .some(slash) = path.rfind("/") else:
         return path
     var parent = _real_folder(String(path[byte=:slash]))
     var name = String(path[byte = slash + 1 :])
     if name == ".":
         return parent
     if name == "..":
-        return String(parent[byte = : max(parent.rfind("/"), 0)])
+        return String(parent[byte = : parent.rfind("/").or_else(0)])
     return parent + "/" + name
 
 
@@ -497,14 +493,6 @@ def _highest_number(folder: String, prefix: String, extension: String) -> Int:
         if all_digits:
             highest = max(highest, number)
     return highest
-
-
-def _padded(number: Int) -> String:
-    """`number` with zeros before it, to four digits at least."""
-    var digits = String(number)
-    while digits.byte_length() < 4:
-        digits = "0" + digits
-    return digits
 
 
 def _sorted_names(folder: String) raises -> List[String]:

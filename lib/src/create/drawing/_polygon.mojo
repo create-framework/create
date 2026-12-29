@@ -915,7 +915,7 @@ def _meet(
     # corner's first point or on from its last. A corner of one point is
     # where the two moved lines cross, and moves along both as the offset
     # grows, so there the line runs both ways.
-    var inf = Float64.MAX
+    var inf = Float64.max
     for a in range(-1, len(start) - 1):
         var p = start[0] if a < 0 else start[a]
         var u = before if a < 0 else start[a + 1] - start[a]
@@ -1242,7 +1242,7 @@ def _rim_corners(
     for run in runs:
         var p = ends[run.start].point
         var directions = List[Vector]()
-        var shortest = Float64.MAX
+        var shortest = Float64.max
         var last_piece = -1
         for k in range(run.start, run.stop):
             # A piece with both ends here counts once, by its start, as a

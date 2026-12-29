@@ -40,7 +40,7 @@ def _float_text(value: Float64) -> String:
     """
     var text = String(value)
     # An infinite value is left as it is, and so is NaN, which fails both.
-    if not (9007199254740992.0 <= abs(value) <= Float64.MAX_FINITE):
+    if not (9007199254740992.0 <= abs(value) <= Float64.max_finite):
         return text
     try:
         if atof(text) == value:
@@ -48,9 +48,8 @@ def _float_text(value: Float64) -> String:
         # Halfway: `text` is digits, a point, digits, and an exponent.
         var parts = String(abs(value)).split("e")
         var mantissa = String(parts[0])
-        var point = mantissa.find(".")
         var digits = mantissa.replace(".", "")
-        var whole = point if point >= 0 else digits.byte_length()
+        var whole = mantissa.find(".").or_else(digits.byte_length())
         var exponent = Int(String(parts[1])) + whole - 17
         digits += "0" * (17 - digits.byte_length())
         for step in [-1, 1]:

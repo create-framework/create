@@ -128,7 +128,7 @@ struct MemorySurface(Movable):
         """The pixels, handed over without a copy."""
         return self.data^
 
-    def surface(mut self) -> Surface[origin_of(self.data)]:
+    def surface(mut self) -> Surface[origin_of(self.data[0])]:
         """Borrow this buffer as a `Surface` for the raster primitives."""
         return Surface(self.data.unsafe_ptr(), self.width, self.height)
 

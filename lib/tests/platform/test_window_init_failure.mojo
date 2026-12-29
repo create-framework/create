@@ -15,7 +15,7 @@ def test_init_video_failure_reports_sdl_error() raises -> None:
     _ = setenv("SDL_VIDEODRIVER", "bogus_driver_xyz", True)
     try:
         with assert_raises(contains="SDL_Init(SDL_INIT_VIDEO) failed"):
-            var w = CPUWindow("t", 100, 100)
+            _ = CPUWindow("t", 100, 100)
     finally:
         _ = setenv("SDL_VIDEODRIVER", original, True)
 

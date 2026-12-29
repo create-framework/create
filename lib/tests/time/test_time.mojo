@@ -363,7 +363,7 @@ def test_a_mode_other_than_on_demand_wakes_at_once() raises -> None:
 def test_an_idle_on_demand_run_waits_for_an_event() raises -> None:
     var time = Time()
     time.set_frame_mode(FrameMode.ON_DEMAND)
-    assert_equal(time._wake_time(every_frame=False).value(), Float64.MAX)
+    assert_equal(time._wake_time(every_frame=False).value(), Float64.max)
 
 
 def test_a_request_or_every_frame_wakes_at_once() raises -> None:
@@ -390,7 +390,7 @@ def test_requests_last_until_the_next_frame_starts() raises -> None:
     time.request_frame()
     time._request_frame_at(0.5)
     time._advance(16_000_000)
-    assert_equal(time._wake_time(every_frame=False).value(), Float64.MAX)
+    assert_equal(time._wake_time(every_frame=False).value(), Float64.max)
 
 
 def test_a_redraw_is_needed_only_on_demand() raises -> None:

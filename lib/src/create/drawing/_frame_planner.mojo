@@ -131,7 +131,7 @@ from create.color.color import Color
 from create.drawing.gradient import Gradient, _RAMP_SIZE
 
 comptime _EMPTY_BOX = SIMD[DType.float32, 4](
-    Float32.MAX, Float32.MAX, -Float32.MAX, -Float32.MAX
+    Float32.max, Float32.max, -Float32.max, -Float32.max
 )
 """A box around nothing, which growing by another box makes that box."""
 comptime _IMAGE_SLOTS = 12
@@ -334,7 +334,7 @@ struct FramePlanner(Movable):
     """The samples along each axis of a pixel a mask built on the CPU is
     antialiased with: the CPU's at the frame's antialiasing level."""
 
-    def __init__(out self, max_texture_size: Int = Int.MAX):
+    def __init__(out self, max_texture_size: Int = Int.max):
         """A planner with nothing in its textures, which `atlas_texture` and
         `ramp_texture` make. `max_texture_size` is the most texels a side of
         a texture may have."""
@@ -658,10 +658,10 @@ struct FramePlanner(Movable):
         if count <= first:
             return
         var batch = self.first_index
-        var lo_x = Float64.MAX
-        var lo_y = Float64.MAX
-        var hi_x = -Float64.MAX
-        var hi_y = -Float64.MAX
+        var lo_x = Float64.max
+        var lo_y = Float64.max
+        var hi_x = -Float64.max
+        var hi_y = -Float64.max
         for i in range(first, count):
             var at = i * _VERTEX_FLOATS
             var x = Float64(self.vertices.data[at])

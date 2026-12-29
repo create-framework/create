@@ -96,7 +96,7 @@ def test_sample_outside_the_sound_is_silence() raises -> None:
 
 
 def test_sample_of_int16_min_is_minus_one() raises -> None:
-    var s = Sound(_samples=[Int16.MIN], _channels=1, _sample_rate=8000)
+    var s = Sound(_samples=[Int16.min], _channels=1, _sample_rate=8000)
     assert_equal(s.sample(0), -1.0)
 
 

@@ -125,10 +125,10 @@ def _analytic_uncovered(
     var cut = interior.shrunk(c.paint.shadow_spread)
     var soft = BlurredSilhouette(cut, c.paint.shadow_blur)
     var lb = interior.bounds()
-    var x0 = Int.MAX
-    var y0 = Int.MAX
-    var x1 = Int.MIN
-    var y1 = Int.MIN
+    var x0 = Int.max
+    var y0 = Int.max
+    var x1 = Int.min
+    var y1 = Int.min
     for corner in range(4):
         var p = m._apply_xy(
             lb[2] if corner == 1 or corner == 2 else lb[0],
@@ -279,10 +279,10 @@ def _text_layer(
         glyphs = text.layout(
             payload.text, 0.0, 0.0, payload.style[], sf, blur, wrap
         )
-    var x0 = Int.MAX
-    var y0 = Int.MAX
-    var x1 = Int.MIN
-    var y1 = Int.MIN
+    var x0 = Int.max
+    var y0 = Int.max
+    var x1 = Int.min
+    var y1 = Int.min
     for ref g in glyphs:
         if upright:
             x0 = min(x0, g.x)

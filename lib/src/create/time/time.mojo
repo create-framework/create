@@ -276,7 +276,7 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
             return None
         if self._frame_wanted_at:
             return self._frame_wanted_at.value()
-        return Float64.MAX
+        return Float64.max
 
     def _keeps_last_image(self, drew: Bool, recording: Bool) -> Bool:
         """Whether the loop keeps the last image rather than presenting this

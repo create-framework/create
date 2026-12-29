@@ -102,7 +102,7 @@ Row `index`, from 0 to `row_count() - 1`, by reference. An index outside that ra
 ### `rows`
 
 ```mojo
-def rows(ref self) -> Span[TableRow, origin_of(self._rows)]
+def rows(ref self) -> Span[TableRow, origin_of(self._rows["element"])]
 ```
 
 Every row, in order, by reference: `for ref row in t.rows()`.
