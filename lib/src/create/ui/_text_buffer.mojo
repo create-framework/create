@@ -4,6 +4,7 @@ from std.sys.info import CompilationTarget
 
 from create.input.key import Key
 from create.input.keyboard_event import KeyboardEvent
+from create.drawing._text import _is_variation_selector
 
 from create.app import App
 
@@ -30,7 +31,8 @@ struct _TextBuffer(Copyable, Movable):
     end, as the system's own fields do. The command shortcuts follow the
     letter printed on the key, so they are where the user expects on any
     layout. Every edit and move is by whole characters, so a multi-byte
-    UTF-8 character is never split. `text` can be reassigned: the caret and
+    UTF-8 character is never split, nor is a variation selector parted from
+    the character it follows. `text` can be reassigned: the caret and
     the selection are kept inside it and on character boundaries.
     """
 
@@ -307,10 +309,18 @@ struct _TextBuffer(Copyable, Movable):
 
     def _continues(self, offset: Int) -> Bool:
         """Whether the byte at `offset` continues a character rather than
-        starting one: UTF-8 continuation bytes are 0b10xxxxxx."""
+        starting one: UTF-8 continuation bytes are 0b10xxxxxx, and a
+        variation selector is part of the character before it."""
         if offset >= self.text.byte_length():
             return False
-        return (self.text.as_bytes()[offset] & 0xC0) == 0x80
+        var byte = self.text.as_bytes()[offset]
+        if byte < 0x80:
+            return False
+        if (byte & 0xC0) == 0x80:
+            return True
+        for codepoint in self.text[byte=offset:].codepoints():
+            return _is_variation_selector(Int(codepoint))
+        return False
 
     def _previous_boundary(self, offset: Int) -> Int:
         if offset == 0:

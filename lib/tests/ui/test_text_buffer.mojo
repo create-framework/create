@@ -93,6 +93,27 @@ def test_caret_moves_by_characters_and_stops_at_the_ends() raises -> None:
     assert_equal(field.before_caret(), "aé")
 
 
+def test_a_variation_selector_stays_with_its_character() raises -> None:
+    # One selector of each block, three and four bytes long.
+    for selector in [0xFE0F, 0xE0100]:
+        var sun = String(
+            "☀", Codepoint(unsafe_unchecked_codepoint=UInt32(selector))
+        )
+        var field = _TextBuffer("a" + sun + "b")
+        field.move_left()
+        assert_equal(field.before_caret(), "a" + sun)
+        field.move_left()
+        assert_equal(field.before_caret(), "a")
+        field.move_right()
+        assert_equal(field.before_caret(), "a" + sun)
+        field.delete_backward()
+        assert_equal(field.text, "ab")
+        field.insert(sun)
+        field.move_left()
+        field.delete_forward()
+        assert_equal(field.text, "ab")
+
+
 def test_held_backspace_keeps_deleting() raises -> None:
     # A second KeyDown while held is an auto-repeat, which repeats the edit.
     var field = _TextBuffer("abc")

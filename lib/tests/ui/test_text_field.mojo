@@ -97,6 +97,15 @@ def test_a_click_places_the_caret() raises -> None:
     assert_equal(form.fields[0].text(), "Xhello")
 
 
+def test_a_click_after_an_emoji_lands_past_its_variation_selector() raises:
+    var form = _Form()
+    form.fields[0].set_text("☀\uFE0F")
+    form.frame()
+    form.click((_FIRST.position.x + _FIRST.width / 2 - 12, 40))
+    form.type("x")
+    assert_equal(form.fields[0].text(), "☀\uFE0Fx")
+
+
 def test_text_input_follows_focus() raises -> None:
     var form = _Form()
     form.frame()
