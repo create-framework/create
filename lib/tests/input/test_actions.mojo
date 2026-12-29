@@ -163,6 +163,30 @@ def test_a_key_binding_reads_the_keyboard_in_any_players_map() raises:
     assert_true(app.input.just_pressed("jump", player=1))
 
 
+def test_every_player_can_read_the_built_in_actions() raises:
+    var app = App()
+    app.input._gamepads._connect(1, "Pad one")
+    app.input._gamepads._connect(2, "Pad two")
+    _read(app)
+    var built_in: List[Action] = [
+        Action.FULLSCREEN,
+        Action.QUIT,
+        Action.UI_UP,
+        Action.UI_DOWN,
+        Action.UI_LEFT,
+        Action.UI_RIGHT,
+        Action.UI_ACCEPT,
+        Action.UI_BACK,
+        Action.UI_NEXT,
+        Action.UI_PREVIOUS,
+    ]
+    for player in range(2):
+        for action in built_in:
+            assert_false(app.input.is_pressed(action, player=player))
+    # The keys are player 0's alone.
+    assert_equal(len(app.input.bindings(Action.FULLSCREEN, player=1)), 0)
+
+
 def _is_jumping(app: App) -> Bool:
     """Read an action through an immutable `App`."""
     return app.input.is_pressed("jump")
