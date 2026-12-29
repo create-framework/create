@@ -160,6 +160,33 @@ def test_leaving_an_untouched_field_keeps_the_programs_value() raises -> None:
     assert_false(driver.field.just_changed())
 
 
+def test_typing_the_shown_number_again_wins_over_the_programs() raises -> None:
+    # The field still shows the 2 it had when the program sets 5.
+    var driver = _Driver(NumberField(2, 1, 8, _RECT))
+    driver.click(_FIELD)
+    driver.field.value = 5
+    driver.key(Key.BACKSPACE)
+    driver.type("2")
+    driver.key(Key.ENTER)
+    assert_equal(driver.field.value, 2.0)
+    # Typed over the selected text, so the text never changes.
+    driver.field.value = 5
+    driver.field._field.select_all()
+    driver.type("2")
+    driver.key(Key.ENTER)
+    assert_equal(driver.field.value, 2.0)
+
+
+def test_a_key_that_edits_nothing_keeps_the_programs_value() raises -> None:
+    var driver = _Driver(NumberField(2, 1, 8, _RECT))
+    driver.click(_FIELD)
+    driver.field.value = 5
+    driver.key(Key.END)
+    driver.key(Key.DELETE)  # nothing after the caret to delete
+    driver.key(Key.ENTER)
+    assert_equal(driver.field.value, 5.0)
+
+
 def test_typing_that_isnt_finite_puts_the_value_back() raises -> None:
     for text in ["nan", "inf", "-inf"]:
         var driver = _Driver(NumberField(2, 1, 8, _RECT))

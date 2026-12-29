@@ -339,6 +339,7 @@ struct TextField(
         kept whole, even past `max_length`, which limits only typing and
         pasting."""
         self._buffer.text = text
+        self._buffer.edited = False
         self._last_text = text
 
     def max_length(self) -> Optional[Int]:

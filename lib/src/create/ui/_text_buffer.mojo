@@ -39,6 +39,10 @@ struct _TextBuffer(Copyable, Movable):
     var max_length: Optional[Int]
     """The most characters typing and pasting can bring `text` to; `None`
     for no limit. Text assigned directly is kept as it is."""
+    var edited: Bool
+    """Whether anything was typed, pasted, or deleted since a `TextField`'s
+    text was last set, even an edit that left `text` as it was, such as a
+    character typed over the same one."""
     var _caret: Int
     """Byte offset of the caret into `text`. Read through `_clamp`, because
     `text` can be reassigned under it."""
@@ -59,6 +63,7 @@ struct _TextBuffer(Copyable, Movable):
         """Start with `text` already typed, the caret after it."""
         self.text = text
         self.max_length = max_length
+        self.edited = False
         self._caret = text.byte_length()
         self._anchor = self._caret
         self.scroll = 0
@@ -281,6 +286,9 @@ struct _TextBuffer(Copyable, Movable):
         return True
 
     def _replace(mut self, start: Int, end: Int, replacement: String):
+        if start == end and not replacement:
+            return  # such as Backspace at the start: nothing to do
+        self.edited = True
         self.text = (
             String(self.text[byte=0:start])
             + replacement
