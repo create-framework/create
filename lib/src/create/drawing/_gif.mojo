@@ -467,6 +467,11 @@ def encode_frame(
     return EncodedFrame(bytes^, q.transparent, left, top, width, height)
 
 
+comptime _MAX_DELAY = 65535
+"""The longest a GIF frame can be shown, in hundredths of a second: 16 bits,
+about 11 minutes."""
+
+
 struct GifWriter(Movable):
     """An animated GIF being written, looping forever when played."""
 
@@ -477,7 +482,7 @@ struct GifWriter(Movable):
     var width: Int
     var height: Int
     var frames: Int
-    """Frames written so far."""
+    """Frames written so far, one written again for its delay counted once."""
 
     def __init__(out self, path: String, width: Int, height: Int) raises:
         if width <= 0 or height <= 0:
@@ -534,7 +539,11 @@ struct GifWriter(Movable):
     ) raises:
         """Write a frame from `encode_frame`, shown for `delay` hundredths of
         a second, then disposed of as `dispose` says (`DISPOSE_KEEP` or
-        `DISPOSE_BACKGROUND`)."""
+        `DISPOSE_BACKGROUND`).
+
+        A GIF frame's delay is at most `_MAX_DELAY`, so a frame shown for
+        longer is written again for the rest of it: drawn over itself, or
+        once more after it is cleared, it looks the same."""
         if (
             frame.left < 0
             or frame.top < 0
@@ -546,6 +555,20 @@ struct GifWriter(Movable):
                 " image: "
                 + self.path
             )
+        var left = max(delay, 0)
+        while True:
+            var shown = min(left, _MAX_DELAY)
+            self._write_control(frame, shown, dispose)
+            self._write(frame.bytes)
+            left -= shown
+            if left == 0:
+                break
+        self.frames += 1
+
+    def _write_control(
+        mut self, frame: EncodedFrame, delay: Int, dispose: Int
+    ) raises:
+        """Write the graphic control extension that goes before `frame`."""
         var control = List[UInt8]()
         control.append(0x21)  # graphic control extension
         control.append(0xF9)
@@ -554,14 +577,12 @@ struct GifWriter(Movable):
         if frame.transparent:
             flags |= 1
         control.append(UInt8(flags))
-        _u16(control, max(delay, 0))
+        _u16(control, delay)
         control.append(
             UInt8(frame.transparent.value()) if frame.transparent else 0
         )
         control.append(0)
         self._write(control)
-        self._write(frame.bytes)
-        self.frames += 1
 
     def finish(mut self) raises:
         """Write the trailer, close the file, and move it to `path`, replacing
