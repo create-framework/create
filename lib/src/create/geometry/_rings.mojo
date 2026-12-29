@@ -30,6 +30,11 @@ from ._shared import (
 )
 
 
+comptime _COORDINATE_ROUNDING = 1.0 / Float64(1 << 48)
+"""How far, as a fraction of the largest coordinate, a point worked out in a
+few steps may be from where it should be: 16 steps of a `Float64`."""
+
+
 trait _Edges:
     """A region as closed loops of edges, and the rule that says what they
     enclose."""
@@ -574,31 +579,52 @@ def _area[E: _Edges](region: E) -> Float64:
 
 
 def _centroid[E: _Edges](region: E) -> Point:
-    """The centroid of the area enclosed, by Green's theorem over the rim
-    as `_area` reads it; with no area, the mean of the edges' starts (the
-    origin for none)."""
+    """The centroid of the area enclosed, over the rim as `_area` reads it;
+    with no area, the mean of the edges' starts (the origin for none)."""
+    var center = _center_of_area(_pieces[inside_left=True](region)[0])
+    return center.value() if center else _mean_start(region)
+
+
+def _center_of_area(edges: List[Line]) -> Optional[Point]:
+    """The centroid of the area the closed loops of `edges` wind round, by
+    Green's theorem, or none where they wind round no area: none beyond what
+    rounding their points could make of points in a line."""
+    if len(edges) == 0:
+        return None
+    # Measured from a point of the loops, so that their distance from the
+    # origin adds no rounding of its own.
+    var origin = edges[0].start
     var area2 = 0.0
-    var cx = 0.0
-    var cy = 0.0
-    for piece in _pieces[inside_left=True](region)[0]:
-        var a = piece.start
-        var b = piece.end
-        var cross = Vector(a).cross(Vector(b))
+    var x = 0.0
+    var y = 0.0
+    var length = 0.0
+    var largest = 0.0
+    for e in edges:
+        var a = e.start - origin
+        var b = e.end - origin
+        var cross = a.cross(b)
         area2 += cross
-        cx += (a.x + b.x) * cross
-        cy += (a.y + b.y) * cross
-    if area2 != 0.0:
-        return Point(cx / (3.0 * area2), cy / (3.0 * area2))
+        x += (a.x + b.x) * cross
+        y += (a.y + b.y) * cross
+        length += a.distance(b)
+        largest = max(largest, max(abs(e.start.x), abs(e.start.y)))
+    if abs(area2) <= _COORDINATE_ROUNDING * largest * length:
+        return None
+    return origin + Vector(x, y) * (1.0 / (3.0 * area2))
+
+
+def _mean_start[E: _Edges](region: E) -> Point:
+    """The mean of the edges' starts, or the origin for no edges."""
     var n = region._edge_count()
     if n == 0:
         return Point(0.0, 0.0)
-    var sx = 0.0
-    var sy = 0.0
+    var x = 0.0
+    var y = 0.0
     for i in range(n):
         var p = region._edge(i).start
-        sx += p.x
-        sy += p.y
-    return Point(sx / Float64(n), sy / Float64(n))
+        x += p.x
+        y += p.y
+    return Point(x / Float64(n), y / Float64(n))
 
 
 def _regions_meet(a: _Rings, b: _Rings) -> Bool:

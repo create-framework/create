@@ -514,5 +514,15 @@ def test_a_repeated_vertex_doesnt_hold_a_line_across_a_notch() raises -> None:
     assert_true(u.contains(Line((-40, 40), (-30, 40))))
 
 
+def test_center_of_vertices_in_a_line_is_their_mean() raises -> None:
+    # In line but for rounding, which leaves a trace of area.
+    var line = Polygon((4.9, 8.82), (-4.5, -8.1), (-0.9, -1.62))
+    assert_almost_equal(line.center().x, -0.5 / 3, atol=1e-9)
+    assert_almost_equal(line.center().y, -0.9 / 3, atol=1e-9)
+    # A small polygon far from the origin still has an area.
+    var far = Polygon((1e6, 1e6), (1e6 + 0.003, 1e6), (1e6, 1e6 + 0.003))
+    assert_almost_equal(far.center().x, 1e6 + 0.001, atol=1e-8)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

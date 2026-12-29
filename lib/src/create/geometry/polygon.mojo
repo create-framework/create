@@ -9,12 +9,14 @@ from ._shared import _FILLET_STEP, _closed_outline
 from ._rings import (
     _Edges,
     _boundary_meets,
+    _center_of_area,
     _closest_point,
     _contains_arc,
     _contains_line,
     _contains_point,
     _edges,
     _holds_strictly,
+    _mean_start,
     _pieces,
     _rim,
     _winding,
@@ -149,26 +151,8 @@ struct Polygon(Copyable, Equatable, Movable, Region, Writable, _Edges):
         vertices (the origin for none)."""
         if self._is_rounded():
             return self._outline().center()
-        var n = len(self.vertices)
-        if n == 0:
-            return Point(0.0, 0.0)
-        var area2 = self._signed_area2()
-        if area2 == 0.0:
-            var sx = 0.0
-            var sy = 0.0
-            for v in self.vertices:
-                sx += v.x
-                sy += v.y
-            return Point(sx / Float64(n), sy / Float64(n))
-        var cx = 0.0
-        var cy = 0.0
-        for i in range(n):
-            var a = self.vertices[i]
-            var b = self.vertices[(i + 1) % n]
-            var cross = a.x * b.y - b.x * a.y
-            cx += (a.x + b.x) * cross
-            cy += (a.y + b.y) * cross
-        return Point(cx / (3.0 * area2), cy / (3.0 * area2))
+        var center = _center_of_area(self._edges())
+        return center.value() if center else _mean_start(self)
 
     def _signed_area2(self) -> Float64:
         """Twice the signed area by the shoelace formula: positive for
