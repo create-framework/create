@@ -475,5 +475,14 @@ def test_corner_radius_takes_an_int_variable() raises -> None:
     assert_equal(Rectangle((0, 0), 20, 10).corner_radius, 0.0)
 
 
+def test_a_rounded_triangle_with_corners_in_a_line_is_the_line() raises -> None:
+    var level = Triangle((0, 0), (50, 0), (100, 0), corner_radius=5)
+    assert_equal(level.bounds(), Rectangle((50, 0), 100, 0))
+    assert_true(level.contains(Point(80, 0)))
+    # In line but for rounding.
+    var sloped = Triangle((0.1, 0.3), (0.2, 0.6), (0.7, 2.1), corner_radius=5)
+    assert_almost_equal(sloped.bounds().width, 0.6, atol=1e-9)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
