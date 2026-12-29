@@ -304,5 +304,25 @@ def test_a_canvas_from_another_layout_is_refused() raises -> None:
     _ = antialiasing^
 
 
+def test_a_canvas_of_a_unit_or_less_keeps_its_size() raises -> None:
+    # The last is under half a pixel high, and still has a row of them.
+    var sizes: List[Tuple[Float64, Float64]] = [
+        (1.0, 1.0),
+        (0.5, 0.5),
+        (100.0, 0.6),
+        (100.0, 0.2),
+    ]
+    for size in sizes:
+        var canvas = Canvas(size[0], size[1], antialiasing=Antialiasing.OFF)
+        assert_equal(canvas.width(), size[0])
+        assert_equal(canvas.height(), size[1])
+        canvas.background(Color.RED)
+        assert_equal(canvas.color_at((0, 0)), Color.RED)
+    var dense = Canvas(1, 0.5, pixel_scale=8)
+    assert_equal(dense.width(), 1.0)
+    assert_equal(dense.height(), 0.5)
+    assert_equal(dense.pixel_scale(), 8.0)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

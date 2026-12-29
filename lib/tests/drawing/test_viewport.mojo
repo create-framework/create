@@ -288,5 +288,16 @@ def test_autoscale_writes_its_constant_name() raises -> None:
     assert_equal(String(Autoscale(99)), "Autoscale(99)")
 
 
+def test_a_design_of_one_unit_or_less_is_kept() raises -> None:
+    for mode in [Autoscale.FIT, Autoscale.EXTEND]:
+        var v = Viewport()
+        v.autoscale = mode
+        v.set_design(0.5, 0.25)
+        v.set_size(200, 100)
+        assert_equal(v.width, 0.5)
+        assert_equal(v.height, 0.25)
+        assert_equal(v.scale, 400.0)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
