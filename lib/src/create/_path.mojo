@@ -5,7 +5,7 @@ folders."""
 from std.ffi import _Global, external_call, get_errno
 from std.io import IOError
 from std.os import abort, listdir, makedirs, remove, stat
-from std.os.path import exists, islink, realpath
+from std.os.path import exists, isdir, islink, realpath
 from std.pathlib import cwd
 from std.reflection import call_location
 
@@ -499,9 +499,20 @@ def _sorted_names(folder: String) raises -> List[String]:
     """The names in `folder`, in natural order (see `_precedes`).
 
     `listdir` returns them in whatever order the file system keeps, which
-    differs between systems; this order is the same everywhere.
+    differs between systems; this order is the same everywhere. A folder that
+    is missing or can't be read, or a path that is a file, raises, naming it.
     """
-    var names = listdir(folder)
+    if not exists(folder):
+        raise Error("the folder doesn't exist: ", folder)
+    if not isdir(folder):
+        raise Error("the path is a file, not a folder: ", folder)
+    var names: List[String]
+    try:
+        names = listdir(folder)
+    except e:
+        if case .some(reason) = _system_reason(e):
+            raise Error("cannot list the folder (", reason, "): ", folder)
+        raise Error("cannot list the folder: ", folder)
     _sort_names(names)
     return names^
 
