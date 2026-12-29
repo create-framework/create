@@ -119,6 +119,28 @@ def test_load_flac() raises -> None:
     assert_equal(s._samples[][0], 290)
 
 
+def test_load_a_flac_that_does_not_give_its_length() raises -> None:
+    # A FLAC written to a pipe holds 0 for its frame count, which is unknown
+    # when its header is written.
+    var sound = _stereo_tone()
+    var path = _scratch("unknown_length.flac")
+    sound.save(path)
+    var data: List[UInt8]
+    with open(path, "r") as file:
+        data = file.read_bytes()
+    # The count is the low 4 bits of byte 21 and the 4 bytes after it.
+    data[21] &= 0xF0
+    for i in range(22, 26):
+        data[i] = 0
+    with open(path, "w") as file:
+        file.write_bytes(data)
+    var loaded = Sound.load(path)
+    assert_equal(loaded.channels(), 2)
+    assert_equal(loaded.frame_count(), sound.frame_count())
+    for i in range(len(sound._samples[])):
+        assert_equal(loaded._samples[][i], sound._samples[][i])
+
+
 def test_load_dispatches_on_magic_bytes_not_extension() raises -> None:
     # tone_disguised.flac holds tone.wav's exact bytes under a `.flac` name --
     # `load` dispatches on the RIFF magic, not the extension, so this must

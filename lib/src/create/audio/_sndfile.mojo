@@ -19,7 +19,6 @@ from create._library import load_library
 comptime SFM_READ: Int32 = 0x10
 comptime SFM_WRITE: Int32 = 0x20
 comptime _SF_INFO_SIZE = 32
-comptime _OFF_FRAMES = 0
 comptime _OFF_SAMPLERATE = 8
 comptime _OFF_CHANNELS = 12
 comptime _OFF_FORMAT = 16
@@ -82,11 +81,6 @@ struct SndFile:
                 ")",
             )
 
-        var frames = (
-            info.unsafe_ptr()
-            .unsafe_offset(_OFF_FRAMES)
-            .unsafe_bitcast[Int64]()[]
-        )
         var samplerate = (
             info.unsafe_ptr()
             .unsafe_offset(_OFF_SAMPLERATE)
@@ -98,10 +92,19 @@ struct SndFile:
             .unsafe_bitcast[Int32]()[]
         )
 
-        var samples = List[Int16](length=Int(frames) * Int(channels), fill=0)
-        var read_frames = self.lib.call["sf_readf_short", Int64](
-            handle, samples.unsafe_ptr(), frames
-        )
+        # Read until there is no more, rather than as many frames as the header
+        # says: a FLAC written to a pipe doesn't say, and a header can be wrong.
+        var samples = List[Int16]()
+        var chunk = List[Int16](length=_CHUNK_FRAMES * Int(channels), fill=0)
+        var read_frames: Int64
+        while True:
+            read_frames = self.lib.call["sf_readf_short", Int64](
+                handle, chunk.unsafe_ptr(), Int64(_CHUNK_FRAMES)
+            )
+            if read_frames <= 0:
+                break
+            for i in range(Int(read_frames) * Int(channels)):
+                samples.append(chunk[i])
         if read_frames < 0 or self.lib.call["sf_error", Int32](handle) != 0:
             var reason = self.lib.call[
                 "sf_strerror", Pointer[UInt8, MutUntrackedOrigin]
@@ -111,7 +114,6 @@ struct SndFile:
             raise Error("cannot read the samples (", detail, ")")
         _ = self.lib.call["sf_close", Int32](handle)
 
-        samples.shrink(Int(read_frames) * Int(channels))
         return samples^, channels, samplerate
 
     def save(
