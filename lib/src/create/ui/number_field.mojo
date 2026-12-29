@@ -1,6 +1,7 @@
 """`NumberField`: a number, typed or stepped with − and + buttons, kept
 within a range."""
 
+from std.math import isfinite
 from std.reflection import SourceLocation, call_location
 from create.app import App, Cursor
 from create.geometry import Rectangle
@@ -58,7 +59,8 @@ struct NumberField(
     Typing works as in a `TextField`. What was typed becomes the value on
     Enter, or when the field loses focus: kept within the range and rounded
     to `decimals` places. Text that isn't a number puts the value back as
-    it was. The − and + buttons step the value by `step`, and so do the up
+    it was, and a field left as it was keeps the value, one the program
+    set meanwhile included. The − and + buttons step the value by `step`, and so do the up
     and down arrows while the field has focus, and a gamepad's push in a
     `UI`. `is_hovered()`, `just_pressed()`, `is_pressed()`, and `just_clicked()` answer for
     the field and both buttons together.
@@ -98,6 +100,9 @@ struct NumberField(
     var _field: TextField
     var _minus: Button
     var _plus: Button
+    var _field_shown: String
+    """The text the value was last put in the field as: while the field still
+    holds it, nothing has been typed."""
     var _was_focused: Bool
     var _changed: Bool
 
@@ -127,7 +132,8 @@ struct NumberField(
         self.text_style = text_style
         self.buttons = buttons
         self.enabled = enabled
-        self._field = TextField(_shown(self.value, self.decimals))
+        self._field_shown = _shown(self.value, self.decimals)
+        self._field = TextField(self._field_shown)
         self._minus = Button("−", style=Button.TONAL)
         self._plus = Button("+", style=Button.TONAL)
         self._was_focused = False
@@ -235,18 +241,25 @@ struct NumberField(
 
     def _take_typed(mut self):
         """Make what was typed the value, kept within the range and rounded;
-        text that isn't a number puts the value back."""
-        try:
-            var typed = atof(self._field.text().strip())
-            self.value = _kept(typed, self.minimum, self.maximum, self.decimals)
-        except:
-            pass
+        text that isn't a finite number puts the value back. A field nothing
+        was typed into leaves the value alone, since the program may have set
+        it since it was shown."""
+        if self._field.text() != self._field_shown:
+            try:
+                var typed = atof(self._field.text().strip())
+                if isfinite(typed):  # "nan" and "inf" parse too
+                    self.value = _kept(
+                        typed, self.minimum, self.maximum, self.decimals
+                    )
+            except:
+                pass
         self._show_value()
 
     def _show_value(mut self):
         """Put the value in the field, with the caret after it, so typing
         carries on from its end."""
-        self._field.set_text(_shown(self.value, self.decimals))
+        self._field_shown = _shown(self.value, self.decimals)
+        self._field.set_text(self._field_shown)
         self._field.move_to_end()
 
     def _place_parts(mut self):

@@ -113,8 +113,9 @@ the widget.
 - **A number field** holds a number between `minimum` and `maximum`. Type into it as into a text
   field: what was typed becomes the `value` on Enter, or when the field loses focus, kept within the
   range and rounded to `decimals=` places (whole numbers unless given). Text that isn't a number
-  puts the value back. The − and + buttons step it by `step=`, 1 unless given, and so do the up and
-  down arrows while it has focus, and a gamepad's push in a `UI`.
+  puts the value back, and leaving the field with nothing typed keeps a value the program set
+  meanwhile. The − and + buttons step it by `step=`, 1 unless given, and so do the up and down
+  arrows while it has focus, and a gamepad's push in a `UI`.
 - **A progress bar** shows how far something has got, such as a level loading or a health bar. Set
   its `value` as that moves on; `minimum=` and `maximum=` change its range from 0 to 1. A value
   outside the range fills it no further than its ends, and `fraction()` gives how full it is.

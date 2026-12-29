@@ -20,7 +20,8 @@ if self.players.just_changed():
 Typing works as in a `TextField`. What was typed becomes the value on
 Enter, or when the field loses focus: kept within the range and rounded
 to `decimals` places. Text that isn't a number puts the value back as
-it was. The − and + buttons step the value by `step`, and so do the up
+it was, and a field left as it was keeps the value, one the program
+set meanwhile included. The − and + buttons step the value by `step`, and so do the up
 and down arrows while the field has focus, and a gamepad's push in a
 `UI`. `is_hovered()`, `just_pressed()`, `is_pressed()`, and `just_clicked()` answer for
 the field and both buttons together.
