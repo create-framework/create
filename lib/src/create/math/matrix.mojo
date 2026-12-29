@@ -3,7 +3,7 @@ from std.math import abs, min, max
 
 from .transform import Transform
 from create._stop import _stop
-from std.reflection import call_location
+from std.reflection import SourceLocation, call_location
 
 # The most multiply-adds `@` unrolls: a 4 by 4 product.
 comptime _UNROLL_LIMIT = 64
@@ -21,7 +21,8 @@ struct Matrix[rows: Int, cols: Int](
     and `Transform(matrix)` converts a 3 by 3 one back.
 
     `Matrix[2, 2](1, 2, 3, 4)` takes the numbers row by row. `m[row, column]`
-    reads or changes one, counting from 0. `a @ b` multiplies two matrices,
+    reads or changes one, counting from 0; a row or a column the matrix
+    doesn't have stops the program. `a @ b` multiplies two matrices,
     `m.transpose()` swaps rows and columns, `identity[N]()` is the N by N
     matrix that changes nothing when multiplied, and `inverse(m)` the one
     that undoes `m`.
@@ -80,11 +81,22 @@ struct Matrix[rows: Int, cols: Int](
 
     @always_inline
     def __getitem__(self, r: Int, c: Int) -> Float64:
-        return self.data[r * Self.cols + c]
+        _check_entry[Self.rows, Self.cols](
+            "Matrix.__getitem__", r, c, call_location()
+        )
+        return self._entry(r, c)
 
     @always_inline
     def __setitem__(mut self, r: Int, c: Int, val: Number):
-        self.data[r * Self.cols + c] = Float64(val)
+        _check_entry[Self.rows, Self.cols](
+            "Matrix.__setitem__", r, c, call_location()
+        )
+        self._entry(r, c) = Float64(val)
+
+    @always_inline
+    def _entry(ref self, r: Int, c: Int) -> ref[self.data] Float64:
+        """The entry at `r`, `c`, which the caller knows the matrix has."""
+        return self.data[r * Self.cols + c]
 
     def __matmul__[
         P: Int
@@ -98,15 +110,15 @@ struct Matrix[rows: Int, cols: Int](
                 comptime for p in range(P):
                     var s = 0.0
                     comptime for k in range(Self.cols):
-                        s += self[r, k] * rhs[k, p]
-                    result[r, p] = s
+                        s += self._entry(r, k) * rhs._entry(k, p)
+                    result._entry(r, p) = s
         else:
             for r in range(Self.rows):
                 for p in range(P):
                     var s = 0.0
                     for k in range(Self.cols):
-                        s += self[r, k] * rhs[k, p]
-                    result[r, p] = s
+                        s += self._entry(r, k) * rhs._entry(k, p)
+                    result._entry(r, p) = s
         return result^
 
     def transpose(self) -> Matrix[Self.cols, Self.rows]:
@@ -114,7 +126,7 @@ struct Matrix[rows: Int, cols: Int](
         var result = Matrix[Self.cols, Self.rows]()
         for r in range(Self.rows):
             for c in range(Self.cols):
-                result[c, r] = self[r, c]
+                result._entry(c, r) = self._entry(r, c)
         return result^
 
     def __eq__(self, other: Self) -> Bool:
@@ -137,7 +149,7 @@ struct Matrix[rows: Int, cols: Int](
         for r in range(Self.rows):
             writer.write("    ")
             for c in range(Self.cols):
-                var entry = String(self[r, c])
+                var entry = String(self._entry(r, c))
                 if c > 0:
                     writer.write(" ")
                 writer.write(
@@ -147,12 +159,41 @@ struct Matrix[rows: Int, cols: Int](
         writer.write(")")
 
 
+@always_inline
+def _check_entry[
+    rows: Int, cols: Int
+](subject: StaticString, r: Int, c: Int, at: SourceLocation):
+    """Stop the program unless a `rows` by `cols` matrix has an entry at `r`,
+    `c`."""
+    if r < 0 or r >= rows:
+        _stop_index(subject, "row", rows, r, at)
+    if c < 0 or c >= cols:
+        _stop_index(subject, "column", cols, c, at)
+
+
+@no_inline
+def _stop_index(
+    subject: StaticString,
+    axis: StaticString,
+    count: Int,
+    index: Int,
+    at: SourceLocation,
+):
+    """Stop over a row or column out of range. Kept out of line, so each entry
+    a program reads or changes compiles no message of its own."""
+    _stop(
+        subject,
+        String(axis, " must be from 0 to ", count - 1, ", got ", index),
+        at,
+    )
+
+
 def identity[N: Int]() -> Matrix[N, N]:
     """The N by N matrix that changes nothing when multiplied by: ones along
     its diagonal, zeros everywhere else."""
     var m = Matrix[N, N]()
     comptime for i in range(N):
-        m[i, i] = 1.0
+        m._entry(i, i) = 1.0
     return m^
 
 
@@ -166,35 +207,35 @@ def inverse[N: Int](m: Matrix[N, N]) -> Matrix[N, N]:
     var aug = Matrix[N, N * 2]()
     for r in range(N):
         for c in range(N):
-            aug[r, c] = m[r, c]
-        aug[r, N + r] = 1.0
+            aug._entry(r, c) = m._entry(r, c)
+        aug._entry(r, N + r) = 1.0
 
     for col in range(N):
-        var max_val = abs(aug[col, col])
+        var max_val = abs(aug._entry(col, col))
         var max_row = col
         for r in range(col + 1, N):
-            var v = abs(aug[r, col])
+            var v = abs(aug._entry(r, col))
             if v > max_val:
                 max_val = v
                 max_row = r
 
         for c in range(N * 2):
-            var tmp = aug[col, c]
-            aug[col, c] = aug[max_row, c]
-            aug[max_row, c] = tmp
+            var tmp = aug._entry(col, c)
+            aug._entry(col, c) = aug._entry(max_row, c)
+            aug._entry(max_row, c) = tmp
 
-        var pivot = aug[col, col]
+        var pivot = aug._entry(col, col)
         for c in range(N * 2):
-            aug[col, c] /= pivot
+            aug._entry(col, c) /= pivot
 
         for r in range(N):
             if r != col:
-                var factor = aug[r, col]
+                var factor = aug._entry(r, col)
                 for c in range(N * 2):
-                    aug[r, c] -= factor * aug[col, c]
+                    aug._entry(r, c) -= factor * aug._entry(col, c)
 
     var result = Matrix[N, N]()
     for r in range(N):
         for c in range(N):
-            result[r, c] = aug[r, N + c]
+            result._entry(r, c) = aug._entry(r, N + c)
     return result^

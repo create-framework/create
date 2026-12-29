@@ -31,3 +31,15 @@ def main() raises:
         _ = Matrix[2, 2](1.0, 2.0)
     elif which == "transform-perspective":
         _ = Transform(Matrix[3, 3](1, 0, 0, 0, 1, 0, 0, 1, 1))
+    elif which == "matrix-read-row":
+        print(Matrix[2, 3]()[2, 0])
+    elif which == "matrix-read-column":
+        print(Matrix[2, 3]()[0, 3])
+    elif which == "matrix-write-column":
+        var m = Matrix[2, 3]()
+        m[0, 3] = 1
+        print(m)
+    elif which == "matrix-write-negative":
+        var m = Matrix[2, 3]()
+        m[1, -1] = 1
+        print(m)
