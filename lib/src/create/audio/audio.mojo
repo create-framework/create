@@ -811,3 +811,6 @@ struct Audio(Movable):
             self._sdl.quit()
         except:
             pass
+        # Freed last: the device's callback writes into it until the device is
+        # closed, and a field used no further is freed before the body runs.
+        _ = self._tap^
