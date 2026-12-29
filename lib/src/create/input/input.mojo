@@ -796,7 +796,7 @@ struct Input(Copyable, Movable):
 
     def _key_down(mut self, key: Key, label: Int = 0, time: Float64 = 0.0):
         """A key went down, or auto-repeated if it is held already."""
-        if not self._keyboard.is_pressed(key):
+        if key != Key.NONE and not self._keyboard.is_pressed(key):
             self.keyboard_key = key
         self._keyboard._key_down(key, label, time)
 

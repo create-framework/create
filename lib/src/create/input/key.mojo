@@ -304,7 +304,7 @@ struct _KeySet(Copyable, Movable):
         self._keys = []
 
     def set(mut self, key: Key):
-        if not self._has(key):
+        if not self.has(key):
             self._keys.append(key)
 
     def clear(mut self, key: Key):
@@ -315,18 +315,22 @@ struct _KeySet(Copyable, Movable):
 
     def test(self, key: Key) -> Bool:
         """Whether `key` is in the set; an either-side modifier is if
-        either of its sides is."""
+        either of its sides is. `Key.NONE` never is, though the set holds
+        it while a key SDL has no scancode for is down."""
+        if key == Key.NONE:
+            return False
         if key == Key.CTRL:
-            return self._has(Key.LEFT_CTRL) or self._has(Key.RIGHT_CTRL)
+            return self.has(Key.LEFT_CTRL) or self.has(Key.RIGHT_CTRL)
         if key == Key.SHIFT:
-            return self._has(Key.LEFT_SHIFT) or self._has(Key.RIGHT_SHIFT)
+            return self.has(Key.LEFT_SHIFT) or self.has(Key.RIGHT_SHIFT)
         if key == Key.ALT:
-            return self._has(Key.LEFT_ALT) or self._has(Key.RIGHT_ALT)
+            return self.has(Key.LEFT_ALT) or self.has(Key.RIGHT_ALT)
         if key == Key.SUPER:
-            return self._has(Key.LEFT_SUPER) or self._has(Key.RIGHT_SUPER)
-        return self._has(key)
+            return self.has(Key.LEFT_SUPER) or self.has(Key.RIGHT_SUPER)
+        return self.has(key)
 
-    def _has(self, key: Key) -> Bool:
+    def has(self, key: Key) -> Bool:
+        """Whether exactly `key` was added, `Key.NONE` included."""
         for held in self._keys:
             if held == key:
                 return True

@@ -352,6 +352,25 @@ def test_none_is_never_down() raises -> None:
     assert_false(input.is_pressed(Key.NONE))
 
 
+def test_a_key_without_a_scancode_never_reads_as_none() raises -> None:
+    # SDL sends scancode 0 for a key it can't place. Its events are kept, for
+    # a shortcut read by the key's label, but `Key.NONE` stays up.
+    var app = App()
+    var events: List[Event] = [KeyDown(Key.A.value), KeyDown(0), KeyDown(0)]
+    _ = apply_events(events, Viewport(), app)
+    assert_false(app.input.is_pressed(Key.NONE))
+    assert_false(app.input.just_pressed(Key.NONE))
+    assert_false(app.input.just_typed(Key.NONE))
+    assert_equal(app.input.keyboard_key, Key.A)
+    assert_true(app.input.keyboard_events()[1].is_press())
+    assert_true(app.input.keyboard_events()[2].is_repeat())
+
+    events = [KeyUp(0)]
+    _ = apply_events(events, Viewport(), app)
+    assert_false(app.input.just_released(Key.NONE))
+    assert_true(app.input.keyboard_events()[0].is_release())
+
+
 def test_new_frame_leaves_held_keys_alone() raises -> None:
     var input = Input()
     input._keyboard._held.set(Key(65))
