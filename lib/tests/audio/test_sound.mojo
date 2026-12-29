@@ -141,6 +141,33 @@ def test_load_a_flac_that_does_not_give_its_length() raises -> None:
         assert_equal(loaded._samples[][i], sound._samples[][i])
 
 
+def test_load_a_variable_bitrate_mp3_that_does_not_give_its_length() raises -> (
+    None
+):
+    # vbr_no_length.mp3 is 0.3 seconds of noise, whose frames are large, then
+    # 2 seconds of a quiet tone, whose frames are small, with no Xing header:
+    # its length guessed from its first frame is far too short.
+    var s = Sound.load(_fixture("vbr_no_length.mp3"))
+    assert_equal(s.channels(), 1)
+    assert_equal(s.sample_rate(), 22050)
+    assert_true(s.duration() >= 2.3, String(s.duration()))
+
+
+def test_load_an_mp3_with_other_data_at_its_end() raises -> None:
+    var data: List[UInt8]
+    with open(_fixture("vbr_no_length.mp3"), "r") as file:
+        data = file.read_bytes()
+    for _ in range(5000):
+        data.append(0)
+    var path = _scratch("trailing.mp3")
+    with open(path, "w") as file:
+        file.write_bytes(data)
+    assert_equal(
+        Sound.load(path).frame_count(),
+        Sound.load(_fixture("vbr_no_length.mp3")).frame_count(),
+    )
+
+
 def test_load_clips_a_peak_above_full_scale() raises -> None:
     # OGG and MP3 give back a wave clipped at full scale with peaks a little
     # above it. Wrapped round, one would jump to the other end of the range.

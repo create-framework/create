@@ -1,7 +1,8 @@
-"""Raw `libsndfile` bindings via `std.ffi._DLHandle`, decoding OGG/FLAC/MP3
-(anything but WAV, which stays on the zero-dependency `SDL_LoadWAV` path in
-`_sdl_audio.mojo`), and encoding WAV, FLAC, OGG, and MP3 for `Sound.save`. Same idiom as that file: opaque `Int` handles, own
-`_DLHandle`, raise with the library's own error string on every failure.
+"""Raw `libsndfile` bindings via `std.ffi._DLHandle`, decoding OGG, FLAC,
+and the rest (anything but WAV, which stays on the zero-dependency
+`SDL_LoadWAV` path in `_sdl_audio.mojo`, and MP3, which it recognises and hands
+to `_mpg123.mojo`), and encoding WAV, FLAC, OGG, and MP3 for `Sound.save`. Same
+idiom as `_sdl_audio.mojo`: opaque `Int` handles, own `_DLHandle`, raise with the library's own error string on every failure.
 
 `SF_INFO` (from `sndfile.h`) is
 `{ sf_count_t frames; int samplerate; int channels; int format; int sections; int seekable; }`
@@ -15,6 +16,7 @@ from std.ffi import _DLHandle
 
 from create._bytes import cstr as _cstr
 from create._library import load_library
+from ._mpg123 import MPG123
 from ._pcm import _append_pcm
 
 comptime SFM_READ: Int32 = 0x10
@@ -32,6 +34,8 @@ comptime _SF_FORMAT_WAV: Int32 = 0x010000
 comptime _SF_FORMAT_FLAC: Int32 = 0x170000
 comptime _SF_FORMAT_OGG: Int32 = 0x200000
 comptime _SF_FORMAT_MPEG: Int32 = 0x230000
+comptime _SF_FORMAT_CONTAINER: Int32 = 0x0FFF0000
+"""The bits of a format that hold its container's."""
 comptime _SF_FORMAT_PCM_16: Int32 = 0x0002
 comptime _SF_FORMAT_VORBIS: Int32 = 0x0060
 comptime _SF_FORMAT_MPEG_LAYER_III: Int32 = 0x0082
@@ -92,6 +96,15 @@ struct SndFile:
             .unsafe_offset(_OFF_CHANNELS)
             .unsafe_bitcast[Int32]()[]
         )
+
+        var format = (
+            info.unsafe_ptr()
+            .unsafe_offset(_OFF_FORMAT)
+            .unsafe_bitcast[Int32]()[]
+        )
+        if format & _SF_FORMAT_CONTAINER == _SF_FORMAT_MPEG:
+            _ = self.lib.call["sf_close", Int32](handle)
+            return MPG123().load(path)
 
         # Read until there is no more, rather than as many frames as the header
         # says: a FLAC written to a pipe doesn't say, and a header can be wrong.

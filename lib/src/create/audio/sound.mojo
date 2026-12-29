@@ -106,8 +106,8 @@ struct Sound(Copyable, ImplicitlyCopyable, Movable):
     def load(path: String) raises -> Sound:
         """Load a WAV, OGG, FLAC, or MP3 file. Dispatches on the file's magic
         bytes, not its extension: `RIFF` (WAV) decodes via the zero-dependency
-        `SDL_LoadWAV` path; everything else goes through `libsndfile`. Raises,
-        naming `path`, when the file can't be read or holds no samples.
+        `SDL_LoadWAV` path, MP3 via `libmpg123`, and everything else via
+        `libsndfile`. Raises, naming `path`, when the file can't be read or holds no samples.
 
         A relative `path` is resolved against the directory of the calling
         source file, not the working directory, as `Image.load`'s is.
