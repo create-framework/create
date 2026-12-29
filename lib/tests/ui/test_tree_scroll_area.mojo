@@ -53,7 +53,8 @@ def test_max_height_caps_a_scroll_and_a_short_column_fits() raises -> None:
     _ = _list(ui, roomy)
     _laid_out(ui)
     assert_equal(ui[capped].rect.height, 100.0)
-    assert_equal(ui[capped].rect.width, 100.0 + 2 * _REACH)
+    assert_equal(ui[capped].rect.width, 100.0 + 2 * _REACH + _BAR)
+    assert_equal(ui[roomy].rect.width, 100.0 + 2 * _REACH)  # no bar
     assert_equal(ui[roomy].rect.height, _RUN)
 
 
@@ -386,6 +387,35 @@ def test_a_focused_widget_s_ring_shows_whole_in_a_scroll_area() raises -> None:
     # the middle of the ring, beneath D and at its left
     assert_equal(canvas.color_at((0, d.bottom() - 3.5)), ring)
     assert_equal(canvas.color_at((d.left() - 3.5, d.position.y)), ring)
+
+
+def test_a_scroll_area_with_no_size_refits_as_its_stack_changes() raises:
+    var ui = UI()
+    var window = ui.add(ScrollArea(max_height=100))
+    _ = ui.add(Button("A"), window, width=100)
+    _laid_out(ui)
+    assert_equal(ui[window].rect.height, _CONTROL + 2 * _REACH)
+    var second = ui.add(Button("B"), window, width=100)
+    _laid_out(ui)
+    assert_equal(ui[window].rect.height, 2 * _CONTROL + _GAP + 2 * _REACH)
+    ui.remove(second)
+    _laid_out(ui)
+    assert_equal(ui[window].rect.height, _CONTROL + 2 * _REACH)
+
+
+def test_a_capped_scroll_area_leaves_its_widest_widget_its_width() raises:
+    var ui = UI()
+    var row = ui.add(Row(align=Align.TOP))
+    # capped by its `max_height`, and by the `height` it is added with
+    var capped = ui.add(ScrollArea(max_height=100), row)
+    var given = ui.add(ScrollArea(), row, height=100)
+    var widest = List[WidgetHandle[Slider]]()
+    for window in [capped, given]:
+        widest.append(ui.add(Slider(0.5, 0, 1), window))
+        _ = _straight_list(ui, window)
+    _laid_out(ui)
+    for slider in widest:
+        assert_equal(ui[slider].rect.width, 200.0)
 
 
 def main() raises:

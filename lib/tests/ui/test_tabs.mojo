@@ -185,5 +185,32 @@ def test_a_page_without_a_tooltip_shows_what_the_tabs_are_in() raises -> None:
     assert_equal(ui._tooltip_of(page._index).value(), card._index)
 
 
+def test_top_level_tabs_with_pages_stay_where_they_are() raises -> None:
+    var ui = UI()
+    var tabs = ui.add(Tabs(["General", "Audio"]))
+    var name = ui.add(Button("Name"), tabs, page=0)
+    var tall = ui.add(Column(), tabs, page=1)
+    for _ in range(3):
+        _ = ui.add(Slider(0.5, 0, 1), tall)
+    var app = App()
+    point_at(app, (300, 300))
+    var canvas = Canvas(400, 300)
+    for _ in range(3):
+        ui.update(app, canvas)
+        next_frame(app)
+        assert_equal(ui[tabs].rect.position, Point(0, 0))
+        assert_equal(ui[tabs].rect.height, 40)
+        assert_equal(ui[name].rect.top(), -28)  # a gap beneath the strip
+    ui[tabs].selected = 1  # a taller page leaves the strip where it is
+    ui.update(app, canvas)
+    assert_equal(ui[tabs].rect.position, Point(0, 0))
+    ui[tabs].rect.position = Point(20, 60)
+    for _ in range(2):
+        ui.update(app, canvas)
+        next_frame(app)
+        assert_equal(ui[tabs].rect.position, Point(20, 60))
+        assert_equal(ui[tall].rect.top(), 32)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

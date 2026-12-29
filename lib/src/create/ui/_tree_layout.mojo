@@ -7,7 +7,7 @@ from create.geometry import Align, Rectangle
 from create.math import Point
 from create.drawing import Canvas
 from ._frame import _from_local, _to_local, _turned, _upright
-from ._layout import _Placement, _sized, _stack, _stack_size
+from ._layout import _Placement, _stack, _stack_size
 from ._node import (
     _COLUMN,
     _Node,
@@ -104,12 +104,13 @@ def _measure_from(
         width = node.amount.or_else(2 * theme.spacing)
         height = width
     elif node.kind == _SCROLL_AREA:
-        if _sized(node.rect):
+        if not nodes[index].sized_by_ui:
             width = node.rect.width
             height = node.rect.height
         else:
             # as big as what it stacks, with room round it for a focus
-            # ring, up to its `max_height`
+            # ring, up to its `max_height`, and for its bar when the stack
+            # is taller than that or than the height `ui.add` was given
             var margin = 2 * theme.ring_reach()
             var placed = List[Tuple[Float64, Float64]]()
             for child in _placed_children(nodes, index):
@@ -118,11 +119,14 @@ def _measure_from(
                 placed, node.gap.or_else(theme.spacing), True
             )
             width = size[0] + margin
-            height = size[1] + margin
+            var content = size[1] + margin
+            height = content
             if node.max_height:
                 height = min(height, node.max_height.value())
+            if content > nodes[index].placement.height.or_else(height):
+                width += theme.scroll_bar_width()
     elif node.kind == _PANEL:
-        if _sized(node.rect):
+        if not nodes[index].sized_by_ui:
             width = node.rect.width
             height = node.rect.height
         else:
@@ -178,26 +182,31 @@ def _place_from(
     nodes[index].clips = clips.copy()
     var node = _describe_widget(widgets[index])
     var rect = node.rect
+    var has_pages = node.kind == _TABS and Bool(nodes[index].children)
+    var strip_height = 0.0
+    if has_pages:
+        strip_height = _measure_widget(widgets[index], canvas, theme)[1]
     if slot:
         rect = slot.value()
     elif nodes[index].sized_by_ui:
-        # at the size it prefers, where it is and turned as it is
+        # at the size it prefers, where it is and turned as it is; the rect
+        # of tabs is their strip, which stays there whatever page is beneath
         rect = Rectangle(
             node.rect.position,
             sizes[index][0],
-            sizes[index][1],
+            strip_height if has_pages else sizes[index][1],
             rotation=node.rect.rotation,
         )
-    # tabs with pages: the strip at the top of their room, and the room
-    # beneath it for the selected page
+    # tabs with pages: the strip, and the room beneath it for the selected
+    # page
     var pages = Optional[Rectangle](None)
-    if node.kind == _TABS and nodes[index].children:
+    if has_pages:
         var split = _split_tabs(
             nodes,
             index,
             rect,
-            Bool(slot) or nodes[index].sized_by_ui,
-            _measure_widget(widgets[index], canvas, theme)[1],
+            Bool(slot),
+            strip_height,
             theme.spacing,
             sizes,
         )
@@ -336,8 +345,8 @@ def _split_tabs(
     """Where the tabs at `index`, which have pages, put their strip and
     their selected page: the strip at the top, `strip_height` tall, and the
     page `gap` beneath it, as if upright, then turned with `rect`. When
-    `whole`, `rect` is the room for both, given by what they are in or
-    sized by the tree; otherwise it is the strip, placed by hand, and the
+    `whole`, `rect` is the room for both, given by what they are in;
+    otherwise it is the strip, placed by hand or at the top level, and the
     page runs beneath it as tall as it prefers."""
     var upright = _upright(rect)
     var strip = upright.height
