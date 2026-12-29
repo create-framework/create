@@ -349,8 +349,8 @@ struct Audio(Movable):
 
     def level(mut self, playback: Playback) -> Float64:
         """How loud `playback` alone is, as `level()` measures everything
-        playing, its own volume and the overall volume included; `0.0` once
-        it is stale."""
+        playing, its own volume and the overall volume included; `0.0` while
+        it is paused, and once it is stale."""
         var index = self._read_playback(playback)
         if index < 0:
             return 0.0
@@ -364,8 +364,9 @@ struct Audio(Movable):
         mut self, playback: Playback, bands: Int = 64
     ) -> List[Float64]:
         """How strong each pitch is in `playback` alone, as `spectrum()`
-        measures everything playing; every band `0.0` once it is stale. The
-        program stops unless `bands` is more than 0."""
+        measures everything playing; every band `0.0` while it is paused,
+        and once it is stale. The program stops unless `bands` is more than 0.
+        """
         if bands < 1:
             _stop(
                 "Audio.spectrum",
@@ -382,11 +383,14 @@ struct Audio(Movable):
 
     def _read_playback(mut self, playback: Playback) -> Int:
         """Copy `playback`'s latest samples into its slot's analyser, made if
-        it has none yet, and return its slot, or -1 if it is stale."""
+        it has none yet, and return its slot, or -1 if it is silent: paused,
+        when its ring holds what it last played, or stale."""
         if not self._valid(playback._id):
             return -1
         var index = Self._decode(playback._id)[0]
         ref slot = self._slots[index]
+        if slot.paused:
+            return -1
         if not slot.analyser:
             var analyser = _Analyser(slot.sample_rate)
             analyser.smoothing = self._output.smoothing

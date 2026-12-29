@@ -108,7 +108,7 @@ How loud everything playing is, from `0.0`, silent, to `1.0`, as the speakers pl
 def level(mut self, playback: Playback) -> Float64
 ```
 
-How loud `playback` alone is, as `level()` measures everything playing, its own volume and the overall volume included; `0.0` once it is stale.
+How loud `playback` alone is, as `level()` measures everything playing, its own volume and the overall volume included; `0.0` while it is paused, and once it is stale.
 
 ### `spectrum`
 
@@ -122,7 +122,7 @@ How strong each pitch is in everything playing: `bands` numbers, from the lowest
 def spectrum(mut self, playback: Playback, bands: Int = Int(64)) -> List[Float64]
 ```
 
-How strong each pitch is in `playback` alone, as `spectrum()` measures everything playing; every band `0.0` once it is stale. The program stops unless `bands` is more than 0.
+How strong each pitch is in `playback` alone, as `spectrum()` measures everything playing; every band `0.0` while it is paused, and once it is stale. The program stops unless `bands` is more than 0.
 
 ### `smoothing`
 
