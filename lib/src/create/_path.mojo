@@ -84,7 +84,8 @@ def _open_file(path: String, mode: String) raises -> FileHandle:
     file is closed on every path, a failed read or write included. The
     block closes it as it drops the handle, which can't raise, so a failed
     close passes unseen: a writer, whose data a failed close can lose,
-    calls `file.close()` itself, inside the `try` that names the file.
+    calls `file^.close()` itself, which consumes the handle, inside the
+    `try` that names the file.
     """
     try:
         return open(path, mode)
