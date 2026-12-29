@@ -211,6 +211,22 @@ def test_load_truncated_png_raises() raises:
     _assert_load_error("truncated.png", "cannot decode the PNG (corrupt data)")
 
 
+def test_load_16bit_png_without_gamma_keeps_its_values() raises -> None:
+    # One pixel of (128, 64, 32), each value stored in 16 bits, in a PNG that
+    # doesn't say how they are encoded.
+    assert_equal(
+        Image.load("../fixtures/png_16bit.png").pixel(0, 0), Color(128, 64, 32)
+    )
+
+
+def test_load_16bit_png_follows_its_gamma() raises -> None:
+    # The same pixel in a PNG that says its values are linear.
+    var pixel = Image.load("../fixtures/png_16bit_linear.png").pixel(0, 0)
+    _assert_close(Int(pixel.red), 188, 2)
+    _assert_close(Int(pixel.green), 137, 2)
+    _assert_close(Int(pixel.blue), 99, 2)
+
+
 def test_load_jpeg_with_fill_byte_before_marker() raises -> None:
     # jpeg_fill_byte.jpeg is test_2x2.jpeg with one FF fill byte after the
     # start marker, which JPEG allows before any marker.
