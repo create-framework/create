@@ -1,7 +1,9 @@
 from .number import NumberOf, _name
 from std.math import atan2, cos, sin, sqrt
-from .constants import PI
+from std.reflection import call_location
 
+from create._stop import _stop
+from .constants import PI
 from .point import PointOf
 
 
@@ -204,11 +206,22 @@ struct VectorOf[dtype: DType](
         and gives NaN, as with `normalize`."""
         return self * (magnitude._value / self.magnitude())
 
+    @always_inline
     def limit(self, max_magnitude: NumberOf[Self.dtype]) -> Self:
         """This vector, shortened to `max_magnitude` if its magnitude is more:
         a speed cap. Smaller vectors, the zero vector among them, are
-        unchanged."""
+        unchanged. A `max_magnitude` below 0 stops the program."""
         var cap = max_magnitude._value
+        if cap < 0:
+            _stop(
+                "Vector.limit",
+                String("max_magnitude must be 0 or more, got ", cap),
+                call_location(),
+            )
+        return self._limit(cap)
+
+    def _limit(self, cap: Scalar[Self.dtype]) -> Self:
+        """`limit`, to a `cap` already checked."""
         var magnitude_squared = self.magnitude_squared()
         if magnitude_squared <= cap * cap:
             return self

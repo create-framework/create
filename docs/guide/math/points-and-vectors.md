@@ -79,7 +79,7 @@ a movement's magnitude is how far it goes, and a velocity's is its speed.
   only the direction, such as "towards the mouse", and then give it a magnitude of your own.
 - `v.with_magnitude(m)` is the vector with the same direction and magnitude `m`.
 - `v.limit(max)` is the vector made smaller if its magnitude is more than `max`, and left as it is
-  otherwise: the usual way to cap a speed.
+  otherwise: the usual way to cap a speed. A `max` below 0 stops the program.
 
 ```mojo
 # In `update`: move towards the mouse at 200 units a second.

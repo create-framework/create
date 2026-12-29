@@ -84,6 +84,14 @@ def test_matrix_needs_an_entry_it_has() raises:
     )
 
 
+def test_vector_limit_needs_a_cap_of_0_or_more() raises:
+    assert_stops(
+        "stops_math.mojo",
+        "vector-limit",
+        "Vector.limit: max_magnitude must be 0 or more, got -1.0",
+    )
+
+
 def test_transform_needs_an_affine_matrix() raises:
     assert_stops(
         "stops_math.mojo",

@@ -304,6 +304,7 @@ def test_limit_shortens_only_a_longer_vector() raises -> None:
     assert_equal(Vector(3.0, 4.0).limit(5.0), Vector(3.0, 4.0))
     assert_equal(Vector(3.0, 4.0).limit(10.0), Vector(3.0, 4.0))
     assert_equal(Vector.ZERO.limit(1.0), Vector.ZERO)
+    assert_equal(Vector(3.0, 4.0).limit(0), Vector.ZERO)
 
 
 def test_vector32_calculates_in_float32() raises -> None:
