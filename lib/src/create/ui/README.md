@@ -306,7 +306,8 @@ keys act on it, and not when the focused widget takes the arrow itself (`_takes_
 for a text field's caret, and the arrows along an axis a widget adjusts, `adjusts_x` or `adjusts_y`,
 as a slider takes left and right). A gamepad's push is kept from moving focus the same way
 (`_adjusts`). `_arrow_moved` keeps an arrow that moved focus from also stepping the widget it lands
-on, and a push that moved focus is cleared from `_pad_move` for the same reason. `_focus_for` tells
+on, and a push that moved focus is cleared from `_pad_move` for the same reason. A push the focused
+widget takes itself makes focus a click gave visible, so the widget steps by it. `_focus_for` tells
 each node what focus means for it as a `_Focus`: whether keys act on it (focus visible, not from a
 gamepad, and the keyboard not held by another `UI`), whether Enter, Space, or the south button
 activated it, and which way a gamepad pushed on it (`push`), for it to step along the axis it

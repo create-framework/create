@@ -463,5 +463,18 @@ def test_a_players_tree_follows_that_players_buttons() raises -> None:
     assert_true(ui[ok].just_clicked())
 
 
+def test_a_push_after_a_click_steps_a_slider_and_shows_its_ring() raises:
+    var panel = _Panel()
+    _ = panel.frame()
+    panel.click((0, 0))  # the slider's middle
+    assert_equal(panel.focused(), 3)
+    assert_false(panel.ui._focus_visible)
+    panel.pad(Gamepad.DPAD_RIGHT)
+    assert_equal(panel.focused(), 3)
+    assert_almost_equal(panel.ui[panel.slider].value, 0.55)
+    assert_true(panel.ui._focus_visible)
+    assert_false(panel.ui.wants_keyboard(panel.app))  # the keys stay the game's
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
