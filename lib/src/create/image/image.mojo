@@ -701,6 +701,11 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
             lib.call["png_image_free"](img.unsafe_ptr())
             raise Error("cannot decode the PNG (invalid dimensions)")
         img[20] = 3  # PNG_FORMAT_RGBA
+        # A 16-bit PNG that doesn't say how its values are encoded holds sRGB,
+        # as an 8-bit one does. libpng would otherwise take them as linear,
+        # and brighten them. The flag is set here because beginning the read
+        # clears the flags.
+        img[24] = 4  # PNG_IMAGE_FLAG_16BIT_sRGB
 
         var buffer = PixelBuffer(_width=w, _height=h)
         var ok2 = lib.call["png_image_finish_read", Int](
