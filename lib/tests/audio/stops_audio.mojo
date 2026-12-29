@@ -21,6 +21,10 @@ def main():
         _ = Oscillator.square(440, amplitude=-1)
     elif which == "oscillator-nan":
         _ = Oscillator.sawtooth(nan[DType.float64]())
+    elif which == "oscillator-infinite":
+        _ = Oscillator.sine(inf[DType.float64]())
+    elif which == "amplitude-infinite":
+        _ = Oscillator.white_noise(inf[DType.float64]())
     elif which == "triangle-frequency":
         _ = Oscillator.triangle(-1)
     elif which == "white-noise-amplitude":
@@ -51,6 +55,10 @@ def main():
         _ = Filter.low_pass(0)
     elif which == "high-pass-resonance":
         _ = Filter.high_pass(1000, resonance=-1)
+    elif which == "low-pass-infinite":
+        _ = Filter.low_pass(inf[DType.float64]())
+    elif which == "resonance-infinite":
+        _ = Filter.high_pass(1000, resonance=inf[DType.float64]())
     elif which == "filter-with":
         _ = Filter.low_pass(1000).with(cutoff=nan[DType.float64]())
     elif which == "set-frequency":

@@ -605,8 +605,8 @@ struct Audio(Movable):
         follow the mouse. It glides there over a few milliseconds, so a
         change every frame sounds smooth. Noise has no frequency, so it
         ignores it. No-op if stale. The program stops unless `frequency` is
-        more than 0, and if `playback` plays a `Sound`: use `set_speed` to
-        change a sound's pitch."""
+        finite and more than 0, and if `playback` plays a `Sound`: use
+        `set_speed` to change a sound's pitch."""
         var hz = Float64(frequency)
         _check_frequency("Audio.set_frequency", hz, call_location())
         var index = self._synth_index(

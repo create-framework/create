@@ -31,7 +31,7 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 def sine(frequency: Number, amplitude: Number = 1) -> Self
 ```
 
-A sine wave at `frequency` hertz. The program stops unless `frequency` is more than 0 and `amplitude` is 0 or more.
+A sine wave at `frequency` hertz. The program stops unless `frequency` is finite and more than 0 and `amplitude` is finite and 0 or more.
 
 ### `square`
 
@@ -40,7 +40,7 @@ A sine wave at `frequency` hertz. The program stops unless `frequency` is more t
 def square(frequency: Number, amplitude: Number = 1) -> Self
 ```
 
-A square wave at `frequency` hertz, half the time up and half down. The program stops unless `frequency` is more than 0 and `amplitude` is 0 or more.
+A square wave at `frequency` hertz, half the time up and half down. The program stops unless `frequency` is finite and more than 0 and `amplitude` is finite and 0 or more.
 
 ### `triangle`
 
@@ -49,7 +49,7 @@ A square wave at `frequency` hertz, half the time up and half down. The program 
 def triangle(frequency: Number, amplitude: Number = 1) -> Self
 ```
 
-A triangle wave at `frequency` hertz, rising and falling in straight lines. The program stops unless `frequency` is more than 0 and `amplitude` is 0 or more.
+A triangle wave at `frequency` hertz, rising and falling in straight lines. The program stops unless `frequency` is finite and more than 0 and `amplitude` is finite and 0 or more.
 
 ### `sawtooth`
 
@@ -58,7 +58,7 @@ A triangle wave at `frequency` hertz, rising and falling in straight lines. The 
 def sawtooth(frequency: Number, amplitude: Number = 1) -> Self
 ```
 
-A sawtooth wave at `frequency` hertz, rising in a straight line and dropping at once. The program stops unless `frequency` is more than 0 and `amplitude` is 0 or more.
+A sawtooth wave at `frequency` hertz, rising in a straight line and dropping at once. The program stops unless `frequency` is finite and more than 0 and `amplitude` is finite and 0 or more.
 
 ### `white_noise`
 
@@ -67,7 +67,7 @@ A sawtooth wave at `frequency` hertz, rising in a straight line and dropping at 
 def white_noise(amplitude: Number = 1) -> Self
 ```
 
-White noise: random samples, every pitch equally loud. The program stops unless `amplitude` is 0 or more.
+White noise: random samples, every pitch equally loud. The program stops unless `amplitude` is finite and 0 or more.
 
 ### `pink_noise`
 
@@ -76,7 +76,7 @@ White noise: random samples, every pitch equally loud. The program stops unless 
 def pink_noise(amplitude: Number = 1) -> Self
 ```
 
-Pink noise: white noise filtered so each octave is as loud as the next, which sounds deeper and more even. The program stops unless `amplitude` is 0 or more.
+Pink noise: white noise filtered so each octave is as loud as the next, which sounds deeper and more even. The program stops unless `amplitude` is finite and 0 or more.
 
 ## Methods
 
@@ -107,7 +107,7 @@ def with(
 ) -> Self
 ```
 
-This oscillator with another `frequency` or `amplitude`, the same waveform. A part left out keeps its value. The program stops unless a `frequency` given is more than 0, and an `amplitude` 0 or more. Noise has no frequency, so one given to it is ignored.
+This oscillator with another `frequency` or `amplitude`, the same waveform. A part left out keeps its value. The program stops unless a `frequency` given is finite and more than 0, and an `amplitude` finite and 0 or more. Noise has no frequency, so one given to it is ignored.
 
 ## Special methods
 
