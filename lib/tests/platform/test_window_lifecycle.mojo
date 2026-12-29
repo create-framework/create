@@ -22,7 +22,11 @@ from create.app._platform import (
     SYSTEM_CURSOR_WAIT,
 )
 from create.app._platform import GamepadAdded, KeyDown, MouseMoved
-from create.app._platform._sdl import SDL, SDL_EVENT_KEY_DOWN
+from create.app._platform._sdl import (
+    SDL,
+    SDL_EVENT_KEY_DOWN,
+    _rumble_milliseconds,
+)
 from _raw_event import events_without_focus, new_event_buffer
 
 
@@ -153,6 +157,39 @@ def test_starting_over_stops_a_rumble() raises -> None:
     assert_equal(running[][1], 0)
     _ = w._native.sdl.lib.call["SDL_DetachVirtualJoystick", Bool](UInt32(id))
     _ = strengths^
+
+
+def test_a_rumble_of_no_time_stops_the_motors() raises -> None:
+    var strengths = Slot((-1, -1))
+    var running = Pointer[Tuple[Int, Int], MutUntrackedOrigin](
+        unsafe_from_address=strengths.address()
+    )
+    var w = CPUWindow("t", 8, 8)
+    var id = _attach_gamepad(w, strengths.address())
+    _ = w.events()
+    for seconds in [0.0, -1.0]:
+        w.rumble_gamepad(id, 1, 1, 60)
+        assert_equal(running[][0], 65535)
+        w.rumble_gamepad(id, 1, 1, seconds)
+        assert_equal(running[][0], 0)
+        assert_equal(running[][1], 0)
+
+    # Less than a millisecond is still a rumble that ends.
+    w.rumble_gamepad(id, 1, 1, 0.0004)
+    assert_equal(running[][0], 65535)
+    sleep(0.02)
+    _ = w.events()
+    assert_equal(running[][0], 0)
+    _ = w._native.sdl.lib.call["SDL_DetachVirtualJoystick", Bool](UInt32(id))
+    _ = strengths^
+
+
+def test_a_rumbles_length_is_in_whole_milliseconds() raises -> None:
+    assert_equal(_rumble_milliseconds(0.25), 250)
+    assert_equal(_rumble_milliseconds(0.0004), 1)
+    assert_equal(_rumble_milliseconds(0), 0)
+    assert_equal(_rumble_milliseconds(-1), 0)
+    assert_equal(_rumble_milliseconds(1e300), UInt32.MAX)
 
 
 def _attach_gamepad(window: CPUWindow, strengths: Int = 0) raises -> Int:

@@ -284,7 +284,8 @@ Most pads have two motors: `low_frequency` is the heavy one, a thud
 or an engine, and `high_frequency` the light buzz; each is 0 (off) to
 1 (full). Both at full by default, so `app.input.rumble(0.2)` is
 a short jolt. A new rumble replaces the one running, so
-`app.input.rumble(0, 0, 0)` stops it early. Sent after `update`
+`app.input.rumble(0)` stops it early, as a negative `seconds`
+does. Sent after `update`
 returns; a pad without motors, an empty slot, and a headless run
 ignore it. A negative `player` stops the program.
 

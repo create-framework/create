@@ -22,6 +22,7 @@ worth the refactor churn until something actually trips over it.
 """
 
 from std.ffi import _DLHandle
+from std.math import ceil
 from std.sys.info import CompilationTarget
 
 from create._library import load_library
@@ -281,16 +282,17 @@ struct SDL(Movable):
         seconds: Float64,
     ) raises:
         """Runs the open gamepad's motors at these strengths (0..1) for
-        `seconds`, replacing whatever rumble it was running. A pad without
-        motors, or one already gone, ignores it."""
+        `seconds`, replacing whatever rumble it was running; for 0 seconds or
+        less, it stops them. A pad without motors, or one already gone,
+        ignores it."""
         var gamepad = self.lib.call["SDL_GetGamepadFromID", Int](id)
         if gamepad == 0:
             return
         _ = self.lib.call["SDL_RumbleGamepad", Bool](
             gamepad,
-            _motor_strength(low_frequency),
-            _motor_strength(high_frequency),
-            UInt32(max(seconds, 0.0) * 1000.0),
+            _motor_strength(low_frequency if seconds > 0 else 0.0),
+            _motor_strength(high_frequency if seconds > 0 else 0.0),
+            _rumble_milliseconds(seconds),
         )
 
     def primary_display_content_scale(self) raises -> Float64:
@@ -696,6 +698,16 @@ struct SDL(Movable):
 
 def _motor_strength(strength: Float64) -> UInt16:
     return UInt16(min(max(strength, 0.0), 1.0) * 65535.0)
+
+
+def _rumble_milliseconds(seconds: Float64) -> UInt32:
+    """`seconds` as SDL's duration, in whole milliseconds. SDL runs the motors
+    with no end for a duration of 0, so a rumble shorter than a millisecond is
+    rounded up to one, and only one of 0 seconds or less, which has no
+    strength, is 0."""
+    if not seconds > 0:  # NaN included
+        return 0
+    return UInt32(min(ceil(seconds * 1000.0), Float64(UInt32.MAX)))
 
 
 # --- SDL_Event field readers -------------------------------------------
