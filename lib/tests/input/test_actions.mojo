@@ -305,6 +305,50 @@ def test_letting_go_of_a_modifier_moves_the_hold() raises:
     assert_true(app.input.just_pressed("down"))
 
 
+def test_a_shortcut_tapped_within_one_frame_wins() raises:
+    var app = App()
+    app.input.bind("save", Binding(Key.S, ctrl=True))
+    app.input.bind("down", Key.S)
+    _next_frame(app)
+    app.input._key_down(Key.LEFT_CTRL)
+    app.input._key_down(Key.S)
+    app.input._key_up(Key.S)
+    app.input._key_up(Key.LEFT_CTRL)
+    _read(app)
+    assert_true(app.input.just_pressed("save"))
+    assert_true(app.input.just_released("save"))
+    assert_false(app.input.is_pressed("save"))
+    assert_false(app.input.just_pressed("down"))
+    assert_false(app.input.just_released("down"))
+    var live = app.input._actions[0]._keyboard_reading(
+        "down", app.input._keyboard, app.input._mouse
+    )
+    assert_false(live.just_pressed or live.typed)
+
+    _next_frame(app)
+    _read(app)
+    assert_false(app.input.just_pressed("save"))
+    assert_false(app.input.just_released("save"))
+
+
+def test_a_modifier_let_go_before_the_frame_ends_still_counts() raises:
+    var app = App()
+    app.input.bind("save", Binding(Key.S, ctrl=True))
+    app.input.bind("down", Key.S)
+    _press(app, Key.LEFT_CTRL)
+    _next_frame(app)
+    app.input._key_down(Key.S)
+    app.input._key_up(Key.LEFT_CTRL)
+    _read(app)
+    assert_true(app.input.just_pressed("save"))
+    assert_false(app.input.is_pressed("down"))
+    # S is still held, on its own from here.
+    _next_frame(app)
+    _read(app)
+    assert_true(app.input.just_pressed("down"))
+    assert_false(app.input.just_pressed("save"))
+
+
 def _bind_move(mut app: App):
     app.input.bind_vector(
         "move", left=Key.A, right=Key.D, down=Key.S, up=Key.W, stick=Stick.LEFT
