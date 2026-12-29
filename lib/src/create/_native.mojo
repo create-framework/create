@@ -40,7 +40,8 @@ The library is found, in order:
 
 1. at the path in the environment variable `CREATE_LIBRARY`, which the pixi
    tasks and the test scripts set to the copy they built. A relative path is
-   taken from the working directory;
+   taken from the working directory. When it is set, nowhere else is looked,
+   so a mistake in it is reported rather than hidden by another library;
 2. in the environment's `lib` directory, from `CONDA_PREFIX`, where the
    conda package installs it;
 3. on macOS, as `@rpath/libcreate.dylib`: a built program run outside the
@@ -110,12 +111,13 @@ struct _Library(Movable):
             # A name without a folder would be searched for, not opened from
             # the working directory.
             candidates.append(explicit if "/" in explicit else "./" + explicit)
-        var prefix = getenv("CONDA_PREFIX")
-        if prefix:
-            candidates.append(prefix + "/lib/" + _file_name())
-        comptime if CompilationTarget.is_macos():
-            candidates.append("@rpath/" + _file_name())
-        candidates.append(_file_name())
+        else:
+            var prefix = getenv("CONDA_PREFIX")
+            if prefix:
+                candidates.append(prefix + "/lib/" + _file_name())
+            comptime if CompilationTarget.is_macos():
+                candidates.append("@rpath/" + _file_name())
+            candidates.append(_file_name())
         for candidate in candidates:
             # A path, rather than a name the platform searches for: a bare
             # name, or one of macOS's `@rpath/` names. It is opened only

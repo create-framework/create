@@ -5,8 +5,9 @@
 # fallbacks rather than the environment variable pixi sets. It names the
 # compiled library with CREATE_LIBRARY, which nothing else would find.
 #
-# Then runs it twice more, for how it finds the compiled library: with another
-# conda environment active, and with a relative path to a stale library.
+# Then runs it again for how it finds the compiled library: with another conda
+# environment active, with a relative path to a stale library, and with a path
+# to a library that isn't there.
 #
 #   pixi run check-standalone
 set -eu
@@ -37,14 +38,18 @@ mkdir "$out/stale"
 name=$(basename "$library")
 cp "$library" "$out/stale/$name"
 touch -t 200001010000 "$out/stale/$name"
-refuses_stale() { # FOLDER LIBRARY
+refuses() { # FOLDER LIBRARY MESSAGE
     if (cd "$1" && env -i HOME="$HOME" PATH=/usr/bin:/bin \
-        SDL_VIDEODRIVER=dummy CREATE_LIBRARY="$2" "$out/smoke") \
-        > "$out/log" 2>&1 || ! grep -q "is older than" "$out/log"; then
+        SDL_VIDEODRIVER=dummy CREATE_LIBRARY="$2" \
+        LD_LIBRARY_PATH="$out" DYLD_LIBRARY_PATH="$out" "$out/smoke") \
+        > "$out/log" 2>&1 || ! grep -q "$3" "$out/log"; then
         cat "$out/log"
-        echo "CREATE_LIBRARY=$2: the stale library was not refused" >&2
+        echo "CREATE_LIBRARY=$2: expected a failure saying: $3" >&2
         exit 1
     fi
 }
-refuses_stale "$out" "stale/$name"
-refuses_stale "$out/stale" "$name"
+refuses "$out" "stale/$name" "is older than"
+refuses "$out/stale" "$name" "is older than"
+
+# A library named but missing is an error, though the search path has another.
+refuses "$out" "$out/missing/$name" "does not exist"
