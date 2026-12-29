@@ -233,7 +233,8 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
     def request_frame(mut self):
         """Ask for another frame after this one, without waiting for an
         event: call it every frame while something moves, such as while a
-        `Tween` plays. Works in `__init__` too. No effect in
+        `Tween` plays or waits out its delay (`is_playing()` or
+        `is_waiting()`). Works in `__init__` too. No effect in
         `FrameMode.CONTINUOUS`, which runs every frame anyway."""
         self._frame_requested = True
 

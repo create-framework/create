@@ -240,6 +240,26 @@ def test_tween_holds_start_while_it_waits() raises -> None:
     assert_false(t.is_finished())
 
 
+def test_tween_is_waiting_only_during_its_delay() raises -> None:
+    var t = Tween(1.0, delay=0.5)
+    assert_false(t.is_waiting())
+    t.play()
+    assert_true(t.is_waiting())
+    _advance(0.2)
+    t.pause()
+    assert_false(t.is_waiting())
+    t.resume()
+    assert_true(t.is_waiting())
+    _advance(0.5)
+    assert_false(t.is_waiting())
+    assert_true(t.is_playing())
+    _advance(1.0)
+    assert_false(t.is_waiting())
+    t.play()
+    t.stop()
+    assert_false(t.is_waiting())
+
+
 def test_tween_moves_once_its_delay_is_up() raises -> None:
     var t = Tween(0.0, 100.0, 1.0, delay=0.5)
     t.play()
@@ -472,9 +492,17 @@ def test_tween_writes_its_public_state() raises -> None:
         (
             "Tween(value=0.0, progress=0.0, start=0.0, end=10.0, duration=2.0,"
             " delay=0.0, curve=Easing.OUT_CUBIC, clock=Clock.SCALED,"
-            " started=True, playing=True, paused=False, finished=False)"
+            " started=True, waiting=False, playing=True, paused=False,"
+            " finished=False)"
         ),
     )
+
+
+def test_tween_writes_that_it_is_waiting() raises -> None:
+    var t = Tween(1.0, delay=0.5)
+    assert_true("waiting=False" in String(t))
+    t.play()
+    assert_true("waiting=True" in String(t))
 
 
 def main() raises:

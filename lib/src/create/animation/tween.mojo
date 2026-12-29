@@ -62,7 +62,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         drop.play()
     ```
 
-    `has_started` tells a tween still waiting from one under way.
+    `is_waiting` is true meanwhile, and `has_started` once it is under way.
     """
 
     var start: Float64
@@ -284,6 +284,21 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
             self.has_started() and not self._paused and not self.is_finished()
         )
 
+    def is_waiting(self) -> Bool:
+        """True while a run waits out its delay: false when stopped, paused,
+        or under way.
+
+        In `FrameMode.ON_DEMAND`, ask for frames while this is true as well
+        as while `is_playing()` is. Without them, a delay on `Clock.SCALED`
+        stands still while the loop waits. One on `Clock.REAL` passes, but no
+        frame runs to show the tween moving.
+
+        Also true, with or without a delay, for a tween started in one run
+        and kept for the next, whose clock starts again from 0: the tween
+        holds `start` until the clock reaches the time it was started at.
+        `play` starts it afresh."""
+        return self._started and not self._paused and not self.has_started()
+
     def has_started(self) -> Bool:
         """True once a run has waited out its delay and left `start`, and
         still true while it is paused or finished. False while stopped and
@@ -325,6 +340,8 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
             self.clock,
             ", started=",
             self.has_started(),
+            ", waiting=",
+            self.is_waiting(),
             ", playing=",
             self.is_playing(),
             ", paused=",

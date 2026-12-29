@@ -57,7 +57,7 @@ for ref drop in drops:  # all at once, each waiting its own delay
     drop.play()
 ```
 
-`has_started` tells a tween still waiting from one under way.
+`is_waiting` is true meanwhile, and `has_started` once it is under way.
 
 Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
@@ -217,6 +217,24 @@ def is_playing(self) -> Bool
 ```
 
 True while the playhead is advancing: false when stopped, waiting out its delay, paused, or finished.
+
+### `is_waiting`
+
+```mojo
+def is_waiting(self) -> Bool
+```
+
+True while a run waits out its delay: false when stopped, paused, or under way.
+
+In `FrameMode.ON_DEMAND`, ask for frames while this is true as well
+as while `is_playing()` is. Without them, a delay on `Clock.SCALED`
+stands still while the loop waits. One on `Clock.REAL` passes, but no
+frame runs to show the tween moving.
+
+Also true, with or without a delay, for a tween started in one run
+and kept for the next, whose clock starts again from 0: the tween
+holds `start` until the clock reaches the time it was started at.
+`play` starts it afresh.
 
 ### `has_started`
 
