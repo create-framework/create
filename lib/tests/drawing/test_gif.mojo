@@ -3,7 +3,15 @@
 # included), exact and quantised palettes, and a whole file's header,
 # frames, delays, and trailer.
 
-from std.testing import TestSuite, assert_equal, assert_raises, assert_true
+from std.os import makedirs, rmdir
+from std.os.path import exists
+from std.testing import (
+    TestSuite,
+    assert_equal,
+    assert_false,
+    assert_raises,
+    assert_true,
+)
 
 from create import *
 from _gif_decode import decode_gif, lzw_decode
@@ -295,6 +303,24 @@ def test_a_failed_gif_write_raises_with_the_output_path() raises:
             encode_frame(_solid(Color.RED, 2, 2), 2, 2, False), 1
         )
     writer.cancel()
+
+
+def test_a_gif_whose_finish_failed_can_be_cancelled() raises:
+    var path = String("/tmp/create_test_gif_finish_failure.gif")
+    # A folder where the GIF should go fails the rename, after the close.
+    makedirs(path, exist_ok=True)
+    var writer = GifWriter(path, 2, 2)
+    with assert_raises(contains="cannot move the finished recording"):
+        writer.finish()
+    writer.cancel()
+    assert_false(exists(path + ".partial"))
+    with assert_raises(
+        contains=String(
+            "Canvas.cancel_recording: cannot discard the unfinished GIF: ", path
+        )
+    ):
+        writer.cancel()  # nothing left to delete
+    rmdir(path)
 
 
 def test_a_frame_must_lie_inside_the_image() raises -> None:

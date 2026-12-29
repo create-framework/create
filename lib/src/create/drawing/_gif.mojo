@@ -476,7 +476,8 @@ struct GifWriter(Movable):
     """An animated GIF being written, looping forever when played."""
 
     var _file: Optional[FileHandle]
-    """Open until `finish`, `discard`, or `cancel` closes it."""
+    """Open until `finish`, `discard`, or `cancel` closes it. Writing a frame
+    or finishing needs it open; `discard` and `cancel` don't."""
     var path: String
     """Where the GIF ends up; it is written to `path + ".partial"` until
     `finish`."""
@@ -626,9 +627,11 @@ struct GifWriter(Movable):
             pass
 
     def cancel(mut self) raises:
-        """Close and delete the file, leaving `path` as it was."""
+        """Close and delete the file, leaving `path` as it was. The file may
+        already be closed, by a `finish` that failed."""
         try:
-            self._file.take().close()
+            if self._file:
+                self._file.take().close()
             remove(self.path + ".partial")
         except:
             raise Error(
