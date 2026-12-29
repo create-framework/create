@@ -10,6 +10,7 @@ Reached through `from create import *`, or by name from `create.math`.
 """
 
 import std.math
+from std.sys import llvm_intrinsic
 
 from .number import Number, Number32, NumberOf
 
@@ -96,7 +97,9 @@ def sqrt[_float32: Bool = True](x: Number32) -> Float32:
 def exp(x: Number) -> Float64:
     """*e* (about 2.718) to the power of `x`: the curve of growth or decay,
     such as a value that halves at a steady rate."""
-    return std.math.exp(Float64(x))
+    # The maths library's, since `std.math.exp` is only right to about 10
+    # digits in `Float64`.
+    return llvm_intrinsic["llvm.exp", Float64](Float64(x))
 
 
 def exp[_float32: Bool = True](x: Number32) -> Float32:
@@ -139,7 +142,9 @@ def _log[
     if base_number <= 0 or base_number == 1:
         return std.math.nan[dtype]()
     if base_number == 2:
-        return std.math.log2(number)
+        # The maths library's, since `std.math.log2` is only right to about 10
+        # digits in `Float64`.
+        return llvm_intrinsic["llvm.log2", Scalar[dtype]](number)
     if base_number == 10:
         return std.math.log10(number)
     var power = std.math.log(number) / std.math.log(base_number)
