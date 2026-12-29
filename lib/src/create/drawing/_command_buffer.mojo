@@ -102,8 +102,12 @@ struct CommandBuffer(Movable):
 
     def open_with_clear(mut self, var clear: RenderCommand):
         """Record the clear a frame opens with, as its first command if
-        nothing is recorded yet."""
+        nothing is recorded yet. It covers the whole frame, even when
+        `canvas.clear` starts the frame over inside an open clip."""
+        var clip = self.clip
+        self.clip = 0
         self.record_clear(clear^)
+        self.clip = clip
         self.autoclear_head = len(self.commands) == 1
 
     def recolor_autoclear(mut self, var clear: RenderCommand):
