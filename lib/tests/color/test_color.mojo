@@ -96,6 +96,11 @@ def test_hex_black_and_white() raises -> None:
     assert_equal(Color.hex(0xFFFFFF).blue, UInt8(255))
 
 
+def test_hex_number_builds_at_compile_time() raises -> None:
+    comptime color = Color.hex(0x336699)
+    assert_equal(color, Color(0x33, 0x66, 0x99))
+
+
 def test_hex_string_six_digits() raises -> None:
     var c = Color.hex("#336699")
     assert_equal(c.red, UInt8(0x33))

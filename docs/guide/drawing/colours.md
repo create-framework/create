@@ -64,7 +64,10 @@ canvas.fill(Color.hex(0x336699))  # a number written in hexadecimal works too
 ```
 
 The string forms are `#rgb`, `#rgba`, `#rrggbb`, and `#rrggbbaa`, with or without the `#`, and
-`Color.hex` raises an error for a string that isn't one of them.
+`Color.hex` raises an error for a string that isn't one of them. The number form is red, green, and
+blue only: a number above `0xFFFFFF`, such as `0x33669980`, stops the program, so write a colour
+with an alpha as a string. A number that starts with `00` can't be caught this way: `0x00FF0080` is
+the same number as `0xFF0080`, so it gives an opaque pink.
 
 ## Hue, saturation, and value
 
