@@ -386,6 +386,46 @@ def test_tween_follows_a_duration_changed_mid_run() raises -> None:
     assert_almost_equal(t.progress(), 0.25)
 
 
+def test_tween_stays_finished_when_given_a_longer_duration() raises -> None:
+    var t = Tween(0.0, 100.0, 1.0)
+    t.play()
+    _advance(1.5)
+    t.set_duration(10.0)
+    assert_true(t.is_finished())
+    assert_false(t.is_playing())
+    assert_equal(t.value(), 100.0)
+    # The next run takes the new duration.
+    t.play()
+    _advance(5.0)
+    assert_false(t.is_finished())
+    assert_almost_equal(t.progress(), 0.5)
+
+
+def test_tween_finished_by_a_shorter_duration_while_paused_stays_finished() raises -> (
+    None
+):
+    var t = Tween(0.0, 100.0, 2.0)
+    t.play()
+    _advance(1.0)
+    t.pause()
+    t.set_duration(0.5)
+    assert_true(t.is_finished())
+    t.set_duration(10.0)
+    assert_true(t.is_finished())
+    t.resume()
+    assert_true(t.is_finished())
+    assert_equal(t.value(), 100.0)
+
+
+def test_tween_loop_keeps_running_when_given_a_longer_duration() raises -> None:
+    var t = Tween(0.0, 100.0, 1.0)
+    t.loop()
+    _advance(1.5)
+    t.set_duration(2.0)
+    assert_true(t.is_playing())
+    assert_almost_equal(t.progress(), 0.75)
+
+
 def test_tween_a_clock_restarted_behind_it_reads_start() raises -> None:
     _set_run_clock(100.0, 100.0)
     var t = Tween(10.0, 20.0, 1.0)

@@ -55,7 +55,8 @@ Reading a tween back:
   paused, and once it finishes, and false while it is stopped or waiting out a delay.
 - `is_paused()` is whether `pause()` is holding it.
 - `duration()` is how many seconds a run takes. `set_duration(seconds)` changes it, even while the
-  tween runs: the seconds already run stay the same, so its progress jumps to match.
+  tween runs: the seconds already run stay the same, so its progress jumps to match. A run that has
+  finished stays finished.
 
 A duration that isn't more than 0 stops the program: a run has to take some time.
 
