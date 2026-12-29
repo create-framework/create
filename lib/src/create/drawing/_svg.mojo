@@ -838,7 +838,8 @@ def _inherited(chain: List[XML], name: String) raises -> Optional[String]:
 
 
 def _url(text: String) -> Optional[String]:
-    """The `id` a paint's `url(#id)` names, if it is one."""
+    """The `id` a paint's `url(#id)` names, if it is one: not when a quote
+    round it is never closed, which makes it a paint that can't be read."""
     var value = String(text.strip())
     if not value.startswith("url("):
         return None
@@ -847,6 +848,9 @@ def _url(text: String) -> Optional[String]:
         return None
     var inside = String(String(value[byte=4:close]).strip())
     if inside.startswith("'") or inside.startswith('"'):
+        var quote = String(inside[byte=0])
+        if inside.byte_length() < 2 or not inside.endswith(quote):
+            return None
         var unquoted = String(inside[byte = 1 : inside.byte_length() - 1])
         inside = unquoted^
     if inside.startswith("#"):
