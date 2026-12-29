@@ -11,6 +11,8 @@ def partial_files(path: String) raises -> List[String]:
     var folder = String(path[byte = : slash + 1])
     var prefix = String(path[byte = slash + 1 :], ".")
     var found = List[String]()
+    if not exists(folder):
+        return found^
     for name in listdir(folder):
         if name.startswith(prefix) and name.endswith(".partial"):
             found.append(folder + name)
