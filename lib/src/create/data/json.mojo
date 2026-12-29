@@ -6,6 +6,8 @@ from create._native import Slot, address, check, entry, layout_of
 from create._path import _caller_relative, _read_text_file, _write_text_file
 from create._stop import _stop
 
+from ._text import _float_text
+
 
 comptime _ReadJSON = def(Int, Int, Int, Int) thin abi("C") -> Bool
 """`create_json_load` and `create_json_parse`: the address of the resolved
@@ -982,7 +984,7 @@ def _write_start[W: Writer](mut writer: W, node: _Node) -> Bool:
         elif isnan(node.number) or isinf(node.number):
             writer.write("null")
         else:
-            writer.write(node.number)
+            writer.write(_float_text(node.number))
     elif node.kind == _JSONKind.STRING:
         _write_string(writer, node.text)
     else:

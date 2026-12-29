@@ -579,5 +579,20 @@ def test_a_save_from_another_layout_is_refused() raises -> None:
     _ = path^
 
 
+def test_large_floats_print_as_text_that_reads_back_equal() raises -> None:
+    # The first is halfway between two floats in its shortest digits. The
+    # rest are the floats either side of numbers that can be, up to 1e35.
+    assert_equal(String(JSON(386785447647336768.0)), "3.8678544764733679e+17")
+    assert_equal(String(JSON(1.0e300)), "1e+300")
+    for power in range(1, 24):
+        var five = 5**power
+        var odd = ((1 << 53) // five + 1) | 1
+        for doublings in range(1, 70):
+            for side in range(2):
+                var x = Float64(odd * five // 2 + side) * 2.0**doublings
+                assert_equal(JSON.parse(String(JSON(x))).float(), x)
+                assert_equal(JSON.parse(String(JSON(-x))).float(), -x)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
