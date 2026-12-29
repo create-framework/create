@@ -407,6 +407,38 @@ def test_an_idle_loop_waits_for_an_event() raises -> None:
     assert_equal(win.waits, [-1])
 
 
+def test_an_idle_loop_applies_a_new_mapping_at_once() raises -> None:
+    var win = CountingWindow()
+    win.now = 1_000_000_000
+    var app = _on_demand()
+    app.window.set_design_size(1280, 720)
+    app.window._measure_display(100, 200)
+    var applied = _AppliedWindow(app)
+    app._count_frame()
+    # The settings the frame already has are no change, however often set.
+    app.window.set_design_size(640, 360)
+    app.window.set_design_size(1280, 720)
+    app.window.set_autoscale(Autoscale.FIT)
+    app.window.set_pixel_density(3)  # drawn at the display's, 2
+    _ = _wait_if_idle(win, applied, app, False)
+    assert_equal(win.waits, [-1])
+
+    app.window.set_design_size(640, 360)
+    assert_equal(_wait_if_idle(win, applied, app, False), 0)
+    app._count_frame()
+    app.window.set_autoscale(Autoscale.EXTEND)
+    assert_equal(_wait_if_idle(win, applied, app, False), 0)
+    app._count_frame()
+    app.window.set_pixel_density(1)
+    assert_equal(_wait_if_idle(win, applied, app, False), 0)
+    assert_equal(len(win.waits), 1)
+
+    # The next frame has the new mapping, and the loop waits again.
+    app._count_frame()
+    _ = _wait_if_idle(win, applied, app, False)
+    assert_equal(win.waits, [-1, -1])
+
+
 def _view(pixel_w: Int, pixel_h: Int) -> Viewport:
     var view = Viewport()
     view.set_size(pixel_w, pixel_h)

@@ -195,11 +195,12 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
 
         In `ON_DEMAND`, the loop waits once `update` returns, using no CPU or
         GPU, until there is an event (a key, the mouse, a gamepad, the
-        window) or a frame was asked for with `request_frame()`. A frame
-        whose `update` draws nothing keeps the last image on screen, unless
-        `is_redraw_needed()`. The time spent waiting is left out of `delta`
-        and `elapsed`, as a pause is, so no animation jumps ahead after a
-        wait; `real_elapsed` counts it.
+        window) or a frame was asked for with `request_frame()`. It doesn't
+        wait after a change of the design size, autoscale, or pixel density,
+        which applies from the next frame. A frame whose `update` draws
+        nothing keeps the last image on screen, unless `is_redraw_needed()`.
+        The time spent waiting is left out of `delta` and `elapsed`, as a pause
+        is, so no animation jumps ahead after a wait; `real_elapsed` counts it.
 
         A running recording runs every frame, whatever the mode, and so does
         a run limited to a number of frames (`RunSettings.frames`).
@@ -267,8 +268,9 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
         clock: `None` to run it at once, infinity to wait for an event. Read
         once the frame is presented, from what the frame asked for.
         `every_frame` is the loop's own reason to run every frame: a
-        recording runs, the run is limited to a number of frames, or the
-        program asked to stop. Any mode but `ON_DEMAND` runs every frame, as
+        recording runs, the run is limited to a number of frames, the program
+        changed the design size, autoscale, or pixel density, or it asked to
+        stop. Any mode but `ON_DEMAND` runs every frame, as
         `CONTINUOUS` does, unless the program has no `update`."""
         if not self._waits() or self._frame_requested or every_frame:
             return None

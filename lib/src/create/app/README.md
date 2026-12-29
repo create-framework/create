@@ -152,13 +152,14 @@ device's `_` method, and `FocusLost`'s to the releases `_release_held` adds.
 `_wait_if_idle` asks `app.time._wake_time(every_frame)` what the last frame asked for. `None` means
 run at once: the mode isn't `ON_DEMAND`, the program called `request_frame()`, the loop runs every
 frame anyway (`every_frame`: a recording runs, or `frames` limits the run, which a wait for an event
-could hold up for ever) or the program quit. Otherwise it is the earliest time a `_request_frame_at`
-named, on the `real_elapsed` clock, or infinity for none, and the loop blocks in
-`win.wait_events(timeout_ms)` until then or an event (`SDL_WaitEventTimeout`, which leaves the event
-for `events()`). The nanoseconds it waited go to `_advance_frame`, and `Time._tick` leaves them out
-of scaled time only, so event times, the caret's blink, and the wake-up times all stay on the wall
-clock. The requests are cleared by `_count_frame`, as each frame starts, so a `UI` asks again every
-frame it needs one.
+could hold up for ever), the program changed the design size, autoscale, or density during the frame
+(`Window._needs_remap`), which the next frame applies, or the program quit. Otherwise it is the
+earliest time a `_request_frame_at` named, on the `real_elapsed` clock, or infinity for none, and
+the loop blocks in `win.wait_events(timeout_ms)` until then or an event (`SDL_WaitEventTimeout`,
+which leaves the event for `events()`). The nanoseconds it waited go to `_advance_frame`, and
+`Time._tick` leaves them out of scaled time only, so event times, the caret's blink, and the wake-up
+times all stay on the wall clock. The requests are cleared by `_count_frame`, as each frame starts,
+so a `UI` asks again every frame it needs one.
 
 **A frame that drew nothing keeps the last image.** `step` sets `state.drew` from `Canvas._drew()`:
 whether `recorded` moved since the canvas opened (`CommandBuffer.opened_at`). When
@@ -174,12 +175,13 @@ which `is_redraw_needed()` reads in `ON_DEMAND`, and is never kept.
 `state.still`, so a program compiles nothing for it, and `_frame` hands the rest to `_still_frame`.
 At frame 1 that keeps the commands `__init__` recorded (`Backend.keep_picture`), and sets
 `app.time._still`, which makes the loop wait and keep the last image as `ON_DEMAND` does, while
-`frame_mode()` still reads the program's own. It asks for frame 2, since a design size, autoscale,
-or density set in `__init__` applies from there. A later frame that has to be presented, after a
-resize, in a recording, or in a headless run (`app.time._presents_every_frame`), records the picture
-again (`Backend.record_picture`), with each command's transform moved to the window's new mapping,
-and its curved shapes flattened again. Both replays and every capture then see an ordinary frame.
-The picture always opens with a clear, since each frame of it is the whole picture.
+`frame_mode()` still reads the program's own. A design size, autoscale, or density set in `__init__`
+applies from frame 2, which the loop then runs at once (`Window._needs_remap`). A later frame that
+has to be presented, after a resize, in a recording, or in a headless run
+(`app.time._presents_every_frame`), records the picture again (`Backend.record_picture`), with each
+command's transform moved to the window's new mapping, and its curved shapes flattened again. Both
+replays and every capture then see an ordinary frame. The picture always opens with a clear, since
+each frame of it is the whole picture.
 
 **A frame that doesn't wait for the display is held to its rate.** Presenting waits for the display
 (vsync), which is what paces a frame, so a kept frame, which presents nothing, would otherwise end

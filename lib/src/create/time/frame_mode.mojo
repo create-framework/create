@@ -14,8 +14,9 @@ struct FrameMode(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     the time."""
     comptime ON_DEMAND = FrameMode(1)
     """A frame only when something happens: a key, the mouse, a gamepad, the
-    window, or `app.time.request_frame()`. While nothing happens, the program
-    uses no CPU or GPU. A frame whose `update` draws nothing keeps the last
+    window, `app.time.request_frame()`, or a change of the design size,
+    autoscale, or pixel density. While nothing happens, the program uses no
+    CPU or GPU. A frame whose `update` draws nothing keeps the last
     image on screen. For a tool, a still picture, or a visualisation that
     changes only when the user does something."""
 

@@ -123,9 +123,6 @@ def _still_frame(mut app: App, mut canvas: Canvas) -> Bool:
             print(_NOTHING_DRAWN, file=stderr)
         canvas._keep_picture()
         app.time._still = True
-        # A design size, autoscale, or density `__init__` set applies from
-        # frame 2, which would otherwise wait for an event.
-        app.time.request_frame()
         return True
     if not app.time._keeps_last_image(False, Bool(backend.captures.recording)):
         canvas._record_picture()

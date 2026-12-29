@@ -123,7 +123,8 @@ anyway. Widgets ask for the frames they need by themselves, such as a text field
 - **A change made after drawing shows from the next frame**, which an on-demand loop runs only for
   the next event. Ask for it with `app.time.request_frame()`, or make the change before drawing. A
   `UI` asks for it itself when a widget is clicked or changed, so a change made in response to one
-  shows at once.
+  shows at once. The loop also runs the next frame by itself after a change of the design size,
+  autoscale, or pixel density, which applies from that frame.
 - **When the window is covered and uncovered**, the loop shows the last image again by itself,
   without running `update`.
 - **A recording runs every frame** while it records, whatever the mode, and so does a run limited to
