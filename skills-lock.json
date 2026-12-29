@@ -3,10 +3,10 @@
   "skills": {
     "mojo-syntax": {
       "source": "modular/skills",
-      "ref": "max/v26.7",
+      "ref": "max/v26.8",
       "sourceType": "github",
       "skillPath": "mojo-syntax/SKILL.md",
-      "computedHash": "4349e26f8313d3016bebd13a7413d5680c36c25a263214f9496128b539c396f6"
+      "computedHash": "4a516904ae701d67d0f3cf4bed301f8234ae9f17613bb14154946d6ad03ebbf7"
     }
   }
 }
