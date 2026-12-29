@@ -13,6 +13,12 @@ from .sector import Sector
 from .triangle import Triangle
 
 
+comptime _BOUNDS_SLACK = 1e-9
+"""How far apart, as a fraction of their coordinates and sizes, two shapes'
+bounds may be and still count as meeting: far more than they round by, and
+at least the slack a sector's own test allows."""
+
+
 # The tests between two shapes, behind `Region.intersects`, which calls
 # `_shapes_overlap`. A `Circle`, `Capsule`, `Rectangle`, or `Triangle`,
 # rounded or not, is a convex core grown by a radius, so any two of them
@@ -249,13 +255,25 @@ def _regions_overlap[B: Region](a: Shape, b: B) -> Bool:
 
 
 def _bounds_meet(a: Rectangle, b: Rectangle) -> Bool:
-    """Whether two upright rectangles, such as two shapes' bounds, share
-    any point."""
+    """Whether two shapes' bounds share any point, or come within
+    `_BOUNDS_SLACK` of it. Only a quick way to tell that two shapes are
+    apart: a rectangle keeps its centre and size, so its sides round, and
+    those of two shapes that touch may fall just short of each other."""
+    var slack = _BOUNDS_SLACK * (
+        abs(a.position.x)
+        + abs(a.position.y)
+        + abs(b.position.x)
+        + abs(b.position.y)
+        + a.width
+        + a.height
+        + b.width
+        + b.height
+    )
     return (
-        a.left() <= b.right()
-        and b.left() <= a.right()
-        and a.bottom() <= b.top()
-        and b.bottom() <= a.top()
+        a.left() <= b.right() + slack
+        and b.left() <= a.right() + slack
+        and a.bottom() <= b.top() + slack
+        and b.bottom() <= a.top() + slack
     )
 
 
