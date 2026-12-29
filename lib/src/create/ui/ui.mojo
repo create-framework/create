@@ -648,6 +648,8 @@ struct UI(Drawable, Movable):
                 self.clear_focus()
             if self._reveal and self._reveal.value() == at:
                 self._reveal = None  # not for the widget that takes its place
+            if self._tip_node and self._tip_node.value() == at:
+                self._tip_node = None  # nor the time the pointer rested
             ref node = self._nodes[at]
             pending.extend(node.children.copy())
             node.children = []
