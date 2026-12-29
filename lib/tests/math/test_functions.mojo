@@ -54,6 +54,13 @@ def test_atan2_takes_y_first() raises -> None:
     assert_almost_equal(atan2(-1, 0), -PI / 2)
 
 
+def test_atan2_of_no_direction_is_zero() raises -> None:
+    assert_equal(atan2(0, 0), 0.0)
+    assert_equal(atan2(0.0, -0.0), 0.0)
+    assert_equal(atan2(-0.0, -0.0), 0.0)
+    assert_equal(atan2(Float32(0.0), Float32(-0.0)), 0.0)
+
+
 def test_sqrt() raises -> None:
     assert_equal(sqrt(9), 3.0)
     assert_equal(sqrt(0.25), 0.5)
