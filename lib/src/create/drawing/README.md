@@ -736,8 +736,10 @@ for the same level. An image that isn't upright has its edge antialiased on the 
   (`_shape_pixels`) onto a recording surface `grid` times wider and taller, with
   `Transform(scale=grid)` in front of the device transform and `scale × grid` as the fallback pixel
   scale. So every rasteriser samples at sample centres instead of pixel centres, stroke thickness
-  and curve flattening refine with it, and no rasteriser knows. Each run is `(row, lo, hi, key)`,
-  the key `_color_key(color)` or `GRADIENT_KEY`, so fill and stroke stay apart.
+  and curve flattening refine with it, and no rasteriser knows. A stroke thinner than a pixel of the
+  frame is widened to one first (`widened_hairline`), since `stroke_thickness_px` would otherwise
+  keep it only to a pixel of the grid. Each run is `(row, lo, hi, key)`, the key `_color_key(color)`
+  or `GRADIENT_KEY`, so fill and stroke stay apart.
 - **Composite once** (`composite_coverage`): runs are bucketed by pixel row; each adds its coverage
   changes (partial samples at either end, `grid` between) to a difference array per paint and notes
   the columns it touches. The sorted touched columns split the row into stretches of constant

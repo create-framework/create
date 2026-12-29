@@ -12,6 +12,9 @@ on. `canvas.stroke(thickness=3)` changes the thickness alone and keeps the colou
 back on. The stroke starts black and 1 unit thick. In `Style` and `canvas.style(...)` the keywords
 are `stroke=` and `stroke_thickness=`.
 
+**A stroke is never thinner than a pixel.** One that would be, such as a stroke 1 unit thick in a
+window half the design's size, is drawn one pixel thick, so thin lines stay visible.
+
 The stroke has four more settings: where it sits (`stroke_alignment`), how its ends look
 (`stroke_cap`), how it turns a corner (`stroke_join`) and whether it is broken into dashes
 (`stroke_dash`). [lib/examples/strokes](../../../lib/examples/strokes/main.mojo) shows each of them

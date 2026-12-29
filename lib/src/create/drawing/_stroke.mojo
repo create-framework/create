@@ -8,12 +8,16 @@ replays align a command once, before its shadows and the shape itself
 (`CpuReplay._one`, `FramePlanner._command`), so the shape, its hard, blurred, and
 inset shadows, pixel reads, and captures all see the same geometry, and no
 rasteriser knows about alignment.
+
+`widened_hairline` keeps a stroke at least a pixel thick where the CPU replay
+draws it on a grid finer than the frame's.
 """
 
 from create.math.transform import Transform
 
 from ._command import RenderCommand, grow_region
 from ._shadow import local_stroke_thickness
+from ._transform import pixel_scale
 from .stroke_align import StrokeAlign
 
 
@@ -45,3 +49,22 @@ def aligned_stroke(c: RenderCommand, offset: Float64) -> RenderCommand:
     a.stroke_grow = offset
     grow_region(a, offset)
     return a^
+
+
+def widened_hairline(
+    c: RenderCommand, m: Transform, scale: Float64
+) -> Optional[RenderCommand]:
+    """`c` with its stroke a pixel thick under the device matrix `m`, when it
+    is thinner than that; `None` when there is nothing to widen.
+
+    `stroke_thickness_px` keeps a stroke to at least one pixel of the grid it
+    is drawn on, which antialiased is a fraction of a pixel of the frame. The
+    GPU, the shadows, and `stroke_offset` all go by the frame's pixels."""
+    if not c.paint._stroke_visible():
+        return None
+    var density = pixel_scale(m, scale)
+    if density <= 0.0 or c.paint.stroke_thickness * density >= 1.0:
+        return None
+    var widened = c.copy()
+    widened.paint.stroke_thickness = 1.0 / density
+    return widened^

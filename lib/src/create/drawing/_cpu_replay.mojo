@@ -71,7 +71,7 @@ from ._transform import (
     text_upright,
     uniform,
 )
-from ._stroke import aligned_stroke, stroke_offset
+from ._stroke import aligned_stroke, stroke_offset, widened_hairline
 from ._shadow import (
     BlurredSilhouette,
     blurs_analytically,
@@ -1394,8 +1394,12 @@ struct CpuReplay(Movable):
             ):
                 # Cut as `_shape` would cut it: on the antialiasing grid.
                 var g = Float64(self.antialiasing._cpu_grid())
+                var fine = Transform(scale=g) @ m
+                var widened = widened_hairline(c, m, scale)
                 p.pieces = ArcPointer(
-                    shape_pieces(c, Transform(scale=g) @ m, scale * g)
+                    shape_pieces(
+                        widened.value(), fine, scale * g
+                    ) if widened else shape_pieces(c, fine, scale * g)
                 )
 
     def _prepare_image_shadow(
@@ -1681,6 +1685,9 @@ struct CpuReplay(Movable):
         coverage too, on a grid of 1. A recording surface is a clip region
         being rasterised, already on the grid by `_clip_rows`, so it records
         the shape's runs as they are.
+
+        A stroke is at least a pixel of `s` thick, not of the finer grid, so
+        a thinner one is widened first (`widened_hairline`).
         """
         var grid = self.antialiasing._cpu_grid()
         if (grid == 1 and not strokes_over_itself(c)) or s._recording:
@@ -1697,9 +1704,17 @@ struct CpuReplay(Movable):
             ._within_rows(s._row_lo * grid, s._row_hi * grid)
         )
         var g = Float64(grid)
-        self._shape_pixels(
-            scratch, fine, c, scale * g, Transform(scale=g) @ m, pieces
-        )
+        var fine_m = Transform(scale=g) @ m
+        # Pieces already cut hold a widened stroke.
+        var widened = Optional[RenderCommand]()
+        if not pieces:
+            widened = widened_hairline(c, m, scale)
+        if widened:
+            self._shape_pixels(
+                scratch, fine, widened.value(), scale * g, fine_m
+            )
+        else:
+            self._shape_pixels(scratch, fine, c, scale * g, fine_m, pieces)
         var coverage = scratch.coverage^
         scratch.coverage = CoverageScratch()
         # The one paint the per-pixel runs take: a region's fill, or a
@@ -1934,7 +1949,7 @@ struct CpuReplay(Movable):
             # gates.
             var minv = m.inverse()
             var b = device_bounds(m, lx0, ly0, lx1, ly1, s.width, s.height)
-            var sw_f = c.paint.stroke_thickness
+            var sw_f = local_stroke_thickness(c, m, scale)
             var step_x = minv._xx
             var step_y = minv._yx
             var inv_step_x = 1.0 / step_x if step_x != 0.0 else 0.0
@@ -2149,10 +2164,6 @@ struct CpuReplay(Movable):
         if r == 0.0:
             return
         var r2 = r * r
-        var r_inner = r - c.paint.stroke_thickness
-        # No column is within a negative square: a stroke too thick to
-        # leave any fill covers the whole circle.
-        var r_inner2 = r_inner * r_inner if r_inner > 0.0 else -1.0
 
         if uniform(m):
             # A uniform scale keeps a circle a circle, so it stays a distance
@@ -2165,6 +2176,8 @@ struct CpuReplay(Movable):
             var pr = r * pixel_scale(m, scale)
             var pr2 = pr * pr
             var pr_inner = pr - Float64(stroke_thickness_px(c.paint, m, scale))
+            # No column is within a negative square: a stroke too thick to
+            # leave any fill covers the whole circle.
             var pr_inner2 = pr_inner * pr_inner if pr_inner > 0.0 else -1.0
             var x0 = max(Int(pcx - pr), 0)
             var y0 = max(Int(pcy - pr), s._row_lo)
@@ -2217,6 +2230,8 @@ struct CpuReplay(Movable):
             var full_fill = not stroke_enabled
             var a = step_x * step_x + step_y * step_y
             var inv_2a = 1.0 / (2.0 * a)
+            var r_inner = r - local_stroke_thickness(c, m, scale)
+            var r_inner2 = r_inner * r_inner if r_inner > 0.0 else -1.0
             for row in range(max(b[1], s._row_lo), min(b[3], s._row_hi)):
                 var local0 = minv._apply_xy(
                     Float64(b[0]) + 0.5, Float64(row) + 0.5

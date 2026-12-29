@@ -6,7 +6,7 @@ its edge crossing the +x axis at x = 20, filled red and stroked white 6
 thick with antialiasing off, so every sample at a pixel centre is exact.
 """
 
-from std.testing import TestSuite, assert_equal
+from std.testing import TestSuite, assert_equal, assert_true
 
 from create import *
 
@@ -318,6 +318,49 @@ def test_an_outside_stroke_casts_its_ring_further_out() raises -> None:
     assert_equal(outside.color_at((45.5, 0)), Color.GREEN)
     assert_equal(outside.color_at((46.5, 0)), Color.TRANSPARENT)
     assert_equal(outside.color_at((39.5, 0)), Color.TRANSPARENT)
+
+
+def _thin_scene(
+    kind: Int, mapping: Transform, thickness: Float64, level: Antialiasing
+) raises -> Image:
+    """A shape or a line on a 100-unit canvas under `mapping`, stroked white
+    `thickness` thick."""
+    var canvas = Canvas(100, 100, antialiasing=level)
+    canvas.disable_fill()
+    canvas.stroke(Color.WHITE, thickness)
+    with canvas.transform(mapping):
+        if kind == 0:
+            canvas.rectangle((0, 0), 20, 30)
+        elif kind == 1:
+            canvas.rectangle((0, 0), 20, 30, corner_radius=6)
+        elif kind == 2:
+            canvas.circle((0, 0), 10)
+        elif kind == 3:
+            canvas.polygon((-10, -15), (10, -15), (10, 15), (-10, 15))
+        else:
+            canvas.line((-10, -15), (10, 15))
+    return canvas.snapshot()
+
+
+def test_a_stroke_under_a_pixel_is_drawn_a_pixel_thick() raises -> None:
+    # Every mapping scales areas by 4, so a pixel is half a unit of stroke.
+    var mappings: List[Transform] = [
+        Transform(scale=2),
+        Transform(rotation=0.5, scale=2),
+        Transform(scale_x=4, scale_y=1),
+    ]
+    for level in [Antialiasing.OFF, Antialiasing.MEDIUM]:
+        for i in range(len(mappings)):
+            for kind in range(5):
+                var name = String("kind ", kind, ", mapping ", i, ", ", level)
+                var thin = _thin_scene(kind, mappings[i], 0.05, level)
+                var pixel = _thin_scene(kind, mappings[i], 0.5, level)
+                var inked = 0
+                for y in range(100):
+                    for x in range(100):
+                        assert_equal(thin.pixel(x, y), pixel.pixel(x, y), name)
+                        inked += 1 if thin.pixel(x, y).alpha > 0 else 0
+                assert_true(inked >= 30, name)
 
 
 def main() raises:
