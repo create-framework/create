@@ -297,5 +297,23 @@ def test_switching_off_partway_through_keeps_the_last_frame() raises -> None:
     assert_equal(m.pixel(100, 50), Color.RED)
 
 
+def test_clear_inside_a_clip_clears_the_whole_frame() raises -> None:
+    var app = App()
+    var canvas = _frame(app)
+    canvas.disable_stroke()
+    canvas.fill(Color.RED)
+    canvas.rectangle((0, 0), 200, 100)
+    with canvas.clip(Rectangle((0, 0), 20, 20)):
+        canvas.clear()
+        canvas.rectangle((0, 0), 60, 60)
+    assert_equal(canvas.color_at((0, 0)), Color.RED)
+    assert_equal(canvas.color_at((20, 0)), _CLEARED, "still clipped")
+    assert_equal(canvas.color_at((60, 0)), _CLEARED)
+    var out = canvas^._release()
+    ref buffer = out._backend[].buffer
+    assert_equal(buffer.commands[0].clip, 0)
+    assert_true(buffer.autoclear_head)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
