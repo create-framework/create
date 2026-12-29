@@ -24,6 +24,7 @@ comptime _TM_HOUR = 2
 comptime _TM_DAY = 3
 comptime _TM_MONTH = 4
 comptime _TM_YEAR = 5
+comptime _TM_WEEKDAY = 6
 comptime _TM_IS_DST = 8
 comptime _MOST_SECONDS = 1e17
 """The most seconds from 1970, either way, `from_timestamp` hands libc: about
@@ -195,21 +196,49 @@ struct DateTime(
         back. `target.timestamp() - now.timestamp()` is the seconds left
         until `target`, for a countdown. On the night the clocks change, a
         time the clocks skip is taken as the time an hour later, and a time
-        they repeat as either of the two. A field outside its range stops
-        the program.
+        they repeat as either of the two. A field outside its range, or a
+        year too far from 1970 for the system's calendar, stops the program.
+
+        It is exact to the millisecond for more than 200,000 years either
+        side of 1970. Further away, a `Float64` can't hold every moment, so
+        the timestamp is rounded to one it can.
         """
         self._check_date("DateTime.timestamp", call_location())
         self._check_time("DateTime.timestamp", call_location())
+        var seconds = self._unix_seconds()
+        if not seconds:
+            _stop(
+                "DateTime.timestamp",
+                String(
+                    "year must be one the system's calendar can hold, got ",
+                    self.year,
+                ),
+                call_location(),
+            )
+        return Float64(seconds.value()) + Float64(self.millisecond) / 1000
+
+    def _unix_seconds(self) -> Optional[Int64]:
+        """The whole seconds of `timestamp()`, for fields already checked, or
+        `None` where libc can't hold the date, such as a year too large for
+        its `int`."""
+        var years = self.year - 1900
+        if years != Int(Int32(years)):
+            return None
         var tm = Array[Int32, _TM_INTS](fill=0)
-        tm[_TM_YEAR] = Int32(self.year - 1900)
+        tm[_TM_YEAR] = Int32(years)
         tm[_TM_MONTH] = Int32(self.month - 1)
         tm[_TM_DAY] = Int32(self.day)
         tm[_TM_HOUR] = Int32(self.hour)
         tm[_TM_MINUTE] = Int32(self.minute)
         tm[_TM_SECOND] = Int32(self.second)
         tm[_TM_IS_DST] = -1  # whether summer time applies is mktime's to say
+        # -1 is both mktime's failure and a real time, a second before 1970.
+        # Only a success fills in the weekday.
+        tm[_TM_WEEKDAY] = -1
         var seconds = external_call["mktime", Int64](tm.unsafe_ptr())
-        return Float64(seconds) + Float64(self.millisecond) / 1000
+        if tm[_TM_WEEKDAY] == -1:
+            return None
+        return seconds
 
     @always_inline
     def weekday(self) -> Int:
