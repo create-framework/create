@@ -308,7 +308,7 @@ Some examples:
 | The failure | Its message |
 |---|---|
 | `Random.int(5, 2)` | `Random.int: high must be more than low, got low=5, high=2`, then the `at` line |
-| A negative time scale | `Time.set_scale: scale must be 0 or more, got -1.0`, then the `at` line |
+| A negative time scale | `Time.set_scale: scale must be finite and 0 or more, got -1.0`, then the `at` line |
 | A recording at 60 frames a second | `Canvas.start_recording: fps must be more than 0 and at most 50, got 60.0`, then the `at` line |
 | A corrupt PNG | `Image.load: cannot decode the PNG (corrupt data): /home/me/game/hero.png` |
 | A missing sound | `Sound.load: cannot open the file (no such file or directory): /home/me/game/boom.wav` |

@@ -1,6 +1,6 @@
 from std.reflection import call_location
 
-from create.math import Number
+from create.math import Number, is_finite
 from create._stop import _stop
 from .frame_mode import FrameMode
 
@@ -130,13 +130,15 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
         untouched, as are audio and recordings. Applies from the next
         frame's tick: the frame being drawn keeps the delta it was given. A
         negative scale stops the program, since time does not run
-        backwards. A scale of `0.0` stops time. Use `pause()` to stop it and
-        keep the scale to resume at.
+        backwards, and so does one that isn't finite. A scale of `0.0` stops
+        time. Use `pause()` to stop it and keep the scale to resume at.
         """
-        if not Float64(scale) >= 0.0:  # NaN included
+        if not is_finite(Float64(scale)) or Float64(scale) < 0.0:
             _stop(
                 "Time.set_scale",
-                String("scale must be 0 or more, got ", Float64(scale)),
+                String(
+                    "scale must be finite and 0 or more, got ", Float64(scale)
+                ),
                 call_location(),
             )
         self._scale = Float64(scale)
