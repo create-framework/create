@@ -4,6 +4,7 @@ from std.os import makedirs, remove
 from std.os.path import exists
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
+from _saves import partial_files
 from create import *
 
 comptime _FOLDER = "/tmp/create_test_text"
@@ -29,7 +30,7 @@ def test_a_save_replaces_the_file() raises -> None:
     save_text(path, "a longer first version")
     save_text(path, "short")
     assert_equal(load_text(path), "short")
-    assert_false(exists(path + ".partial"))
+    assert_equal(len(partial_files(path)), 0)
 
 
 def test_a_relative_path_resolves_against_this_file() raises -> None:

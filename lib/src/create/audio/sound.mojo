@@ -230,24 +230,24 @@ struct Sound(Copyable, ImplicitlyCopyable, Movable):
         # Opened here first, so a file that can't be created raises the
         # system's reason, as every other save does.
         try:
-            var file = open(partial, "w")
+            var file = open(partial.path, "w")
             file.close()
         except e:
-            raise _file_open_error(path, e, opened=partial)
+            raise _file_open_error(path, e, opened=partial.path)
         try:
             SndFile().save(
-                partial,
+                partial.path,
                 self._samples[],
                 self._channels,
                 self._sample_rate,
                 sound_format(path),
             )
         except e:
-            _remove_if_there(partial)
+            _remove_if_there(partial.path)
             # An encoder may include the filename in its own explanation.
-            var reason = String(e).replace(partial, "the file")
+            var reason = String(e).replace(partial.path, "the file")
             raise Error(reason, ": ", path)
-        _sync_file(path, partial)
+        _sync_file(path, partial.path)
         _replace_with_partial(path, partial)
 
     @staticmethod

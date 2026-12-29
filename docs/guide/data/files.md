@@ -113,15 +113,18 @@ files](../media/capture.md#naming-the-files)).
 ## Saves happen whole
 
 **A save never leaves a half-written file.** `save_text`, `JSON.save`, `Table.save`, and
-`Sound.save` first write to a temporary file beside the one they save, named after it with
-`.partial` on the end, and wait until the disk holds it. Then they rename it over the old file,
-which the system does in one step. So if the program crashes or the power goes out during a save,
-the old file is still there, whole, and the player loses only what the save would have added. A save
-that fails removes its temporary file and raises. A crash can leave the `.partial` file behind, and
-the next save replaces it.
+`Sound.save` first write to a temporary file beside the one they save, named after it with a few
+random characters and `.partial` on the end, and wait until the disk holds it. Then they rename it
+over the old file, which the system does in one step. So if the program crashes or the power goes
+out during a save, the old file is still there, whole, and the player loses only what the save would
+have added. A save that fails removes its temporary file and raises. A crash can leave the
+`.partial` file behind, which is safe to delete.
+
+Each save has a temporary file of its own. So when two programs save the same file at the same time,
+it ends up as one of the two saves, whole, never a mix of them.
 
 The new file keeps the old one's permissions. A save to a symbolic link saves to the file the link
-points to, and leaves the link in place.
+points to, creating it if it isn't there yet, and leaves the link in place.
 
 A save also creates any folders on the way to the file. (`canvas.save_image` doesn't, which is why
 the example under [Folders](#folders) makes its folder first.)

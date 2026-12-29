@@ -4,7 +4,7 @@ folders."""
 
 from std.ffi import _Global, external_call, get_errno
 from std.os import abort, listdir, makedirs, remove, stat
-from std.os.path import exists, realpath
+from std.os.path import exists, islink, realpath
 from std.pathlib import cwd
 from std.reflection import call_location
 
@@ -113,15 +113,15 @@ def _write_text_file(path: String, text: String) raises:
     power cut during the save leaves the old file as it was, never a
     half-written or empty one. A failed write removes the temporary file.
 
-    A `path` that is a symbolic link saves to the file it links to, and the
-    link stays. The new file keeps the old one's permissions.
+    A `path` that is a symbolic link saves to the file it links to, whether or
+    not that file exists yet, and the link stays. The new file keeps the old one's permissions.
     """
     var partial = _partial_file(path)
     var file: FileHandle
     try:
-        file = open(partial, "w")
+        file = open(partial.path, "w")
     except e:
-        raise _file_open_error(path, e, opened=partial)
+        raise _file_open_error(path, e, opened=partial.path)
     var error: Optional[Error] = None
     try:
         file.write_all(text.as_bytes())
@@ -138,41 +138,111 @@ def _write_text_file(path: String, text: String) raises:
             error = _file_write_error(path, e)
     if error:
         _ = file^  # closed as it is dropped, before it is removed
-        _remove_if_there(partial)
+        _remove_if_there(partial.path)
         raise error.take()
     _replace_with_partial(path, partial)
 
 
-comptime _PARTIAL = ".partial"
+@fieldwise_init
+struct _PartialFile(Copyable):
+    """The temporary file a save writes first, and the file it becomes."""
+
+    var path: String
+    """The temporary file: `target`, a random part, then `.partial`."""
+    var target: String
+    """The file being saved, with symbolic links followed."""
 
 
-def _partial_file(path: String) raises -> String:
+def _partial_file(path: String) raises -> _PartialFile:
     """The temporary file a save of `path` writes first, as
     `_write_text_file` describes: beside the file `path` names, with any
     missing folders on the way to it created. Once it is written and flushed
-    to the disk, `_replace_with_partial` moves it into place."""
-    var target = realpath(path) if exists(path) else path
+    to the disk, `_replace_with_partial` moves it into place.
+
+    Each save has a temporary file of its own, so two saves of one file at
+    once, from two programs or two threads, never write into each other's:
+    the file ends up as one of them, whole.
+
+    A `path` that can only be a folder, such as one ending in `/`, raises
+    before any folder is created.
+    """
+    var target = _link_target(path)
+    var name = target[byte = target.rfind("/") + 1 :]
+    if name == "" or name == "." or name == "..":
+        raise Error("cannot open the file (is a directory): ", path)
     var folder = String(target[byte = : target.rfind("/")])
     if folder != "":
         _make_folder(folder)
-    return target + _PARTIAL
+    var partial = String(target, ".", _random_name(), ".partial")
+    return _PartialFile(partial^, target^)
 
 
-def _replace_with_partial(path: String, partial: String) raises:
-    """Rename `partial`, from `_partial_file(path)`, over the file it stands
-    beside, giving it the old file's permissions, and flush the folder. A
-    failure removes `partial` and raises, naming `path`."""
-    var target = String(
-        partial[byte = : partial.byte_length() - _PARTIAL.byte_length()]
+def _link_target(path: String) raises -> String:
+    """The file a save of `path` writes: `path` itself, or what it links to
+    when it is a symbolic link, even one to a file that doesn't exist yet."""
+    if exists(path):
+        return realpath(path)
+    # `realpath` refuses a missing file, so its links are followed here, as
+    # many as Linux follows before it takes them for a loop.
+    var target = path
+    for _ in range(40):
+        if not islink(target):
+            return target
+        var link = _read_link(target)
+        if link.startswith("/"):
+            target = link
+        else:
+            target = String(target[byte = : target.rfind("/") + 1]) + link
+    raise Error(
+        "cannot open the file (too many levels of symbolic links): ", path
     )
+
+
+def _read_link(path: String) raises -> String:
+    """What the symbolic link at `path` holds, as it was written."""
+    # As long as a path can be on Linux; macOS allows a quarter of it.
+    var buffer = List[UInt8](length=4096, fill=0)
+    var name = path.copy()
+    var length = external_call["readlink", Int](
+        name.as_c_string_span().ptr(), buffer.unsafe_ptr(), len(buffer)
+    )
+    _ = name^
+    if length < 0:
+        var reason = String(get_errno()).lower()
+        raise Error("cannot open the file (", reason, "): ", path)
+    return String(from_utf8_lossy=Span(buffer)[:length])
+
+
+def _random_name() raises -> String:
+    """Eight random hexadecimal digits, from the system rather than
+    `std.random`, whose numbers are the same in every run."""
+    var bytes = List[UInt8](length=4, fill=0)
+    var failed = external_call["getentropy", Int32](
+        bytes.unsafe_ptr(), len(bytes)
+    )
+    if failed != 0:
+        var reason = String(get_errno()).lower()
+        raise Error("cannot name a temporary file (", reason, ")")
+    var digits = "0123456789abcdef"
+    var name = String()
+    for byte in bytes:
+        name += digits[byte=Int(byte >> 4)]
+        name += digits[byte=Int(byte & 15)]
+    return name
+
+
+def _replace_with_partial(path: String, partial: _PartialFile) raises:
+    """Rename `partial`, from `_partial_file(path)`, over the file it is for,
+    giving it the old file's permissions, and flush the folder. A failure
+    removes `partial` and raises, naming `path`."""
     try:
-        if exists(target):
-            _copy_permissions(target, partial)
-        _rename(partial, target)
+        if exists(partial.target):
+            _copy_permissions(partial.target, partial.path)
+        _rename(partial.path, partial.target)
     except e:
-        _remove_if_there(partial)
+        _remove_if_there(partial.path)
         raise Error("cannot replace the file (", e, "): ", path)
-    _sync_folder(String(target[byte = : target.rfind("/")]))
+    _sync_folder(String(partial.target[byte = : partial.target.rfind("/")]))
 
 
 def _sync_file(path: String, partial: String) raises:
