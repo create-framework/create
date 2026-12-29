@@ -70,8 +70,8 @@ struct Viewport(Copyable, ImplicitlyCopyable, Movable):
         self.pixel_h = pixel_h
         if (
             self.autoscale != Autoscale.OFF
-            and self._design_w > 1.0
-            and self._design_h > 1.0
+            and self._design_w > 0.0
+            and self._design_h > 0.0
         ):
             self.scale = min(
                 Float64(pixel_w) / self._design_w,

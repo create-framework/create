@@ -577,8 +577,9 @@ struct Canvas(Movable, _GeometryTarget):
         _scale: Float64,
         _antialiasing: Antialiasing,
     ) raises:
-        var pixel_w = Int(_width * _scale + 0.5)
-        var pixel_h = Int(_height * _scale + 0.5)
+        # At least a pixel a side: a canvas with none could map nothing.
+        var pixel_w = max(Int(_width * _scale + 0.5), 1)
+        var pixel_h = max(Int(_height * _scale + 0.5), 1)
         var state = _PersistentCanvasState()
         state.autoclear = False
         state._backend[].antialiasing = _antialiasing
