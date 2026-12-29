@@ -1,4 +1,4 @@
-from std.os import makedirs, remove
+from std.os import makedirs
 from std.os.path import exists
 from std.testing import (
     TestSuite,
@@ -7,7 +7,7 @@ from std.testing import (
     assert_raises,
     assert_true,
 )
-from _saves import partial_files
+from _saves import partial_files, remove_saved
 from create.audio import Sound
 from create.audio.sound import _LoadSound, _SaveSound
 from create._native import (
@@ -30,8 +30,7 @@ def _fixture(name: String) -> String:
 def _scratch(name: String) raises -> String:
     makedirs(SCRATCH, exist_ok=True)
     var path = SCRATCH + name
-    if exists(path):
-        remove(path)
+    remove_saved(path)
     return path
 
 

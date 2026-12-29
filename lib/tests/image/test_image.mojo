@@ -8,7 +8,7 @@ from std.testing import (
     assert_false,
     assert_raises,
 )
-from _saves import partial_files
+from _saves import partial_files, remove_saved
 from create.color.color import Color
 from create.math.point import Point
 from create._native import (
@@ -864,8 +864,7 @@ comptime SCRATCH = "/tmp/create_test_image/"
 def _scratch(name: String) raises -> String:
     makedirs(SCRATCH, exist_ok=True)
     var path = SCRATCH + name
-    if exists(path):
-        remove(path)
+    remove_saved(path)
     return path
 
 
