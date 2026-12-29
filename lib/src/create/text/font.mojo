@@ -162,12 +162,16 @@ comptime _BMP_ROWS = 0
 comptime _BMP_WIDTH = 4
 comptime _BMP_PITCH = 8
 comptime _BMP_BUFFER = 16
+comptime _BMP_NUM_GRAYS = 24  # FT_UShort
+comptime _BMP_PIXEL_MODE = 26  # 1 byte
+comptime _BMP_WORDS = 5  # sizeof(FT_Bitmap), in 8-byte words
 
 comptime _FT_LOAD_DEFAULT = 0
 comptime _FT_LOAD_NO_SCALE = 1  # font units, unhinted
 comptime _FT_LOAD_IGNORE_TRANSFORM = 1 << 11
 comptime _FT_GLYPH_FORMAT_OUTLINE = 0x6F75746C  # 'outl'
 comptime _FT_RENDER_MODE_NORMAL = 0
+comptime _FT_PIXEL_MODE_GRAY = 2  # a byte for each pixel, 0 to 255
 
 
 def _layout_matches(face: Int) raises -> Bool:
@@ -545,14 +549,43 @@ struct _Face(Movable):
         )  # 26.6 fixed-point
 
         var g = _GlyphInfo(width, rows, bmp_left, bmp_top, advance_x)
-        if buf_ptr != 0 and width > 0 and rows > 0:
-            var stride = abs(pitch)
-            for row in range(rows):
-                unsafe_memcpy(
-                    dest=g.pixels.unsafe_ptr().unsafe_offset(row * width),
-                    src=_foreign(buf_ptr + row * stride),
-                    count=width,
+        if buf_ptr == 0 or width == 0 or rows == 0:
+            return g^
+
+        # FreeType hands over a glyph the font holds as a bitmap as it is
+        # stored, which may pack several pixels into a byte.
+        var converted = Array[Int64, _BMP_WORDS](fill=0)
+        var converted_address = Int(converted.unsafe_ptr())
+        var is_packed = (
+            Int(_foreign(bmp + _BMP_PIXEL_MODE)[]) != _FT_PIXEL_MODE_GRAY
+        )
+        if is_packed:
+            if (
+                ft.call["FT_Bitmap_Convert", Int32](
+                    self._lib, bmp, converted_address, Int32(1)
                 )
+                != 0
+            ):
+                return _GlyphInfo(0, 0, 0, 0, advance_x)
+            pitch = _read_i32(converted_address + _BMP_PITCH)
+            buf_ptr = _read_ptr(converted_address + _BMP_BUFFER)
+
+        var stride = abs(pitch)
+        for row in range(rows):
+            unsafe_memcpy(
+                dest=g.pixels.unsafe_ptr().unsafe_offset(row * width),
+                src=_foreign(buf_ptr + row * stride),
+                count=width,
+            )
+        if is_packed:
+            # A converted pixel counts from 0 to one less than the levels.
+            var levels = _read_u16(converted_address + _BMP_NUM_GRAYS)
+            var scale = UInt8(255 // (levels - 1))
+            for i in range(len(g.pixels)):
+                g.pixels[i] *= scale
+            _ = ft.call["FT_Bitmap_Done", Int32](self._lib, converted_address)
+        # Passed by address only, so kept alive past the calls by hand.
+        _ = converted^
         return g^
 
     def outline(mut self, codepoint: Int) raises -> _GlyphOutline:

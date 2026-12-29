@@ -1,6 +1,7 @@
 """`Font` and the packaged faces, outside any renderer."""
 
 from std.ffi import external_call
+from std.os import makedirs
 from std.sys import CompilationTarget
 from std.testing import (
     TestSuite,
@@ -448,6 +449,69 @@ def test_a_contour_may_hold_cubics_and_lines() raises -> None:
     assert_equal(contour.segments[0].end, Point(2, 2))
     assert_true(contour.segments[1].straight)
     assert_equal(contour.segments[2].end, Point(0, 0))
+
+
+def _bitmap_face(
+    name: String, size: Int, depth: Int, width: Int, rows: List[String]
+) raises -> _Face:
+    """A face of a 16-pixel font holding one letter, `A`, as a bitmap with
+    `depth` bits to the pixel, its `rows` in hexadecimal, opened at `size`."""
+    var bdf = String(
+        "STARTFONT 2.1\n",
+        "FONT -a-a-medium-r-normal--16-160-72-72-c-160-iso10646-1\n",
+        "SIZE 16 72 72 ",
+        depth,
+        "\nFONTBOUNDINGBOX ",
+        width,
+        " ",
+        len(rows),
+        " 0 0\nSTARTPROPERTIES 4\n",
+        "FONT_ASCENT 13\n",
+        "FONT_DESCENT 3\n",
+        'CHARSET_REGISTRY "ISO10646"\n',
+        'CHARSET_ENCODING "1"\n',
+        "ENDPROPERTIES\nCHARS 1\nSTARTCHAR A\nENCODING 65\n",
+        "SWIDTH 1000 0\nDWIDTH 11 0\nBBX ",
+        width,
+        " ",
+        len(rows),
+        " 0 0\nBITMAP\n",
+    )
+    for row in rows:
+        bdf += row + "\n"
+    bdf += "ENDCHAR\nENDFONT\n"
+    var folder = "/tmp/create_test_font"
+    makedirs(folder, exist_ok=True)
+    var path = String(folder, "/", name, ".bdf")
+    with open(path, "w") as file:
+        file.write(bdf)
+    return _Face(_FontSource.file(path), size, FontWeight.REGULAR.value)
+
+
+def test_a_one_bit_glyph_is_unpacked() raises -> None:
+    # Ten pixels to a row, so a row ends partway through its second byte.
+    var face = _bitmap_face("one_bit", 16, 1, 10, ["8040", "FFC0", "5540"])
+    var g = face.render(ord("A"), 16)
+    assert_equal(g.width, 10)
+    assert_equal(g.height, 3)
+    assert_equal(g.advance_x, 11)
+    var expected: List[String] = ["#........#", "##########", ".#.#.#.#.#"]
+    for y in range(3):
+        for x in range(10):
+            var coverage: UInt8 = 255 if expected[y][byte=x] == "#" else 0
+            assert_equal(g.pixels[y * 10 + x], coverage, String(x, ", ", y))
+
+
+def test_a_grey_bitmap_glyph_spans_the_full_range() raises -> None:
+    var two = _bitmap_face("two_bit", 16, 2, 4, ["1B"])
+    var two_bit: List[UInt8] = [0, 85, 170, 255]
+    assert_true(two.render(ord("A"), 16).pixels == two_bit)
+    var four = _bitmap_face("four_bit", 16, 4, 3, ["08F0"])
+    var four_bit: List[UInt8] = [0, 136, 255]
+    assert_true(four.render(ord("A"), 16).pixels == four_bit)
+    var eight = _bitmap_face("eight_bit", 16, 8, 3, ["0080FF"])
+    var eight_bit: List[UInt8] = [0, 128, 255]
+    assert_true(eight.render(ord("A"), 16).pixels == eight_bit)
 
 
 def main() raises:
