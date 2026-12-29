@@ -37,7 +37,8 @@ def main() raises:
 - **`Image.load(path)`** reads a PNG, JPEG, or BMP file. A relative path is relative to the source
   file that makes the call (see [File paths](../data/files.md#file-paths)). An error reading or
   decoding an image includes its absolute path. A BMP whose alpha is 0 in every pixel loads opaque:
-  most programs write a 32-bit BMP's fourth byte as 0 without meaning it as transparency.
+  most programs write a 32-bit BMP's fourth byte as 0 without meaning it as transparency. A JPEG in
+  CMYK, the colours of print, can't be loaded: save it as RGB first.
 - **`canvas.image(image, position)`** draws the image centred on `position`, like every shape, one
   unit per image pixel. `canvas.image(image, position, width, height)` stretches it to that size.
   Either way it is the right way up, even though y increases upwards.
