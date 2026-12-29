@@ -221,5 +221,24 @@ def test_a_label_without_one_shows_its_columns() raises -> None:
     assert_equal(ui._tip.value().text, "Column")
 
 
+def test_a_widget_in_a_removed_ones_place_waits_for_its_own() raises -> None:
+    var ui = UI()
+    var old = ui.add(Button("Old", _BUTTON))
+    ui.set_tooltip(old, String("The old one"))
+    var app = App()
+    point_at(app, (0, 0))
+    _frame(ui, app, 0.0)
+    _frame(ui, app, 0.6)
+    assert_true(Bool(ui._tip))
+    ui.remove(old)
+    var new = ui.add(Button("New", _BUTTON))
+    ui.set_tooltip(new, String("The new one"))
+    assert_equal(new._index, old._index)  # in its place in the list
+    _frame(ui, app, 0.7)
+    assert_false(Bool(ui._tip))  # the pointer has only just come to it
+    _frame(ui, app, 1.3)
+    assert_equal(ui._tip.value().text, "The new one")
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
