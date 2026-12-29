@@ -130,5 +130,20 @@ def test_a_ui_measures_an_option_a_control_tall() raises -> None:
     assert_equal(ui[group].rect.height, 4 * 40.0)
 
 
+def test_a_click_on_the_far_edge_chooses_the_last_option() raises -> None:
+    var group = _group()
+    var app = App()
+    _click(group, app, (0, -60), (0, -60))
+    assert_equal(group.selected, 2)
+
+
+def test_a_click_on_a_group_with_no_options_chooses_none() raises -> None:
+    var group = ChoiceGroup([], _RECT)
+    var app = App()
+    _click(group, app, (0, 0), (0, 0))
+    assert_equal(group.selected, 0)
+    assert_false(group.just_changed())
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

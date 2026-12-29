@@ -212,5 +212,12 @@ def test_top_level_tabs_with_pages_stay_where_they_are() raises -> None:
         assert_equal(ui[tall].rect.top(), 32)
 
 
+def test_a_click_on_the_far_edge_selects_the_last_tab() raises -> None:
+    var tabs = Tabs(["A", "B", "C"], _RECT, tab=Style(corner_radius=0))
+    var app = App()
+    _click(tabs, app, (150, 0))
+    assert_equal(tabs.selected, 2)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

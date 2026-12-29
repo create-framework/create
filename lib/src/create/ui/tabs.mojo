@@ -194,7 +194,11 @@ struct Tabs(
         if self._pointer.just_pressed:
             self._pressed_tab = under
         var before = self.selected
-        if self._pointer.just_released and under == self._pressed_tab:
+        if (
+            self._pointer.just_released
+            and under >= 0
+            and under == self._pressed_tab
+        ):
             self.selected = under
         if enabled and self.options:
             # right selects the tab after, left the one before, turned
@@ -274,14 +278,15 @@ struct Tabs(
 
     def _tab_at(self, point: Point) -> Int:
         """The tab `point`, in the frame where its rect is upright, is on, by
-        width, or -1 off them all."""
+        width, or -1 off them all. The rect's right edge, which counts as
+        inside it, is the last tab's."""
         var width = self._tab_width()
         if width <= 0:
             return -1
-        var i = Int((point.x - _upright(self.rect).left()) / width)
-        if i < 0 or i >= len(self.options):
+        var rect = _upright(self.rect)
+        if point.x < rect.left() or point.x > rect.right():
             return -1
-        return i
+        return min(Int((point.x - rect.left()) / width), len(self.options) - 1)
 
     def _tab_rect(self, tab: Int) -> Rectangle:
         """The rectangle of the tab counted `tab` from the left, in the frame
