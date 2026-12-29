@@ -35,17 +35,21 @@ comptime _COORDINATE_ROUNDING = 1.0 / Float64(1 << 48)
 few steps may be from where it should be: 16 steps of a `Float64`."""
 
 
-trait _Edges:
-    """A region as closed loops of edges, and the rule that says what they
-    enclose."""
+trait _Lines:
+    """Straight edges by index, whether or not they join into loops."""
 
     def _edge_count(self) -> Int:
-        """How many edges there are, across every loop."""
+        """How many edges there are."""
         ...
 
     def _edge(self, i: Int) -> Line:
-        """Edge `i`, from its loop's point `i` to the next."""
+        """Edge `i`; in a region, from its loop's point `i` to the next."""
         ...
+
+
+trait _Edges(_Lines):
+    """A region as closed loops of edges, and the rule that says what they
+    enclose."""
 
     def _next(self, i: Int) -> Int:
         """The edge after edge `i` in its loop, the last wrapping to the
@@ -139,7 +143,7 @@ def _edges[E: _Edges](region: E) -> List[Line]:
 
 
 struct _Bands(Movable):
-    """A region's edges sorted into equal bands across y (x if `across_x`),
+    """Edges, such as a region's, sorted into equal bands across y (x if `across_x`),
     each edge in every band its span touches: every edge whose span holds
     a value is in that value's band, so a test that reads only those edges
     reads that band alone rather than every edge. A region's edges are
@@ -153,7 +157,7 @@ struct _Bands(Movable):
     var across_x: Bool
     var edge_count: Int
 
-    def __init__[E: _Edges](out self, region: E, *, across_x: Bool = False):
+    def __init__[E: _Lines](out self, region: E, *, across_x: Bool = False):
         var n = region._edge_count()
         self.across_x = across_x
         self.edge_count = n
