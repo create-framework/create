@@ -184,6 +184,10 @@ struct VectorOf[dtype: DType](
         """The heading in radians, counter-clockwise from +x, in
         `[-PI, PI]`. `0` for the zero vector."""
         comptime assert Self.dtype.is_floating_point(), "a vector holds floats"
+        # `atan2` tells -0.0 from 0.0, and gives PI or -PI for a zero vector
+        # whose `x` is -0.0, such as `-Vector.ZERO`.
+        if self == Self.ZERO:
+            return 0.0
         return atan2(self.y, self.x)
 
     def rotate(self, angle: NumberOf[Self.dtype]) -> Self:

@@ -266,6 +266,13 @@ def test_angle_reads_the_heading_back() raises -> None:
     assert_equal(Vector.ZERO.angle(), 0.0)
 
 
+def test_angle_of_a_negative_zero_vector_is_zero() raises -> None:
+    assert_equal((-Vector.ZERO).angle(), 0.0)
+    assert_equal(Vector(-0.0, 0.0).angle(), 0.0)
+    assert_equal(Vector(0.0, -0.0).angle(), 0.0)
+    assert_equal((-Vector32.ZERO).angle(), 0.0)
+
+
 def test_rotate_turns_counter_clockwise() raises -> None:
     _assert_close(Vector(2.0, 0.0).rotate(PI / 2.0), Vector(0.0, 2.0))
     _assert_close(Vector.UP.rotate(-PI / 2.0), Vector.RIGHT)
