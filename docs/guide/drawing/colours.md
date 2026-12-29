@@ -108,7 +108,7 @@ often don't match.
 - The **lightness**, from 0 (black) to 1 (white), as the eye sees it: a yellow and a blue at the
   same lightness look about as light as each other, and equal steps look equal.
 - The **chroma**, how colourful it is: 0 is a grey, and the most vivid colours a screen can show
-  reach about 0.37. How far a colour can go depends on its hue and lightness.
+  reach about 0.32. How far a colour can go depends on its hue and lightness.
 - The **hue**, in degrees round a colour wheel, as in HSV, though the wheel is spaced differently:
   about 30 is red, 110 yellow, 145 green, 265 blue.
 

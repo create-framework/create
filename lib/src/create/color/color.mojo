@@ -414,7 +414,7 @@ struct ColorOf[dtype: DType](
         hue: NumberOf[Self.dtype],
     ) -> Self:
         """Build a colour from OKLCH: perceived lightness from 0 (black) to 1
-        (white), chroma (how colourful, 0 for a grey, up to about 0.37 for
+        (white), chroma (how colourful, 0 for a grey, up to about 0.32 for
         the most vivid colours a screen shows) and hue in degrees (wraps).
 
         Unlike HSV's value, equal steps of lightness look like equal steps
@@ -425,7 +425,10 @@ struct ColorOf[dtype: DType](
         """
         comptime assert Self.dtype.is_floating_point(), "a hue is a float"
         var l = min(max(lightness._value, 0.0), 1.0)
-        var c = max(chroma._value, 0.0)
+        # No colour a screen shows has a chroma above about 0.32, so a higher
+        # one gives the same colour. Capping it keeps the search below exact
+        # however large the chroma is.
+        var c = min(max(chroma._value, 0.0), 0.4)
         var h = hue._value * pi / 180.0
         var rgb = _oklab_to_linear(l, c * cos(h), c * sin(h))
         if not _in_gamut(rgb):

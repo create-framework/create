@@ -101,7 +101,7 @@ sweeps the spectrum without hand-mixing channels.
 def oklch(lightness: Number, chroma: Number, hue: Number) -> Self
 ```
 
-Build a colour from OKLCH: perceived lightness from 0 (black) to 1 (white), chroma (how colourful, 0 for a grey, up to about 0.37 for the most vivid colours a screen shows) and hue in degrees (wraps).
+Build a colour from OKLCH: perceived lightness from 0 (black) to 1 (white), chroma (how colourful, 0 for a grey, up to about 0.32 for the most vivid colours a screen shows) and hue in degrees (wraps).
 
 Unlike HSV's value, equal steps of lightness look like equal steps
 to the eye, whatever the hue: a yellow and a blue at the same
