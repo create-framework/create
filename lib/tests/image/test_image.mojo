@@ -227,6 +227,21 @@ def test_load_16bit_png_follows_its_gamma() raises -> None:
     _assert_close(Int(pixel.blue), 99, 2)
 
 
+def test_load_png_claiming_a_huge_size_raises() raises:
+    # A PNG of 70 bytes whose header says it is 1000000 x 1000000.
+    _assert_load_error(
+        "png_huge_size.png", "cannot decode the PNG (corrupt data)"
+    )
+
+
+def test_load_png_compressed_as_far_as_possible() raises -> None:
+    # 4096 x 4096 black pixels of one bit each, in about 2 KB.
+    var image = Image.load("../fixtures/png_dense.png")
+    assert_equal(image.width(), 4096)
+    assert_equal(image.height(), 4096)
+    assert_equal(image.pixel(4095, 4095), Color.BLACK)
+
+
 def test_load_jpeg_with_fill_byte_before_marker() raises -> None:
     # jpeg_fill_byte.jpeg is test_2x2.jpeg with one FF fill byte after the
     # start marker, which JPEG allows before any marker.

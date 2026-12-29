@@ -680,6 +680,27 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         return ext == "png" or ext == "jpg" or ext == "jpeg" or ext == "bmp"
 
     @staticmethod
+    def _png_can_hold(data: List[UInt8], width: Int, height: Int) -> Bool:
+        """Whether a PNG of `data`'s length can hold `width` x `height`
+        pixels, given that libpng has accepted its header.
+
+        A PNG's compression, deflate, makes data at most 1032 times smaller.
+        """
+        # The header is always the first chunk, so its fields have fixed
+        # places: the bits per channel, then the colour type.
+        var channels: Int
+        if data[25] == 2:  # RGB
+            channels = 3
+        elif data[25] == 4:  # gray and alpha
+            channels = 2
+        elif data[25] == 6:  # RGBA
+            channels = 4
+        else:  # gray, or an index into a palette
+            channels = 1
+        var bits = Int(data[24]) * channels
+        return width * height <= len(data) * 1032 * 8 // bits
+
+    @staticmethod
     def _load_png(data: List[UInt8]) raises -> Image:
         var lib: _DLHandle
         try:
@@ -700,6 +721,11 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         if w == 0 or h == 0 or not _fits_rgba(w, h):
             lib.call["png_image_free"](img.unsafe_ptr())
             raise Error("cannot decode the PNG (invalid dimensions)")
+        # Checked before the pixels are allocated: a damaged file can claim
+        # more of them than there is memory for, which would end the program.
+        if not Image._png_can_hold(data, w, h):
+            lib.call["png_image_free"](img.unsafe_ptr())
+            raise Error("cannot decode the PNG (corrupt data)")
         img[20] = 3  # PNG_FORMAT_RGBA
         # A 16-bit PNG that doesn't say how its values are encoded holds sRGB,
         # as an 8-bit one does. libpng would otherwise take them as linear,
