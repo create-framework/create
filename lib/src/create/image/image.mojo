@@ -26,6 +26,7 @@ from create.math.point import Point, Point32
 from create.math.transform import Transform
 from create.math.vector import Vector
 from ._blur import blur_rgba
+from ._jpeg import mend_jpeg_header
 from ._png import write_png
 from ._filters import (
     blend_rgba,
@@ -744,7 +745,7 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         return Image(buffer^)
 
     @staticmethod
-    def _load_jpeg(data: List[UInt8]) raises -> Image:
+    def _load_jpeg(var data: List[UInt8]) raises -> Image:
         var lib: _DLHandle
         try:
             lib = load_library("libturbojpeg", 0)
@@ -753,6 +754,18 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         var handle = lib.call["tjInitDecompress", Int]()
         if handle == 0:
             raise Error("cannot start the JPEG decoder")
+
+        # The decoder reports a warning as a failure, and gives one for harmless
+        # oddities as well as for damaged pixels. The harmless ones are mended
+        # first, so any failure it still reports is damage.
+        mend_jpeg_header(data)
+        # Some programs leave out the end marker. With one added, a JPEG that
+        # lacks only that decodes without a warning, while one cut short inside
+        # a scan still gives one. A progressive JPEG cut exactly between two
+        # scans gives none: it is a whole picture with less detail, and loads
+        # as one. The decoder ignores anything after the first end marker.
+        data.append(0xFF)
+        data.append(0xD9)
 
         # The decoder reads the size itself, so every JPEG it can decode
         # has one: fill bytes before a marker, and markers without a
@@ -912,7 +925,7 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
             if ext == "png":
                 return Image._load_png(data)
             if ext == "jpg" or ext == "jpeg":
-                return Image._load_jpeg(data)
+                return Image._load_jpeg(data^)
             if ext == "bmp":
                 return Image._load_bmp(data)
             raise Error(
