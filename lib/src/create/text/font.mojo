@@ -112,6 +112,8 @@ def _fallback_font() raises -> Font:
 
 
 # FT_FaceRec offsets
+comptime _FACE_NUM_FIXED_SIZES = 56  # FT_Int
+comptime _FACE_AVAILABLE_SIZES = 64  # FT_Bitmap_Size* array
 comptime _FACE_UNITS_PER_EM = 136  # FT_UShort
 comptime _FACE_GLYPH = 152
 comptime _FACE_SIZE = 160  # FT_Size* pointer
@@ -122,6 +124,10 @@ comptime _SIZE_METRICS = 24
 comptime _METRICS_ASC = 24
 comptime _METRICS_DESC = 32
 comptime _METRICS_HEIGHT = 40
+
+# FT_Bitmap_Size: height(2)+width(2)+pad(4)+size(8)+x_ppem(8)+y_ppem(8)
+comptime _FIXED_SIZE_Y_PPEM = 24  # 26.6 fixed point
+comptime _FIXED_SIZE_SIZE = 32  # sizeof(FT_Bitmap_Size)
 
 # FT_MM_Var offsets (64-bit layout: 3×UInt(4)+pad(4)+pointer(8))
 comptime _MM_NUM_AXIS = 0
@@ -391,17 +397,43 @@ struct _Face(Movable):
         _ = self._ft.call["FT_Done_FreeType", Int32](self._lib)
 
     def _set_size(mut self, size: Int) raises:
+        """Scale the face to `size` pixels, or, for a face that holds only
+        bitmaps and has none of that size, pick the nearest size it has: its
+        glyphs and its metrics are then both that size's."""
         if size == self._size:
             return
-        _ = self._ft.call["FT_Set_Pixel_Sizes", Int32](
-            self._face, UInt32(0), UInt32(size)
-        )
+        if (
+            self._ft.call["FT_Set_Pixel_Sizes", Int32](
+                self._face, UInt32(0), UInt32(size)
+            )
+            != 0
+        ):
+            self._select_nearest_size(size)
         self._size = size
         var size_ptr = _read_ptr(self._face + _FACE_SIZE)
         var m = size_ptr + _SIZE_METRICS
         self.ascender = _read_ptr(m + _METRICS_ASC) >> 6
         self.descender = _read_ptr(m + _METRICS_DESC) >> 6
         self.line_height = _read_ptr(m + _METRICS_HEIGHT) >> 6
+
+    def _select_nearest_size(mut self, size: Int) raises:
+        """Select the fixed size nearest to `size` pixels, the first of two
+        as near. A face with no fixed sizes is left as it was."""
+        var sizes = _read_ptr(self._face + _FACE_AVAILABLE_SIZES)
+        var nearest = -1
+        var nearest_distance = Int.MAX
+        for i in range(_read_i32(self._face + _FACE_NUM_FIXED_SIZES)):
+            var ppem = _read_ptr(
+                sizes + i * _FIXED_SIZE_SIZE + _FIXED_SIZE_Y_PPEM
+            )
+            var distance = abs(ppem - (size << 6))
+            if distance < nearest_distance:
+                nearest = i
+                nearest_distance = distance
+        if nearest >= 0:
+            _ = self._ft.call["FT_Select_Size", Int32](
+                self._face, Int32(nearest)
+            )
 
     def _slant(mut self) raises:
         """Find this file's italic axis, or shear the face if it has none.

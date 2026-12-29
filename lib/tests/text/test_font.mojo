@@ -514,5 +514,21 @@ def test_a_grey_bitmap_glyph_spans_the_full_range() raises -> None:
     assert_true(eight.render(ord("A"), 16).pixels == eight_bit)
 
 
+def _assert_bitmap_metrics(face: _Face) raises:
+    assert_equal(face.ascender, 13)
+    assert_equal(face.descender, -3)
+    assert_equal(face.line_height, 16)
+
+
+def test_a_bitmap_face_keeps_its_metrics_at_a_size_it_lacks() raises -> None:
+    # Opened at a size it lacks, and moved to others and back.
+    var face = _bitmap_face("metrics", 40, 1, 8, ["FF"])
+    _assert_bitmap_metrics(face)
+    for size in [16, 9, 100]:
+        face._set_size(size)
+        _assert_bitmap_metrics(face)
+        assert_equal(face.render(ord("A"), size).width, 8)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
