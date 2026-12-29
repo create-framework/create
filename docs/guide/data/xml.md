@@ -107,8 +107,11 @@ scores.save("scores.xml")
 - **`remove(element)` removes a child element**, given as `child` or `children` gave it.
 - **A name must be an XML name:** a letter, `_`, or `:`, then letters, digits, `-`, `.`, `_`, or
   `:`. `XML`, `append`, and `set` stop the program for any other name, such as `"two words"`.
-- **What XML reserves is escaped when the element is written**, so text and attributes may hold any
-  characters: `a < b` is saved as `a &lt; b`, and loads back as `a < b`.
+- **What XML reserves is escaped when the element is written**, so `a < b` is saved as `a &lt; b`,
+  and loads back as `a < b`.
+- **A few characters can't be written in XML at all**, not even escaped: control characters other
+  than a tab or a line break, such as `\0`. Saving an element that holds one raises an error naming
+  the element, and `print` shows `�` in its place.
 
 ## Saving
 
