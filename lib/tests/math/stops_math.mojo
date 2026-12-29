@@ -43,3 +43,5 @@ def main() raises:
         var m = Matrix[2, 3]()
         m[1, -1] = 1
         print(m)
+    elif which == "vector-limit":
+        print(Vector(3, 4).limit(-1))

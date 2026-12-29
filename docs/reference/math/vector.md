@@ -179,7 +179,7 @@ This direction at `magnitude`. The zero vector has no direction and gives NaN, a
 def limit(self, max_magnitude: Number) -> Self
 ```
 
-This vector, shortened to `max_magnitude` if its magnitude is more: a speed cap. Smaller vectors, the zero vector among them, are unchanged.
+This vector, shortened to `max_magnitude` if its magnitude is more: a speed cap. Smaller vectors, the zero vector among them, are unchanged. A `max_magnitude` below 0 stops the program.
 
 ### `xy`
 

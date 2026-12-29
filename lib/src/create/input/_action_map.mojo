@@ -373,7 +373,7 @@ struct _ActionMapState(Copyable, Movable):
             if state.kind == _AXIS:
                 value = Vector(clamp(value.x, -1.0, 1.0), 0)
             else:
-                value = value.limit(1)
+                value = value._limit(1)
             var was_held = state.held
             var started = any_pressed or (any_held and not was_held)
             # A binding held all along, or one let go as another went down,
