@@ -422,5 +422,52 @@ def test_the_operations_agree_on_random_shapes() raises -> None:
         assert_almost_equal(a.subtract(b).area() + both, area_a, atol=tolerance)
 
 
+def _assert_areas_agree(a: Polygon, b: Polygon) raises:
+    """Every operation on `a` and `b` accounts for the whole of both."""
+    var both = a.clip(b).area()
+    assert_almost_equal(
+        a.merge(b).area(), a.area() + b.area() - both, atol=1e-4
+    )
+    assert_almost_equal(a.subtract(b).area(), a.area() - both, atol=1e-4)
+    assert_almost_equal(b.subtract(a).area(), b.area() - both, atol=1e-4)
+    assert_almost_equal(
+        a.xor(b).area(), a.area() + b.area() - 2 * both, atol=1e-4
+    )
+
+
+def test_an_edge_passing_almost_through_a_vertex_loses_no_area() raises -> None:
+    # The second one's first edge passes within 1e-8 of the first's first
+    # vertex.
+    _assert_areas_agree(
+        Polygon(
+            (71.67562450741924, 3.6015912680483764),
+            (-35.34397751973482, 7.634644872719288),
+            (-32.356904777865275, -88.81173549340909),
+            (74.5282936003554, -25.132934200519227),
+        ),
+        Polygon(
+            (47.88994079220213, 1.6038806091638902),
+            (206.63489612525552, 14.936542975318092),
+            (203.05153789035978, 57.60169321454475),
+            (43.37751164282705, 55.33098657560252),
+        ),
+    )
+    var random = Random(7)
+    for _ in range(300):
+        var corners = List[Point]()
+        for k in range(4):
+            var angle = random.float(0, 1.4) + Float64(k) * PI / 2
+            corners.append(Point(0, 0) + Vector.from_angle(angle, 60))
+        var way = Vector.from_angle(random.float(0, 2 * PI))
+        var across = Vector(-way.y, way.x)
+        var near = corners[0] + across * random.float(-1e-8, 1e-8)
+        var start = near - way * random.float(5, 150)
+        var end = near + way * random.float(5, 150)
+        _assert_areas_agree(
+            Polygon(corners^),
+            Polygon(start, end, end + across * 80, start + across * 30),
+        )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

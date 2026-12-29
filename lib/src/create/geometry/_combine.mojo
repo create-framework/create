@@ -10,11 +10,14 @@ steps:
    lying on each other have equal ends.
 2. **Split.** Every edge is cut wherever another edge, of either region,
    crosses it or ends on it, so no two pieces cross: they meet only at
-   their ends, or lie on each other.
+   their ends, or lie on each other. The cuts are snapped too, which can
+   bend an edge across another, so the pieces are split again until none
+   are cut.
 3. **Group.** Pieces lying on each other are gathered into one, which
    remembers how much each region's winding changes across it.
 4. **Classify.** Each region's winding on either side of a piece is
-   counted, and the operation says which sides are inside the result. A
+   counted from the pieces themselves, not the edges they were cut from,
+   which may pass on the other side of a vertex, and the operation says which sides are inside the result. A
    piece with the inside on one side only is kept, turned so the inside
    is on its left.
 5. **Chain.** The kept pieces are joined end to end into loops, which
@@ -211,14 +214,19 @@ struct _Flat(Movable):
     def append_point(mut self, p: Point, source: Int, t0: Float64, t1: Float64):
         """Add `p` to the last loop, the edge to it from the point before
         lying along curve `source` from `t0` to `t1`."""
-        var i = len(self.rings.points) - 1
-        self.sources[i] = source
-        self.t0s[i] = t0
-        self.t1s[i] = t1
+        self.set_last_edge(source, t0, t1)
         self.rings.append_point(p)
         self.sources.append(-1)
         self.t0s.append(0.0)
         self.t1s.append(0.0)
+
+    def set_last_edge(mut self, source: Int, t0: Float64, t1: Float64):
+        """Say that the last loop's last edge, back to its first point, lies
+        along curve `source` from `t0` to `t1`."""
+        var i = len(self.rings.points) - 1
+        self.sources[i] = source
+        self.t0s[i] = t0
+        self.t1s[i] = t1
 
     def t_at(self, i: Int, s: Float64) -> Float64:
         """How far along its curve edge `i` is, a fraction `s` along it."""
@@ -255,16 +263,15 @@ struct _Vertex(Comparable, ImplicitlyCopyable, Movable):
 
 
 struct _Piece(Comparable, ImplicitlyCopyable, Movable):
-    """A piece of an edge, by the ids of its ends, the lower first.
-    `forward` says whether its edge runs from `low` to `high`; `parent` is
-    the edge it was cut from. It lies along curve `source` from `t_low`
+    """Edge `edge` of the split edges, by the ids of its ends, the lower
+    first. `forward` says whether it runs from `low` to `high`. It lies along curve `source` from `t_low`
     at `low` to `t_high` at `high`, or is straight where `source` is -1.
     """
 
     var low: Int
     var high: Int
     var forward: Bool
-    var parent: Int
+    var edge: Int
     var source: Int
     var t_low: Float64
     var t_high: Float64
@@ -274,7 +281,7 @@ struct _Piece(Comparable, ImplicitlyCopyable, Movable):
         low: Int,
         high: Int,
         forward: Bool,
-        parent: Int,
+        edge: Int,
         source: Int,
         t_low: Float64,
         t_high: Float64,
@@ -282,7 +289,7 @@ struct _Piece(Comparable, ImplicitlyCopyable, Movable):
         self.low = low
         self.high = high
         self.forward = forward
-        self.parent = parent
+        self.edge = edge
         self.source = source
         self.t_low = t_low
         self.t_high = t_high
@@ -292,7 +299,7 @@ struct _Piece(Comparable, ImplicitlyCopyable, Movable):
         return self.low == other.low and self.high == other.high
 
     def __eq__(self, other: Self) -> Bool:
-        return self.same_place(other) and self.parent == other.parent
+        return self.same_place(other) and self.edge == other.edge
 
     def __ne__(self, other: Self) -> Bool:
         return not (self == other)
@@ -302,7 +309,7 @@ struct _Piece(Comparable, ImplicitlyCopyable, Movable):
             return self.low < other.low
         if self.high != other.high:
             return self.high < other.high
-        return self.parent < other.parent
+        return self.edge < other.edge
 
     def __le__(self, other: Self) -> Bool:
         return not (other < self)
@@ -378,26 +385,31 @@ def _add_snapped(mut into: _Flat, flat: _Flat, grid: Float64):
         into.t1s[closing] = flat.t1s[last]
 
 
-def _ends_inside(p: Point, a: Point, b: Point, grid: Float64) -> Bool:
-    """Whether `p` lies on the segment from `a` to `b`, within `grid`,
+def _ends_inside(p: Point, a: Point, b: Point, reach: Float64) -> Bool:
+    """Whether `p` lies on the segment from `a` to `b`, within `reach`,
     other than at its ends."""
     if p == a or p == b:
         return False
-    return _closest_on_segment(p, a, b).distance(p) <= grid
+    return _closest_on_segment(p, a, b).distance(p) <= reach
 
 
 def _cut_pair(
-    edges: _Rings, i: Int, j: Int, grid: Float64, mut cuts: List[List[Point]]
+    edges: _Rings,
+    i: Int,
+    j: Int,
+    grid: Float64,
+    reach: Float64,
+    mut cuts: List[List[Point]],
 ):
     """Add to `cuts` where edges `i` and `j` cut each other: where an end
-    of one lies on the other, and where they cross."""
+    of one lies on the other, within `reach`, and where they cross."""
     var e = edges._edge(i)
     var f = edges._edge(j)
     for q in [f.start, f.end]:
-        if _ends_inside(q, e.start, e.end, grid):
+        if _ends_inside(q, e.start, e.end, reach):
             cuts[i].append(q)
     for p in [e.start, e.end]:
-        if _ends_inside(p, f.start, f.end, grid):
+        if _ends_inside(p, f.start, f.end, reach):
             cuts[j].append(p)
     var o1 = _orientation(e.start, e.end, f.start)
     var o2 = _orientation(e.start, e.end, f.end)
@@ -446,6 +458,87 @@ def _pieces_of(
         result.append(e_end)
         fractions.append(1.0)
     return (result^, fractions^)
+
+
+def _find_cuts(
+    edges: _Rings, fresh: List[Bool], grid: Float64, reach: Float64
+) -> Optional[List[List[Point]]]:
+    """Where each of `edges` is cut by another, or none if none is. A pair
+    of edges neither of which is `fresh` has been tried already."""
+    var n = len(edges.points)
+    var bands = _Bands(edges)
+    var cuts = List[List[Point]](capacity=n)
+    for _ in range(n):
+        cuts.append(List[Point]())
+    # Each pair of edges is tried in the first band they share, the
+    # later of the bands each begins in, so no pair is tried twice.
+    var first_bands = List[Int](capacity=n)
+    for i in range(n):
+        var e = edges._edge(i)
+        first_bands.append(bands.band(min(e.start.y, e.end.y)))
+    for k in range(len(bands.bands)):
+        ref band = bands.bands[k]
+        for u in range(len(band)):
+            var i = band[u]
+            var e = edges._edge(i)
+            var x_lo = min(e.start.x, e.end.x) - grid
+            var x_hi = max(e.start.x, e.end.x) + grid
+            for v in range(u + 1, len(band)):
+                var j = band[v]
+                if not (fresh[i] or fresh[j]):
+                    continue
+                if max(first_bands[i], first_bands[j]) != k:
+                    continue
+                var f = edges._edge(j)
+                if (
+                    max(f.start.x, f.end.x) < x_lo
+                    or min(f.start.x, f.end.x) > x_hi
+                ):
+                    continue
+                _cut_pair(edges, i, j, grid, reach, cuts)
+    for points in cuts:
+        if len(points) > 0:
+            return cuts^
+    return None
+
+
+def _split(
+    mut flat: _Flat,
+    cuts: List[List[Point]],
+    a_count: Int,
+    mut fresh: List[Bool],
+) -> Int:
+    """Split every edge of `flat` at its `cuts`, marking in `fresh` the ones
+    that were cut, and say how many edges the first `a_count` became."""
+    var split = _Flat(even_odd=flat.rings.even_odd)
+    split.curves = flat.curves.copy()
+    var fresh_now = List[Bool]()
+    var a_count_now = 0
+    for loop in _loops(flat.rings):
+        split.begin_loop(flat.rings.points[loop[0]])
+        for i in loop:
+            var e = flat.rings._edge(i)
+            var run = _pieces_of(e.start, e.end, cuts[i])
+            ref points = run[0]
+            ref fractions = run[1]
+            var t = flat.t0s[i]
+            for k in range(1, len(points)):
+                var is_last = k == len(points) - 1
+                var t_end = flat.t1s[i] if is_last else flat.t_at(
+                    i, fractions[k]
+                )
+                if is_last and i == loop[len(loop) - 1]:
+                    # The edge back to the loop's first point.
+                    split.set_last_edge(flat.sources[i], t, t_end)
+                else:
+                    split.append_point(points[k], flat.sources[i], t, t_end)
+                t = t_end
+                fresh_now.append(len(cuts[i]) > 0)
+        if loop[0] < a_count:
+            a_count_now = len(split.rings.points)
+    flat = split^
+    fresh = fresh_now^
+    return a_count_now
 
 
 def _vertex_id(vertices: List[_Vertex], p: Point) -> Int:
@@ -507,52 +600,33 @@ def _overlay(a: _Flat, b: _Flat) -> _Overlay:
     _add_snapped(flat, a, grid)
     var a_count = len(flat.rings.points)
     _add_snapped(flat, b, grid)
+    if len(flat.rings.points) == 0:
+        return _Overlay()
+
+    # Split every edge where another crosses it or ends on it. Moving a cut
+    # onto the grid bends the edge there, which can take it across another
+    # edge or onto another's end, so split again until nothing is cut. An
+    # end within a step of an edge counts as on it at first, so edges lying
+    # on each other are one however they were rounded; after that, within
+    # half a step. Two points of the grid are at least a step apart, so
+    # every later split leaves only shorter edges, and the splitting ends.
+    var fresh = List[Bool](length=len(flat.rings.points), fill=True)
+    var reach = grid
+    while True:
+        var cuts = _find_cuts(flat.rings, fresh, grid, reach)
+        if not cuts:
+            break
+        a_count = _split(flat, cuts.value(), a_count, fresh)
+        reach = grid / 2.0
     ref edges = flat.rings
     var n = len(edges.points)
-    if n == 0:
-        return _Overlay()
     var bands = _Bands(edges)
 
-    # Split every edge where another crosses it or ends on it.
-    var cuts = List[List[Point]](capacity=n)
-    for _ in range(n):
-        cuts.append(List[Point]())
-    # Each pair of edges is tried in the first band they share, the
-    # later of the bands each begins in, so no pair is tried twice.
-    var first_bands = List[Int](capacity=n)
-    for i in range(n):
-        var e = edges._edge(i)
-        first_bands.append(bands.band(min(e.start.y, e.end.y)))
-    for k in range(len(bands.bands)):
-        ref band = bands.bands[k]
-        for u in range(len(band)):
-            var i = band[u]
-            var e = edges._edge(i)
-            var x_lo = min(e.start.x, e.end.x) - grid
-            var x_hi = max(e.start.x, e.end.x) + grid
-            for v in range(u + 1, len(band)):
-                var j = band[v]
-                if max(first_bands[i], first_bands[j]) != k:
-                    continue
-                var f = edges._edge(j)
-                if (
-                    max(f.start.x, f.end.x) < x_lo
-                    or min(f.start.x, f.end.x) > x_hi
-                ):
-                    continue
-                _cut_pair(edges, i, j, grid, cuts)
-
-    # Number the points, and list the pieces by the ids of their ends.
-    var runs = List[List[Point]](capacity=n)
-    var fractions = List[List[Float64]](capacity=n)
-    var vertices = List[_Vertex]()
-    for i in range(n):
-        var e = edges._edge(i)
-        var run = _pieces_of(e.start, e.end, cuts[i])
-        for p in run[0]:
-            vertices.append(_Vertex(p))
-        runs.append(run[0].copy())
-        fractions.append(run[1].copy())
+    # Number the points, and list the edges, now pieces, by the ids of
+    # their ends.
+    var vertices = List[_Vertex](capacity=n)
+    for p in edges.points:
+        vertices.append(_Vertex(p))
     sort(vertices)
     var unique = 0
     for i in range(len(vertices)):
@@ -561,18 +635,20 @@ def _overlay(a: _Flat, b: _Flat) -> _Overlay:
             unique += 1
     while len(vertices) > unique:
         _ = vertices.pop()
-    var pieces = List[_Piece]()
+    var pieces = List[_Piece](capacity=n)
     for i in range(n):
+        var e = edges._edge(i)
+        var s = _vertex_id(vertices, e.start)
+        var t = _vertex_id(vertices, e.end)
         var source = flat.sources[i]
-        for k in range(len(runs[i]) - 1):
-            var s = _vertex_id(vertices, runs[i][k])
-            var t = _vertex_id(vertices, runs[i][k + 1])
-            var t_s = flat.t_at(i, fractions[i][k])
-            var t_t = flat.t_at(i, fractions[i][k + 1])
-            if s < t:
-                pieces.append(_Piece(s, t, True, i, source, t_s, t_t))
-            elif t < s:
-                pieces.append(_Piece(t, s, False, i, source, t_t, t_s))
+        if s < t:
+            pieces.append(
+                _Piece(s, t, True, i, source, flat.t0s[i], flat.t1s[i])
+            )
+        elif t < s:
+            pieces.append(
+                _Piece(t, s, False, i, source, flat.t1s[i], flat.t0s[i])
+            )
     sort(pieces)
 
     # Classify each group of pieces lying on each other.
@@ -590,7 +666,7 @@ def _overlay(a: _Flat, b: _Flat) -> _Overlay:
         for k in range(first, last + 1):
             ref p = pieces[k]
             var step = 1 if p.forward else -1
-            if p.parent < a_count:
+            if p.edge < a_count:
                 delta_a += step
             else:
                 delta_b += step
@@ -609,7 +685,7 @@ def _overlay(a: _Flat, b: _Flat) -> _Overlay:
         for j in bands.bands[bands.band(middle.y)]:
             var own = False
             for k in range(first, last + 1):
-                if pieces[k].parent == j:
+                if pieces[k].edge == j:
                     own = True
                     break
             if own:
