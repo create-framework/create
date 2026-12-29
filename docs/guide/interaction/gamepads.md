@@ -57,7 +57,9 @@ Each trigger is also a button, `Gamepad.LEFT_TRIGGER` and `RIGHT_TRIGGER`, for w
 not" matters. It goes down once pulled past `Input.GAMEPAD_TRIGGER_PRESS` (0.5), and only comes up
 again once released below `Input.GAMEPAD_TRIGGER_RELEASE` (0.4). The gap between the two keeps a
 trigger held near halfway from flickering between down and up, so
-`app.input.just_pressed(Gamepad.RIGHT_TRIGGER)` fires exactly once per pull.
+`app.input.just_pressed(Gamepad.RIGHT_TRIGGER)` fires exactly once per pull. A trigger still pulled
+when the window loses focus comes up, as every button does, and only goes down again once the player
+releases it and pulls it again.
 
 ## Buttons
 

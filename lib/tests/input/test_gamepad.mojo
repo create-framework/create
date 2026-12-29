@@ -372,6 +372,25 @@ def test_a_trigger_near_halfway_does_not_flicker() raises -> None:
     assert_true(app.input.just_released(Gamepad.RIGHT_TRIGGER))
 
 
+def test_a_trigger_held_through_focus_loss_presses_once() raises -> None:
+    # A pulled trigger keeps sending readings, so the first one after the
+    # focus loss must not read as a second pull.
+    var app = App()
+    _frame(app, [Event(GamepadAdded(1, "Pad 1"))])
+    _pull(app, 0.9)
+    _frame(app, [Event(FocusLost())])
+    assert_true(app.input.just_released(Gamepad.RIGHT_TRIGGER))
+    for value in [0.91, 0.45, 0.8]:
+        _pull(app, value)
+        assert_false(app.input.is_pressed(Gamepad.RIGHT_TRIGGER))
+        assert_false(app.input.just_pressed(Gamepad.RIGHT_TRIGGER))
+
+    _pull(app, 0.1)
+    assert_false(app.input.just_released(Gamepad.RIGHT_TRIGGER))
+    _pull(app, 0.9)
+    assert_true(app.input.just_pressed(Gamepad.RIGHT_TRIGGER))
+
+
 def test_trigger_buttons_print_as_their_constants() raises -> None:
     assert_equal(String(Gamepad.LEFT_TRIGGER), "Gamepad.LEFT_TRIGGER")
 
