@@ -58,6 +58,11 @@ struct _Node(Copyable, Movable):
     def is_text(self) -> Bool:
         return self.name.byte_length() == 0
 
+    def is_element(self, name: String) -> Bool:
+        """Whether this is an element named `name`. No element's name is
+        empty, so `""` matches none, rather than every text node."""
+        return not self.is_text() and self.name == name
+
     def attribute(self, name: String) -> Int:
         """The index of the named attribute, or -1 if it has none."""
         for i in range(len(self.attribute_names)):
@@ -112,7 +117,8 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
     ```
 
     Names are read and written as the file has them, a namespace's prefix
-    included, such as `svg:path` or `xlink:href`. Prints as compact XML text.
+    included, such as `svg:path` or `xlink:href`. Prints as compact XML text,
+    with `�` for a character XML has no way to write.
     """
 
     var _document: ArcPointer[_Document]
@@ -316,7 +322,7 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         ref nodes = self._document[].nodes
         var children = List[XML]()
         for child in nodes[self._index].children:
-            if nodes[child].name == name:
+            if nodes[child].is_element(name):
                 children.append(self._at(child))
         return children^
 
@@ -420,9 +426,11 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         An element holding only elements has each on a line of its own,
         indented `indent` spaces a level; one holding text is written on
         one line, as it is, so its text is saved unchanged. 0 writes it all
-        on one line, as it prints. A negative `indent` stops the program. A
-        relative `path` is resolved against the directory of the calling
-        source file, as `load`'s is.
+        on one line, as it prints. A negative `indent` stops the program.
+        Raises for text or an attribute holding a character XML has no way
+        to write, such as most control characters. A relative `path` is
+        resolved against the directory of the calling source file, as
+        `load`'s is.
         """
         if indent < 0:
             _stop(
@@ -447,6 +455,13 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
 
     def _save(self, path: String, indent: Int) raises:
         """`save`, to a path already resolved."""
+        var bad = _forbidden_place(self._document[].nodes, self._index)
+        if bad:
+            raise Error(
+                bad.value(),
+                " must not hold a character XML can't write: ",
+                path,
+            )
         var text = String('<?xml version="1.0" encoding="UTF-8"?>\n')
         _write_element(text, self._document[].nodes, self._index, indent)
         text += "\n"
@@ -478,7 +493,7 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         """The index of the first child element named `name`, or -1."""
         ref nodes = self._document[].nodes
         for child in nodes[self._index].children:
-            if nodes[child].name == name:
+            if nodes[child].is_element(name):
                 return child
         return -1
 
@@ -1070,13 +1085,72 @@ def _write_break[W: Writer](mut writer: W, indent: Int, depth: Int):
     writer.write("\n", " " * (indent * depth))
 
 
+def _forbidden_length(bytes: Span[UInt8, _], at: Int) -> Int:
+    """The length in bytes of the character at `at` if XML forbids it, even
+    as a character reference, or 0 if it doesn't: a control character other
+    than a tab, a line feed, or a carriage return, or U+FFFE or U+FFFF."""
+    var byte = bytes[at]
+    if byte < 0x20:
+        return 0 if _is_space(byte) else 1
+    if (
+        byte == 0xEF
+        and at + 2 < len(bytes)
+        and bytes[at + 1] == 0xBF
+        and bytes[at + 2] >= 0xBE
+    ):
+        return 3
+    return 0
+
+
+def _holds_forbidden(text: String) -> Bool:
+    """Whether `text` holds a character XML forbids."""
+    var bytes = text.as_bytes()
+    for i in range(len(bytes)):
+        if _forbidden_length(bytes, i) > 0:
+            return True
+    return False
+
+
+def _forbidden_place(nodes: List[_Node], index: Int) -> Optional[String]:
+    """Where the first character XML forbids is under the element `index`, if
+    there is one: `attribute "name" of <score>` or `the text of <note>`."""
+    var pending: List[Int] = [index]
+    while len(pending) > 0:
+        ref node = nodes[pending.pop()]
+        for i in range(len(node.attribute_names)):
+            if _holds_forbidden(node.attribute_values[i]):
+                return String(
+                    _attribute_what(node.attribute_names[i]),
+                    " of <",
+                    node.name,
+                    ">",
+                )
+        for child in node.children:
+            if _holds_forbidden(nodes[child].text):
+                return String("the text of <", node.name, ">")
+        for child in _reversed_children(node):
+            if not nodes[child].is_text():
+                pending.append(child)
+    return None
+
+
 def _write_escaped[W: Writer](mut writer: W, text: String, attribute: Bool):
     """Write text with what XML reserves escaped: `&`, `<`, and `>`, and in
     an attribute also `"` and the line breaks and tabs a parser would read
     as spaces. A carriage return is escaped everywhere, as a parser would
-    read it as a line break."""
+    read it as a line break. A character XML forbids is written as U+FFFD,
+    the replacement character: `save` refuses one before it gets here."""
     var out = List[UInt8](capacity=text.byte_length())
-    for byte in text.as_bytes():
+    var bytes = text.as_bytes()
+    var next = 0
+    while next < len(bytes):
+        var forbidden = _forbidden_length(bytes, next)
+        if forbidden > 0:
+            _append_utf8(out, 0xFFFD)
+            next += forbidden
+            continue
+        var byte = bytes[next]
+        next += 1
         if byte == UInt8(ord("&")):
             out.extend("&amp;".as_bytes())
         elif byte == UInt8(ord("<")):

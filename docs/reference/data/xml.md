@@ -35,7 +35,8 @@ scores.save("scores.xml")
 ```
 
 Names are read and written as the file has them, a namespace's prefix
-included, such as `svg:path` or `xlink:href`. Prints as compact XML text.
+included, such as `svg:path` or `xlink:href`. Prints as compact XML text,
+with `�` for a character XML has no way to write.
 
 Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
@@ -283,6 +284,8 @@ Write the element to an XML file, with the XML declaration first.
 An element holding only elements has each on a line of its own,
 indented `indent` spaces a level; one holding text is written on
 one line, as it is, so its text is saved unchanged. 0 writes it all
-on one line, as it prints. A negative `indent` stops the program. A
-relative `path` is resolved against the directory of the calling
-source file, as `load`'s is.
+on one line, as it prints. A negative `indent` stops the program.
+Raises for text or an attribute holding a character XML has no way
+to write, such as most control characters. A relative `path` is
+resolved against the directory of the calling source file, as
+`load`'s is.

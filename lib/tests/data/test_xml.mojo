@@ -334,5 +334,37 @@ def test_a_save_from_another_layout_is_refused() raises -> None:
     _ = path^
 
 
+def test_an_empty_name_matches_no_text() raises -> None:
+    var p = XML.parse("<p>some <b>bold</b> text</p>")
+    assert_false(p.has_child(""))
+    assert_equal(len(p.children("")), 0)
+    assert_equal(len(p.find_all("")), 0)
+    with assert_raises(contains='XML.child: no child element ""'):
+        _ = p.child("")
+
+
+def test_forbidden_characters_raise_when_saved() raises -> None:
+    var path = _scratch("forbidden.xml")
+    var doc = XML("a")
+    doc.append("b").set_text("x\x01y")
+    with assert_raises(
+        contains=(
+            "XML.save: the text of <b> must not hold a character XML can't"
+            " write: /tmp/create_test_xml/forbidden.xml"
+        )
+    ):
+        doc.save(path)
+    assert_equal(String(doc), "<a><b>x\uFFFDy</b></a>")
+    doc.child("b").set_text("tab\tline\n\uFFFD")  # all allowed
+    doc.save(path)
+    assert_equal(XML.load(path).text(), "tab\tline\n\uFFFD")
+    doc.child("b").set("c", "\uFFFF")
+    with assert_raises(
+        contains='XML.save: attribute "c" of <b> must not hold a character'
+    ):
+        doc.save(path)
+    assert_equal(doc.child("b").string("c"), "\uFFFF")
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
