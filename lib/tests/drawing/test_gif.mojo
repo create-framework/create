@@ -319,5 +319,26 @@ def test_a_gif_needs_an_area() raises -> None:
     assert_true(raised)
 
 
+def test_a_delay_past_a_gifs_longest_repeats_the_frame() raises -> None:
+    for dispose in [DISPOSE_KEEP, DISPOSE_BACKGROUND]:
+        var path = String("/tmp/create_test_gif_long_delay.gif")
+        var writer = GifWriter(path, 20, 11)
+        var stripes = _rgba[_stripes](20, 11)
+        writer.write_frame(
+            encode_frame(stripes, 20, 11, False), 2 * 65535 + 10, dispose
+        )
+        writer.write_frame(encode_frame(stripes, 20, 11, False), 65535)
+        assert_equal(writer.frames, 2)
+        writer.finish()
+
+        var gif = decode_gif(path)
+        assert_equal(len(gif.frames), 4)
+        var delays: List[Int] = [65535, 65535, 10, 65535]
+        for i in range(4):
+            assert_equal(gif.frames[i].delay, delays[i])
+            for j in range(20 * 11 * 4):
+                assert_equal(gif.frames[i].pixels[j], stripes[j])
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

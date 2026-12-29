@@ -849,7 +849,8 @@ needs no readback and both backends capture the same pixels.
     never sees `App`. The clock is cut into `1/fps` slots from the first present, and a frame is
     captured in each slot it enters. A captured frame waits in `pending` until the next one says how
     many slots it covered, since a GIF frame's delay precedes its pixels. Delays are differences of
-    rounded slot times (`_centiseconds`), so they never drift.
+    rounded slot times (`_centiseconds`), so they never drift. One past the 16 bits a GIF holds is
+    split by `write_frame`, which writes the frame again for the rest.
   - Every loop calls `finish_recording` after its last frame. `GifWriter` (`_gif.mojo`) streams the
     file to `path + ".partial"`, and at `finish` renames it into place through C's `rename`, since
     the standard library has none. `cancel_recording` deletes the partial file instead.
