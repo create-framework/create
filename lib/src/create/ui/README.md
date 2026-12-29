@@ -231,8 +231,11 @@ so nested containers turn together and measuring never sees a turn.
 **A `ScrollArea` stacks its children as a column does (`_place_stack`), at the stack's full height,
 moved up by its `offset`, inset all round by the focus ring's reach (`_Theme.ring_reach`), so a ring
 is never cut at its edges.** With no size of its own it measures as that stack and the reach round
-it, up to its `max_height`, and its bar when that or the height it was added with cuts the stack
-short. Placing the scroll area clamps the offset between 0 and the stack's height less the window's.
+it, up to its `max_height`, and its bar when it has one. Whether it has one depends on the height it
+is placed at, which `grow` or a row may make taller or shorter than it measured. So `_lay_out_tree`
+measures it with the bar it had at the last layout, and does both passes again when placing changed
+which scroll areas have a bar (`_barred`). Twice is always enough, since no height depends on a
+width. Placing the scroll area clamps the offset between 0 and the stack's height less the window's.
 Every node keeps its `clips`, the windows of the scroll areas it is in, outermost first and each
 turned as its area is, which placing sets from the top level in. They are kept as a list rather than
 overlapped into one window, since two windows turned differently overlap in a shape no rectangle
