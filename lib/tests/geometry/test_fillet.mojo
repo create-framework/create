@@ -58,11 +58,8 @@ def test_triangle_corner_radius_clamps_a_thin_triangle_without_dividing_by_zero(
 
 
 def test_triangle_corner_radius_collinear_triple_is_zero() raises -> None:
-    # Not exactly 0 — the near-PI clamp in _vertex_max_radius leaves a
-    # floating-point epsilon — but negligible, which is the point: a
-    # collinear triple self-gates to (effectively) no rounding.
     var r = triangle_corner_radius(50.0, 0.0, 0.0, 10.0, 0.0, 20.0, 0.0)
-    assert_almost_equal(r, 0.0, atol=1e-4)
+    assert_equal(r, 0.0)
 
 
 def test_corner_fillet_on_a_known_right_angle_corner() raises -> None:
@@ -175,6 +172,21 @@ def test_a_convex_shape_rounds_as_its_polygon_does() raises -> None:
     for i in range(4):
         _assert_near(convex[i].first(), polygon[i].first())
         _assert_near(convex[i].last(), polygon[i].last())
+
+
+def test_a_vertex_partway_along_an_edge_stays_sharp() raises -> None:
+    var vertices: List[Point] = [
+        Point(0, 0),
+        Point(10, 0),
+        Point(20, 0),
+        Point(20, 20),
+        Point(0, 20),
+    ]
+    var turns = rounded_corners(vertices, 5.0)
+    assert_equal(turns[1].kind, _SHARP)
+    assert_equal(turns[1].center, Point(10, 0))
+    assert_equal(turns[2].kind, _FILLET)
+    _assert_near(turns[2].center, Point(15, 5))
 
 
 def main() raises:

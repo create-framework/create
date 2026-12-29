@@ -1,8 +1,6 @@
 from std.math import (
-    acos,
     atan2,
     ceil,
-    clamp,
     cos,
     max,
     min,
@@ -13,6 +11,11 @@ from std.math import (
 from create.math import PI, TAU
 
 from create.math import Point
+
+
+comptime _MIN_CORNER_ANGLE = 1e-6
+"""The narrowest corner, in radians, that rounds: one narrower is an edge
+doubled back on itself, with no room inside it for a fillet."""
 
 
 def rect_corner_radius(radius: Float64, w: Float64, h: Float64) -> Float64:
@@ -41,7 +44,8 @@ def _vertex_max_radius(
     This is the conservative bound, not CSS's tighter iterative one: two
     vertices sharing an edge can never together overrun it, so no coupling
     between vertices is needed. It collapses to exactly `min(L1, L2) / 2` at
-    a right angle, matching `rect_corner_radius` at 90 degrees.
+    a right angle, matching `rect_corner_radius` at 90 degrees. A corner
+    narrower than `_MIN_CORNER_ANGLE` claims none.
     """
     var l1 = _dist(vx, vy, prev_x, prev_y)
     var l2 = _dist(vx, vy, next_x, next_y)
@@ -51,8 +55,9 @@ def _vertex_max_radius(
     var uy = (prev_y - vy) / l1
     var wx = (next_x - vx) / l2
     var wy = (next_y - vy) / l2
-    var cos_theta = clamp(ux * wx + uy * wy, -1.0, 1.0)
-    var theta = clamp(acos(cos_theta), 1e-6, PI - 1e-6)
+    var theta = atan2(abs(ux * wy - uy * wx), ux * wx + uy * wy)
+    if theta < _MIN_CORNER_ANGLE:
+        return 0.0
     return tan(theta / 2.0) * min(l1, l2) / 2.0
 
 
@@ -72,8 +77,8 @@ def triangle_corner_radius(
     radius is a single value, and a uniform fillet is what that reads as.
     The cost is that one thin vertex suppresses rounding on the whole
     triangle: the right failure direction, since no rounding is safer than
-    a self-intersecting one. A degenerate (near-collinear) triangle drives
-    this to 0 on its own, no separate check needed.
+    a self-intersecting one. A degenerate (collinear) triangle has two
+    corners with no angle, so it gets 0 and stays the segment it is.
     """
     var r1 = min(radius, _vertex_max_radius(x1, y1, x2, y2, x3, y3))
     var r2 = min(radius, _vertex_max_radius(x2, y2, x3, y3, x1, y1))
@@ -96,11 +101,11 @@ def corner_fillet(
 
     Returns `(center_x, center_y, tangent_in_x, tangent_in_y, tangent_out_x,
     tangent_out_y, angle_in, angle_out)`: the tangent points sit `r /
-    tan(theta/2)` back from the vertex along each edge, the centre sits `r /
-    sin(theta/2)` along the interior bisector (the normalised sum of the two
-    unit edge vectors leaving the vertex, which points inward for any convex
-    corner regardless of winding), and the two angles are `atan2` about that
-    centre for whatever arc-rendering code sweeps between them. Used
+    tan(theta/2)` back from the vertex along each edge, the centre sits `r`
+    from the first of them, square to its edge on the side the other edge
+    leaves towards, and the two angles are `atan2` about that centre for
+    whatever arc-rendering code sweeps between them. Edges running straight
+    on have a centre too, on one side of them, and equal angles. Used
     unconditionally by both rect corners (theta fixed at PI/2) and triangle
     corners (theta from real geometry): no shape-specific special-casing.
     """
@@ -110,18 +115,16 @@ def corner_fillet(
     var uy = (prev_y - vy) / l1
     var wx = (next_x - vx) / l2
     var wy = (next_y - vy) / l2
-    var cos_theta = clamp(ux * wx + uy * wy, -1.0, 1.0)
-    var theta = clamp(acos(cos_theta), 1e-6, PI - 1e-6)
+    var cross = ux * wy - uy * wx
+    var theta = max(atan2(abs(cross), ux * wx + uy * wy), _MIN_CORNER_ANGLE)
     var half = theta / 2.0
     var tin_x = vx + ux * (r / tan(half))
     var tin_y = vy + uy * (r / tan(half))
     var tout_x = vx + wx * (r / tan(half))
     var tout_y = vy + wy * (r / tan(half))
-    var bx = ux + wx
-    var by = uy + wy
-    var bl = sqrt(bx * bx + by * by)
-    var cx = vx + (bx / bl) * (r / sin(half))
-    var cy = vy + (by / bl) * (r / sin(half))
+    var side = r if cross >= 0.0 else -r
+    var cx = tin_x - uy * side
+    var cy = tin_y + ux * side
     var angle_in = atan2(tin_y - cy, tin_x - cx)
     var angle_out = atan2(tout_y - cy, tout_x - cx)
     return (cx, cy, tin_x, tin_y, tout_x, tout_y, angle_in, angle_out)

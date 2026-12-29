@@ -585,5 +585,15 @@ def test_area_and_center_hold_with_nearly_level_edges() raises -> None:
         _assert_point_near(shape.center(), r.position, 1e-2)
 
 
+def test_a_rounded_polygon_with_a_vertex_partway_along_an_edge() raises -> None:
+    var plain = Polygon(
+        (0, 0), (100, 0), (100, 100), (0, 100), corner_radius=10
+    )
+    var extra = Polygon(
+        (0, 0), (50, 0), (100, 0), (100, 100), (0, 100), corner_radius=10
+    )
+    assert_almost_equal(Shape(extra).area(), Shape(plain).area(), atol=1e-6)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
