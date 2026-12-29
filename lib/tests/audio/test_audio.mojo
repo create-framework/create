@@ -433,6 +433,26 @@ def test_each_playback_is_measured_alone() raises -> None:
         assert_equal(band, 0.0)
 
 
+def test_a_paused_playback_measures_as_silent() raises -> None:
+    var audio = Audio()
+    var tone = audio.play(Oscillator.sine(440))
+    var heard = False
+    for _ in range(100):
+        if audio.level(tone) > 0.3:
+            heard = True
+            break
+        sleep(0.01)
+    assert_true(heard)
+    audio.pause(tone)
+    assert_equal(audio.level(tone), 0.0)
+    var bands = audio.spectrum(tone, bands=4)
+    assert_equal(len(bands), 4)
+    for band in bands:
+        assert_equal(band, 0.0)
+    audio.resume(tone)
+    assert_true(audio.level(tone) > 0.3)
+
+
 comptime _FreedOpen = _Global["test_audio_freed_open", _new_freed_open]
 """Whether SDL's audio was still running when a tap was freed; -1 before one
 is."""

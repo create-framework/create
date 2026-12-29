@@ -96,7 +96,8 @@ stops if `bands` is not more than 0, or `half_life` is less than 0.
 
 `audio.level(playback)` and `audio.spectrum(playback, bands=64)` measure one playback alone, so the
 drums and the bass can drive different things on the screen. Its own volume and the overall volume
-count, as they do for everything playing. A stale playback reads `0.0`, and every band `0.0`.
+count, as they do for everything playing. A paused or stale playback reads `0.0`, and every band
+`0.0`.
 
 ```mojo
 # In `update`, with `drums` and `bass` playbacks: the drums shake the camera,
