@@ -69,7 +69,7 @@ struct _KeyboardState(Copyable, Movable):
         # not a new press.
         self._typed.set(key)
         var kind = _KeyboardEventKind.REPEAT
-        if not self.is_pressed(key):
+        if not self._held.has(key):
             kind = _KeyboardEventKind.PRESS
             self._held.set(key)
             self._just_pressed.set(key)
@@ -78,7 +78,7 @@ struct _KeyboardState(Copyable, Movable):
     def _key_up(mut self, key: Key, time: Float64 = 0.0):
         # Already up when focus loss let go of it, or held as the window
         # gained focus: no press to pair a release with.
-        if not self.is_pressed(key):
+        if not self._held.has(key):
             return
         self._held.clear(key)
         self._just_released.set(key)
