@@ -122,6 +122,33 @@ def test_a_value_can_follow_an_equals_sign() raises -> None:
     )
 
 
+def test_headless_takes_a_value_after_an_equals_sign() raises -> None:
+    assert_true(_parse(["--headless"]).headless)
+    assert_true(_parse(["--headless=true"]).headless)
+    assert_false(_parse(["--headless=false"]).headless)
+    assert_false(_parse(["--headless", "--headless=False"]).headless)
+    # The next argument is the program's own.
+    assert_true(_parse(["--headless", "false"]).headless)
+    _assert_raises_with(
+        ["--headless=no"], '--headless must be one of true, false, got "no"'
+    )
+
+
+def test_a_shortcut_takes_no_value() raises -> None:
+    for flag in [
+        "--gpu",
+        "--cpu",
+        "--fullscreen",
+        "--maximized",
+        "--light",
+        "--dark",
+    ]:
+        _assert_raises_with(
+            [String(flag, "=false")],
+            String(flag, ' takes no value, got "false"'),
+        )
+
+
 def test_shortcuts_name_a_value() raises -> None:
     assert_equal(_parse(["--gpu"]).backend, RenderBackend.GPU)
     assert_equal(_parse(["--gpu", "--cpu"]).backend, RenderBackend.CPU)

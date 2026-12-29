@@ -127,8 +127,9 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
         fullscreen`, `--width 800`, `--height 600`, `--backend gpu`,
         `--resizable false`, `--antialiasing off`, `--autoscale extend`,
         `--color-scheme light`, `--headless`, and `--frames 60`; a flag's
-        value can also follow an `=`, as in `--width=800`. A few shortcuts
-        name a value directly: `--gpu`, `--cpu`, `--fullscreen`,
+        value can also follow an `=`, as in `--width=800`. `--headless` alone
+        means `--headless=true`, and `--headless=false` runs in a window. A few
+        shortcuts name a value directly: `--gpu`, `--cpu`, `--fullscreen`,
         `--maximized`, `--light`, and `--dark`. When a setting is
         named twice, the last one wins. Arguments it doesn't know
         are left for the program.
@@ -139,7 +140,8 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
         `RunSettings.from_arguments(base).with(backend=RenderBackend.CPU)`.
 
         Raises when a flag's value is missing or isn't one the setting
-        takes, such as `--width abc`.
+        takes, such as `--width abc`, and when a shortcut is given a value,
+        such as `--gpu=false`.
         """
         try:
             return RunSettings._from_argument_list(_arguments(), base)
@@ -166,8 +168,12 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
                     argument[byte = equals + 1 : argument.byte_length()]
                 )
                 flag = String(argument[byte=0:equals])
+            if joined and _is_shortcut(flag):
+                raise Error(flag, ' takes no value, got "', joined.value(), '"')
             if flag == "--headless":
-                settings.headless = True
+                # Its value only follows an `=`: the next argument may be the
+                # program's own.
+                _apply(settings, flag, joined.or_else("true"))
             elif flag == "--gpu":
                 settings.backend = RenderBackend.GPU
             elif flag == "--cpu":
@@ -266,6 +272,18 @@ def _arguments() -> List[String]:
     return arguments^
 
 
+def _is_shortcut(flag: String) -> Bool:
+    """Whether `flag` names a setting's value itself, so it takes none."""
+    return (
+        flag == "--gpu"
+        or flag == "--cpu"
+        or flag == "--fullscreen"
+        or flag == "--maximized"
+        or flag == "--light"
+        or flag == "--dark"
+    )
+
+
 def _apply(mut settings: RunSettings, flag: String, value: String) raises:
     """Set the setting `flag` names from the word after it."""
     var word = value.lower()
@@ -292,12 +310,9 @@ def _apply(mut settings: RunSettings, flag: String, value: String) raises:
         else:
             _not_one_of(flag, "auto, cpu, gpu", value)
     elif flag == "--resizable":
-        if word == "true":
-            settings.resizable = True
-        elif word == "false":
-            settings.resizable = False
-        else:
-            _not_one_of(flag, "true, false", value)
+        settings.resizable = _boolean(flag, value)
+    elif flag == "--headless":
+        settings.headless = _boolean(flag, value)
     elif flag == "--antialiasing":
         if word == "off":
             settings.antialiasing = Antialiasing.OFF
@@ -335,6 +350,14 @@ def _apply(mut settings: RunSettings, flag: String, value: String) raises:
 
 def _not_one_of(flag: String, choices: String, value: String) raises:
     raise Error(flag, " must be one of ", choices, ', got "', value, '"')
+
+
+def _boolean(flag: String, value: String) raises -> Bool:
+    """`value` as `true` or `false`."""
+    var word = value.lower()
+    if word != "true" and word != "false":
+        _not_one_of(flag, "true, false", value)
+    return word == "true"
 
 
 def _number(flag: String, value: String, least: Int) raises -> Int:
