@@ -585,6 +585,16 @@ def test_area_and_center_hold_with_nearly_level_edges() raises -> None:
         _assert_point_near(shape.center(), r.position, 1e-2)
 
 
+def test_shapes_sharing_an_edge_intersect() raises -> None:
+    # The left one's bounds round to end just short of 92.8.
+    var left = Shape(Polygon((71.9, 0), (92.8, 0), (92.8, 9), (71.9, 9)))
+    var right = Polygon((92.8, 0), (165.8, 0), (165.8, 9), (92.8, 9))
+    assert_true(left.intersects(Shape(right)))
+    assert_true(Shape(right).intersects(left))
+    assert_true(left.intersects(right))
+    assert_false(left.intersects(right.move_by(Vector(0.001, 0))))
+
+
 def test_a_rounded_polygon_with_a_vertex_partway_along_an_edge() raises -> None:
     var plain = Polygon(
         (0, 0), (100, 0), (100, 100), (0, 100), corner_radius=10
