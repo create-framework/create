@@ -73,6 +73,27 @@ def test_log_in_base_2_and_10_is_exact() raises -> None:
     assert_equal(Int(log(1_000_000, base=10)), 6)
 
 
+def test_exp_and_log_in_base_2_are_accurate_to_a_float64() raises -> None:
+    # The nearest `Float64` to each answer; a last digit may still differ
+    # between platforms' maths libraries.
+    assert_almost_equal(exp(1), 2.718281828459045, atol=0, rtol=1e-15)
+    assert_almost_equal(exp(2.5), 12.182493960703473, atol=0, rtol=1e-15)
+    assert_almost_equal(exp(-700), 9.85967654375977e-305, atol=0, rtol=1e-15)
+    assert_almost_equal(
+        log(1.5, base=2), 0.5849625007211562, atol=0, rtol=1e-15
+    )
+    assert_almost_equal(log(10, base=2), 3.321928094887362, atol=0, rtol=1e-15)
+
+
+def test_exp_and_log_in_base_2_at_the_extremes() raises -> None:
+    var infinity = exp(1000)
+    assert_true(is_infinite(infinity))
+    assert_equal(exp(-1000), 0.0)
+    assert_equal(log(infinity, base=2), infinity)
+    assert_equal(log(0, base=2), -infinity)
+    assert_true(is_nan(log(-1, base=2)))
+
+
 def test_log_in_any_base() raises -> None:
     assert_almost_equal(log(81, base=3), 4.0)
     assert_almost_equal(log(0.5, base=4), -0.5)
