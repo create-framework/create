@@ -33,7 +33,7 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 def low_pass(cutoff: Number, resonance: Number = 0.70699999999999996) -> Self
 ```
 
-A filter letting through what is below `cutoff` hertz. The program stops unless `cutoff` and `resonance` are more than 0.
+A filter letting through what is below `cutoff` hertz. The program stops unless `cutoff` and `resonance` are finite and more than 0.
 
 ### `high_pass`
 
@@ -42,7 +42,7 @@ A filter letting through what is below `cutoff` hertz. The program stops unless 
 def high_pass(cutoff: Number, resonance: Number = 0.70699999999999996) -> Self
 ```
 
-A filter letting through what is above `cutoff` hertz. The program stops unless `cutoff` and `resonance` are more than 0.
+A filter letting through what is above `cutoff` hertz. The program stops unless `cutoff` and `resonance` are finite and more than 0.
 
 ## Methods
 
@@ -73,7 +73,7 @@ def with(
 ) -> Self
 ```
 
-This filter with another `cutoff` or `resonance`; a part left out keeps its value. `Filter.NONE` stays no filter. The program stops unless a part given is more than 0.
+This filter with another `cutoff` or `resonance`; a part left out keeps its value. `Filter.NONE` stays no filter. The program stops unless a part given is finite and more than 0.
 
 ## Special methods
 

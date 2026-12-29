@@ -41,37 +41,49 @@ def test_oscillator() raises:
     assert_stops(
         "stops_audio.mojo",
         "oscillator-frequency",
-        "Oscillator.sine: frequency must be more than 0, got 0.0",
+        "Oscillator.sine: frequency must be finite and more than 0, got 0.0",
     )
     assert_stops(
         "stops_audio.mojo",
         "oscillator-amplitude",
-        "Oscillator.square: amplitude must be 0 or more, got -1.0",
+        "Oscillator.square: amplitude must be finite and 0 or more, got -1.0",
     )
     assert_stops(
         "stops_audio.mojo",
         "oscillator-nan",
-        "Oscillator.sawtooth: frequency must be more than 0, got nan",
+        (
+            "Oscillator.sawtooth: frequency must be finite and more than 0,"
+            " got nan"
+        ),
     )
     assert_stops(
         "stops_audio.mojo",
         "noise-amplitude",
-        "Oscillator.pink_noise: amplitude must be 0 or more, got -0.5",
+        (
+            "Oscillator.pink_noise: amplitude must be finite and 0 or more, got"
+            " -0.5"
+        ),
     )
     assert_stops(
         "stops_audio.mojo",
         "triangle-frequency",
-        "Oscillator.triangle: frequency must be more than 0, got -1.0",
+        (
+            "Oscillator.triangle: frequency must be finite and more than 0, got"
+            " -1.0"
+        ),
     )
     assert_stops(
         "stops_audio.mojo",
         "white-noise-amplitude",
-        "Oscillator.white_noise: amplitude must be 0 or more, got -1.0",
+        (
+            "Oscillator.white_noise: amplitude must be finite and 0 or more,"
+            " got -1.0"
+        ),
     )
     assert_stops(
         "stops_audio.mojo",
         "oscillator-with",
-        "Oscillator.with: frequency must be more than 0, got -5.0",
+        "Oscillator.with: frequency must be finite and more than 0, got -5.0",
     )
 
 
@@ -121,21 +133,47 @@ def test_envelope() raises:
     )
 
 
+def test_infinite_settings() raises:
+    assert_stops(
+        "stops_audio.mojo",
+        "oscillator-infinite",
+        "Oscillator.sine: frequency must be finite and more than 0, got inf",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "amplitude-infinite",
+        (
+            "Oscillator.white_noise: amplitude must be finite and 0 or more,"
+            " got inf"
+        ),
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "low-pass-infinite",
+        "Filter.low_pass: cutoff must be finite and more than 0, got inf",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "resonance-infinite",
+        "Filter.high_pass: resonance must be finite and more than 0, got inf",
+    )
+
+
 def test_filter() raises:
     assert_stops(
         "stops_audio.mojo",
         "low-pass-cutoff",
-        "Filter.low_pass: cutoff must be more than 0, got 0.0",
+        "Filter.low_pass: cutoff must be finite and more than 0, got 0.0",
     )
     assert_stops(
         "stops_audio.mojo",
         "high-pass-resonance",
-        "Filter.high_pass: resonance must be more than 0, got -1.0",
+        "Filter.high_pass: resonance must be finite and more than 0, got -1.0",
     )
     assert_stops(
         "stops_audio.mojo",
         "filter-with",
-        "Filter.with: cutoff must be more than 0, got nan",
+        "Filter.with: cutoff must be finite and more than 0, got nan",
     )
 
 
@@ -143,7 +181,10 @@ def test_synth_settings() raises:
     assert_stops(
         "stops_audio.mojo",
         "set-frequency",
-        "Audio.set_frequency: frequency must be more than 0, got 0.0",
+        (
+            "Audio.set_frequency: frequency must be finite and more than 0,"
+            " got 0.0"
+        ),
     )
     comptime of_a_sound = (
         ": playback must play a Synth, got a playback of a Sound"

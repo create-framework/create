@@ -64,7 +64,8 @@ Noise repeats nothing, so it has no frequency. Each oscillator also takes an `am
 its wave swings, `1.0` unless given: `Oscillator.square(220, amplitude=0.5)` is half as loud.
 `oscillator.with(frequency=330)` is a copy at another frequency.
 
-The program stops if a frequency is not more than 0, or an amplitude is less than 0.
+The program stops if a frequency is not more than 0, an amplitude is less than 0, or either is
+infinite.
 
 ## Synths
 
@@ -183,7 +184,7 @@ sound along with it, which is what makes it bright. A `Filter` takes some of the
 The pitches past the cutoff fade out gradually rather than at once. The `resonance`, `0.707` unless
 given, boosts the pitches right at the cutoff: higher values give the sharp, vowel-like sound of a
 synthesiser sweeping its filter, `Filter.low_pass(800, resonance=5)`. `Filter.NONE` lets everything
-through. The program stops if a cutoff or a resonance is not more than 0.
+through. The program stops if a cutoff or a resonance is infinite or not more than 0.
 
 ## Playing in time
 

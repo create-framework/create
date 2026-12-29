@@ -1,3 +1,4 @@
+from std.math import isfinite
 from std.reflection import call_location, SourceLocation
 
 from create._stop import _stop
@@ -15,10 +16,10 @@ comptime _PINK_NOISE = 5
 def _check_frequency(
     subject: StaticString, frequency: Float64, at: SourceLocation
 ):
-    if not frequency > 0.0:  # NaN included
+    if not (frequency > 0.0 and isfinite(frequency)):  # NaN included
         _stop(
             subject,
-            String("frequency must be more than 0, got ", frequency),
+            String("frequency must be finite and more than 0, got ", frequency),
             at,
         )
 
@@ -27,10 +28,10 @@ def _check_frequency(
 def _check_amplitude(
     subject: StaticString, amplitude: Float64, at: SourceLocation
 ):
-    if not amplitude >= 0.0:  # NaN included
+    if not (amplitude >= 0.0 and isfinite(amplitude)):  # NaN included
         _stop(
             subject,
-            String("amplitude must be 0 or more, got ", amplitude),
+            String("amplitude must be finite and 0 or more, got ", amplitude),
             at,
         )
 
@@ -70,7 +71,8 @@ struct Oscillator(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     @always_inline
     def sine(frequency: Number, amplitude: Number = 1.0) -> Self:
         """A sine wave at `frequency` hertz. The program stops unless
-        `frequency` is more than 0 and `amplitude` is 0 or more."""
+        `frequency` is finite and more than 0 and `amplitude` is finite and 0 or
+        more."""
         return Self._wave(
             "Oscillator.sine", _SINE, frequency, amplitude, call_location()
         )
@@ -79,8 +81,8 @@ struct Oscillator(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     @always_inline
     def square(frequency: Number, amplitude: Number = 1.0) -> Self:
         """A square wave at `frequency` hertz, half the time up and half down.
-        The program stops unless `frequency` is more than 0 and `amplitude`
-        is 0 or more."""
+        The program stops unless `frequency` is finite and more than 0 and
+        `amplitude` is finite and 0 or more."""
         return Self._wave(
             "Oscillator.square", _SQUARE, frequency, amplitude, call_location()
         )
@@ -88,9 +90,9 @@ struct Oscillator(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     @staticmethod
     @always_inline
     def triangle(frequency: Number, amplitude: Number = 1.0) -> Self:
-        """A triangle wave at `frequency` hertz, rising and falling in
-        straight lines. The program stops unless `frequency` is more than 0
-        and `amplitude` is 0 or more."""
+        """A triangle wave at `frequency` hertz, rising and falling in straight
+        lines. The program stops unless `frequency` is finite and more than 0
+        and `amplitude` is finite and 0 or more."""
         return Self._wave(
             "Oscillator.triangle",
             _TRIANGLE,
@@ -103,8 +105,8 @@ struct Oscillator(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     @always_inline
     def sawtooth(frequency: Number, amplitude: Number = 1.0) -> Self:
         """A sawtooth wave at `frequency` hertz, rising in a straight line and
-        dropping at once. The program stops unless `frequency` is more than 0
-        and `amplitude` is 0 or more."""
+        dropping at once. The program stops unless `frequency` is finite and
+        more than 0 and `amplitude` is finite and 0 or more."""
         return Self._wave(
             "Oscillator.sawtooth",
             _SAWTOOTH,
@@ -117,7 +119,7 @@ struct Oscillator(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     @always_inline
     def white_noise(amplitude: Number = 1.0) -> Self:
         """White noise: random samples, every pitch equally loud. The program
-        stops unless `amplitude` is 0 or more."""
+        stops unless `amplitude` is finite and 0 or more."""
         var a = Float64(amplitude)
         _check_amplitude("Oscillator.white_noise", a, call_location())
         return Self(_kind=_WHITE_NOISE, _frequency=0.0, _amplitude=a)
@@ -127,7 +129,7 @@ struct Oscillator(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     def pink_noise(amplitude: Number = 1.0) -> Self:
         """Pink noise: white noise filtered so each octave is as loud as the
         next, which sounds deeper and more even. The program stops unless
-        `amplitude` is 0 or more."""
+        `amplitude` is finite and 0 or more."""
         var a = Float64(amplitude)
         _check_amplitude("Oscillator.pink_noise", a, call_location())
         return Self(_kind=_PINK_NOISE, _frequency=0.0, _amplitude=a)
@@ -168,7 +170,8 @@ struct Oscillator(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     ) -> Self:
         """This oscillator with another `frequency` or `amplitude`, the same
         waveform. A part left out keeps its value. The program stops unless
-        a `frequency` given is more than 0, and an `amplitude` 0 or more.
+        a `frequency` given is finite and more than 0, and an `amplitude`
+        finite and 0 or more.
         Noise has no frequency, so one given to it is ignored."""
         var out = self
         if frequency:

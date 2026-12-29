@@ -162,7 +162,7 @@ The frequency `playback`'s synth is playing at, or gliding to, in hertz; `0.0` o
 def set_frequency(mut self, playback: Playback, frequency: Number) raises
 ```
 
-Change the frequency of `playback`'s synth, in hertz, such as to follow the mouse. It glides there over a few milliseconds, so a change every frame sounds smooth. Noise has no frequency, so it ignores it. No-op if stale. The program stops unless `frequency` is more than 0, and if `playback` plays a `Sound`: use `set_speed` to change a sound's pitch.
+Change the frequency of `playback`'s synth, in hertz, such as to follow the mouse. It glides there over a few milliseconds, so a change every frame sounds smooth. Noise has no frequency, so it ignores it. No-op if stale. The program stops unless `frequency` is finite and more than 0, and if `playback` plays a `Sound`: use `set_speed` to change a sound's pitch.
 
 ### `set_oscillator`
 

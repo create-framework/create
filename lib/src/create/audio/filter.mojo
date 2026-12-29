@@ -1,3 +1,4 @@
+from std.math import isfinite
 from std.reflection import call_location, SourceLocation
 
 from create._stop import _stop
@@ -10,18 +11,22 @@ comptime _HIGH_PASS = 2
 
 @always_inline
 def _check_cutoff(subject: StaticString, cutoff: Float64, at: SourceLocation):
-    if not cutoff > 0.0:  # NaN included
-        _stop(subject, String("cutoff must be more than 0, got ", cutoff), at)
+    if not (cutoff > 0.0 and isfinite(cutoff)):  # NaN included
+        _stop(
+            subject,
+            String("cutoff must be finite and more than 0, got ", cutoff),
+            at,
+        )
 
 
 @always_inline
 def _check_resonance(
     subject: StaticString, resonance: Float64, at: SourceLocation
 ):
-    if not resonance > 0.0:  # NaN included
+    if not (resonance > 0.0 and isfinite(resonance)):  # NaN included
         _stop(
             subject,
-            String("resonance must be more than 0, got ", resonance),
+            String("resonance must be finite and more than 0, got ", resonance),
             at,
         )
 
@@ -60,7 +65,7 @@ struct Filter(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     @always_inline
     def low_pass(cutoff: Number, resonance: Number = 0.707) -> Self:
         """A filter letting through what is below `cutoff` hertz. The program
-        stops unless `cutoff` and `resonance` are more than 0."""
+        stops unless `cutoff` and `resonance` are finite and more than 0."""
         return Self._make(
             "Filter.low_pass", _LOW_PASS, cutoff, resonance, call_location()
         )
@@ -69,7 +74,7 @@ struct Filter(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     @always_inline
     def high_pass(cutoff: Number, resonance: Number = 0.707) -> Self:
         """A filter letting through what is above `cutoff` hertz. The program
-        stops unless `cutoff` and `resonance` are more than 0."""
+        stops unless `cutoff` and `resonance` are finite and more than 0."""
         return Self._make(
             "Filter.high_pass", _HIGH_PASS, cutoff, resonance, call_location()
         )
@@ -108,7 +113,7 @@ struct Filter(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     ) -> Self:
         """This filter with another `cutoff` or `resonance`; a part left out
         keeps its value. `Filter.NONE` stays no filter. The program stops
-        unless a part given is more than 0."""
+        unless a part given is finite and more than 0."""
         var out = self
         if cutoff:
             var c = Float64(cutoff.value())
