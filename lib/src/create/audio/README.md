@@ -22,7 +22,7 @@ analysis](../../../../docs/guide/media/sound-analysis.md) pages cover using it, 
 | `_tap.mojo` | `_Tap` and `_postmix`, the device's postmix callback, which counts the frames mixed and keeps the latest |
 | `_listener.mojo` | `_Listener` and `_listen`, a microphone's recording stream's callback |
 | `_analyser.mojo`, `_fft.mojo` | `_Ring`, the latest samples a source writes, and `_Analyser`, which measures them: level and spectrum |
-| `_sdl_audio.mojo`, `_sndfile.mojo` | The SDL3 and libsndfile bindings: SDL decodes WAV, and libsndfile decodes every other format and encodes every format `Sound.save` writes |
+| `_sdl_audio.mojo`, `_sndfile.mojo`, `_mpg123.mojo` | The SDL3, libsndfile, and libmpg123 bindings: SDL decodes WAV, libmpg123 decodes MP3, and libsndfile decodes every other format and encodes every format `Sound.save` writes |
 | `_pcm.mojo` | Decoded samples turned into a `Sound`'s 16-bit ones, clipped to their range |
 
 ## Playbacks and streams
