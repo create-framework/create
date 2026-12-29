@@ -233,6 +233,8 @@ struct Dropdown(
             self._open = False
         if self._open:
             self._list_rect = self._place_list(canvas, theme)
+            # no further than the options go, which the program may change
+            self._scroll_by(0)
         var in_field = self._ring().contains(_to_frame(self.rect, pointer))
         var in_list = self._open and self._list_rect.contains(pointer)
         self._pointer.update(
@@ -339,6 +341,7 @@ struct Dropdown(
         )
 
     def _scroll_by(mut self, amount: Float64):
+        """Scroll the open list down by `amount`, as far as its items go."""
         self._scroll = clamp(self._scroll + amount, 0.0, self._room())
 
     def _show_item(mut self, item: Int):
@@ -503,7 +506,7 @@ struct Dropdown(
         with canvas.clip(area):
             for i in range(len(self.options)):
                 var middle = (
-                    area.top() - self._scroll - (Float64(i) + 0.5) * height
+                    area.top() + self._scroll - (Float64(i) + 0.5) * height
                 )
                 if middle + height / 2 < area.bottom():
                     break
