@@ -159,7 +159,7 @@ def _number(value: Float64, decimals: Int = _DECIMALS) -> String:
 
 def _is_finite(values: List[Float64]) -> Bool:
     for value in values:
-        if not (abs(value) <= Float64.MAX_FINITE):
+        if not (abs(value) <= Float64.max_finite):
             return False
     return True
 
@@ -1789,8 +1789,8 @@ struct _SvgWriter(Movable):
     ) -> XML:
         """A `_mask` showing everything a stroke `thickness` thick along
         `outlines` can reach."""
-        var low = Point(Float64.MAX, Float64.MAX)
-        var high = Point(-Float64.MAX, -Float64.MAX)
+        var low = Point(Float64.max, Float64.max)
+        var high = Point(-Float64.max, -Float64.max)
         for ref outline in outlines:
             var mapped = outline.mapped(placing.points)
             _reach(low, high, mapped.start)

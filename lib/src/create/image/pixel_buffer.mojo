@@ -76,7 +76,7 @@ struct PixelBuffer(Movable):
 
 
 def _fits_rgba(width: Int, height: Int) -> Bool:
-    return height == 0 or width <= Int.MAX // 4 // height
+    return height == 0 or width <= Int.max // 4 // height
 
 
 @always_inline

@@ -688,10 +688,10 @@ def _outline_box(
 ) -> Tuple[Float64, Float64, Float64, Float64]:
     """The box round every glyph's points on the curve, y down as in pixels:
     `(x0, y0, x1, y1)`."""
-    var x0 = Float64.MAX
-    var y0 = Float64.MAX
-    var x1 = -Float64.MAX
-    var y1 = -Float64.MAX
+    var x0 = Float64.max
+    var y0 = Float64.max
+    var x1 = -Float64.max
+    var y1 = -Float64.max
     for ref glyph in placed:
         for contour in glyph.outline.contours:
             for segment in contour.segments:

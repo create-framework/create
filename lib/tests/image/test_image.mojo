@@ -190,7 +190,9 @@ def test_load_jpeg_pixels() raises -> None:
 
 def _assert_load_error(name: String, reason: String) raises:
     var file = String(call_location().file_name())
-    var path = String(file[byte = : file.rfind("/") + 1], "../fixtures/", name)
+    var path = String(
+        file[byte = : file.rfind("/").or_else(-1) + 1], "../fixtures/", name
+    )
     with assert_raises(contains=String("Image.load: ", reason, ": ", path)):
         _ = Image.load(String("../fixtures/", name))
 
@@ -836,7 +838,7 @@ def test_crop_past_the_edge_is_transparent_there() raises -> None:
 
 def test_crop_wholly_outside_is_transparent() raises -> None:
     var image = _numbered(4, 4)
-    for origin in [(4, 0), (0, 4), (-3, 0), (0, -3), (Int.MAX, Int.MAX)]:
+    for origin in [(4, 0), (0, 4), (-3, 0), (0, -3), (Int.max, Int.max)]:
         var crop = image.crop(origin[0], origin[1], 3, 3)
         assert_equal(crop.width(), 3)
         for y in range(3):

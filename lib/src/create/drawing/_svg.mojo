@@ -216,8 +216,7 @@ comptime _SKIPPED = [
 
 def _local_name(name: String) -> String:
     """`name` without its namespace's prefix: `svg:path` is `path`."""
-    var at = name.rfind(":")
-    if at < 0:
+    guard case .some(at) = name.rfind(":") else:
         return name
     return String(name[byte = at + 1 :])
 
@@ -843,8 +842,7 @@ def _url(text: String) -> Optional[String]:
     var value = String(text.strip())
     if not value.startswith("url("):
         return None
-    var close = value.find(")")
-    if close < 0:
+    guard case .some(close) = value.find(")") else:
         return None
     var inside = String(String(value[byte=4:close]).strip())
     if inside.startswith("'") or inside.startswith('"'):
@@ -862,8 +860,9 @@ def _url(text: String) -> Optional[String]:
 def _fallback(text: String) -> String:
     """The colour written after a paint's `url(…)`, or nothing."""
     var value = String(text.strip())
-    var close = value.find(")")
-    if not value.startswith("url(") or close < 0:
+    if not value.startswith("url("):
+        return ""
+    guard case .some(close) = value.find(")") else:
         return ""
     return String(String(value[byte = close + 1 :]).strip())
 

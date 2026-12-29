@@ -379,7 +379,5 @@ def _shown(value: Float64, decimals: Int) -> String:
     var whole = units // places
     if decimals == 0:
         return sign + String(whole)
-    var fraction = String(units % places)
-    while fraction.byte_length() < decimals:
-        fraction = "0" + fraction
+    var fraction = String(units % places).ascii_rjust(decimals, "0")
     return sign + String(whole) + "." + fraction

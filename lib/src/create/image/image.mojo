@@ -418,7 +418,7 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
     def _crop(self, x: Int, y: Int, width: Int, height: Int) -> Image:
         var dst = PixelBuffer(_width=width, _height=height)
         # Wholly to the right or below, checked first so that `x + width`
-        # can't overflow for an `x` near `Int.MAX`.
+        # can't overflow for an `x` near `Int.max`.
         if x >= self._width or y >= self._height:
             return Image(dst^)
         # The columns and rows the region shares with the image.

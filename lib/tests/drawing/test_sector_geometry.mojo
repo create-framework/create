@@ -207,7 +207,7 @@ def test_stroke_is_as_thick_as_asked() raises -> None:
     # both straight edges and stops 5 short of the arc.
     var s = Sector((0.0, 0.0), 24.0, 0.0, PI / 2.0)
     var q = _quads(s, Transform(), _stroked(5))
-    var lo = Float64.MAX
+    var lo = Float64.max
     var hi = 0.0
     for p in q.fill_quads:
         lo = min(lo, min(p.x, p.y))

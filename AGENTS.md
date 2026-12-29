@@ -46,5 +46,5 @@ The release procedure is described in [RELEASING.md](RELEASING.md).
   fit, which is the user's call. The lint covers only what can be checked mechanically, so a change
   that passes it still has to follow the guides' rules that need judgement.
 - Write Mojo with the `mojo-syntax` skill
-  ([.agents/skills/mojo-syntax/](.agents/skills/mojo-syntax/SKILL.md)): Create is on Mojo 1.2, and
+  ([.agents/skills/mojo-syntax/](.agents/skills/mojo-syntax/SKILL.md)): Create is on Mojo 1.3, and
   much of what you know about Mojo is older.

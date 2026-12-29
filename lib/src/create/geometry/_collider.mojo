@@ -88,7 +88,7 @@ struct _Core[count: Int](Copyable, Movable):
 
     def _edge_distance_squared(self, p: Point) -> Float64:
         """The squared distance from `p` to the nearest edge."""
-        var best = Float64.MAX
+        var best = Float64.max
         comptime for i in range(Self.edge_count):
             best = min(
                 best,

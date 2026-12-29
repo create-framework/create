@@ -711,8 +711,8 @@ def _the_device_takes_the_shaders(gpu: GPU) raises:
     var fragment = decode_base64(_FRAME_FRAGMENT_SPIRV)
     comptime if CompilationTarget.is_macos():
         format = SDL_GPU_SHADERFORMAT_MSL
-        vertex = List[UInt8](StringSlice(_FRAME_VERTEX_METAL).as_bytes())
-        fragment = List[UInt8](StringSlice(_FRAME_FRAGMENT_METAL).as_bytes())
+        vertex = List[UInt8](StringSpan(_FRAME_VERTEX_METAL).as_bytes())
+        fragment = List[UInt8](StringSpan(_FRAME_FRAGMENT_METAL).as_bytes())
     var first = gpu.create_shader(
         vertex,
         format,

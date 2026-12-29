@@ -50,7 +50,7 @@ def save_path(game: String, file: String) raises -> String:
 def _save_path(game: String, file: String) raises -> String:
     """`save_path`, from names already checked."""
     var path = String(_data_folder(), "/", game, "/", file)
-    _make_folder(String(path[byte = : path.rfind("/")]))
+    _make_folder(String(path[byte = : path.rfind("/").value()]))
     return path^
 
 

@@ -202,8 +202,8 @@ def test_printed_seed_rebuilds_a_clock_seeded_field() raises -> None:
     var noise = Noise()
     var printed = String(noise)
     comptime label = "seed="
-    var start = printed.find(label) + label.byte_length()
-    var end = printed.find(",", start)
+    var start = printed.find(label).value() + label.byte_length()
+    var end = printed.find(",", start).value()
     var rebuilt = Noise(UInt64(Int(printed[byte=start:end])))
     for i in range(50):
         var p = Point(Float64(i) * 0.23, Float64(i) * 0.41)

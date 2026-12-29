@@ -89,10 +89,10 @@ def _corners(
 ) -> Tuple[Float32, Float32, Float32, Float32]:
     """The box `segment`'s draw `draw` covers, as `(x0, y0, x1, y1)`."""
     ref d = segment.draws[draw]
-    var x0 = Float32.MAX
-    var y0 = Float32.MAX
-    var x1 = -Float32.MAX
-    var y1 = -Float32.MAX
+    var x0 = Float32.max
+    var y0 = Float32.max
+    var x1 = -Float32.max
+    var y1 = -Float32.max
     for i in range(d.first_index, d.first_index + d.index_count):
         var at = Int(segment.indices[i]) * _FLOATS
         x0 = min(x0, segment.vertices[at])

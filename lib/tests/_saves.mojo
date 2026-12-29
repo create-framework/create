@@ -7,7 +7,7 @@ from std.os.path import exists, islink
 def partial_files(path: String) raises -> List[String]:
     """The paths of the temporary files left by saves of `path`, whose name is
     100 bytes at most: a longer one is cut short in theirs."""
-    var slash = path.rfind("/")
+    var slash = path.rfind("/").or_else(-1)
     var folder = String(path[byte = : slash + 1])
     var prefix = String(path[byte = slash + 1 :], ".")
     var found = List[String]()

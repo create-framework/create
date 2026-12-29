@@ -337,7 +337,7 @@ def _title_of[P: Program](title: Optional[String]) -> String:
     return _words_of(reflect[P].base_name())
 
 
-def _words_of(name: StringSlice) -> String:
+def _words_of(name: StringSpan) -> String:
     """`name` with a space before each word but the first, where a capital
     letter or a number starts a word: `SpaceGame` is "Space Game", `HTTPServer`
     is "HTTP Server", `Asteroids3D` is "Asteroids 3D", and `Level2Boss` is

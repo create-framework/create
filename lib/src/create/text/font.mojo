@@ -481,7 +481,7 @@ struct _Face(Movable):
         var sizes = _read_ptr(self._face + _FACE_AVAILABLE_SIZES)
         var nearest = -1
         var nearest_ppem = 0
-        var nearest_distance = Int.MAX
+        var nearest_distance = Int.max
         for i in range(_read_i32(self._face + _FACE_NUM_FIXED_SIZES)):
             var ppem = _read_ptr(
                 sizes + i * _FIXED_SIZE_SIZE + _FIXED_SIZE_Y_PPEM
@@ -765,7 +765,7 @@ struct _FontFaces(Movable):
 
     def face(
         mut self, italic: Bool
-    ) raises -> ref[self.upright, self.italic._value] _Face:
+    ) raises -> ref[self.upright, self.italic.value()] _Face:
         """The face to draw upright or italic text in, opening the italic
         first if it has not been yet."""
         if not italic:

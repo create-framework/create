@@ -211,6 +211,10 @@ def run_mojo_doc() -> dict:
 # (see lib/src/create/math/functions.mojo), which a program never gives.
 TIE_BREAK = "[_float32: Bool = True]"
 
+# A default `mojo doc` writes as the conversion a call makes from it:
+# `fps: Number = Number(12)`, declared as `fps: Number = 12`.
+CONVERTED_DEFAULT = re.compile(r"(: ((?:Optional)?Number(?:32)?) = )\2\(([^(),]*)\)")
+
 # A name for one precision of a type generic over it, `PointOf[.float64]`.
 PRECISION = re.compile(r"(\w+Of)\[\.(float64|float32)\]")
 
@@ -236,7 +240,7 @@ def with_named_precisions(doc: dict) -> dict:
         # A default value leaves the precision out: `PointOf(NumberOf(0), …)`.
         for generic in generics:
             text = text.replace(f"{generic}(", f"{names[generic, 'float64']}(")
-        return text
+        return CONVERTED_DEFAULT.sub(r"\1\3", text)
 
     def in_float64(text: str) -> str:
         """Text from inside a generic type, as its `Float64` form reads."""

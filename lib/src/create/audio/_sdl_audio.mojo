@@ -167,13 +167,14 @@ struct SDLAudio:
             len_out[0] = converted_len[0]
 
         var samples = List[Int16](length=Int(len_out[0]) // 2, fill=0)
-        unsafe_memcpy(
-            dest=samples.unsafe_ptr().unsafe_bitcast[UInt8](),
-            src=Pointer[UInt8, MutUntrackedOrigin](
-                unsafe_from_address=buf_out[0]
-            ),
-            count=len(samples) * 2,
-        )
+        if len(samples) > 0:  # SDL gives a null buffer for no samples
+            unsafe_memcpy(
+                dest=samples.unsafe_ptr().unsafe_bitcast[UInt8](),
+                src=Pointer[UInt8, MutUntrackedOrigin](
+                    unsafe_from_address=buf_out[0]
+                ),
+                count=len(samples) * 2,
+            )
         self.lib.call["SDL_free"](buf_out[0])
         return samples^, spec[1], spec[2]
 

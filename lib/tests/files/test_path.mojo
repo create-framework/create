@@ -54,7 +54,7 @@ def test_each_loader_resolves_against_the_file_that_calls_it() raises -> None:
     assert_equal(_loads.animation().frame_count(), animation.frame_count())
     # A font prints the path it opened: absolute, from lib/tests/.
     var here = source_path("")  # lib/tests/files/
-    var tests = String(here[byte = : here.rfind("/files/") + 1])
+    var tests = String(here[byte = : here.rfind("/files/").value() + 1])
     var face = tests + "fixtures/fonts/RobotoFlex-slnt.ttf"
     assert_equal(
         String(_loads.font()), String(Font.load(face, italic_path=face))

@@ -370,8 +370,8 @@ def test_an_outline_has_its_faces_weight() raises -> None:
 def _top_lean(outline: _GlyphOutline) -> Float64:
     """How far right of the outline's lowest points its highest ones start."""
     var (low, high) = _bounds(outline)
-    var bottom = Float64.MAX
-    var top = Float64.MAX
+    var bottom = Float64.max
+    var top = Float64.max
     for contour in outline.contours:
         for segment in contour.segments:
             if segment.end.y == low.y:

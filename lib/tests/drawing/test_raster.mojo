@@ -57,7 +57,8 @@ def _filled(width: Int, height: Int, c: Color) raises -> MemorySurface:
 
 def test_an_opaque_blend_stores_the_color_outright() raises -> None:
     var mem = _filled(2, 2, Color(10, 20, 30, 40))
-    blend(mem.surface(), mem.surface().offset(1, 1), Color(1, 2, 3, 255))
+    var surface = mem.surface()
+    blend(surface, surface.offset(1, 1), Color(1, 2, 3, 255))
     assert_equal(mem.pixel(1, 1), Color(1, 2, 3, 255))
 
 

@@ -163,7 +163,7 @@ struct VertexBuffer(Movable):
     than that is shrunk to; `FramePlanner` sets it to the graphics card's."""
 
     def __init__(out self):
-        self.max_texture_size = Int.MAX
+        self.max_texture_size = Int.max
         self.data = List[Float32]()
         self.indices = List[UInt32]()
         self._circles = List[List[SIMD[DType.float64, 2]]]()
@@ -198,8 +198,8 @@ struct VertexBuffer(Movable):
     def bounds(self, first: Int = 0) -> SIMD[DType.float32, 4]:
         """The smallest box holding every vertex from `first` on, as
         `(x0, y0, x1, y1)`: empty, `x0 > x1`, when there are none."""
-        var low = SIMD[DType.float32, 2](Float32.MAX)
-        var high = SIMD[DType.float32, 2](-Float32.MAX)
+        var low = SIMD[DType.float32, 2](Float32.max)
+        var high = SIMD[DType.float32, 2](-Float32.max)
         var p = self.data.unsafe_ptr()
         for i in range(first, self.count()):
             var at = p.unsafe_offset(i * _VERTEX_FLOATS).unsafe_load[width=2]()

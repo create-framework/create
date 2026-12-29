@@ -299,10 +299,8 @@ struct GPURenderer(Movable):
         var fragment: List[UInt8]
         comptime if CompilationTarget.is_macos():
             format = SDL_GPU_SHADERFORMAT_MSL
-            vertex = List[UInt8](StringSlice(_FRAME_VERTEX_METAL).as_bytes())
-            fragment = List[UInt8](
-                StringSlice(_FRAME_FRAGMENT_METAL).as_bytes()
-            )
+            vertex = List[UInt8](StringSpan(_FRAME_VERTEX_METAL).as_bytes())
+            fragment = List[UInt8](StringSpan(_FRAME_FRAGMENT_METAL).as_bytes())
         else:
             vertex = decode_base64(_FRAME_VERTEX_SPIRV)
             fragment = decode_base64(_FRAME_FRAGMENT_SPIRV)
@@ -499,7 +497,7 @@ struct GPURenderer(Movable):
             raise Error("there is no frame to read")
         ref target = self.target.value()
         var size = target.width * target.height * 4
-        if size > Int(UInt32.MAX):
+        if size > Int(UInt32.max):
             raise Error("the frame is too large to read from the graphics card")
         var info = zeroed[TransferBufferCreateInfo]()
         info.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD
@@ -1178,12 +1176,12 @@ def _room_for(needed: Int) raises -> Int:
     """The size of a new buffer to hold `needed` bytes: a power of two, so a
     frame that grows a little each time rarely needs another, or the largest
     there is."""
-    if needed > Int(UInt32.MAX):
+    if needed > Int(UInt32.max):
         raise Error("the frame has more to upload than the graphics card takes")
     var size = _LEAST_BYTES
     while size < needed:
         size *= 2
-    return min(size, Int(UInt32.MAX))
+    return min(size, Int(UInt32.max))
 
 
 def _fit_buffer(

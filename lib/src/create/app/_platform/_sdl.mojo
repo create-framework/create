@@ -361,7 +361,7 @@ struct SDL(Movable):
         "wayland"; empty before video starts."""
         var ptr = self.lib.call[
             "SDL_GetCurrentVideoDriver",
-            OptionalPointer[UInt8, ImmUntrackedOrigin],
+            Optional[Pointer[UInt8, ImmUntrackedOrigin]],
         ]()
         if not ptr:
             return ""
@@ -707,7 +707,7 @@ def _rumble_milliseconds(seconds: Float64) -> UInt32:
     strength, is 0."""
     if not seconds > 0:  # NaN included
         return 0
-    return UInt32(min(ceil(seconds * 1000.0), Float64(UInt32.MAX)))
+    return UInt32(min(ceil(seconds * 1000.0), Float64(UInt32.max)))
 
 
 # --- SDL_Event field readers -------------------------------------------

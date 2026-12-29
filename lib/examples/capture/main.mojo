@@ -113,8 +113,7 @@ struct Capture(Program):
         with the file's whole path, so it goes on a line of its own, and
         the text shrinks until the longer line fits across the window."""
         var text = self.message
-        var path = self.message.rfind(": /")
-        if path >= 0:
+        if case .some(path) = self.message.rfind(": /"):
             text = String(
                 self.message[byte = : path + 1],
                 "\n",

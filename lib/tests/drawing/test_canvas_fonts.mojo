@@ -9,7 +9,7 @@ one face alone, so the tests never depend on how.
 On an offscreen 100 x 40 canvas: the left half is x < 50, the right x >= 50.
 """
 
-from std.testing import TestSuite, assert_equal, assert_true
+from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
 from create.text.font import _default_font, _fallback_font
@@ -178,10 +178,8 @@ def test_wrapped_text_draws_as_its_lines() raises -> None:
 def test_a_style_prints_its_font() raises -> None:
     var font = _symbols()
     var style = Style(font=font)
-    assert_true(
-        String(style).find('font=Font.load("' + font.path() + '")') >= 0
-    )
-    assert_true(String(Style()).find("font=") < 0)  # unset, not printed
+    assert_true('font=Font.load("' + font.path() + '")' in String(style))
+    assert_false("font=" in String(Style()))  # unset, not printed
 
 
 def main() raises:

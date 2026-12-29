@@ -23,7 +23,8 @@ def _run_under(driver: String, arguments: String) raises -> String:
     20 seconds at most, and return what it printed and its exit status."""
     var test_file = String(call_location().file_name())
     var program = String(
-        test_file[byte = 0 : test_file.rfind("/") + 1], "_reload_program.mojo"
+        test_file[byte = 0 : test_file.rfind("/").or_else(-1) + 1],
+        "_reload_program.mojo",
     )
     if exists(_ANNOUNCEMENT):
         remove(_ANNOUNCEMENT)
@@ -45,11 +46,10 @@ def _run_under(driver: String, arguments: String) raises -> String:
 
 def _window_of(output: String, title: String) -> String:
     """The number of the window called `title` in what the program printed."""
-    var end = output.find(String(" ", title, ";"))
-    if end < 0:
+    guard case .some(end) = output.find(String(" ", title, ";")) else:
         return "none"
     var before = output[byte=:end]
-    var start = before.rfind(" ") + 1
+    var start = before.rfind(" ").or_else(-1) + 1
     return String(before[byte=start:])
 
 

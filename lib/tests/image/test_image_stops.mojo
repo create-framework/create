@@ -19,7 +19,7 @@ def test_buffer_sizes() raises:
         "buffer-overflow",
         String(
             "PixelBuffer: the RGBA byte count must fit in an Int, got width=",
-            Int.MAX,
+            Int.max,
             ", height=2",
         ),
     )

@@ -1078,7 +1078,7 @@ def test_bezier_stays_smooth_under_camera_zoom() raises -> None:
         for x in range(100):
             var centre = Point(Float64(x) + 0.5, Float64(y) + 0.5)
             var nearest = 0
-            var distance = Float64.MAX
+            var distance = Float64.max
             for i in range(len(samples)):
                 var d = (centre - samples[i]).magnitude()
                 if d < distance:

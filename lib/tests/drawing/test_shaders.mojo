@@ -17,7 +17,7 @@ comptime _HEADER_BYTES = 20
 """A SPIR-V module's header: five words."""
 
 
-def _assert_spirv(literal: StringSlice, name: String) raises:
+def _assert_spirv(literal: StringSpan, name: String) raises:
     var bytes = decode_base64(literal)
     assert_true(len(bytes) > _HEADER_BYTES, name + ": no instructions")
     assert_equal(len(bytes) % 4, 0, name + ": not whole words")

@@ -166,7 +166,7 @@ struct Key(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             if upper == entry[1]:
                 return entry[0]
         if name.byte_length() == 1:
-            var character = ord(name.lower())
+            var character = Int(name.lower().as_bytes()[0])
             if ord("1") <= character <= ord("9"):
                 return Key(Key.ONE.value + character - ord("1"))
             comptime for i in range(len(_CHARACTER_KEYS)):

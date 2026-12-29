@@ -60,7 +60,7 @@ struct Noise(Copyable, Movable, Writable):
         # back still differ. The seed is kept, so the field can be rebuilt.
         var random = Random()
         self = Self(
-            UInt64(random._int(0, Int.MAX)),
+            UInt64(random._int(0, Int.max)),
             octaves=octaves,
             falloff=falloff,
             feature_size=feature_size,

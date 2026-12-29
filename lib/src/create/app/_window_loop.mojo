@@ -180,7 +180,7 @@ def _idle_ms[
     )
     if not wake:
         return 0
-    if wake.value() == Float64.MAX:
+    if wake.value() == Float64.max:
         return -1
     var seconds = wake.value() - app.time._seconds_at(win.ticks())
     return max(Int(ceil(seconds * 1000)), 0)

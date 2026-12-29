@@ -666,8 +666,8 @@ def _overlay(a: _Flat, b: _Flat) -> _Overlay:
     # of a `Float64` at the largest coordinate, where rounding it would
     # not move a point. It is a power of 2, so a coordinate already on it,
     # such as a whole number, stays put.
-    var lo = Point(Float64.MAX, Float64.MAX)
-    var hi = Point(-Float64.MAX, -Float64.MAX)
+    var lo = Point(Float64.max, Float64.max)
+    var hi = Point(-Float64.max, -Float64.max)
     for p in a.rings.points:
         lo = Point(min(lo.x, p.x), min(lo.y, p.y))
         hi = Point(max(hi.x, p.x), max(hi.y, p.y))

@@ -19,7 +19,7 @@ from ._backend import Backend
 def new_backend() raises -> Int:
     """A new `Backend` on the heap, by address: the library's half of
     `BackendHandle()`."""
-    var allocation = alloc(Layout[Backend](count=1))
+    var allocation = alloc(Layout[Backend](length=1))
     var pointer = allocation.unsafe_ptr()
     try:
         pointer.unsafe_write(Backend())
@@ -37,7 +37,7 @@ def free_backend(backend: Int):
     )
     _ = pointer.unsafe_take_pointee()
     dealloc(
-        Allocation(unsafe_owned_ptr=pointer, layout=Layout[Backend](count=1))
+        Allocation(unsafe_owned_ptr=pointer, layout=Layout[Backend](length=1))
     )
 
 

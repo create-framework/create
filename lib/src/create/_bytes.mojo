@@ -48,7 +48,7 @@ def cstr(s: String) -> List[UInt8]:
     return bytes^
 
 
-def decode_base64(text: StringSlice) -> List[UInt8]:
+def decode_base64(text: StringSpan) -> List[UInt8]:
     """The bytes `text` encodes in standard base64, padded to a whole number
     of four-character groups, with no line breaks: how the library carries
     the files it is compiled with (the packaged fonts).

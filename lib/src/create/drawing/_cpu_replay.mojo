@@ -680,8 +680,8 @@ struct _Prepared(Movable):
         self.inset_layer = None
         self.uncovered = None
         self.pieces = None
-        self.row_lo = Int.MAX
-        self.row_hi = Int.MIN
+        self.row_lo = Int.max
+        self.row_hi = Int.min
 
     def reach(mut self, rows: Tuple[Int, Int]):
         """Widen the command's rows to hold `rows`, half-open."""
@@ -694,7 +694,7 @@ struct _Prepared(Movable):
         if rows:
             self.reach(rows.value())
         else:
-            self.reach((Int.MIN, Int.MAX))
+            self.reach((Int.min, Int.max))
 
     def misses(self, row_lo: Int, row_hi: Int) -> Bool:
         """Whether the command writes none of rows `row_lo` up to
@@ -707,8 +707,8 @@ def _glyph_rows(
 ) -> Tuple[Int, Int]:
     """The device rows the text command `c` writes from `glyphs`, laid out
     for it under `m`, half-open: where `CpuReplay._text` blits them."""
-    var lo = Int.MAX
-    var hi = Int.MIN
+    var lo = Int.max
+    var hi = Int.min
     if text_upright(m):
         for ref g in glyphs:
             lo = min(lo, g.y)
