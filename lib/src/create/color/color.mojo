@@ -1,4 +1,6 @@
 from std.math import abs, atan2, cos, max, min, pi, sin, sqrt
+from std.reflection import call_location
+from create._stop import _stop
 from create.math.number import NumberOf, _name
 from create.math.optional_number import OptionalNumberOf
 
@@ -295,8 +297,29 @@ struct ColorOf[dtype: DType](
         )
 
     @staticmethod
+    @always_inline
     def hex(rgb: Int) -> Self:
-        """Build a color from a packed literal: `Color.hex(0x336699)`."""
+        """Build a color from a packed literal: `Color.hex(0x336699)`.
+
+        It holds red, green, and blue only, so a number outside 0 to
+        `0xFFFFFF`, such as one with two more digits for an alpha, stops the
+        program. Write a colour with an alpha as a string,
+        `Color.hex("#33669980")`, or add it with `with(alpha=128)`.
+
+        A number whose first two of eight digits are `00` can't be told from
+        one of six digits: `0x00FF0080` is the same number as `0xFF0080`, so
+        it gives that opaque pink.
+        """
+        if not (0 <= rgb <= 0xFFFFFF):
+            _stop(
+                "Color.hex",
+                String(
+                    "rgb must be from 0x000000 to 0xFFFFFF, got ",
+                    hex(rgb),
+                    "; for an alpha, use a string or with(alpha=...)",
+                ),
+                call_location(),
+            )
         return Self(
             UInt8((rgb >> 16) & 0xFF),
             UInt8((rgb >> 8) & 0xFF),
