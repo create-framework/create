@@ -168,8 +168,15 @@ def test_from_folder_without_images_raises() raises -> None:
 
 
 def test_from_folder_missing_directory_raises() raises -> None:
-    with assert_raises(contains="Animation.from_folder: "):
-        _ = Animation.from_folder("../fixtures/does_not_exist")
+    var folder = "/tmp/create_test_animation_does_not_exist"
+    var message = String()
+    try:
+        _ = Animation.from_folder(folder)
+    except e:
+        message = String(e)
+    assert_equal(
+        message, "Animation.from_folder: the folder doesn't exist: " + folder
+    )
 
 
 def test_a_folder_from_another_layout_is_refused() raises -> None:

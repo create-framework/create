@@ -1,4 +1,4 @@
-from std.os.path import exists, isdir
+from std.os.path import exists
 
 from create._path import _caller_relative, _make_folder, _sorted_names
 
@@ -49,15 +49,7 @@ def list_folder(path: String) raises -> List[String]:
 
 def _list_folder(folder: String) raises -> List[String]:
     """`list_folder`, from a path already resolved."""
-    if not exists(folder):
-        raise Error("the folder doesn't exist: ", folder)
-    if not isdir(folder):
-        raise Error("the path is a file, not a folder: ", folder)
-    var names: List[String]
-    try:
-        names = _sorted_names(folder)
-    except:
-        raise Error("cannot list the folder: ", folder)
+    var names = _sorted_names(folder)
     var prefix = folder if folder.endswith("/") else folder + "/"
     var paths = List[String](capacity=len(names))
     for name in names:
