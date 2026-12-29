@@ -101,25 +101,29 @@ struct Transform(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         """The transform `matrix` describes. A `matrix` whose bottom row
         isn't `0 0 1` stops the program: such a matrix is a perspective
         transform, which a `Transform` can't hold."""
-        if matrix[2, 0] != 0.0 or matrix[2, 1] != 0.0 or matrix[2, 2] != 1.0:
+        if (
+            matrix._entry(2, 0) != 0.0
+            or matrix._entry(2, 1) != 0.0
+            or matrix._entry(2, 2) != 1.0
+        ):
             _stop(
                 "Transform",
                 String(
                     "the matrix's bottom row must be 0 0 1, got ",
-                    matrix[2, 0],
+                    matrix._entry(2, 0),
                     " ",
-                    matrix[2, 1],
+                    matrix._entry(2, 1),
                     " ",
-                    matrix[2, 2],
+                    matrix._entry(2, 2),
                 ),
                 call_location(),
             )
-        self._xx = matrix[0, 0]
-        self._xy = matrix[0, 1]
-        self._x0 = matrix[0, 2]
-        self._yx = matrix[1, 0]
-        self._yy = matrix[1, 1]
-        self._y0 = matrix[1, 2]
+        self._xx = matrix._entry(0, 0)
+        self._xy = matrix._entry(0, 1)
+        self._x0 = matrix._entry(0, 2)
+        self._yx = matrix._entry(1, 0)
+        self._yy = matrix._entry(1, 1)
+        self._y0 = matrix._entry(1, 2)
 
     def __matmul__(self, rhs: Self) -> Self:
         """The transform that does `rhs` first, then `self`."""
