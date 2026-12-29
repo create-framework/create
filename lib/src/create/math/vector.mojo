@@ -1,9 +1,10 @@
 from .number import NumberOf, _name
-from std.math import atan2, cos, sin, sqrt
+from std.math import cos, sin, sqrt
 from std.reflection import call_location
 
 from create._stop import _stop
 from .constants import PI
+from .functions import _atan2
 from .point import PointOf
 
 
@@ -186,11 +187,7 @@ struct VectorOf[dtype: DType](
         """The heading in radians, counter-clockwise from +x, in
         `[-PI, PI]`. `0` for the zero vector."""
         comptime assert Self.dtype.is_floating_point(), "a vector holds floats"
-        # `atan2` tells -0.0 from 0.0, and gives PI or -PI for a zero vector
-        # whose `x` is -0.0, such as `-Vector.ZERO`.
-        if self == Self.ZERO:
-            return 0.0
-        return atan2(self.y, self.x)
+        return _atan2(self.y, self.x)
 
     def rotate(self, angle: NumberOf[Self.dtype]) -> Self:
         """This vector turned by `angle` radians, counter-clockwise; its

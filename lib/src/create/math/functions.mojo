@@ -72,15 +72,27 @@ def acos[_float32: Bool = True](x: Number32) -> Float32:
 
 def atan2(y: Number, x: Number) -> Float64:
     """The angle, in radians, of the direction `x` across and `y` up, from
-    `-PI` to `PI`, counter-clockwise from +x. `y` comes first. For a
-    direction you have as a `Vector`, `vector.angle()` gives the same; from
-    one `Point` to another, `point.angle_to(other)`."""
-    return std.math.atan2(Float64(y), Float64(x))
+    `-PI` to `PI`, counter-clockwise from +x, and 0 when both are 0. `y` comes
+    first. For a direction you have as a `Vector`, `vector.angle()` gives the
+    same; from one `Point` to another, `point.angle_to(other)`."""
+    return _atan2(Float64(y), Float64(x))
 
 
 def atan2[_float32: Bool = True](y: Number32, x: Number32) -> Float32:
     """`atan2`, calculated in `Float32`."""
-    return std.math.atan2(y._value, x._value)
+    return _atan2(y._value, x._value)
+
+
+def _atan2[
+    dtype: DType, //
+](y: Scalar[dtype], x: Scalar[dtype]) -> Scalar[dtype]:
+    """`atan2`, in the precision it is given."""
+    comptime assert dtype.is_floating_point(), "an angle is a float"
+    # `std.math.atan2` tells -0.0 from 0.0, and gives PI or -PI when both are
+    # 0 and `x` is -0.0, such as for `-Vector.ZERO`.
+    if y == 0 and x == 0:
+        return 0
+    return std.math.atan2(y, x)
 
 
 def sqrt(x: Number) -> Float64:
