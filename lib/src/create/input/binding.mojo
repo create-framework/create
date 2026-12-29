@@ -117,24 +117,50 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
     def _modifiers_held(self, keyboard: _KeyboardState) -> Bool:
         """Whether every modifier it needs is held."""
+        return self._allows(
+            ctrl=keyboard.is_pressed(Key.CTRL),
+            shift=keyboard.is_pressed(Key.SHIFT),
+            alt=keyboard.is_pressed(Key.ALT),
+            super=keyboard.is_pressed(Key.SUPER),
+        )
+
+    def _modifiers_match(self, keyboard: _KeyboardState) -> Bool:
+        """Whether every modifier it needs is held, or was as its key went
+        down this frame: a shortcut tapped within one frame has let go of
+        them by the end of it."""
+        if self._modifiers_held(keyboard):
+            return True
+        var key = Key(self._code)
+        if not keyboard.just_pressed(key):
+            return False
+        for ref event in keyboard.events():
+            if event.is_press(key) and self._allows(
+                ctrl=event.ctrl,
+                shift=event.shift,
+                alt=event.alt,
+                super=event.super_key,
+            ):
+                return True
+        return False
+
+    def _allows(
+        self, *, ctrl: Bool, shift: Bool, alt: Bool, super: Bool
+    ) -> Bool:
+        """Whether the modifiers given as `True` include all it needs."""
         return (
-            (not (self._modifiers & _CTRL) or keyboard.is_pressed(Key.CTRL))
-            and (
-                not (self._modifiers & _SHIFT) or keyboard.is_pressed(Key.SHIFT)
-            )
-            and (not (self._modifiers & _ALT) or keyboard.is_pressed(Key.ALT))
-            and (
-                not (self._modifiers & _SUPER) or keyboard.is_pressed(Key.SUPER)
-            )
+            (ctrl or not (self._modifiers & _CTRL))
+            and (shift or not (self._modifiers & _SHIFT))
+            and (alt or not (self._modifiers & _ALT))
+            and (super or not (self._modifiers & _SUPER))
         )
 
     def _key_matches(self, keyboard: _KeyboardState) -> Bool:
         """Whether its key is held or went down this frame, with its
-        modifiers held; for a key binding."""
+        modifiers; for a key binding."""
         var key = Key(self._code)
         return (
             keyboard.is_pressed(key) or keyboard.just_pressed(key)
-        ) and self._modifiers_held(keyboard)
+        ) and self._modifiers_match(keyboard)
 
     def _is_pressed(
         self, keyboard: _KeyboardState, mouse: _MouseState, pad: _GamepadState
@@ -152,11 +178,11 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
     def _just_typed(self, keyboard: _KeyboardState) -> Bool:
         """Whether its key went down or auto-repeated this frame, with its
-        modifiers held; never, for a button."""
+        modifiers; never, for a button."""
         return (
             self._kind == _KEY
             and keyboard.just_typed(Key(self._code))
-            and self._modifiers_held(keyboard)
+            and self._modifiers_match(keyboard)
         )
 
     def _just_released(
@@ -176,7 +202,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         if self._kind == _KEY:
             return keyboard.just_pressed(
                 Key(self._code)
-            ) and self._modifiers_held(keyboard)
+            ) and self._modifiers_match(keyboard)
         if self._kind == _MOUSE_BUTTON:
             return mouse.just_pressed(Mouse(self._code))
         return pad.just_pressed(Gamepad(self._code))

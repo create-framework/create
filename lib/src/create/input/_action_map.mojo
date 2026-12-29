@@ -343,7 +343,9 @@ struct _ActionMapState(Copyable, Movable):
         its held bindings and its gamepad readings, capped.
 
         Of the key bindings that match on the same key, only those needing
-        the most modifiers count, so Ctrl+S held doesn't also read as S."""
+        the most modifiers count, so Ctrl+S held doesn't also read as S. A
+        key's modifiers count as they were when it went down, so Ctrl+S tapped
+        within one frame doesn't either."""
         for a in range(len(self._actions)):
             var any_held = False
             var any_pressed = False
@@ -440,8 +442,8 @@ struct _ActionMapState(Copyable, Movable):
 
     def _outranked(self, binding: Binding, keyboard: _KeyboardState) -> Bool:
         """Whether a key binding on `binding`'s key that needs more
-        modifiers matches right now, so `binding` doesn't count: Ctrl+S
-        held doesn't also read as S. The map is searched only while
+        modifiers matches this frame, so `binding` doesn't count: Ctrl+S
+        doesn't also read as S. The map is searched only while
         `binding`'s own key is held or just pressed, which is seldom."""
         if not binding._is_key() or not binding._key_matches(keyboard):
             return False
@@ -452,7 +454,7 @@ struct _ActionMapState(Copyable, Movable):
                     other._is_key()
                     and other._code == binding._code
                     and other._modifier_count() > count
-                    and other._modifiers_held(keyboard)
+                    and other._modifiers_match(keyboard)
                 ):
                     return True
         return False
