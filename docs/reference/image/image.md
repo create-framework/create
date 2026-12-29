@@ -70,7 +70,8 @@ the error names its absolute path.
 
 A BMP whose alpha is 0 in every pixel loads opaque: most programs
 write a 32-bit BMP's fourth byte as 0 without meaning it as
-transparency.
+transparency. A JPEG in CMYK, the colours of print, can't be loaded:
+save it as RGB first.
 
 ## Methods
 

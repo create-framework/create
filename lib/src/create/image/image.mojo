@@ -787,6 +787,9 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         if read != 0:
             lib.call["tjDestroy"](handle)
             raise Error("cannot decode the JPEG (corrupt data)")
+        if colorspace[0] == 3 or colorspace[0] == 4:  # TJCS_CMYK, TJCS_YCCK
+            lib.call["tjDestroy"](handle)
+            raise Error("cannot decode the JPEG (CMYK colours are unsupported)")
         var w = Int(width[0])
         var h = Int(height[0])
         # The decoder refuses a JPEG of width or height 0, and neither can
@@ -827,7 +830,8 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
 
         A BMP whose alpha is 0 in every pixel loads opaque: most programs
         write a 32-bit BMP's fourth byte as 0 without meaning it as
-        transparency.
+        transparency. A JPEG in CMYK, the colours of print, can't be loaded:
+        save it as RGB first.
         """
         # The path is resolved here, where the program's line is known; the
         # library reads and decodes the file, which a program would

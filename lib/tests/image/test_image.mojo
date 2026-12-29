@@ -307,6 +307,13 @@ def test_load_progressive_jpeg_cut_between_scans() raises -> None:
     _assert_close(Int(image.pixel(29, 16).red), 255, 8)
 
 
+def test_load_cmyk_jpeg_raises() raises:
+    _assert_load_error(
+        "jpeg_cmyk.jpeg",
+        "cannot decode the JPEG (CMYK colours are unsupported)",
+    )
+
+
 def test_load_truncated_jpeg_raises() raises:
     _assert_load_error(
         "truncated.jpeg", "cannot decode the JPEG (corrupt data)"
