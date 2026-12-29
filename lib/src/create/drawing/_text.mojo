@@ -114,9 +114,20 @@ struct PlacedOutline(Copyable, Movable):
         self.position = position
 
 
+comptime _TAB = 9
 comptime _NEWLINE = 10
 comptime _CARRIAGE_RETURN = 13
 comptime _SPACE = 32
+comptime _TAB_SPACES = 4
+"""How many spaces a tab is laid out as."""
+
+
+def _is_variation_selector(codepoint: Int) -> Bool:
+    """Whether `codepoint` only picks how the character before it looks,
+    such as U+FE0F, which asks for an emoji's coloured form, and so draws
+    nothing itself."""
+    return 0xFE00 <= codepoint <= 0xFE0F or 0xE0100 <= codepoint <= 0xE01EF
+
 
 comptime NO_WRAP = -1.0
 """The wrap width of text that breaks only at its newlines."""
@@ -395,7 +406,8 @@ struct TextRenderer(Movable):
         wherever a line would grow wider than `wrap` pixels. An offset moves
         no glyph's advance, so it changes no line.
 
-        A carriage return is dropped, so a Windows line ending breaks once. A
+        A carriage return is dropped, so a Windows line ending breaks once,
+        and so is a variation selector. A tab is `_TAB_SPACES` spaces. A
         wrapped line breaks before the last run of spaces that fits, and the
         spaces are dropped, so no line starts or ends with them; a word wider
         than `wrap` alone breaks between its glyphs. Every line keeps at
@@ -421,8 +433,12 @@ struct TextRenderer(Movable):
                 start = len(run.keys)
                 gap = -1
                 continue
-            if c == _CARRIAGE_RETURN:
+            if c == _CARRIAGE_RETURN or _is_variation_selector(c):
                 continue
+            var repeats = 1
+            if c == _TAB:
+                c = _SPACE
+                repeats = _TAB_SPACES
             var key = self._ensure_glyph(slot, c, size, weight, blur, offset)
             var advance = self._glyphs[key][].advance_x
             var i = len(run.keys)
@@ -444,7 +460,8 @@ struct TextRenderer(Movable):
                     start = i
             if space and i > start and not run.spaces[i - 1]:
                 gap = i
-            run.append(key, advance, space)
+            for _ in range(repeats):
+                run.append(key, advance, space)
         run.end_line(start, len(run.keys))
         return run^
 
