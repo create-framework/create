@@ -181,9 +181,10 @@ combining works.
 
 A `Matrix` is a grid of numbers of any size, for maths beyond moving a drawing, such as solving
 equations or working in more than two dimensions. `Matrix[2, 2](1, 2, 3, 4)` builds one from its
-numbers, row by row; `m[row, column]` reads one, counting from 0. `a @ b` multiplies two matrices,
-`m.transpose()` swaps the rows and the columns, `identity[N]()` is the N by N matrix that changes
-nothing, and `inverse(m)` the one that undoes `m`.
+numbers, row by row; `m[row, column]` reads one, counting from 0, and stops the program if the
+matrix has no such row or column. `a @ b` multiplies two matrices, `m.transpose()` swaps the rows
+and the columns, `identity[N]()` is the N by N matrix that changes nothing, and `inverse(m)` the one
+that undoes `m`.
 
 A transform and a 3 by 3 matrix hold the same kind of numbers, so each converts to the other, but
 only when you ask, as a `Point` and a `Vector` do:

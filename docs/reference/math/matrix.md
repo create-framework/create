@@ -11,7 +11,8 @@ not a `Matrix`. `Matrix[3, 3](transform)` gives a transform's full grid,
 and `Transform(matrix)` converts a 3 by 3 one back.
 
 `Matrix[2, 2](1, 2, 3, 4)` takes the numbers row by row. `m[row, column]`
-reads or changes one, counting from 0. `a @ b` multiplies two matrices,
+reads or changes one, counting from 0; a row or a column the matrix
+doesn't have stops the program. `a @ b` multiplies two matrices,
 `m.transpose()` swaps rows and columns, `identity[N]()` is the N by N
 matrix that changes nothing when multiplied, and `inverse(m)` the one
 that undoes `m`.

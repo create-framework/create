@@ -61,6 +61,29 @@ def test_matrix_needs_every_value() raises:
     )
 
 
+def test_matrix_needs_an_entry_it_has() raises:
+    assert_stops(
+        "stops_math.mojo",
+        "matrix-read-row",
+        "Matrix.__getitem__: row must be from 0 to 1, got 2",
+    )
+    assert_stops(
+        "stops_math.mojo",
+        "matrix-read-column",
+        "Matrix.__getitem__: column must be from 0 to 2, got 3",
+    )
+    assert_stops(
+        "stops_math.mojo",
+        "matrix-write-column",
+        "Matrix.__setitem__: column must be from 0 to 2, got 3",
+    )
+    assert_stops(
+        "stops_math.mojo",
+        "matrix-write-negative",
+        "Matrix.__setitem__: column must be from 0 to 2, got -1",
+    )
+
+
 def test_transform_needs_an_affine_matrix() raises:
     assert_stops(
         "stops_math.mojo",
