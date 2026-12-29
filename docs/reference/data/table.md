@@ -139,7 +139,7 @@ grows to fit a longer row.
 def add_column(mut self, name: String) raises
 ```
 
-Append a column, empty in every row.
+Append a column, empty in every row. The cells of a row with more of them than the table has columns move right by one.
 
 ### `remove_column`
 
@@ -203,7 +203,8 @@ def sort(mut self, column: String, descending: Bool = False) raises
 Order the rows by the named column, smallest first.
 
 By number when every cell in the column is one, so `"10"` follows
-`"9"`; by text otherwise. Stable: rows that tie keep their order.
+`"9"`; by text otherwise. Stable: rows that tie keep their order. A
+`nan` cell counts as a number, and goes last either way.
 
 ```mojo
 def sort(mut self, column: Int, descending: Bool = False) raises
@@ -221,6 +222,8 @@ Write the table as CSV or TSV, the header line first.
 
 The separator follows `load`'s rule, including its one-byte limit. A
 field is quoted only when it holds the separator, a quote, or a line
-break, so a file `load` read is written back as it was. A relative
-`path` is resolved against the directory of the calling source file,
-as `load`'s is.
+break, so a file `load` read is written back as it was. A table left
+with rows but no columns loads back with one column, named `""`,
+since a file can't hold a row of no cells. A relative `path` is
+resolved against the directory of the calling source file, as
+`load`'s is.

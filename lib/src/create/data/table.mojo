@@ -223,7 +223,8 @@ struct Table(Copyable, Movable):
         self._rows.append(TableRow(_cells=cells^, _header=self._header))
 
     def add_column(mut self, name: String) raises:
-        """Append a column, empty in every row."""
+        """Append a column, empty in every row. The cells of a row with more
+        of them than the table has columns move right by one."""
         var header = self._header[].copy()
         if not header.named:
             raise Error(
@@ -238,8 +239,14 @@ struct Table(Copyable, Movable):
             raise Error(
                 'Table.add_column: column already exists, got "', name, '"'
             )
+        var index = len(header.names)
         header.names.append(name)
         self._replace_header(header^)
+        # A row wider than the header has a cell here already, which would
+        # show under the new name.
+        for ref row in self._rows:
+            if len(row._cells) > index:
+                row._cells.insert(index, "")
 
     def remove_column(mut self, name: String) raises:
         """Remove the named column from the header and every row; the
@@ -324,7 +331,8 @@ struct Table(Copyable, Movable):
         """Order the rows by the named column, smallest first.
 
         By number when every cell in the column is one, so `"10"` follows
-        `"9"`; by text otherwise. Stable: rows that tie keep their order.
+        `"9"`; by text otherwise. Stable: rows that tie keep their order. A
+        `nan` cell counts as a number, and goes last either way.
         """
         try:
             self._sort(self._header[].index(column), descending)
@@ -386,9 +394,11 @@ struct Table(Copyable, Movable):
 
         The separator follows `load`'s rule, including its one-byte limit. A
         field is quoted only when it holds the separator, a quote, or a line
-        break, so a file `load` read is written back as it was. A relative
-        `path` is resolved against the directory of the calling source file,
-        as `load`'s is.
+        break, so a file `load` read is written back as it was. A table left
+        with rows but no columns loads back with one column, named `""`,
+        since a file can't hold a row of no cells. A relative `path` is
+        resolved against the directory of the calling source file, as
+        `load`'s is.
         """
         var resolved = _caller_relative(path)
         var selected = _separator_for(resolved, separator)
@@ -416,7 +426,7 @@ struct Table(Copyable, Movable):
     def _format(self, separator: String) -> String:
         var out = String()
         var width = len(self._header[].names)
-        if self._header[].named:
+        if self._header[].named and (width > 0 or len(self._rows) > 0):
             _write_record(out, self._header[].names, width, separator)
         for ref row in self._rows:
             _write_record(out, row._cells, width, separator)
@@ -473,8 +483,12 @@ def _stable_order[
 
 
 def _precedes[T: Comparable](a: T, b: T, descending: Bool) -> Bool:
-    """Whether `a` sorts strictly before `b`."""
-    return a > b if descending else a < b
+    """Whether `a` sorts strictly before `b`. NaN, the only value not equal to
+    itself, sorts after every other in both directions: left to `<`, it would
+    tie with them all and leave the rest out of order."""
+    if a > b if descending else a < b:
+        return True
+    return b != b and a == a
 
 
 def _write_record(
@@ -483,10 +497,10 @@ def _write_record(
     """Append one record, padded to `width` cells, and a line break.
 
     A lone empty field is quoted, or the line would read back as blank and
-    be skipped.
+    be skipped. So is a record of no cells, written as one empty field.
     """
     var count = max(width, len(cells))
-    if count == 1 and (len(cells) == 0 or cells[0] == ""):
+    if count <= 1 and (len(cells) == 0 or cells[0] == ""):
         out += '""\n'
         return
     for i in range(count):
