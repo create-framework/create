@@ -66,7 +66,8 @@ table.save("scores.csv")
   column and the cell.
 - **`sort(column, descending=)`** sorts the rows by one column, and keeps rows with equal values in
   the order they were in. It sorts by number only when every cell in the column is a number, so a
-  single blank cell makes it sort the whole column alphabetically, as text.
+  single blank cell makes it sort the whole column alphabetically, as text. A `nan` cell counts as a
+  number, and its row goes last whichever way the column is sorted.
 - **`save`** writes the table back to a file. It puts a cell in quotes only when it has to, such as
   when the cell contains a comma. The save happens whole or not at all, so a crash during it leaves
   the old file as it was (see [Saves happen whole](files.md#saves-happen-whole)).

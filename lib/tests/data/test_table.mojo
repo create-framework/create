@@ -496,5 +496,38 @@ def test_a_save_from_another_layout_is_refused() raises -> None:
     _ = separator^
 
 
+def test_add_column_is_empty_in_a_row_wider_than_the_header() raises -> None:
+    var t = Table.parse("a,b\n1,2,extra\n3\n")
+    t.add_column("c")
+    assert_equal(t.row(0).string("c"), "")
+    assert_equal(t.row(0).string("b"), "2")
+    assert_equal(t.row(0).string(3), "extra")  # kept, past the columns
+    assert_equal(t.row(1).string("c"), "")
+
+
+def test_sort_puts_nan_last_both_ways() raises -> None:
+    var t = Table.parse("name,score\na,10\nb,nan\nc,9\nd,NaN\ne,-1\nf,inf\n")
+    t.sort("score")
+    assert_equal(_names(t), ["e", "c", "a", "f", "b", "d"])
+    t.sort("score", descending=True)
+    assert_equal(_names(t), ["f", "a", "c", "e", "b", "d"])
+
+
+def test_rows_survive_saving_without_columns() raises -> None:
+    var path = _scratch("no_columns.csv")
+    var t = Table.parse("a\n1\n2\n")
+    t.remove_column("a")
+    t.save(path)
+    var back = Table.load(path)
+    assert_equal(back.row_count(), 2)
+    assert_equal(back.columns(), [""])
+    var bare = Table.parse("1\n2\n", header=False)
+    bare.remove_column(0)
+    bare.save(path)
+    assert_equal(Table.load(path, header=False).row_count(), 2)
+    Table(List[String]()).save(path)
+    assert_equal(Table.load(path).column_count(), 0)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
