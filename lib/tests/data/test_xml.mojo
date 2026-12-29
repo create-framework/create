@@ -366,5 +366,11 @@ def test_forbidden_characters_raise_when_saved() raises -> None:
     assert_equal(doc.child("b").string("c"), "\uFFFF")
 
 
+def test_a_large_float_is_set_exactly() raises -> None:
+    var a = XML("a")
+    a.set("x", 386785447647336768.0)
+    assert_equal(a.float("x"), 386785447647336768.0)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

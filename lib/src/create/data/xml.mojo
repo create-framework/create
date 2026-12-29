@@ -7,7 +7,7 @@ from create._native import Slot, address, check, entry, layout_of
 from create._path import _caller_relative, _read_text_file, _write_text_file
 from create._stop import _stop
 
-from ._text import _bool_text, _text_bool, _text_float, _text_int
+from ._text import _bool_text, _float_text, _text_bool, _text_float, _text_int
 from .json import _append_utf8
 
 
@@ -273,7 +273,7 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
     def set(self, attribute: String, value: Float64):
         """Set the named attribute to a number."""
         _check_name("XML.set", attribute, call_location())
-        self._set(attribute, String(value))
+        self._set(attribute, _float_text(value))
 
     @always_inline
     def set(self, attribute: String, value: Int):

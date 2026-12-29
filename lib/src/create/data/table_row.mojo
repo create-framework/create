@@ -3,7 +3,7 @@
 from std.memory import ArcPointer
 
 from ._header import _Header, _check_column_index
-from ._text import _bool_text, _text_bool, _text_float, _text_int
+from ._text import _bool_text, _float_text, _text_bool, _text_float, _text_int
 
 
 struct TableRow(Copyable, Movable):
@@ -102,11 +102,11 @@ struct TableRow(Copyable, Movable):
 
     def set(mut self, column: String, value: Float64) raises:
         """Set the cell in the named column to a number."""
-        self.set(column, String(value))
+        self.set(column, _float_text(value))
 
     def set(mut self, column: Int, value: Float64) raises:
         """Set the cell in column `column`, from 0, to a number."""
-        self.set(column, String(value))
+        self.set(column, _float_text(value))
 
     def set(mut self, column: String, value: Int) raises:
         """Set the cell in the named column to a whole number."""

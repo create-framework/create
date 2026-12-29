@@ -529,5 +529,13 @@ def test_rows_survive_saving_without_columns() raises -> None:
     assert_equal(Table.load(path).column_count(), 0)
 
 
+def test_large_floats_are_set_exactly() raises -> None:
+    var t = Table(["x"])
+    ref row = t.add_row()
+    for x in [386785447647336768.0, -30474152306302148.0, 1.0e300]:
+        row.set("x", x)
+        assert_equal(row.float("x"), x)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
