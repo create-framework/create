@@ -39,7 +39,8 @@ only touches it.
 The library is found, in order:
 
 1. at the path in the environment variable `CREATE_LIBRARY`, which the pixi
-   tasks and the test scripts set to the copy they built;
+   tasks and the test scripts set to the copy they built. A relative path is
+   taken from the working directory;
 2. in the environment's `lib` directory, from `CONDA_PREFIX`, where the
    conda package installs it;
 3. on macOS, as `@rpath/libcreate.dylib`: a built program run outside the
@@ -106,7 +107,9 @@ struct _Library(Movable):
         var candidates = List[String]()
         var explicit = getenv("CREATE_LIBRARY")
         if explicit:
-            candidates.append(explicit)
+            # A name without a folder would be searched for, not opened from
+            # the working directory.
+            candidates.append(explicit if "/" in explicit else "./" + explicit)
         var prefix = getenv("CONDA_PREFIX")
         if prefix:
             candidates.append(prefix + "/lib/" + _file_name())
@@ -114,10 +117,12 @@ struct _Library(Movable):
             candidates.append("@rpath/" + _file_name())
         candidates.append(_file_name())
         for candidate in candidates:
-            # An absolute path is opened only where it exists, so the error
-            # names the last place looked rather than a missing file earlier
-            # on.
-            if candidate.startswith("/") and not exists(candidate):
+            # A path, rather than a name the platform searches for: a bare
+            # name, or one of macOS's `@rpath/` names. It is opened only
+            # where it exists, so the error names the last place looked
+            # rather than a missing file earlier on.
+            var is_path = "/" in candidate and not candidate.startswith("@")
+            if is_path and not exists(candidate):
                 self.error = String(candidate, " does not exist")
                 continue
             try:
@@ -126,7 +131,9 @@ struct _Library(Movable):
             except e:
                 self.error = String(e)
                 continue
-            if candidate.startswith("/"):
+            # An error so far is an earlier candidate's, not this library's.
+            self.error = ""
+            if is_path:
                 self.error = _check_source(self.handle.value(), candidate)
             return
 
