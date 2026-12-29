@@ -30,44 +30,5 @@ def _text_bool(text: String, what: String) raises -> Bool:
     raise Error(what, ' must hold true or false, got "', text, '"')
 
 
-def _float_text(value: Float64) -> String:
-    """`value` as text that reads back as exactly `value`.
-
-    `String(value)` is that, except from 2 ** 53 up, where it can give a
-    number exactly halfway between `value` and the next float, which reads
-    back as the other one. Floats are further apart there than numbers of 17
-    digits, so the next such number towards `value` reads back as `value`.
-    """
-    var text = String(value)
-    # An infinite value is left as it is, and so is NaN, which fails both.
-    if not (9007199254740992.0 <= abs(value) <= Float64.max_finite):
-        return text
-    try:
-        if atof(text) == value:
-            return text
-        # Halfway: `text` is digits, a point, digits, and an exponent.
-        var parts = String(abs(value)).split("e")
-        var mantissa = String(parts[0])
-        var digits = mantissa.replace(".", "")
-        var whole = mantissa.find(".").or_else(digits.byte_length())
-        var exponent = Int(String(parts[1])) + whole - 17
-        digits += "0" * (17 - digits.byte_length())
-        for step in [-1, 1]:
-            var number = String(Int(digits) + step)
-            var candidate = String(
-                "-" if value < 0 else "",
-                number[byte=0:1],
-                ".",
-                number[byte=1:],
-                "e+",
-                exponent + number.byte_length() - 1,
-            )
-            if atof(candidate) == value:
-                return candidate
-    except:
-        pass
-    return text
-
-
 def _bool_text(value: Bool) -> String:
     return "true" if value else "false"
