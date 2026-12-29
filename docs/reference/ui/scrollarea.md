@@ -26,8 +26,8 @@ self.ui[self.window].offset = 0
 
 It leaves room round its stack for a focused widget's ring, so the
 ring isn't cut at its edges. With no `rect` of its own it is as wide as
-its widest widget, and as tall as the stack, that room included, up to
-`max_height`. In a column or row it can `grow` to fill
+its widest widget, with room for the bar when the stack is taller than
+it, and as tall as the stack, that room included, up to `max_height`. In a column or row it can `grow` to fill
 the room left over, like any other widget.
 
 A widget placed by hand in it, with a `rect` of its own, scrolls with

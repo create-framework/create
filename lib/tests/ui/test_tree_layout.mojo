@@ -471,5 +471,23 @@ def test_a_column_with_its_own_rect_keeps_it_in_a_panel() raises -> None:
     assert_equal(ui[ok].rect.width, 100.0)
 
 
+def test_a_panel_with_no_size_refits_as_what_is_in_it_changes() raises -> None:
+    var ui = UI()
+    var card = ui.add(Panel())
+    var first = ui.add(Slider(0.5, 0, 1), card)
+    var inset = 2 * 2 * _GAP
+    _laid_out(ui)
+    assert_equal(ui[card].rect.height, _CONTROL + inset)
+    var second = ui.add(Slider(0.5, 0, 1), card, width=300)
+    _laid_out(ui)
+    assert_equal(ui[card].rect.width, 300.0 + inset)
+    assert_equal(ui[card].rect.height, 2 * _CONTROL + _GAP + inset)
+    ui.remove(second)
+    _laid_out(ui)
+    assert_equal(ui[card].rect.width, 200.0 + inset)
+    assert_equal(ui[card].rect.height, _CONTROL + inset)
+    assert_equal(ui[first].rect.top(), ui[card].rect.top() - inset / 2)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

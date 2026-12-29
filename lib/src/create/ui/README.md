@@ -204,7 +204,8 @@ its preferred size every frame, unless its parent places it. A column, row, pane
 places only such children: a node added with a size of its own is placed by hand, and takes no room.
 Tabs with pages measure as a column of their strip and the selected page; `_split_tabs` gives the
 strip the top of their room at the height it prefers, and the page the room a gap beneath it, which
-`_place_stack` fills as a column does.
+`_place_stack` fills as a column does. At the top level, their rect is the strip alone, which stays
+where it is, and the page hangs beneath it.
 
 **A child placed by hand is measured from its parent.** `ui.add` with a sized widget, and
 `ui.place`, keep a node's rect in `_Node.local`: an offset from its parent's centre, in the parent's
@@ -230,14 +231,15 @@ so nested containers turn together and measuring never sees a turn.
 **A `ScrollArea` stacks its children as a column does (`_place_stack`), at the stack's full height,
 moved up by its `offset`, inset all round by the focus ring's reach (`_Theme.ring_reach`), so a ring
 is never cut at its edges.** With no size of its own it measures as that stack and the reach round
-it, up to its `max_height`. Placing the scroll area clamps the offset between 0 and the stack's
-height less the window's. Every node keeps its `clips`, the windows of the scroll areas it is in,
-outermost first and each turned as its area is, which placing sets from the top level in. They are
-kept as a list rather than overlapped into one window, since two windows turned differently overlap
-in a shape no rectangle holds. Hit-testing leaves out a node where any of its clips leaves out the
-pointer (`_shows`), and drawing clips what is inside a scroll area with `canvas.clip`, which nests,
-so one scroll area inside another shows only what both show; the focus ring is drawn inside each of
-its widget's clips the same way (`_draw_ring_in`).
+it, up to its `max_height`, and its bar when that or the height it was added with cuts the stack
+short. Placing the scroll area clamps the offset between 0 and the stack's height less the window's.
+Every node keeps its `clips`, the windows of the scroll areas it is in, outermost first and each
+turned as its area is, which placing sets from the top level in. They are kept as a list rather than
+overlapped into one window, since two windows turned differently overlap in a shape no rectangle
+holds. Hit-testing leaves out a node where any of its clips leaves out the pointer (`_shows`), and
+drawing clips what is inside a scroll area with `canvas.clip`, which nests, so one scroll area
+inside another shows only what both show; the focus ring is drawn inside each of its widget's clips
+the same way (`_draw_ring_in`).
 
 **A scroll area moves in its own update.** While its stack is taller than it, it reserves a bar
 `scroll_bar_width()` wide down its right edge, and its stack is placed that much narrower. Its

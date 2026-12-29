@@ -324,10 +324,10 @@ for name in ["Forest", "Caves", "Castle", "Sky", "Moon"]:
     _ = ui.add(Button(name), window)
 ```
 
-- **Its size:** with no `rect` of its own, a scroll area is as wide as its widest widget and as tall
-  as the stack, up to `max_height`, with a little room all round the stack so a focused widget's
-  ring is never cut at its edges. In a column or row it can also take a `height`, or `grow` into the
-  room left over, like any other widget.
+- **Its size:** with no `rect` of its own, a scroll area is as wide as its widest widget, and its
+  scroll bar when it has one, and as tall as the stack, up to `max_height`, with a little room all
+  round the stack so a focused widget's ring is never cut at its edges. In a column or row it can
+  also take a `height`, or `grow` into the room left over, like any other widget.
 - **The wheel and the scroll bar scroll it.** While the stack is taller than the window, a scroll
   bar runs down the window's right edge, and the stack leaves room for it. Turning the mouse wheel
   over the window scrolls it by a control's height a notch: in a scroll area inside another, the
@@ -359,7 +359,8 @@ _ = ui.add(Slider(0.8, 0, 1), audio)
 
 - **The tabs and their selected page take room as one** in what the tabs are in, the page a gap
   beneath the strip. A hidden page takes no room, so a short page leaves room below it. Tabs given a
-  `grow` give the room it brings to the page.
+  `grow` give the room it brings to the page. At the top level with no `rect`, the tabs' strip is
+  centred on the origin and the page hangs beneath it, so the strip stays put as pages change.
 - **A page belongs to its tabs**: hiding, disabling, or removing the tabs does the same to their
   pages. `ui.set_visible` can still hide a page, which then stays hidden while its tab is selected.
 - **A widget added to `Tabs` needs a `page`**, and a `page` given for any other parent, or a

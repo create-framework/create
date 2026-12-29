@@ -100,7 +100,7 @@ struct Shadows(Program):
         var halves = (
             canvas.bounds().inset(MARGIN).columns(weights=[1, 3], gap=GAP)
         )
-        self.ui[self.panel].rect = halves[0]
+        self.ui.place(self.panel, halves[0])
         self.ui.update(app, canvas)
         canvas.draw(self.ui)
 
