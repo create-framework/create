@@ -101,9 +101,15 @@ loop, so while one plays, `app.time.request_frame()` asks for another frame afte
 
 ```mojo
 # In `update`, with a `tween: Tween` field:
-if self.tween.is_playing():
+if self.tween.is_playing() or self.tween.is_waiting():
     app.time.request_frame()
 ```
+
+`is_waiting()` is for a tween with a [delay](tweens.md#waiting-before-starting), which isn't playing
+until the delay is over. The delay passes only while frames run, so without it the tween would never
+start. A tween on `Clock.REAL` is different: its delay passes while the loop waits, but without a
+frame nothing shows the tween moving, so it needs `is_waiting()` too. An `Animator` has no delay, so
+`is_playing()` is enough for one.
 
 `request_frame` works in `__init__` too, and has no effect in `CONTINUOUS`, which runs every frame
 anyway. Widgets ask for the frames they need by themselves, such as a text field's caret blinking
