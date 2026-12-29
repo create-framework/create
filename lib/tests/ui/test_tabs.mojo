@@ -219,5 +219,22 @@ def test_a_click_on_the_far_edge_selects_the_last_tab() raises -> None:
     assert_equal(tabs.selected, 2)
 
 
+def test_focus_reaches_a_page_selected_in_the_same_frame() raises -> None:
+    var ui = UI()
+    var settings = _settings(ui)
+    var app = App()
+    point_at(app, (300, 300))
+    var canvas = Canvas(400, 300)
+    ui.update(app, canvas)
+    ui[settings[0]].selected = 1
+    ui.focus(settings[2])  # on the page being left
+    assert_false(ui.is_focused(settings[2]))
+    ui.focus(settings[3])
+    assert_true(ui.is_focused(settings[3]))
+    next_frame(app)
+    ui.update(app, canvas)
+    assert_true(ui.is_focused(settings[3]))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

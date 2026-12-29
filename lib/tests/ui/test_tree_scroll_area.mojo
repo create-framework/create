@@ -418,5 +418,18 @@ def test_a_capped_scroll_area_leaves_its_widest_widget_its_width() raises:
         assert_equal(ui[slider].rect.width, 200.0)
 
 
+def test_a_new_widget_isnt_scrolled_to_for_the_one_it_replaced() raises:
+    var ui = UI()
+    var window = ui.add(ScrollArea(Rectangle((0, 0), 200, 100)))
+    var buttons = _straight_list(ui, window)
+    _laid_out(ui)
+    ui.scroll_to(buttons[3])
+    ui.remove(buttons[3])
+    var new = ui.add(Button("New"), window, width=100)
+    assert_equal(new._index, buttons[3]._index)  # in its place in the list
+    _laid_out(ui)
+    assert_equal(ui[window].offset, 0.0)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

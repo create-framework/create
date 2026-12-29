@@ -104,6 +104,9 @@ button the player just clicked has focus, but Space doesn't press it again: in a
 belongs to the game. The arrows are the same: after a click they still move the player, not the
 focus. A text field is the exception, since it takes typing however it got focus.
 
+**A gamepad's push acts on focus from a click too.** The first push after a click steps the clicked
+widget, such as a slider, or moves focus on from it, and the focus ring shows from then on.
+
 ## Focus rings
 
 **A focused widget shows a ring round it when focus came from the keyboard, a gamepad, or

@@ -646,6 +646,8 @@ struct UI(Drawable, Movable):
             var at = pending.pop()
             if self._focused and self._focused.value() == at:
                 self.clear_focus()
+            if self._reveal and self._reveal.value() == at:
+                self._reveal = None  # not for the widget that takes its place
             ref node = self._nodes[at]
             pending.extend(node.children.copy())
             node.children = []
@@ -855,6 +857,29 @@ struct UI(Drawable, Movable):
         while at:
             ref node = self._nodes[at.value()]
             if not node.shown():
+                return True
+            at = node.parent
+        return False
+
+    def _unselected(self, index: Int) -> Bool:
+        """Whether the node at `index` is a page of `Tabs` whose tab isn't
+        selected now, which the next layout keeps in its `unselected`."""
+        ref node = self._nodes[index]
+        if not node.placement.page:
+            return False
+        return (
+            node.placement.page.value()
+            != self._describe(node.parent.value()).selected
+        )
+
+    def _will_hide(self, index: Int) -> Bool:
+        """Whether the node at `index` is hidden as of the next layout: as
+        `_hidden`, but by the tabs selected now, so a page the program has
+        just selected counts as shown."""
+        var at = Optional[Int](index)
+        while at:
+            ref node = self._nodes[at.value()]
+            if not node.visible or self._unselected(at.value()):
                 return True
             at = node.parent
         return False
@@ -1413,7 +1438,7 @@ struct UI(Drawable, Movable):
         return (
             self._describe(index).focusable
             and not self._disabled(index)
-            and not self._hidden(index)
+            and not self._will_hide(index)
         )
 
     def _update_from(
@@ -1943,6 +1968,12 @@ struct UI(Drawable, Movable):
                 self._move_focus(push, from_gamepad=True)
                 # what focus lands on doesn't also take the push
                 self._pad_move = Vector.ZERO
+            elif not self._focus_visible:
+                # focus a click gave shows from here on, so the widget takes
+                # the push
+                self._focus_on(
+                    self._focused.value(), visible=True, from_gamepad=True
+                )
         if self._focused and self._describe(self._focused.value()).takes_typing:
             app.input._request_text_input()
 
@@ -2095,11 +2126,7 @@ struct UI(Drawable, Movable):
         for index in range(len(self._nodes)):
             if self._nodes[index].removed:
                 continue
-            var page = self._nodes[index].placement.page
-            if not page:
-                continue
-            var tabs = self._nodes[index].parent.value()
-            var unselected = page.value() != self._describe(tabs).selected
+            var unselected = self._unselected(index)
             if self._nodes[index].unselected != unselected:
                 self._nodes[index].unselected = unselected
                 changed = True
