@@ -181,9 +181,14 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         """Take `seconds` for a full run from now on. A run under way keeps
         the seconds it has already run, so its `progress` jumps to match: half
         a second into a one-second run is halfway, and becomes a quarter of
-        the way at two seconds. `seconds` must be more than 0, or the program
-        stops."""
+        the way at two seconds. A finished run stays finished, however long
+        `seconds` is. `seconds` must be more than 0, or the program stops."""
         _check_duration("Tween.set_duration", Float64(seconds), call_location())
+        if self.is_finished():
+            # Put the start too far back for any duration to reach past now.
+            # A paused run reads `_held` instead.
+            self._began = -Float64.MAX_FINITE
+            self._held = Float64.MAX_FINITE
         self._duration = Float64(seconds)
 
     def delay(self) -> Float64:
