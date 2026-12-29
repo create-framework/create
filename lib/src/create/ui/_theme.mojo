@@ -1254,7 +1254,11 @@ def _stepped(base: Color, toward: Color, step: Float64) -> Color:
 def _layer_opacity(base: Color, layer: Color, step: Float64) -> Float64:
     """The opacity at which `layer`, drawn over `base`, moves its OKLCH
     lightness by `step`: for a widget with no fill of its own, such as an
-    outlined button, whose state is a translucent layer over the surface."""
+    outlined button, whose state is a translucent layer over the surface. Both
+    count as opaque: the search is for a mix of their colours, so a
+    see-through panel's fill gives a layer as strong as a solid one's."""
+    var under = base.with(alpha=255)
+    var over = layer.with(alpha=255)
     var start = base.to_oklch()[0]
     var reach = abs(layer.to_oklch()[0] - start)
     if reach <= step:
@@ -1263,7 +1267,7 @@ def _layer_opacity(base: Color, layer: Color, step: Float64) -> Float64:
     var high = 1.0
     for _ in range(16):
         var middle = (low + high) / 2
-        if abs(base.lerp(layer, middle).to_oklch()[0] - start) >= step:
+        if abs(under.lerp(over, middle).to_oklch()[0] - start) >= step:
             high = middle
         else:
             low = middle
