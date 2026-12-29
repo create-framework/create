@@ -1,6 +1,7 @@
 # Requires SDL_AUDIO_DRIVER=dummy (set globally by the `test` pixi task) so
 # this runs without real audio hardware.
 
+from std.ffi import _Global
 from std.testing import (
     TestSuite,
     assert_almost_equal,
@@ -9,7 +10,9 @@ from std.testing import (
     assert_false,
 )
 from std.time import sleep
+from create._library import load_library
 from create.audio import Audio, Oscillator, Sound, Playback
+from create.audio._sdl_audio import SDL_INIT_AUDIO
 from create.audio._tap import _Tap, _postmix
 
 
@@ -428,6 +431,35 @@ def test_each_playback_is_measured_alone() raises -> None:
     assert_equal(audio.level(loud), 0.0)
     for band in audio.spectrum(loud, bands=4):
         assert_equal(band, 0.0)
+
+
+comptime _FreedOpen = _Global["test_audio_freed_open", _new_freed_open]
+"""Whether SDL's audio was still running when a tap was freed; -1 before one
+is."""
+
+
+def _new_freed_open() -> Int:
+    return -1
+
+
+def _note_tap_freed(mutex: Int) abi("C"):
+    """Stands in for a tap's `SDL_DestroyMutex`: notes whether audio is still
+    running."""
+    try:
+        var running = load_library("libSDL3", 0).call["SDL_WasInit", UInt32](
+            SDL_INIT_AUDIO
+        )
+        _FreedOpen.get_or_create_ptr()[] = 1 if running != 0 else 0
+    except:
+        pass
+
+
+def test_the_tap_outlives_the_device() raises -> None:
+    # The device's callback writes into the tap until the device is closed.
+    var audio = Audio()
+    audio._tap[].destroy = _note_tap_freed
+    _ = audio^
+    assert_equal(_FreedOpen.get_or_create_ptr()[], 0)
 
 
 def test_a_playback_is_measured_at_the_speed_it_plays() raises -> None:

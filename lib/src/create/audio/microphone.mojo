@@ -135,11 +135,12 @@ struct Microphone(Movable):
             pass
 
     def __deinit__(deinit self):
-        # Destroyed first: once it returns, the callback can't be running, so
-        # the listener may be freed.
         try:
             if self._stream != 0:
                 self._sdl.destroy_stream(self._stream)
             self._sdl.quit()
         except:
             pass
+        # Freed last: the callback writes into it until the stream is destroyed,
+        # and a field used no further is freed before the body runs.
+        _ = self._listener^
