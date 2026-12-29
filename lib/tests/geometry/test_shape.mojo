@@ -585,6 +585,11 @@ def test_area_and_center_hold_with_nearly_level_edges() raises -> None:
         _assert_point_near(shape.center(), r.position, 1e-2)
 
 
+def test_center_of_points_in_a_line_is_their_mean() raises -> None:
+    var line = Shape(Polygon((4.9, 8.82), (-4.5, -8.1), (-0.9, -1.62)))
+    _assert_point_near(line.center(), Point(-0.5 / 3, -0.9 / 3))
+
+
 def test_shapes_sharing_an_edge_intersect() raises -> None:
     # The left one's bounds round to end just short of 92.8.
     var left = Shape(Polygon((71.9, 0), (92.8, 0), (92.8, 9), (71.9, 9)))
