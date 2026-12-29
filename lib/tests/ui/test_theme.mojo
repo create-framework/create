@@ -52,6 +52,26 @@ def test_a_text_button_hovers_with_a_layer() raises -> None:
     assert_true(look.layer)
 
 
+def test_a_see_through_surface_keeps_the_hover_layer() raises -> None:
+    # The layer is as strong as over a solid surface of the same colour.
+    var theme = _Theme.default()
+    for solid in [Color.BLACK, Color(40, 60, 90)]:
+        var layers = List[UInt8]()
+        for alpha in [255, 60, 0]:
+            theme.surface = solid.with(alpha=alpha)
+            var look = theme.button(
+                Style(text_color=Color.WHITE).over(Button.TEXT),
+                40,
+                hovered=True,
+                pressed=False,
+                disabled=False,
+            )
+            layers.append(look.layer.value().fill_color.alpha)
+        assert_true(layers[0] > 0)
+        assert_equal(layers[1], layers[0])
+        assert_equal(layers[2], layers[0])
+
+
 def test_a_disabled_checkbox_fades() raises -> None:
     var theme = _Theme.default()
     var look = theme.checkbox(
