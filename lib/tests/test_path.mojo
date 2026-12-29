@@ -11,7 +11,7 @@ from std.testing import (
     assert_true,
 )
 
-from _saves import partial_files
+from _saves import partial_files, remove_saved
 from create._path import (
     _partial_file,
     _read_text_file,
@@ -29,8 +29,7 @@ def _fresh(name: String) raises -> String:
     """A path in this file's scratch folder, with nothing at it."""
     makedirs(_FOLDER, exist_ok=True)
     var path = String(_FOLDER, "/", name)
-    if exists(path) or islink(path):
-        remove(path)
+    remove_saved(path)
     return path
 
 
@@ -43,6 +42,14 @@ def _link(target: String, link: String):
     )
     _ = target_name^
     _ = link_name^
+
+
+def _set_permissions(path: String, permissions: Int):
+    var name = path.copy()
+    _ = external_call["chmod", Int32](
+        name.as_c_string_span().ptr(), UInt32(permissions)
+    )
+    _ = name^
 
 
 def test_a_write_reads_back() raises -> None:
@@ -65,17 +72,32 @@ def test_a_write_leaves_no_temporary_file() raises -> None:
 
 
 def test_a_failed_open_names_the_file_not_the_temporary_one() raises -> None:
-    # A name can be 255 bytes long at most, and the temporary file's is longer.
-    var path = _fresh("long" * 62)
+    if external_call["geteuid", UInt32]() == 0:
+        return  # root may write to any folder
+    var folder = String(_FOLDER, "/read_only")
+    makedirs(folder, exist_ok=True)
+    _set_permissions(folder, 0o500)
+    var path = folder + "/file.txt"
+    var message = String()
     try:
         _write_text_file(path, "hello")
     except e:
-        assert_equal(
-            String(e),
-            String("cannot open the file (file name too long): ", path),
-        )
-        return
-    raise Error("the write didn't raise")
+        message = String(e)
+    _set_permissions(folder, 0o700)
+    assert_equal(
+        message, String("cannot open the file (permission denied): ", path)
+    )
+
+
+def test_a_write_to_the_longest_name_works() raises -> None:
+    # A name can be 255 bytes long at most.
+    var path = _fresh("long" * 63 + "abc")
+    _write_text_file(path, "hello")
+    assert_equal(_read_text_file(path), "hello")
+    # The cut falls inside a character of two bytes.
+    path = _fresh("a" + "é" * 100)
+    _write_text_file(path, "hello")
+    assert_equal(_read_text_file(path), "hello")
 
 
 def test_a_write_creates_missing_folders() raises -> None:
@@ -104,11 +126,25 @@ def test_a_folder_that_cant_be_created_raises() raises -> None:
 def test_a_write_keeps_the_permissions() raises -> None:
     var path = _fresh("permissions.txt")
     _write_text_file(path, "old")
-    _ = external_call["chmod", Int32](
-        path.as_c_string_span().ptr(), UInt32(0o600)
-    )
-    _write_text_file(path, "new")
-    assert_equal(stat(path).st_mode & 0o777, 0o600)
+    # A read-only file is replaced too.
+    for permissions in [0o600, 0o400]:
+        _set_permissions(path, permissions)
+        _write_text_file(path, "new")
+        assert_equal(stat(path).st_mode & 0o777, permissions)
+
+
+def test_a_private_files_temporary_file_is_private() raises -> None:
+    var path = _fresh("private.txt")
+    _write_text_file(path, "old")
+    _set_permissions(path, 0o600)
+    var partial = _partial_file(path)
+    var before = stat(partial.path).st_mode & 0o777
+    with open(partial.path, "w") as file:
+        file.write("new")
+    var after = stat(partial.path).st_mode & 0o777
+    remove(partial.path)
+    assert_equal(before, 0o600)
+    assert_equal(after, 0o600)
 
 
 def test_a_write_through_a_link_keeps_the_link() raises -> None:
@@ -136,6 +172,17 @@ def test_a_write_through_a_link_to_a_missing_file_creates_it() raises -> None:
     assert_true(islink(first), "the first link is still a link")
     assert_true(islink(second), "the second link is still a link")
     assert_equal(_read_text_file(target), "new")
+
+
+def test_a_write_follows_forty_links_and_no_more() raises -> None:
+    var target = _fresh("chain_0.txt")
+    for i in range(1, 42):
+        var link = _fresh(String("chain_", i, ".txt"))
+        _link(String("chain_", i - 1, ".txt"), link)
+    with assert_raises(contains="too many levels of symbolic links"):
+        _write_text_file(String(_FOLDER, "/chain_41.txt"), "hello")
+    _write_text_file(String(_FOLDER, "/chain_40.txt"), "hello")
+    assert_equal(_read_text_file(target), "hello")
 
 
 def test_a_write_through_a_loop_of_links_raises() raises -> None:
@@ -169,6 +216,17 @@ def test_a_write_to_a_folders_path_creates_no_folder() raises -> None:
         ):
             _write_text_file(path, "hello")
         assert_false(exists(folder), "no folder is left")
+
+
+def test_a_write_to_an_existing_folders_path_raises() raises -> None:
+    var folder = String(_FOLDER, "/existing")
+    makedirs(folder + "/inner", exist_ok=True)
+    for ending in ["/", "/.", "/inner/.."]:
+        var path = folder + ending
+        with assert_raises(
+            contains=String("cannot open the file (is a directory): ", path)
+        ):
+            _write_text_file(path, "hello")
 
 
 def test_a_failed_replace_keeps_what_was_there() raises -> None:

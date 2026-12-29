@@ -14,7 +14,6 @@ from create._native import (
 )
 from create._path import (
     _caller_relative,
-    _file_open_error,
     _file_read_error,
     _open_file,
     _partial_file,
@@ -227,13 +226,6 @@ struct Sound(Copyable, ImplicitlyCopyable, Movable):
     def _save(self, path: String) raises:
         """`save`, to a path already resolved: the library's half."""
         var partial = _partial_file(path)
-        # Opened here first, so a file that can't be created raises the
-        # system's reason, as every other save does.
-        try:
-            var file = open(partial.path, "w")
-            file.close()
-        except e:
-            raise _file_open_error(path, e, opened=partial.path)
         try:
             SndFile().save(
                 partial.path,

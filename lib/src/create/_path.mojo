@@ -114,13 +114,15 @@ def _write_text_file(path: String, text: String) raises:
     half-written or empty one. A failed write removes the temporary file.
 
     A `path` that is a symbolic link saves to the file it links to, whether or
-    not that file exists yet, and the link stays. The new file keeps the old one's permissions.
+    not that file exists yet, and the link stays. The new file keeps the old
+    one's permissions.
     """
     var partial = _partial_file(path)
     var file: FileHandle
     try:
         file = open(partial.path, "w")
     except e:
+        _remove_if_there(partial.path)
         raise _file_open_error(path, e, opened=partial.path)
     var error: Optional[Error] = None
     try:
@@ -148,33 +150,82 @@ struct _PartialFile(Copyable):
     """The temporary file a save writes first, and the file it becomes."""
 
     var path: String
-    """The temporary file: `target`, a random part, then `.partial`."""
+    """The temporary file: `target`, its name cut short when it is long, a
+    random part, then `.partial`."""
     var target: String
     """The file being saved, with symbolic links followed."""
 
 
 def _partial_file(path: String) raises -> _PartialFile:
-    """The temporary file a save of `path` writes first, as
-    `_write_text_file` describes: beside the file `path` names, with any
-    missing folders on the way to it created. Once it is written and flushed
-    to the disk, `_replace_with_partial` moves it into place.
+    """Create the temporary file a save of `path` writes first, as
+    `_write_text_file` describes: empty, beside the file `path` names, with
+    any missing folders on the way to it created. Once it is written and
+    flushed to the disk, `_replace_with_partial` moves it into place.
 
     Each save has a temporary file of its own, so two saves of one file at
     once, from two programs or two threads, never write into each other's:
-    the file ends up as one of them, whole.
+    the file ends up as one of them, whole. It is never open to anyone the
+    file being saved is closed to, even while it is being written.
 
     A `path` that can only be a folder, such as one ending in `/`, raises
     before any folder is created.
     """
-    var target = _link_target(path)
-    var name = target[byte = target.rfind("/") + 1 :]
-    if name == "" or name == "." or name == "..":
+    # `path` is checked itself too: following it to a folder that exists drops
+    # the ending.
+    var target = path
+    if not _names_a_folder(path):
+        target = _link_target(path)
+    if _names_a_folder(target):
         raise Error("cannot open the file (is a directory): ", path)
-    var folder = String(target[byte = : target.rfind("/")])
+    var slash = target.rfind("/")
+    var folder = String(target[byte=:slash])
     if folder != "":
         _make_folder(folder)
-    var partial = String(target, ".", _random_name(), ".partial")
+    var partial = String(
+        target[byte = : slash + 1],
+        _shortened(String(target[byte = slash + 1 :])),
+        ".",
+        _random_name(path),
+        ".partial",
+    )
+    _create_partial(path, partial, target)
     return _PartialFile(partial^, target^)
+
+
+def _names_a_folder(path: String) -> Bool:
+    """Whether the way `path` ends means it can only be a folder."""
+    var name = path[byte = path.rfind("/") + 1 :]
+    return name == "" or name == "." or name == ".."
+
+
+def _shortened(name: String) -> String:
+    """`name`, or the start of a long one, so that the temporary file's name,
+    which adds to it, fits wherever the file's own does."""
+    var short = String()
+    for character in name.codepoint_slices():
+        if short.byte_length() + character.byte_length() > 100:
+            break
+        short += character
+    return short
+
+
+def _create_partial(path: String, partial: String, target: String) raises:
+    """Create `partial` empty, open to no one `target` is closed to, or with
+    the usual permissions when `target` doesn't exist yet. A failure raises,
+    naming `path`, the file being saved."""
+    var mode = 0o666
+    if exists(target):
+        # The owner may write it even when the old file is read-only.
+        mode = (stat(target).st_mode & 0o666) | 0o600
+    var name = partial.copy()
+    var descriptor = external_call["creat", Int32](
+        name.as_c_string_span().ptr(), UInt32(mode)
+    )
+    _ = name^
+    if descriptor < 0:
+        var reason = String(get_errno()).lower()
+        raise Error("cannot open the file (", reason, "): ", path)
+    _ = external_call["close", Int32](descriptor)
 
 
 def _link_target(path: String) raises -> String:
@@ -185,7 +236,7 @@ def _link_target(path: String) raises -> String:
     # `realpath` refuses a missing file, so its links are followed here, as
     # many as Linux follows before it takes them for a loop.
     var target = path
-    for _ in range(40):
+    for _ in range(41):  # the path itself, and what each of 40 links names
         if not islink(target):
             return target
         var link = _read_link(target)
@@ -213,16 +264,17 @@ def _read_link(path: String) raises -> String:
     return String(from_utf8_lossy=Span(buffer)[:length])
 
 
-def _random_name() raises -> String:
+def _random_name(path: String) raises -> String:
     """Eight random hexadecimal digits, from the system rather than
-    `std.random`, whose numbers are the same in every run."""
+    `std.random`, whose numbers are the same in every run. A failure raises,
+    naming `path`, the file being saved."""
     var bytes = List[UInt8](length=4, fill=0)
     var failed = external_call["getentropy", Int32](
         bytes.unsafe_ptr(), len(bytes)
     )
     if failed != 0:
         var reason = String(get_errno()).lower()
-        raise Error("cannot name a temporary file (", reason, ")")
+        raise Error("cannot name a temporary file (", reason, "): ", path)
     var digits = "0123456789abcdef"
     var name = String()
     for byte in bytes:

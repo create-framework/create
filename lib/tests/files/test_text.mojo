@@ -2,9 +2,9 @@
 
 from std.os import makedirs, remove
 from std.os.path import exists
-from std.testing import TestSuite, assert_equal, assert_false, assert_true
+from std.testing import TestSuite, assert_equal, assert_true
 
-from _saves import partial_files
+from _saves import partial_files, remove_saved
 from create import *
 
 comptime _FOLDER = "/tmp/create_test_text"
@@ -14,8 +14,7 @@ def _fresh(name: String) raises -> String:
     """A path in this file's scratch folder, with nothing at it."""
     makedirs(_FOLDER, exist_ok=True)
     var path = String(_FOLDER, "/", name)
-    if exists(path):
-        remove(path)
+    remove_saved(path)
     return path
 
 
