@@ -15,7 +15,7 @@ the [user guide](../../../../docs/guide/README.md) covers using it,
 | `headless.mojo`, `_headless_gpu.mojo` | `run_headless`, the same way, and its loops over an owned buffer, CPU and GPU |
 | `_driver.mojo` | `_Driver`, the program's `__init__` and `update` as C callbacks for the library's loops, and the layout of its state in a build for reloading; `_Host[P]`, which keeps the program; `_RunSettings`, the arguments passed across: a `RunSettings`, the title and `run_headless`'s `window_size` |
 | `_step.mojo` | `first_step` (frame 1: `__init__` through the driver, then the frame's body on the same canvas, keeping the style `__init__` left as every frame's starting style and resetting the transforms between them) and `step`, every later frame; both run `_frame`, the frame's body, which reads the actions (`app.input._read_actions`) before `update` and acts on the built-in ones (`app._apply_builtin_actions`: full screen, quit) after it, from every player's map, unless text is being typed or a widget used the key (`app.input._use_keys`); it notes whether `update` drew anything (`Canvas._drew`) in the state's `drew` |
-| `_window_loop.mojo` | Shared by both windowed loops over `NativeWindow`: `_wait_if_idle` (the on-demand wait, before the events), `_ShownFrame` (whether the last image fits the frame), `_apply_window_dials` (title, resizable, cursor; sent before presenting), `_apply_window_mode` (after presenting), `_finish_frame` (rumble, frame-rate cap, holding a frame that didn't wait for the display to its rate) |
+| `_window_loop.mojo` | Shared by both windowed loops over `NativeWindow`: `_wait_if_idle` (the on-demand wait, before the events), `_ShownFrame` (whether the last image fits the frame), `_has_size` (whether the window has its real size, before frame 1), `_apply_window_dials` (title, resizable, cursor; sent before presenting), `_apply_window_mode` (after presenting), `_finish_frame` (rumble, frame-rate cap, holding a frame that didn't wait for the display to its rate) |
 | `_reload.mojo`, `_kept_window.mojo`, `_launcher.mojo` | Reloading a program: whether a newer build of it is announced, and going on in its code with the program's state (`_goes_on`); the window one run leaves open for the next; and the loop that runs each build from its library |
 | `_layout.mojo` | `_Layout`, how the types a program's state reaches are laid out, described as the program compiles; `difference` names a type that two builds lay out differently, and `unknown` a field whose type can't be compared |
 | `window_mode.mojo`, `cursor.mojo` | The settings' enums: `WindowMode`, `Cursor` |
@@ -242,9 +242,9 @@ returns how long the switch and the wait took, which the loop passes to the next
 waited time, so neither reaches `app.time.delta`. The switch can wait too: on X11, `set_mode` waits
 for the title bar before it maximizes a window, for at most a second, or five while the window
 manager has the window hidden to add it. Fullscreen can also fire a bogus `(1, 1)` resize first,
-which `_wait_for_dimensions` pumps past. A size can still settle late (`SDL_SyncWindow` gives up,
-the 250 ms run out, or an X11 GPU window leaving fullscreen settles a frame late), so the loop
-re-reads dimensions every frame.
+which `_wait_for_dimensions` pumps past (`_has_size`). In the other modes, 1 by 1 is a real size. A
+size can still settle late (`SDL_SyncWindow` gives up, the 250 ms run out, or an X11 GPU window
+leaving fullscreen settles a frame late), so the loop re-reads dimensions every frame.
 
 **A graphics device needs SDL's video running**, from before the `GPURenderer` is built until after
 it is gone. `run_gpu` has it from its `GPUWindow`, and `_run_headless_gpu`, which opens no window,

@@ -121,6 +121,21 @@ struct _ShownFrame(Movable):
         )
 
 
+def _has_size(
+    view: Viewport, window: Tuple[Int, Int], mode: WindowMode
+) -> Bool:
+    """Whether `view` was mapped from a size the window really has, so frame 1
+    can be drawn. `window` is the window's own size, its `window_size()`.
+
+    A window without an area leaves the view at 0 pixels, and a fullscreen one
+    can report 1 by 1 before its real size. In any other mode that size is
+    real: a design of 1 by 1 opens such a window. The window's own size is
+    compared, since 1 by 1 is more pixels than that on a scaled display."""
+    if view.pixel_w < 1 or view.pixel_h < 1:
+        return False
+    return mode != WindowMode.FULLSCREEN or window[0] > 1 or window[1] > 1
+
+
 def _wait_if_idle[
     W: NativeWindow
 ](

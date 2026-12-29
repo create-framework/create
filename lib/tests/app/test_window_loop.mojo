@@ -14,6 +14,7 @@ from create.app._window_loop import (
     _FramePacer,
     _apply_window_dials,
     _frame_rate_cap,
+    _has_size,
     _reset_window,
     _apply_window_mode,
     _ShownFrame,
@@ -404,6 +405,25 @@ def test_an_idle_loop_waits_for_an_event() raises -> None:
     var applied = _AppliedWindow(app)
     assert_equal(_wait_if_idle(win, applied, app, False), 5_000_000)
     assert_equal(win.waits, [-1])
+
+
+def _view(pixel_w: Int, pixel_h: Int) -> Viewport:
+    var view = Viewport()
+    view.set_size(pixel_w, pixel_h)
+    return view
+
+
+def test_a_window_one_pixel_wide_or_high_has_a_size() raises -> None:
+    for mode in [WindowMode.WINDOWED, WindowMode.FULLSCREEN]:
+        assert_false(_has_size(Viewport(), (80, 80), mode))
+        assert_true(_has_size(_view(1, 80), (1, 80), mode))
+        assert_true(_has_size(_view(80, 1), (80, 1), mode))
+    # What a fullscreen window reports before its real size, on a display at
+    # 100% and on one at 200%.
+    for pixels in [1, 2]:
+        var view = _view(pixels, pixels)
+        assert_true(_has_size(view, (1, 1), WindowMode.WINDOWED))
+        assert_false(_has_size(view, (1, 1), WindowMode.FULLSCREEN))
 
 
 def test_an_idle_loop_waits_until_the_time_asked_for() raises -> None:
