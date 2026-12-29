@@ -504,6 +504,18 @@ def test_oklch_too_vivid_keeps_its_lightness_and_hue() raises -> None:
     assert_true(lch[1] > 0.15)  # still as colourful as fits
 
 
+def test_oklch_any_chroma_too_vivid_gives_the_same_colour() raises -> None:
+    for hue in range(0, 360, 30):
+        var expected = Color.oklch(0.7, 0.4, hue)
+        assert_true(expected.to_oklch()[1] > 0.1)
+        for chroma in [0.5, 1e3, 1e7, 1e300, Float64(1) / 0]:
+            assert_equal(Color.oklch(0.7, chroma, hue), expected)
+        for chroma in [Float32(0.5), 1e7, 1e30, Float32(1) / 0]:
+            assert_equal(
+                Color32.oklch(0.7, chroma, hue), Color32.oklch(0.7, 0.4, hue)
+            )
+
+
 def test_equal_oklch_lightness_looks_equally_light() raises -> None:
     # The point of OKLCH: a yellow and a blue at one lightness are about as
     # light as each other, which HSV's value can't promise.
