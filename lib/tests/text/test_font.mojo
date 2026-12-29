@@ -514,20 +514,51 @@ def test_a_grey_bitmap_glyph_spans_the_full_range() raises -> None:
     assert_true(eight.render(ord("A"), 16).pixels == eight_bit)
 
 
-def _assert_bitmap_metrics(face: _Face) raises:
-    assert_equal(face.ascender, 13)
-    assert_equal(face.descender, -3)
-    assert_equal(face.line_height, 16)
+def _assert_metrics(
+    face: _Face, ascender: Int, descender: Int, line_height: Int
+) raises:
+    assert_equal(face.ascender, ascender)
+    assert_equal(face.descender, descender)
+    assert_equal(face.line_height, line_height)
 
 
-def test_a_bitmap_face_keeps_its_metrics_at_a_size_it_lacks() raises -> None:
+def test_a_bitmap_face_scales_its_metrics_to_a_size_it_lacks() raises -> None:
     # Opened at a size it lacks, and moved to others and back.
-    var face = _bitmap_face("metrics", 40, 1, 8, ["FF"])
-    _assert_bitmap_metrics(face)
-    for size in [16, 9, 100]:
-        face._set_size(size)
-        _assert_bitmap_metrics(face)
-        assert_equal(face.render(ord("A"), size).width, 8)
+    var face = _bitmap_face("metrics", 32, 1, 8, ["FF"])
+    _assert_metrics(face, 26, -6, 32)
+    face._set_size(16)
+    _assert_metrics(face, 13, -3, 16)
+    face._set_size(8)
+    _assert_metrics(face, 7, -2, 8)
+    face._set_size(16)
+    _assert_metrics(face, 13, -3, 16)
+
+
+def test_a_bitmap_glyph_doubles_with_hard_edges() raises -> None:
+    var face = _bitmap_face("doubled", 16, 1, 3, ["A0", "40"])
+    var g = face.render(ord("A"), 32)
+    assert_equal(g.width, 6)
+    assert_equal(g.height, 4)
+    assert_equal(g.bearing_x, 0)
+    assert_equal(g.bearing_y, 4)
+    assert_equal(g.advance_x, 22)
+    var expected: List[String] = ["##..##", "##..##", "..##..", "..##.."]
+    for y in range(4):
+        for x in range(6):
+            var coverage: UInt8 = 255 if expected[y][byte=x] == "#" else 0
+            assert_equal(g.pixels[y * 6 + x], coverage, String(x, ", ", y))
+
+
+def test_a_bitmap_glyph_shrinks_to_the_average_it_covers() raises -> None:
+    # Three rows, so the top row of the result is half empty.
+    var face = _bitmap_face("halved", 16, 1, 4, ["F0", "C0", "80"])
+    var g = face.render(ord("A"), 8)
+    assert_equal(g.width, 2)
+    assert_equal(g.height, 2)
+    assert_equal(g.bearing_y, 2)
+    assert_equal(g.advance_x, 6)
+    var halved: List[UInt8] = [128, 128, 191, 0]
+    assert_true(g.pixels == halved)
 
 
 def main() raises:
