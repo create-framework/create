@@ -570,5 +570,20 @@ def test_a_sector_holds_a_shape_in_its_wedge_only() raises -> None:
     assert_true(wide.contains(_square(Point(-10, 10), 10)))
 
 
+def test_area_and_center_hold_with_nearly_level_edges() raises -> None:
+    # A rounded corner found through `cos` and `sin` ends a rounding error
+    # off its edge's height, so the edge is nearly level but not quite.
+    var rectangles: List[Rectangle] = [
+        Rectangle((-51.9, 45), 27, 14, corner_radius=4),
+        Rectangle((-48.4, -52), 32, 14, corner_radius=2),
+        Rectangle((5.8, 10.5), 76, 62, corner_radius=5),
+        Rectangle((2.2, -42.6), 26, 48, corner_radius=5),
+    ]
+    for r in rectangles:
+        var shape = Shape(r)
+        assert_almost_equal(shape.area(), r.area(), rtol=1e-3)
+        _assert_point_near(shape.center(), r.position, 1e-2)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

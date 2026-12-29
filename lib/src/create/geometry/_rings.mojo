@@ -283,16 +283,24 @@ def _boundary_meets[E: _Edges](region: E, a: Arc) -> Bool:
     return False
 
 
+def _reads_across_y(e: Line) -> Bool:
+    """Whether the sides of `e` are above and below it, rather than left and
+    right: it runs further across than up. A ray leaving a nearly horizontal
+    edge sideways runs along it, and the rounding of a point on it could
+    take the ray past the wrong side of the edge's end."""
+    return abs(e.end.x - e.start.x) > abs(e.end.y - e.start.y)
+
+
 def _sides[E: _Edges](region: E, i: Int, p: Point) -> Tuple[Bool, Bool]:
     """Whether the region is inside just left of edge `i` at `p`, and just
     right of it, facing along the edge; `p` is a point on it but on no edge
     crossing it. The windings just either side are exact: rays from there
     cross the same edges as the ray from `p`, save that the one from the
-    left also crosses every edge running along edge `i` through `p`. A
-    horizontal edge has no left in x, so its sides are read across in y,
-    the axes swapped."""
+    left also crosses every edge running along edge `i` through `p`. The
+    sides of an edge that runs further across than up are read across in y,
+    the axes swapped (`_reads_across_y`)."""
     var e = region._edge(i)
-    var swap = e.start.y == e.end.y
+    var swap = _reads_across_y(e)
     var counts = (0, 0)
     for j in range(region._edge_count()):
         _count_side(region, e, swap, p, i, j, counts)
@@ -305,9 +313,9 @@ def _sides_near[
     Bool, Bool
 ]:
     """`_sides`, reading only the edges in `p`'s band: across y, or across
-    x for a horizontal edge, whose sides are read across in y."""
+    x for an edge whose sides are read across in y."""
     var e = region._edge(i)
-    var swap = e.start.y == e.end.y
+    var swap = _reads_across_y(e)
     var counts = (0, 0)
     ref bands = across_x if swap else across_y
     for j in bands.bands[bands.band(p.x if swap else p.y)]:
