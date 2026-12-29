@@ -178,6 +178,19 @@ def test_timestamps_count_seconds() raises -> None:
     assert_equal(later - DateTime(2027, 1, 12).timestamp(), 1.5)
 
 
+def test_a_timestamp_can_be_a_second_before_1970() raises -> None:
+    # -1 is also what libc gives for a date it can't hold.
+    var d = DateTime.from_timestamp(-1)
+    assert_equal(d.timestamp(), -1.0)
+
+
+def test_a_timestamp_holds_a_year_far_away() raises -> None:
+    # Its seconds are below 2**53, so a `Float64` holds them exactly in any
+    # time zone.
+    var d = DateTime(200_000_000, 6, 1)
+    assert_equal(String(DateTime.from_timestamp(d.timestamp())), String(d))
+
+
 def test_a_timestamp_keeps_its_fraction_as_milliseconds() raises -> None:
     var start = DateTime(2027, 1, 12).timestamp()
     var d = DateTime.from_timestamp(start + 2.75)

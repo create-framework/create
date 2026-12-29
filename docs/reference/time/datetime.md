@@ -116,8 +116,12 @@ is what to keep in a save file: `DateTime.from_timestamp` reads it
 back. `target.timestamp() - now.timestamp()` is the seconds left
 until `target`, for a countdown. On the night the clocks change, a
 time the clocks skip is taken as the time an hour later, and a time
-they repeat as either of the two. A field outside its range stops
-the program.
+they repeat as either of the two. A field outside its range, or a
+year too far from 1970 for the system's calendar, stops the program.
+
+It is exact to the millisecond for more than 200,000 years either
+side of 1970. Further away, a `Float64` can't hold every moment, so
+the timestamp is rounded to one it can.
 
 ### `weekday`
 

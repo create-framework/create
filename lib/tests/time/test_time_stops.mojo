@@ -125,5 +125,16 @@ def test_timestamp_needs_every_field_in_range() raises:
     )
 
 
+def test_timestamp_needs_a_year_the_calendar_holds() raises:
+    assert_stops(
+        "stops_time.mojo",
+        "timestamp-year",
+        (
+            "DateTime.timestamp: year must be one the system's calendar can"
+            " hold, got 4294969196"
+        ),
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

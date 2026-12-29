@@ -24,6 +24,9 @@ def main() raises:
         _ = DateTime(2026, 4, 31).timestamp()
     elif which == "timestamp-minute":
         _ = DateTime(2026, 4, 30, 0, -5).timestamp()
+    elif which == "timestamp-year":
+        # Past an `int`: cut down to one, it would read as 1900.
+        _ = DateTime(1900 + 2**32, 1, 1).timestamp()
     elif which == "format-code":
         _ = DateTime(2026, 1, 1, 0, 0, 0, 0).format("%H:%Q")
     elif which == "format-lone-percent":
