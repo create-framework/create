@@ -15,6 +15,7 @@ from std.ffi import _DLHandle
 
 from create._bytes import cstr as _cstr
 from create._library import load_library
+from ._pcm import _append_pcm
 
 comptime SFM_READ: Int32 = 0x10
 comptime SFM_WRITE: Int32 = 0x20
@@ -95,16 +96,15 @@ struct SndFile:
         # Read until there is no more, rather than as many frames as the header
         # says: a FLAC written to a pipe doesn't say, and a header can be wrong.
         var samples = List[Int16]()
-        var chunk = List[Int16](length=_CHUNK_FRAMES * Int(channels), fill=0)
+        var chunk = List[Float32](length=_CHUNK_FRAMES * Int(channels), fill=0)
         var read_frames: Int64
         while True:
-            read_frames = self.lib.call["sf_readf_short", Int64](
+            read_frames = self.lib.call["sf_readf_float", Int64](
                 handle, chunk.unsafe_ptr(), Int64(_CHUNK_FRAMES)
             )
             if read_frames <= 0:
                 break
-            for i in range(Int(read_frames) * Int(channels)):
-                samples.append(chunk[i])
+            _append_pcm(samples, chunk, Int(read_frames) * Int(channels))
         if read_frames < 0 or self.lib.call["sf_error", Int32](handle) != 0:
             var reason = self.lib.call[
                 "sf_strerror", Pointer[UInt8, MutUntrackedOrigin]

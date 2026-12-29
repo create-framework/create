@@ -141,6 +141,27 @@ def test_load_a_flac_that_does_not_give_its_length() raises -> None:
         assert_equal(loaded._samples[][i], sound._samples[][i])
 
 
+def test_load_clips_a_peak_above_full_scale() raises -> None:
+    # OGG and MP3 give back a wave clipped at full scale with peaks a little
+    # above it. Wrapped round, one would jump to the other end of the range.
+    var samples = List[Float64](capacity=22050)
+    for i in range(22050):
+        samples.append(3.0 * sin(TAU * 200.0 * Float64(i) / 44100.0))
+    var sound = Sound.from_samples(samples)
+    for extension in [".ogg", ".mp3"]:
+        var path = _scratch(String("loud", extension))
+        sound.save(path)
+        var loaded = Sound.load(path)
+        var peak = 0.0
+        var jump = 0.0
+        for frame in range(1, loaded.frame_count()):
+            var sample = loaded.sample(frame)
+            peak = max(peak, abs(sample))
+            jump = max(jump, abs(sample - loaded.sample(frame - 1)))
+        assert_equal(peak, 1.0)
+        assert_true(jump < 0.5, String(extension, ": ", jump))
+
+
 def test_load_dispatches_on_magic_bytes_not_extension() raises -> None:
     # tone_disguised.flac holds tone.wav's exact bytes under a `.flac` name --
     # `load` dispatches on the RIFF magic, not the extension, so this must
