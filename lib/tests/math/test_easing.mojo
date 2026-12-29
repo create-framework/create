@@ -8,7 +8,7 @@ from create.math.easing import Easing, ease
 
 
 # --- ease: endpoints ---------------------------------------------------------
-# Every curve must pin 0 to 0 and 1 to 1, whatever it does between.
+# Every curve must pin 0 to 0 and 1 to 1 exactly, whatever it does between.
 
 
 def _all_curves() -> List[Easing]:
@@ -40,12 +40,14 @@ def _all_curves() -> List[Easing]:
 
 def test_ease_every_curve_starts_at_zero() raises -> None:
     for curve in _all_curves():
-        assert_almost_equal(ease(curve, 0.0), 0.0, atol=1e-9)
+        assert_equal(ease(curve, 0.0), 0.0)
+        assert_equal(ease(curve, Float32(0)), 0.0)
 
 
 def test_ease_every_curve_ends_at_one() raises -> None:
     for curve in _all_curves():
-        assert_almost_equal(ease(curve, 1.0), 1.0, atol=1e-9)
+        assert_equal(ease(curve, 1.0), 1.0)
+        assert_equal(ease(curve, Float32(1)), 1.0)
 
 
 def test_ease_every_curve_is_finite_across_the_run() raises -> None:

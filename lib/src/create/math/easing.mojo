@@ -184,6 +184,11 @@ def _ease[dtype: DType, //](curve: Easing, t: NumberOf[dtype]) -> Scalar[dtype]:
     comptime assert dtype.is_floating_point(), "a curve is a float"
     var x = clamp(t._value, 0.0, 1.0)
 
+    # Every curve keeps the endpoints. Answered here, since rounding leaves
+    # some of the formulas just beside 0 or 1 there.
+    if x == 0.0 or x == 1.0:
+        return x
+
     if curve == Easing.LINEAR:
         return x
 
@@ -216,18 +221,10 @@ def _ease[dtype: DType, //](curve: Easing, t: NumberOf[dtype]) -> Scalar[dtype]:
         return -(cos(PI * x) - 1.0) / 2.0
 
     if curve == Easing.IN_EXPONENTIAL:
-        if x == 0.0:
-            return 0.0
         return pow(Scalar[dtype](2.0), 10.0 * x - 10.0)
     if curve == Easing.OUT_EXPONENTIAL:
-        if x == 1.0:
-            return 1.0
         return 1.0 - pow(Scalar[dtype](2.0), -10.0 * x)
     if curve == Easing.IN_OUT_EXPONENTIAL:
-        if x == 0.0:
-            return 0.0
-        if x == 1.0:
-            return 1.0
         if x < 0.5:
             return pow(Scalar[dtype](2.0), 20.0 * x - 10.0) / 2.0
         return (2.0 - pow(Scalar[dtype](2.0), -20.0 * x + 10.0)) / 2.0
@@ -245,28 +242,16 @@ def _ease[dtype: DType, //](curve: Easing, t: NumberOf[dtype]) -> Scalar[dtype]:
         return (u * u * ((_BACK_2 + 1.0) * u + _BACK_2) + 2.0) / 2.0
 
     if curve == Easing.IN_ELASTIC:
-        if x == 0.0:
-            return 0.0
-        if x == 1.0:
-            return 1.0
         return -pow(Scalar[dtype](2.0), 10.0 * x - 10.0) * sin(
             (10.0 * x - 10.75) * _ELASTIC_1
         )
     if curve == Easing.OUT_ELASTIC:
-        if x == 0.0:
-            return 0.0
-        if x == 1.0:
-            return 1.0
         return (
             pow(Scalar[dtype](2.0), -10.0 * x)
             * sin((10.0 * x - 0.75) * _ELASTIC_1)
             + 1.0
         )
     if curve == Easing.IN_OUT_ELASTIC:
-        if x == 0.0:
-            return 0.0
-        if x == 1.0:
-            return 1.0
         var s = sin((20.0 * x - 11.125) * _ELASTIC_2)
         if x < 0.5:
             return -(pow(Scalar[dtype](2.0), 20.0 * x - 10.0) * s) / 2.0
