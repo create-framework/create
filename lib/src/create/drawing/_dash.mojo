@@ -1159,10 +1159,7 @@ def _crosses_itself(paths: List[List[Point]], closed: Int) -> Bool:
             var b = path[(i + 1) % n]
             segments.append(_Segment(a, b, min(a.y, b.y), max(a.y, b.y), k, i))
 
-    def lower(s: _Segment, t: _Segment) -> Bool:
-        return s.low < t.low
-
-    sort(segments, lower)
+    sort(segments, lambda (s, t): s.low < t.low)
     for x in range(len(segments)):
         ref s = segments[x]
         for z in range(x + 1, len(segments)):

@@ -280,10 +280,7 @@ def _sweep(
     layer but the polygon's is a band, or with `outlines` the polygon's
     outline offset by `outer` or `inner` itself."""
 
-    def starts_lower(a: _Edge, b: _Edge) -> Bool:
-        return a.y0 < b.y0
-
-    sort(edges, starts_lower)
+    sort(edges, lambda (a, b): a.y0 < b.y0)
     # A sweep upwards, one slab at a time. The edges spanning the slab are
     # carried from one to the next in their order across it, which changes
     # little, so sorting them stays cheap.
@@ -1062,10 +1059,7 @@ def _loops_meet(loops: List[List[Point]]) -> Bool:
             var b = loop[(i + 1) % n]
             segments.append(_Segment(a, b, min(a.y, b.y), max(a.y, b.y), k, i))
 
-    def lower(s: _Segment, t: _Segment) -> Bool:
-        return s.low < t.low
-
-    sort(segments, lower)
+    sort(segments, lambda (s, t): s.low < t.low)
     for x in range(len(segments)):
         ref s = segments[x]
         for z in range(x + 1, len(segments)):
@@ -1234,10 +1228,7 @@ def _rim_corners(
             runs.append(_Run(first, k, ends[first].number))
             first = k
 
-    def appears_first(a: _Run, b: _Run) -> Bool:
-        return a.number < b.number
-
-    sort(runs, appears_first)
+    sort(runs, lambda (a, b): a.number < b.number)
     var corners = List[_RimCorner](capacity=len(runs))
     for run in runs:
         var p = ends[run.start].point
