@@ -341,12 +341,34 @@ def test_a_modifier_let_go_before_the_frame_ends_still_counts() raises:
     app.input._key_up(Key.LEFT_CTRL)
     _read(app)
     assert_true(app.input.just_pressed("save"))
+    assert_true(app.input.is_pressed("save"))
+    assert_false(app.input.just_released("save"))
     assert_false(app.input.is_pressed("down"))
     # S is still held, on its own from here.
     _next_frame(app)
     _read(app)
     assert_true(app.input.just_pressed("down"))
     assert_false(app.input.just_pressed("save"))
+    assert_true(app.input.just_released("save"))
+
+
+def test_a_key_bound_with_and_without_a_modifier_presses_once() raises:
+    var app = App()
+    app.input.bind("fire", Key.S, Binding(Key.S, ctrl=True))
+    _press(app, Key.LEFT_CTRL)
+    _next_frame(app)
+    app.input._key_down(Key.S)
+    app.input._key_up(Key.LEFT_CTRL)
+    _read(app)
+    assert_true(app.input.just_pressed("fire"))
+    assert_true(app.input.is_pressed("fire"))
+    assert_false(app.input.just_released("fire"))
+
+    _next_frame(app)
+    _read(app)
+    assert_false(app.input.just_pressed("fire"))
+    assert_true(app.input.is_pressed("fire"))
+    assert_false(app.input.just_released("fire"))
 
 
 def _bind_move(mut app: App):
