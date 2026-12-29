@@ -31,6 +31,7 @@ from ._window_loop import (
     _apply_window_mode,
     _FramePacer,
     _finish_frame,
+    _has_size,
     _idle_ms,
     _ShownFrame,
     _wait_if_idle,
@@ -92,7 +93,9 @@ def _wait_for_dimensions(
     # Same bogus (1, 1) as the windowed loop: pump until the size is usable.
     win.settle()
     _ = _update_dimensions(win, state, app)
-    while state._view.width <= 1 or state._view.height <= 1:
+    while not _has_size(
+        state._view, win.window_size(), app.window._window_mode
+    ):
         _ = win.events()
         _ = _update_dimensions(win, state, app)
 
