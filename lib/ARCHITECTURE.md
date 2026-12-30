@@ -197,6 +197,10 @@ The rules behind it, and what each one buys:
 
 - **`_platform`** is `app`'s platform layer, inside it as `app/_platform`. It imports nothing from
   `create` but `_library`, nothing outside `app` uses it, and nothing re-exports it.
+- **`drawing/_gpu_shading.mojo`** is the only file that imports `max`, Modular's package that runs
+  code on the graphics card, as `_platform` is the only one that calls SDL's window functions. It
+  imports nothing from `create`. A change of the package a shader runs through then stays in that
+  file. The `max-import` rule checks it.
 - **`input`** sits in the application layer beside `app`, the code that fills it, so nothing in
   drawing, media and data or Core can depend on what the user did. `Input` is plain state: `app`'s
   `apply_events` folds each window event in through one `_`-prefixed method per kind, so `input`

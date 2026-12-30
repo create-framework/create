@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from scripts.lint.core import File, file_from_text
-from scripts.lint.rules.layering import layering, layering_doc, owner
+from scripts.lint.rules.layering import layering, layering_doc, max_import, owner
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -25,6 +25,33 @@ def source_files() -> list:
         File(str(path.relative_to(ROOT)), _text=path.read_text())
         for path in sorted((ROOT / "lib" / "src" / "create").rglob("*.mojo"))
     ]
+
+
+class MaxImportTest(unittest.TestCase):
+    def found(self, name: str, text: str) -> list:
+        file = file_from_text("lib/src/create/drawing/" + name, text)
+        return [(f.line, f.message) for f in max_import([file])]
+
+    def test_the_gpu_shading_file_may_import_max(self):
+        self.assertEqual(
+            self.found("_gpu_shading.mojo", "from max.gpu.host import DeviceContext\n"), []
+        )
+
+    def test_another_file_may_not_import_max(self):
+        for line in ("from max.gpu import global_idx", "import max", "import max.gpu"):
+            found = self.found("_shade.mojo", "x = 1\n" + line + "\n")
+            self.assertEqual(len(found), 1, line)
+            self.assertEqual(found[0][0], 2)
+            self.assertIn("only drawing/_gpu_shading.mojo imports max", found[0][1])
+
+    def test_a_name_that_starts_with_max_passes(self):
+        self.assertEqual(self.found("_shade.mojo", "from maximum import largest\n"), [])
+
+    def test_the_gpu_shading_file_may_not_import_create(self):
+        for line in ("from create.math import sin", "from ._command import RenderCommand"):
+            found = self.found("_gpu_shading.mojo", line + "\n")
+            self.assertEqual(len(found), 1, line)
+            self.assertIn("imports nothing from create", found[0][1])
 
 
 class LayeringTest(unittest.TestCase):
