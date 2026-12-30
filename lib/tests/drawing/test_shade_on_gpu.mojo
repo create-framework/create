@@ -4,10 +4,19 @@
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
+from create._native import at, hand_over, take
+from create.drawing._frame_planner import FramePlanner
 from create.drawing._gpu_shading import has_device
 from create.drawing._raster import _PlacedShader
 from create.drawing._shade import shade_rect, shade_rect_on_gpu
-from create.drawing._shader_paint import _ShaderPaint
+from create.drawing._shader_paint import (
+    _ShadeOnGPUCallback,
+    _ShadeRect,
+    _ShadeRow,
+    _ShaderCell,
+    _ShaderPaint,
+)
+from std.memory import ArcPointer
 from create.image._source import _Source
 from create.math._transform32 import _Transform32
 
@@ -121,6 +130,83 @@ def test_a_translucent_tint() raises -> None:
 
 def test_an_empty_rectangle() raises -> None:
     assert_false(shade_rect_on_gpu(_placed(_Across()), 0, 0, 0, 10))
+
+
+# The planner's choice, checked with shaders that say which device was asked: one
+# byte of 1 from the CPU's function, and of 2 from the card's.
+
+
+def _on_cpu(calls: Int, row: Int) abi("C"):
+    ref r = at[_ShadeRow](row)
+    for i in range(r.count * 4):
+        r.colors[unsafe_offset=i] = 1
+
+
+def _on_gpu(calls: Int, rect: Int, pixels: Int, error: Int) abi("C") -> Bool:
+    at[Int](calls) += 1
+    ref r = at[_ShadeRect](rect)
+    for i in range(r.width * r.height * 4):
+        at[UInt8](pixels + i) = 2
+    return True
+
+
+def _fails(calls: Int, rect: Int, pixels: Int, error: Int) abi("C") -> Bool:
+    at[Int](calls) += 1
+    at[String](error) = "the test's error"
+    return False
+
+
+def _no_card(calls: Int, rect: Int, pixels: Int, error: Int) abi("C") -> Bool:
+    at[Int](calls) += 1
+    return False
+
+
+def _keeps(calls: Int) abi("C"):
+    """The test frees the count itself."""
+    pass
+
+
+def _fake(calls: Int, on_gpu: _ShadeOnGPUCallback) -> _PlacedShader:
+    var paint = _ShaderPaint(
+        _cell=ArcPointer(_ShaderCell(calls, _keeps)),
+        _shade=_on_cpu,
+        _shade_on_gpu=on_gpu,
+    )
+    return _PlacedShader(
+        paint, _Transform32(), _Transform32(), _Source.none(), Color.WHITE
+    )
+
+
+def test_the_planner_shades_on_the_card_from_16_by_16_pixels() raises -> None:
+    var calls = hand_over(0)
+    var shader = _fake(calls, _on_gpu)
+    var planner = FramePlanner()
+    assert_equal(planner._shaded(shader, 0, 0, 16, 16)[0], 1, "switched off")
+    planner.shades_on_gpu = True
+    assert_equal(planner._shaded(shader, 0, 0, 16, 16)[0], 2)
+    assert_equal(planner._shaded(shader, 0, 0, 64, 4)[0], 2)
+    assert_equal(planner._shaded(shader, 0, 0, 16, 15)[0], 1, "too small")
+    assert_true(planner.shades_on_gpu)
+    assert_equal(take[Int](calls), 2)
+
+
+def _check_stops_trying(on_gpu: _ShadeOnGPUCallback) raises:
+    var calls = hand_over(0)
+    var shader = _fake(calls, on_gpu)
+    var planner = FramePlanner()
+    planner.shades_on_gpu = True
+    for _ in range(3):
+        assert_equal(planner._shaded(shader, 0, 0, 100, 100)[0], 1)
+    assert_false(planner.shades_on_gpu)
+    assert_equal(take[Int](calls), 1)
+
+
+def test_the_planner_stops_trying_after_a_failure() raises -> None:
+    _check_stops_trying(_fails)
+
+
+def test_the_planner_stops_trying_with_no_card() raises -> None:
+    _check_stops_trying(_no_card)
 
 
 def main() raises:

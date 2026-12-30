@@ -41,6 +41,7 @@ renders nothing at all.
 from std.collections import Dict, Optional
 from std.math import ceil, floor
 from std.memory import ArcPointer, unsafe_memcpy
+from std.sys import stderr
 
 from create.math.transform import Transform
 
@@ -109,7 +110,8 @@ from ._tessellate import (
     emit_image,
     emit_mapped_glyph,
 )
-from ._shade import placed_shader, shade_rect
+from ._raster import _PlacedShader
+from ._shade import placed_shader, shade_rect, shade_rect_on_gpu
 from create.image._source import _Source
 from create.math._transform32 import _Transform32
 from ._stroke import aligned_stroke, stroke_offset
@@ -142,6 +144,14 @@ comptime _RAMP_ROWS = 256
 """Gradient ramps the ramp texture holds at once, one per row. A frame with
 more distinct gradients than this starts a segment and the texture over, so it
 still renders, at a draw call per refill."""
+
+comptime _GPU_SHADED_PIXELS = 16 * 16
+"""The fewest pixels a shader's rectangle has to be shaded on the graphics card.
+Copying to and from the card takes 20 to 40 microseconds however small the
+rectangle. For a cheap shader, the CPU is quicker than that up to about 50 by 50
+pixels, but only by those microseconds. For a heavy one it is much slower
+already at 16 by 16: 570 microseconds for 240 sines and cosines a pixel. A
+shader's cost isn't known before it runs, so this favours the heavy one."""
 
 comptime ATLAS_SIZE = 1024
 """The glyph atlas is square and fixed: a resize would have to re-pack and
@@ -333,6 +343,10 @@ struct FramePlanner(Movable):
     var grid: Int
     """The samples along each axis of a pixel a mask built on the CPU is
     antialiased with: the CPU's at the frame's antialiasing level."""
+    var shades_on_gpu: Bool
+    """Whether to shade a fill or a background on the graphics card, when it is
+    large enough. The loop turns it on, and the planner turns it off once there
+    turns out to be no card to use, or the card can't run a shader."""
 
     def __init__(out self, max_texture_size: Int = Int.max):
         """A planner with nothing in its textures, which `atlas_texture` and
@@ -369,6 +383,7 @@ struct FramePlanner(Movable):
         self.tag = 0
         self.stencil_box = _EMPTY_BOX
         self.grid = 1
+        self.shades_on_gpu = False
 
     def begin(mut self, width: Int, height: Int, scale: Float64, grid: Int):
         """Start a frame of `width` x `height` pixels, `scale` of them a
@@ -587,10 +602,10 @@ struct FramePlanner(Movable):
         images: Dict[Int, _InternedImage],
         mut text: TextRenderer,
     ) raises:
-        """A region or a clear whose fill is a program's shader, which only
-        the CPU can run: its fill emitted as a white one, inset to its
-        stroke's inner edge as any fill is, the CPU's colours for the
-        fill's device box uploaded as a texture for this frame, and the
+        """A region or a clear whose fill is a program's shader, which the
+        renderer's own pipelines can't run: its fill emitted as a white one,
+        inset to its stroke's inner edge as any fill is, the shader's colours
+        for the fill's device box uploaded as a texture for this frame, and the
         fill's vertices turned to sample it (`MODE_TEXTURE`), one texel a
         device pixel. Its stroke follows, drawn as usual around the fill."""
         if c.paint._fill_visible():
@@ -650,9 +665,38 @@ struct FramePlanner(Movable):
         )
         self._draw_with(before, self.reference)
 
+    def _shaded(
+        mut self,
+        shader: _PlacedShader,
+        x: Int,
+        y: Int,
+        width: Int,
+        height: Int,
+    ) raises -> List[UInt8]:
+        """The pixels `shade_rect` gives, shaded on the graphics card where it
+        may be and is worth it. The first shader the card can't run is
+        reported, and from then on every one runs on the CPU: a kernel that
+        failed would fail again each frame."""
+        if self.shades_on_gpu and width * height >= _GPU_SHADED_PIXELS:
+            try:
+                var shaded = shade_rect_on_gpu(shader, x, y, width, height)
+                if shaded:
+                    return shaded.take()
+            except e:
+                print(
+                    (
+                        "create: a shader can't run on the graphics card, so"
+                        " shaders run on the CPU:"
+                    ),
+                    e,
+                    file=stderr,
+                )
+            self.shades_on_gpu = False
+        return shade_rect(shader, x, y, width, height)
+
     def _shade_vertices(mut self, c: RenderCommand, first: Int) raises:
         """Turn the white fill vertices from `first` on into ones sampling
-        `c`'s shader, shaded by the CPU over the device box they cover,
+        `c`'s shader, shaded over the device box they cover,
         clamped to the `width` x `height` framebuffer."""
         var count = self.vertices.count()
         if count <= first:
@@ -679,7 +723,7 @@ struct FramePlanner(Movable):
             return
         var w = x1 - x0
         var h = y1 - y0
-        var rgba = shade_rect(placed_shader(c, c.transform), x0, y0, w, h)
+        var rgba = self._shaded(placed_shader(c, c.transform), x0, y0, w, h)
         var slot = self._frame_texture(rgba^, w, h, TextureFormat.RGBA)
         debug_assert(
             self.first_index == batch,
