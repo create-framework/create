@@ -14,22 +14,22 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 
 ## Constants
 
-- `TRANSPARENT = Color(UInt8(0), UInt8(0), UInt8(0), UInt8(0))`
-- `BLACK = Color(UInt8(0))`
-- `WHITE = Color(UInt8(255))`
-- `DARK_GRAY = Color(UInt8(64))`
-- `GRAY = Color(UInt8(128))`
-- `LIGHT_GRAY = Color(UInt8(192))`
-- `RED = Color(UInt8(255), UInt8(0), UInt8(0), UInt8(255))`
-- `GREEN = Color(UInt8(0), UInt8(255), UInt8(0), UInt8(255))`
-- `BLUE = Color(UInt8(0), UInt8(0), UInt8(255), UInt8(255))`
-- `CYAN = Color(UInt8(0), UInt8(255), UInt8(255), UInt8(255))`
-- `MAGENTA = Color(UInt8(255), UInt8(0), UInt8(255), UInt8(255))`
-- `YELLOW = Color(UInt8(255), UInt8(255), UInt8(0), UInt8(255))`
-- `ORANGE = Color(UInt8(255), UInt8(128), UInt8(0), UInt8(255))`
-- `PINK = Color(UInt8(255), UInt8(128), UInt8(192), UInt8(255))`
-- `PURPLE = Color(UInt8(128), UInt8(0), UInt8(255), UInt8(255))`
-- `BROWN = Color(UInt8(128), UInt8(64), UInt8(0), UInt8(255))`
+- `TRANSPARENT = Color(0, 0, 0, 0)`
+- `BLACK = Color(0)`
+- `WHITE = Color(255)`
+- `DARK_GRAY = Color(64)`
+- `GRAY = Color(128)`
+- `LIGHT_GRAY = Color(192)`
+- `RED = Color(255, 0, 0, 255)`
+- `GREEN = Color(0, 255, 0, 255)`
+- `BLUE = Color(0, 0, 255, 255)`
+- `CYAN = Color(0, 255, 255, 255)`
+- `MAGENTA = Color(255, 0, 255, 255)`
+- `YELLOW = Color(255, 255, 0, 255)`
+- `ORANGE = Color(255, 128, 0, 255)`
+- `PINK = Color(255, 128, 192, 255)`
+- `PURPLE = Color(128, 0, 255, 255)`
+- `BROWN = Color(128, 64, 0, 255)`
 
 ## Fields
 
@@ -42,33 +42,20 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 
 ```mojo
 @staticmethod
-def __init__(out self, red: UInt8, green: UInt8, blue: UInt8, alpha: UInt8 = UInt8(255))
-@staticmethod
-def __init__(out self, gray: UInt8)
+def __init__(out self, red: Number, green: Number, blue: Number, alpha: Number = 255)
 ```
 
-```mojo
-@staticmethod
-def __init__[_number: Bool = True](
-    out self,
-    red: Number,
-    green: Number,
-    blue: Number,
-    alpha: Number = 255,
-)
-```
-
-A colour from channels that were calculated, each rounded to a whole number and kept from 0 to 255: `Color(glow * 255, 0, 0)` is black for a `glow` below 0 and full red for one above 1.
+A colour from channels written out or calculated, each rounded to a whole number and kept from 0 to 255: `Color(glow * 255, 0, 0)` is black for a `glow` below 0 and full red for one above 1.
 
 Prefer it to `UInt8(glow * 255)`, which gives an unrelated number for
 one outside 0 to 255.
 
 ```mojo
 @staticmethod
-def __init__[_number: Bool = True](out self, gray: Number)
+def __init__(out self, gray: Number)
 ```
 
-A grey from a channel that was calculated, rounded to a whole number and kept from 0 to 255.
+A grey from a channel written out or calculated, rounded to a whole number and kept from 0 to 255.
 
 ```mojo
 @staticmethod

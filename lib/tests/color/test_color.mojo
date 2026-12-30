@@ -618,6 +618,11 @@ def test_a_calculated_channel_is_rounded_and_clamped() raises -> None:
         Color(level * 255, count, -count, level), Color(128, 255, 0, 1)
     )
     assert_equal(Color(level * 100), Color(50))
+    # Numbers written out too, which a `UInt8` would wrap round.
+    assert_equal(Color(300, -1, 0.6), Color(255, 0, 1))
+    assert_equal(Color(300), Color.WHITE)
+    var channel = UInt8(9)
+    assert_equal(Color(channel, 300, 0), Color(channel, UInt8(255), UInt8(0)))
     var nan = Float32(0) / Float32(0)
     assert_equal(Color32(nan, 9, 9), Color32(0, 9, 9))
 

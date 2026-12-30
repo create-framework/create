@@ -112,6 +112,21 @@ def _rounded[dtype: DType, //](value: Scalar[dtype]) -> UInt8:
     return UInt8(Int(min(value, 255.0) + 0.5))
 
 
+struct _Byte(ImplicitlyCopyable, Movable, TrivialRegisterPassable):
+    """A channel that is a whole number already: a `UInt8`, or a number written
+    out, kept from 0 to 255."""
+
+    var value: UInt8
+
+    @implicit
+    def __init__(out self, value: UInt8):
+        self.value = value
+
+    @implicit
+    def __init__(out self, value: IntLiteral):
+        self.value = UInt8(min(max(Int(value), 0), 255))
+
+
 @always_inline
 def _multiplied(c: UInt8, t: UInt8) -> UInt8:
     """One channel `c` scaled by `t / 255`, rounded; exact for `t == 255`."""
@@ -162,16 +177,22 @@ struct ColorOf[dtype: DType](
     var blue: UInt8
     var alpha: UInt8
 
+    # For whole numbers, which it stores with no `Float64` on the way. It takes
+    # `_Byte`s since a `UInt8` would wrap a 300 written out round to 44.
     def __init__(
-        out self, red: UInt8, green: UInt8, blue: UInt8, alpha: UInt8 = 255
+        out self,
+        _red: _Byte,
+        _green: _Byte,
+        _blue: _Byte,
+        _alpha: _Byte = _Byte(255),
     ):
-        self.red = red
-        self.green = green
-        self.blue = blue
-        self.alpha = alpha
+        self.red = _red.value
+        self.green = _green.value
+        self.blue = _blue.value
+        self.alpha = _alpha.value
 
-    def __init__(out self, gray: UInt8):
-        self = Self(gray, gray, gray)
+    def __init__(out self, _gray: _Byte):
+        self = Self(_gray, _gray, _gray)
 
     def __init__[
         _number: Bool = True
@@ -182,8 +203,8 @@ struct ColorOf[dtype: DType](
         blue: NumberOf[Self.dtype],
         alpha: NumberOf[Self.dtype] = 255,
     ):
-        """A colour from channels that were calculated, each rounded to a whole
-        number and kept from 0 to 255: `Color(glow * 255, 0, 0)` is black for a
+        """A colour from channels written out or calculated, each rounded to a
+        whole number and kept from 0 to 255: `Color(glow * 255, 0, 0)` is black for a
         `glow` below 0 and full red for one above 1.
 
         Prefer it to `UInt8(glow * 255)`, which gives an unrelated number for
@@ -195,8 +216,8 @@ struct ColorOf[dtype: DType](
         self.alpha = _rounded(alpha._value)
 
     def __init__[_number: Bool = True](out self, gray: NumberOf[Self.dtype]):
-        """A grey from a channel that was calculated, rounded to a whole number
-        and kept from 0 to 255."""
+        """A grey from a channel written out or calculated, rounded to a whole
+        number and kept from 0 to 255."""
         self = Self(gray, gray, gray)
 
     def __init__[other: DType, //](out self, color: ColorOf[other]):
