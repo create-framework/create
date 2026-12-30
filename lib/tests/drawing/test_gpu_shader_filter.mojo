@@ -2,7 +2,7 @@
 # the same pixels, within one level. The scenes are rectangles on whole
 # pixels, which both rasterisers cover alike, so every pixel can be
 # compared, multisampled or not. The graphics card shades the filters where it
-# runs Mojo, and the CPU elsewhere.
+# runs Mojo, which each scene checks, and the CPU elsewhere.
 from std.testing import TestSuite, assert_true
 
 from create import *
@@ -37,6 +37,7 @@ comptime SHIFTED = 1
 comptime CLIPPED = 2
 comptime DRAWN_AFTER = 3
 comptime TWICE = 4
+comptime FELL_BACK = "the graphics card couldn't shade the filter"
 
 
 def _scene(mut canvas: Canvas):
@@ -49,12 +50,15 @@ def _scene(mut canvas: Canvas):
 
 
 struct Scene[n: Int](Program):
-    var _unused: Int
+    var at_start: RenderBackend
 
     def __init__(out self, mut app: App, mut canvas: Canvas) raises:
-        self._unused = 0
+        self.at_start = app.window.shader_backend()
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        # It changes after a frame whose shader the card couldn't run.
+        if app.window.shader_backend() != self.at_start:
+            raise Error(FELL_BACK)
         _scene(canvas)
         comptime if Self.n == INVERTED:
             canvas.filter(Invert())
@@ -81,10 +85,13 @@ def _gpu_matches_cpu[
         gpu = run_headless[Scene[n]](
             100,
             100,
+            2,  # the second checks where the first was shaded
             backend=RenderBackend.GPU,
             antialiasing=antialiasing,
         )
-    except:
+    except e:
+        if FELL_BACK in String(e):
+            raise Error(name, ": ", e)
         return False
     var cpu = run_headless[Scene[n]](100, 100, antialiasing=antialiasing)
     for y in range(100):
