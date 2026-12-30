@@ -4,6 +4,7 @@
 # frames, delays, and trailer.
 
 from std.os import makedirs, rmdir
+from std.ffi import external_call
 from std.testing import (
     TestSuite,
     assert_equal,
@@ -362,6 +363,38 @@ def test_a_failed_gif_write_raises_with_the_output_path() raises:
             encode_frame(_solid(Color.RED, 2, 2), 2, 2, False), 1
         )
     writer.cancel()
+
+
+def test_a_gif_whose_header_cannot_be_written_leaves_no_file() raises:
+    var path = String("/tmp/create_test_gif_header_failure.gif")
+    remove_saved(path)
+    # Let no file grow, as on a full disk. The signal that would end the
+    # program for trying is ignored. The numbers are the same on Linux and
+    # macOS.
+    comptime file_size = Int32(1)  # RLIMIT_FSIZE
+    comptime too_large = Int32(25)  # SIGXFSZ
+    comptime ignore = 1  # SIG_IGN
+    var limit = List[UInt64](length=2, fill=0)  # what applies, and its most
+    assert_equal(
+        external_call["getrlimit", Int32](file_size, limit.unsafe_ptr()), 0
+    )
+    var usual = limit[0]
+    var handler = external_call["signal", Int](too_large, ignore)
+    limit[0] = 0
+    _ = external_call["setrlimit", Int32](file_size, limit.unsafe_ptr())
+    var message = String()
+    try:
+        _ = GifWriter(path, 2, 2)
+    except e:
+        message = String(e)
+    limit[0] = usual
+    _ = external_call["setrlimit", Int32](file_size, limit.unsafe_ptr())
+    _ = external_call["signal", Int](too_large, handler)
+    assert_equal(
+        message,
+        String("Canvas.start_recording: cannot write the GIF: ", path),
+    )
+    assert_equal(len(partial_files(path)), 0)
 
 
 def test_two_gifs_written_to_one_path_at_once_stay_whole() raises:

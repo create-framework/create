@@ -8,8 +8,8 @@ only what changed, or this one's rectangle cleared to transparent
 through its holes.
 
 The file is streamed: `GifWriter` writes the header when opened, each frame
-as it is added, and the trailer at `finish`, so a long recording holds one
-frame in memory, not all of them. It streams to a `.partial` file of its own
+as it is added, and the trailer at `finish`, so a recording takes no more
+memory the longer it runs. It streams to a `.partial` file of its own
 beside the target and renames it into place at `finish`, so the target is
 only ever a whole GIF, even when two recordings write to it at once, an older
 file there survives a `cancel`, and a crash leaves a `.partial` behind rather
@@ -102,7 +102,11 @@ struct GifWriter(Movable):
         header.append(1)
         _u16(header, 0)
         header.append(0)
-        self._write(header)
+        try:
+            self._write(header)
+        except e:
+            self.discard()
+            raise e^
 
     def _write(mut self, bytes: List[UInt8]) raises:
         try:
