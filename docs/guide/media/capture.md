@@ -218,12 +218,12 @@ See [lib/examples/capture](../../../lib/examples/capture/main.mojo).
   there survives a cancelled recording, and a crash leaves a `.partial` file, which is safe to
   delete, rather than a broken GIF. Each recording has a separate file of its own, so when two
   programs record to the same path at once, it ends up as one of the two recordings, whole.
-- **A recording that fails to write stops.** Its frames are written as the frames are shown, after
-  `update` has returned, so a failure there, such as a full disk, can't raise from a call of the
-  program's. The recording ends instead, its `.partial` file is deleted, and `canvas.is_recording()`
-  is false. The next `start_recording`, `stop_recording`, or `cancel_recording` raises the error
-  rather than doing anything else, so a `try` around it reports it. If none is called, the error is
-  raised when the run ends.
+- **A recording that fails to write stops.** Its frames are written while the program goes on, so a
+  failure there, such as a full disk, can't raise from a call of the program's. The recording ends
+  instead, its `.partial` file is deleted, and `canvas.is_recording()` is false. The next
+  `start_recording`, `stop_recording`, or `cancel_recording` raises the error rather than doing
+  anything else, so a `try` around it reports it. If none is called, the error is raised when the
+  run ends.
 
   A recording can also end by itself, at its `seconds` or `frames`. To know whether it was saved,
   call `stop_recording` once `is_recording` turns false: with nothing to stop, it only raises the
@@ -265,8 +265,10 @@ See [lib/examples/capture](../../../lib/examples/capture/main.mojo).
 - **A palette per frame:** a GIF frame holds at most 256 colours. A frame with no more than that is
   stored exactly; one with more is reduced to the 256 that best represent it. `dither=True` hides
   the bands that reduction leaves in smooth gradients by scattering pixels of nearby colours, at the
-  cost of a grainy look. The recording is made as each frame is shown, so recording a scene that is
-  slow to draw slows it down further.
+  cost of a grainy look. Each recorded frame is drawn a second time, on the CPU, so recording a
+  scene that is slow to draw slows it down further. The GIF is made from those frames on a thread of
+  its own, beside the program. The program waits for it only when frames come faster than it can
+  store them, as large dithered ones can.
 - `start_recording` raises if it can't open the output file, and `stop_recording` if it can't finish
   it, which deletes the unfinished file. Recording on an offscreen canvas, giving a path without the
   `.gif` ending, giving both `seconds` and `frames`, or a rectangle that is turned or covers less

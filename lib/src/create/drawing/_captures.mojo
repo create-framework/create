@@ -3,7 +3,7 @@ a frame is presented.
 
 A recording lasts across frames, so its frames are taken at present, the
 only place holding each finished frame's commands. `Captures` keeps the
-recording's state (its GIF writer and its timing, the run's clock cut into
+recording's state (its `GifRecorder` and its timing, the run's clock cut into
 `1 / fps` slots), and `Backend` does the part that needs a replay: it
 replays the commands for a recording's frame on the CPU, then hands the
 pixels back here. `save_image` and `save_screenshot` need none of this:
@@ -14,15 +14,9 @@ from std.math import floor
 
 from create.math.transform import Transform
 
-from ._gif import DISPOSE_BACKGROUND, DISPOSE_KEEP, GifWriter
-from ._gif_encoder import EncodedFrame, GifEncoder
+from ._gif import GifWriter
+from ._gif_recorder import GifRecorder
 from ._surface import MemorySurface
-
-
-def _centiseconds(slot: Int, fps: Float64) -> Int:
-    """When `slot` starts, in a GIF's hundredths of a second from the first.
-    Delays are differences of these, so rounding never accumulates."""
-    return Int(Float64(slot) * 100.0 / fps + 0.5)
 
 
 struct _Recording(Movable):
@@ -31,12 +25,10 @@ struct _Recording(Movable):
     The run's clock is cut into slots `1 / fps` long from the frame the
     recording starts in; a frame is captured in each slot the clock enters,
     and a slot no frame entered (a slow frame) extends the frame before it.
-    A frame's delay is written ahead of its pixels, so the latest capture
-    waits in `pending` until the next one says how many slots it covered.
+    `recorder` encodes and writes them while the program goes on.
     """
 
-    var writer: GifWriter
-    var encoder: GifEncoder
+    var recorder: GifRecorder
     var width: Int
     var height: Int
     var scale: Float64
@@ -49,7 +41,6 @@ struct _Recording(Movable):
     """Whether this records a region rather than the whole screen: a
     region can reach past the screen, where each frame is cleared."""
     var fps: Float64
-    var dither: Bool
     var transparent: Bool
     """Whether the background is left out: frames replayed without their
     clears, encoded with a transparent index and disposed of to the
@@ -62,14 +53,9 @@ struct _Recording(Movable):
     """The clock at the first present: slot 0 begins there."""
     var next_slot: Int
     var frames: Int
-    """Frames captured so far, the pending one included."""
-    var pending: Optional[EncodedFrame]
-    var previous: Optional[List[UInt8]]
-    """The last frame added, as captured, in an opaque recording: what the
-    next is compared with, so it need hold only what changed."""
-    var pending_slot: Int
-    var written: Int
-    """Centiseconds already given to the frames written."""
+    """Frames captured so far."""
+    var last_slot: Int
+    """The slot of the last frame captured."""
     var canvas: Optional[MemorySurface]
     """The recording's own pixels, at its size, kept for the whole
     recording: what each frame is replayed onto. With the autoclear off,
@@ -99,13 +85,13 @@ struct _Recording(Movable):
     ):
         self.width = writer.width
         self.height = writer.height
-        self.writer = writer^
-        self.encoder = GifEncoder()
+        self.recorder = GifRecorder(
+            writer^, fps=fps, dither=dither, transparent=transparent
+        )
         self.scale = scale
         self.capture_base = capture_base
         self.cropped = cropped
         self.fps = fps
-        self.dither = dither
         self.transparent = transparent
         self.max_slots = max_slots
         self.max_frames = max_frames
@@ -113,39 +99,10 @@ struct _Recording(Movable):
         self.start = 0.0
         self.next_slot = 0
         self.frames = 0
-        self.pending = None
-        self.previous = None
-        self.pending_slot = 0
-        self.written = 0
+        self.last_slot = 0
         self.canvas = MemorySurface(self.width, self.height)
         self.window = None
         self.seeded = False
-
-    def write_pending(mut self, until_slot: Int) raises:
-        """Write the waiting frame, shown until `until_slot` begins."""
-        if not self.pending:
-            return
-        var end = _centiseconds(until_slot, self.fps)
-        var frame = self.pending.take()
-        self.writer.write_frame(
-            frame,
-            end - self.written,
-            DISPOSE_BACKGROUND if self.transparent else DISPOSE_KEEP,
-        )
-        self.written = end
-
-
-def _finish(var recording: _Recording, until_slot: Int) raises:
-    """Write `recording`'s waiting frame, shown until `until_slot` begins,
-    and its trailer, and move the file into place. A failure removes the
-    unfinished file before it is raised, so a recording that can't be
-    finished leaves nothing behind."""
-    try:
-        recording.write_pending(until_slot)
-        recording.writer.finish()
-    except e:
-        recording.writer.discard()
-        raise e^
 
 
 struct Captures(Movable):
@@ -173,7 +130,7 @@ struct Captures(Movable):
         try:
             self.finish_recording()
         except e:
-            recording.writer.discard()
+            recording.recorder.discard()
             raise e^
         self.recording = Optional(recording^)
 
@@ -183,8 +140,8 @@ struct Captures(Movable):
         if not self.recording:
             return
         var recording = self.recording.take()
-        var until = recording.pending_slot + 1
-        _finish(recording^, until)
+        var until = recording.last_slot + 1
+        recording.recorder.finish(until)
 
     def fail(mut self, error: Error):
         """End the recording in progress, if there still is one, without a
@@ -193,7 +150,7 @@ struct Captures(Movable):
         present raises."""
         if self.recording:
             var recording = self.recording.take()
-            recording.writer.discard()
+            recording.recorder.discard()
         self.failure = String(error)
 
     def raise_failure(mut self) raises:
@@ -208,7 +165,7 @@ struct Captures(Movable):
         if not self.recording:
             return
         var recording = self.recording.take()
-        recording.writer.cancel()
+        recording.recorder.cancel()
 
     def frame_due(mut self) raises -> Optional[Int]:
         """The slot the presented frame should be captured in, or `None`
@@ -231,47 +188,16 @@ struct Captures(Movable):
         if recording.max_slots and slot >= recording.max_slots.value():
             var done = self.recording.take()
             var until = done.max_slots.value()
-            _finish(done^, until)
+            done.recorder.finish(until)
             return None
         return slot
 
     def add_frame(mut self, mem: MemorySurface, slot: Int) raises:
-        """Encode `mem`, the frame `frame_due` asked for, as the frame of
-        `slot`: the one before it is written now that its length is known,
-        and the recording finishes once it has its `frames`.
-
-        An opaque recording's frame after the first holds only the rectangle
-        that changed, drawn over the one before it, with the pixels in it
-        that didn't change transparent; a frame where nothing changed isn't
-        written at all, and the one before it is shown for longer. A
-        transparent recording's frames replace each other, so each is whole.
-        """
+        """Record `mem`, the frame `frame_due` asked for, as the frame of
+        `slot`. The recording finishes once it has its `frames`."""
         ref recording = self.recording.value()
-        var frame: Optional[EncodedFrame]
-        if case .some(previous) = recording.previous:
-            frame = recording.encoder.encode_changes(
-                previous,
-                mem.data,
-                recording.width,
-                recording.height,
-                dither=recording.dither,
-            )
-        else:
-            frame = recording.encoder.encode(
-                mem.data,
-                recording.width,
-                recording.height,
-                dither=recording.dither,
-                transparent=recording.transparent,
-            )
-        if not recording.transparent:
-            recording.previous = mem.data.copy()
-        if frame:
-            recording.write_pending(slot)
-            recording.pending = frame^
-        # The waiting frame is shown until the slot after this one, whether
-        # this one replaced it or added nothing.
-        recording.pending_slot = slot
+        recording.recorder.add(mem.data, slot)
+        recording.last_slot = slot
         recording.next_slot = slot + 1
         recording.frames += 1
         if (

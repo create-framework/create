@@ -1008,10 +1008,12 @@ drawing over it, so nothing earlier shows through its holes. With
 the autoclear off, it starts from nothing rather than the picture on
 screen, which has the background in it.
 
-Capturing and encoding run as each frame is presented, so a long
-recording of a heavy scene slows it down.
+Each recorded frame is drawn again as it is presented, so recording
+a heavy scene slows it down. The frames are encoded and written on a
+thread of their own, which the program waits for only when they come
+faster than it can encode them.
 
-Since they run then, a failure to write while recording, such as a
+So a failure to write while recording, such as a
 full disk or a folder deleted while it runs, can't raise here. It
 ends the recording and removes its `.partial` file instead, and
 `is_recording` reads false. The next `start_recording`,

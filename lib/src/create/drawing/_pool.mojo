@@ -39,7 +39,7 @@ comptime _SYNC_BYTES = 128
 Linux and macOS, which need at most 64."""
 
 comptime _STACK_BYTES = 8 * 1024 * 1024
-"""Each worker's stack: Linux's default for a thread, rather than macOS's
+"""Each thread's stack: Linux's default for a thread, rather than macOS's
 512 KB, so a job runs the same on both."""
 
 comptime MAX_THREADS = 16
@@ -107,6 +107,24 @@ def _lock(p: List[UInt8]):
 
 def _unlock(p: List[UInt8]):
     _ = external_call["pthread_mutex_unlock", Int32](p.unsafe_ptr())
+
+
+def _start_thread(entry: _Entry, argument: Int) -> Optional[UInt64]:
+    """Start a thread that runs `entry(argument)`, and return its
+    `pthread_t`, to be joined: `None` when the system doesn't let it."""
+    var attributes = List[UInt8](length=_SYNC_BYTES, fill=0)
+    _ = external_call["pthread_attr_init", Int32](attributes.unsafe_ptr())
+    _ = external_call["pthread_attr_setstacksize", Int32](
+        attributes.unsafe_ptr(), _STACK_BYTES
+    )
+    var thread: UInt64 = 0
+    var failed = external_call["pthread_create", Int32](
+        Pointer(to=thread), attributes.unsafe_ptr(), entry, argument
+    )
+    _ = external_call["pthread_attr_destroy", Int32](attributes.unsafe_ptr())
+    if failed != 0:
+        return None
+    return thread
 
 
 def _pull(shared: _SharedPointer, thread: Int):
@@ -191,26 +209,12 @@ struct _Pool(Movable):
         _ = external_call["pthread_cond_init", Int32](
             self._shared[].done.unsafe_ptr(), Int(0)
         )
-        var attributes = List[UInt8](length=_SYNC_BYTES, fill=0)
-        _ = external_call["pthread_attr_init", Int32](attributes.unsafe_ptr())
-        _ = external_call["pthread_attr_setstacksize", Int32](
-            attributes.unsafe_ptr(), _STACK_BYTES
-        )
-        var entry: _Entry = _worker
         for _ in range(max(threads, 1) - 1):
-            var thread: UInt64 = 0
-            var failed = external_call["pthread_create", Int32](
-                Pointer(to=thread),
-                attributes.unsafe_ptr(),
-                entry,
-                Int(self._shared),
-            )
-            if failed != 0:
+            guard case .some(thread) = _start_thread(
+                _worker, Int(self._shared)
+            ) else:
                 break
             self._workers.append(thread)
-        _ = external_call["pthread_attr_destroy", Int32](
-            attributes.unsafe_ptr()
-        )
 
     def threads(self) -> Int:
         """The threads that run a job's tiles, the caller's included; a

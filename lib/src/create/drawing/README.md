@@ -34,7 +34,7 @@ Pixel reads and captures replay on the CPU either way. This page is for working 
 | `_resources.mojo` | `Resources`: the text renderer and the interned images, which every replay draws from |
 | `_command_buffer.mojo` | `CommandBuffer`: the frame being recorded: its commands, its `canvas.clip` levels, the record count reads are cached against, and the opening clear `autoclear` switches |
 | `_still_picture.mojo` | `_StillPicture`: what `__init__` drew in a program without an `update`, kept as commands and recorded again under a new window mapping |
-| `_captures.mojo` | `Captures`: the recording's state (GIF writer, slot timing) and a failure that stopped it; the backend does its replays |
+| `_captures.mojo` | `Captures`: the recording's state (its recorder, slot timing) and a failure that stopped it; the backend does its replays |
 | `_cpu_replay.mojo` | `CpuReplay`: commands rasterised onto a `Surface`: the CPU backend's presents and every capture and read; shadows, clips, and antialiasing around the rasterisers. Handed the images, clips, and antialiasing by `Backend.replay`, as `GPURenderer.render` is |
 | `_raster.mojo` | CPU rasteriser over a `Surface`; called only from `_cpu_replay.mojo` |
 | `_lanes.mojo` | Four RGBA pixels in 16 SIMD lanes: the helpers the CPU's four-pixel loops share |
@@ -42,6 +42,7 @@ Pixel reads and captures replay on the CPU either way. This page is for working 
 | `_pool.mojo` | `_Pool`, the pthreads the CPU replay draws its tiles on; `thread_count` (`CREATE_THREADS`, or the cores) and `shared_pool`, the process's one pool, with its claim (`claim_shared_pool`) |
 | `_surface.mojo` | `Surface`, the borrowed RGBA view the rasteriser writes, and `MemorySurface`, an owned buffer (headless runs, pixel reads, offscreen canvases); `run_headless` hands its pixels over as an `Image` |
 | `_gif.mojo` | `GifWriter`, the file behind `canvas.start_recording`: header, each frame's delay and disposal, trailer, streamed to a temporary file renamed into place |
+| `_gif_recorder.mojo` | `GifRecorder`, the thread that encodes a recording's frames and writes them through a `GifWriter` |
 | `_gif_encoder.mojo` | `GifEncoder`, a GIF frame's bytes from its pixels: the rectangle that changed, quantising (exact up to 256 colours, else median cut, optional Floyd-Steinberg, optionally a transparent index for pixels under half alpha), and LZW |
 | `_gpu.mojo` | `GPU`: a graphics device opened through SDL's GPU API, its functions, and the structs they take; `is_software_renderer` |
 | `_gpu_renderer.mojo` | `GPURenderer`: carries a frame's segments out through SDL's GPU API: pipelines, textures, buffers, and the frame's targets; shows the frame in a window |
@@ -822,13 +823,14 @@ needs no readback and both backends capture the same pixels.
 - `canvas.start_recording(path, …)`: a `_Recording` on `Captures` that lasts across frames. Both
   presents service it through `Backend._record_frame`, by the CPU replay. `Captures.frame_due` says
   whether this frame's slot is due, the backend replays the frame onto the recording's own pixels
-  (`_Recording.canvas`), and `Captures.add_frame` encodes them.
+  (`_Recording.canvas`), and `Captures.add_frame` hands a copy of them to the recording's
+  `GifRecorder`.
   - **A failure to write while presenting** can't reach the program, so `_record_frame` catches it:
     `Captures.fail` ends the recording, `GifWriter.discard` deletes the `.partial` file, and the
     message waits in `Captures.failure`. The next `start_recording`, `stop_recording`, or
     `cancel_recording` raises it first (`raise_failure`, in their entry points), and every loop
     raises one still waiting once the run ends. Every way a recording finishes goes through
-    `_finish`, which discards the file on a failure before raising it.
+    `GifRecorder.finish`, which discards the file on a failure before raising it.
   - **With the autoclear on**, a due frame is replayed onto those pixels cleared. **With it off**
     (`CommandBuffer.autoclear`), every frame is replayed onto them, due or not, so they hold what
     the screen holds. A change of the window's pixel size or of the GPU's sample count starts the
@@ -839,11 +841,18 @@ needs no readback and both backends capture the same pixels.
   - **A `transparent` recording** replays with `skip_clear`, as a transparent `save_image` does. It
     is never seeded, since the window has the background in it. It writes each frame with a
     transparent index and `DISPOSE_BACKGROUND`, so each frame replaces the last.
-  - **An opaque recording** keeps the last frame it added (`_Recording.previous`). It writes each
-    later frame as the rectangle whose colours changed (`GifEncoder.encode_changes`), drawn over the
-    last with `DISPOSE_KEEP`, with the unchanged pixels in it transparent. An unchanged frame writes
+  - **An opaque recording** keeps the last frame it added (`_Stream.previous`). It writes each later
+    frame as the rectangle whose colours changed (`GifEncoder.encode_changes`), drawn over the last
+    with `DISPOSE_KEEP`, with the unchanged pixels in it transparent. An unchanged frame writes
     nothing, so the delay of the frame waiting to be written runs on. A pixel that didn't change
     keeps the colour an earlier palette gave it.
+  - **Frames are encoded and written on a thread of the recording's own** (`_gif_recorder.mojo`), so
+    the program pays for the replay and a copy of the pixels. Up to three frames wait in its queue;
+    past that `GifRecorder.add` waits, so no frame is dropped and the file is the same on every
+    machine. `finish` waits for the frames left and `cancel` drops them, and both join the thread. A
+    write that fails ends the thread, and the next `add` or `finish` raises it, so a recording can
+    stop a few frames after the failure. With one thread to use (`thread_count()`), or when none can
+    be started, `add` encodes the frame itself.
   - **`GifEncoder` is written for speed**, since it runs while the program does. It keeps its tables
     and buffers from frame to frame. `_DitherRows` dithers four rows side by side, and `_CodeTable`
     finds a long run of one index at once instead of an index at a time. Neither changes a byte of
