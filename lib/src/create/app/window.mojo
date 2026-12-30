@@ -3,6 +3,7 @@ from std.reflection import SourceLocation, call_location
 from create.math import OptionalNumber
 from create._stop import _stop
 from create.color.color import Color
+from create.drawing._gpu_shading import has_device
 from create.drawing.autoscale import Autoscale
 from create.drawing.canvas import _PersistentCanvasState
 from create.drawing.render_backend import RenderBackend
@@ -48,6 +49,10 @@ struct Window(Copyable, Movable):
     var _backend: RenderBackend
     """The renderer the loop draws with, `CPU` or `GPU`, never `AUTO`: the
     GPU loops set it before `__init__`."""
+    var _shades_on_gpu: Bool
+    """Whether shaders are to run on the graphics card: the GPU loops set it
+    before `__init__`, and after each frame from what the frame's shaders did.
+    """
     var _autoscale: Autoscale
     var _design_w: Int
     var _design_h: Int
@@ -79,6 +84,7 @@ struct Window(Copyable, Movable):
 
     def __init__(out self):
         self._backend = RenderBackend.CPU
+        self._shades_on_gpu = False
         self._autoscale = Autoscale.FIT
         self._design_w = 0
         self._design_h = 0
@@ -101,6 +107,25 @@ struct Window(Copyable, Movable):
         `RenderBackend.CPU`. A run given `RenderBackend.AUTO` reads the one it
         picked. Fixed for the run, so it has no setter."""
         return self._backend
+
+    def shader_backend(self) -> RenderBackend:
+        """Where a `Shader` that fills a shape or the background runs:
+        `RenderBackend.GPU` for the graphics card, or `RenderBackend.CPU`.
+
+        It is `CPU` when `backend()` is, and when no graphics card that can run
+        a shader is found, so a frame can be drawn by the graphics card and its
+        shaders still run on the CPU. A heavy shader can be many times slower
+        there, so a program can read this to pick a cheaper one.
+
+        Read it in `__init__` or in any frame. It can change once, from `GPU`
+        to `CPU`, after a frame whose shader the card turned out not to run.
+        Shapes of fewer pixels than a 16 by 16 square are always shaded on the
+        CPU, and so are `canvas.filter` and `image.filter`."""
+        # The program's own code asks for the device, since the compiled
+        # library holds none of what runs on the card.
+        if self._shades_on_gpu and has_device():
+            return RenderBackend.GPU
+        return RenderBackend.CPU
 
     def design_size(self) -> Tuple[Int, Int]:
         """The width and height the program is authored in: the size passed
