@@ -80,11 +80,11 @@ holds their steps.
 - **`linux-x86-64-format`:** the formatting (`pixi run format`).
 - **`linux-x86-64-precompile`:** `mojo precompile`, where a warning fails it.
 - **`linux-x86-64-examples-1` and `-2`:** every example and benchmark built, and each example run
-  headless for 30 frames (`pixi run run-examples`). The first shard also runs a `mojo build` program
-  outside the environment (`pixi run check-standalone`) and counts the functions three programs
-  compile: hello, a program with a `UI`, and one calling every loader (`pixi run
-  check-program-size`). The second also reloads a program with the launcher in `lib/reload/` (`pixi
-  run check-reload`).
+  headless for 30 frames (`pixi run run-examples`), with its shaders compiled for an NVIDIA graphics
+  card too, although the runners have none. The first shard also runs a `mojo build` program outside
+  the environment (`pixi run check-standalone`) and counts the functions three programs compile:
+  hello, a program with a `UI`, and one calling every loader (`pixi run check-program-size`). The
+  second also reloads a program with the launcher in `lib/reload/` (`pixi run check-reload`).
 - **`linux-x86-64-tests-1`…`-4`:** the test suite in four shards, where a GPU test that skips fails
   the job.
 - **`linux-x86-64-package`, `linux-aarch64-package`, and `macos-package`:** the conda package (`pixi

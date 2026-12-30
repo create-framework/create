@@ -89,7 +89,11 @@ export CREATE_LIBRARY OUT="$out"
 # Two drawing threads each, since several examples run at once (see
 # lib/tests/README.md), and no sound: a runner has no audio device.
 export CREATE_THREADS=2 SDL_AUDIO_DRIVER=dummy
-export TARGET="${CREATE_TARGET_CPU:+--target-cpu=$CREATE_TARGET_CPU}"
+# With CREATE_TARGET_ACCELERATOR set, a shader is compiled for that graphics card
+# too, as it is on a computer that has one: CI has no card, and would otherwise
+# let through a shader that compiles only for the CPU.
+export TARGET="${CREATE_TARGET_CPU:+--target-cpu=$CREATE_TARGET_CPU} \
+${CREATE_TARGET_ACCELERATOR:+--target-accelerator=$CREATE_TARGET_ACCELERATOR}"
 
 jobs=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)
 [ "$jobs" -gt 8 ] && jobs=8
