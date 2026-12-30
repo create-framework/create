@@ -3,26 +3,32 @@
 A canvas records in the program and replays in the compiled library, which
 was compiled without the program's shader type (see `create/_native.mojo`).
 So the generic recording call wraps the shader in a `_ShaderPaint`: the
-shader, moved into a heap cell, and two C functions compiled into the
-program, `_shade_row[S]`, which shades a run of pixels with it, and
+shader, moved into a heap cell, and three C functions compiled into the
+program: `_shade_row[S]`, which shades a run of pixels with it on the CPU,
+`_shade_on_gpu[S]`, which shades a rectangle with it on the graphics card, and
 `_drop_shader[S]`, which frees the cell. The replay calls `_shade_row` once
 per run of pixels, never once per pixel, and the loop over the run's pixels is
 the program's own code, compiled and inlined there.
 """
 
 from std.memory import ArcPointer
+from std.sys import size_of
 
-from create._native import address, at, hand_over, take
+from create._native import Slot, address, at, hand_over, take
 from create.color.color import Color
 from create.image._source import _Source
 from create.image.pixel import Pixel
 from create.image.shader import Shader, _check_fields
 from create.math._transform32 import _Transform32
 from create.math.point import Point32
+from ._gpu_shading import shade
 
 
 comptime _ShadeCallback = def(Int, Int) thin abi("C") -> None
 """`_shade_row[S]`: the shader's and the `_ShadeRow`'s addresses."""
+comptime _ShadeOnGPUCallback = def(Int, Int, Int, Int) thin abi("C") -> Bool
+"""`_shade_on_gpu[S]`: the shader's, the `_ShadeRect`'s, the pixels', and an
+error `String`'s addresses."""
 comptime _DropCallback = def(Int) thin abi("C") -> None
 """`_drop_shader[S]`: the shader cell's address."""
 
@@ -91,6 +97,70 @@ def _shade_row[S: Shader](shader: Int, row: Int) abi("C"):
         r.colors[unsafe_offset=off + 3] = c.alpha
 
 
+@fieldwise_init
+struct _ShadeRect(ImplicitlyCopyable, Movable):
+    """A rectangle of pixels for a shader to shade on the graphics card: the
+    `width` x `height` device pixels from `(x, y)`, placed as a `_ShadeRow`'s
+    are. Its bytes are copied to the card, so it holds only numbers."""
+
+    var x: Int
+    var y: Int
+    var width: Int
+    var height: Int
+    var to_position: _Transform32
+    var to_local: _Transform32
+
+
+def _gpu_pixel[S: Shader](shader: Int, rect: Int, i: Int) -> UInt32:
+    """The colour of pixel `i` of a `_ShadeRect`, row by row from the top, as
+    `_gpu_shading` runs it on the card: the pixel `_shade_row` would shade
+    there, with no source."""
+    ref r = at[_ShadeRect](rect)
+    var column = r.x + i % r.width
+    var row = r.y + i // r.width
+    var center = Point32(Float32(column) + 0.5, Float32(row) + 0.5)
+    var c = at[S](shader).color(
+        Pixel(
+            _position=r.to_position.apply(center),
+            _local=r.to_local.apply(center),
+            _column=column,
+            _row=row,
+            _source=_Source.none(),
+        )
+    )
+    return (
+        UInt32(c.red)
+        | UInt32(c.green) << 8
+        | UInt32(c.blue) << 16
+        | UInt32(c.alpha) << 24
+    )
+
+
+def _shade_on_gpu[
+    S: Shader
+](shader: Int, rect: Int, pixels: Int, error: Int) abi("C") -> Bool:
+    ref r = at[_ShadeRect](rect)
+    try:
+        return shade[_gpu_pixel[S]](
+            shader,
+            size_of[S](),
+            rect,
+            size_of[_ShadeRect](),
+            r.width * r.height,
+            pixels,
+        )
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+def _never_on_gpu(
+    shader: Int, rect: Int, pixels: Int, error: Int
+) abi("C") -> Bool:
+    """In place of `_shade_on_gpu[S]`, for a shader that only the CPU runs."""
+    return False
+
+
 def _drop_shader[S: Shader](shader: Int) abi("C"):
     _ = take[S](shader)
 
@@ -114,7 +184,7 @@ struct _ShaderCell(Movable):
 
 struct _ShaderPaint(Copyable, Equatable, ImplicitlyCopyable, Movable):
     """A program's shader, as a command paints with it: a share of its
-    heap cell and the function that shades a run of pixels with it.
+    heap cell and the functions that shade pixels with it.
 
     Copies share the cell, so copying one, and the `Paint` holding it, is a
     reference count. Two compare equal when they share a cell: the copies of
@@ -122,23 +192,56 @@ struct _ShaderPaint(Copyable, Equatable, ImplicitlyCopyable, Movable):
 
     var _cell: ArcPointer[_ShaderCell]
     var _shade: _ShadeCallback
+    var _shade_on_gpu: _ShadeOnGPUCallback
 
     @staticmethod
-    def of[S: Shader](shader: S) -> _ShaderPaint:
-        """A copy of `shader`, to paint with."""
+    def of[S: Shader, *, may_use_gpu: Bool = True](shader: S) -> _ShaderPaint:
+        """A copy of `shader`, to paint with. Without `may_use_gpu`, as for a
+        filter, it isn't compiled for the graphics card at all, so it may
+        calculate what only the CPU can."""
         _check_fields[S]()
         var cell = _ShaderCell(hand_over(shader.copy()), _drop_shader[S])
-        return _ShaderPaint(_cell=ArcPointer(cell^), _shade=_shade_row[S])
+        var on_gpu: _ShadeOnGPUCallback
+        comptime if may_use_gpu:
+            on_gpu = _shade_on_gpu[S]
+        else:
+            on_gpu = _never_on_gpu
+        return _ShaderPaint(
+            _cell=ArcPointer(cell^),
+            _shade=_shade_row[S],
+            _shade_on_gpu=on_gpu,
+        )
 
     def __init__(
-        out self, *, _cell: ArcPointer[_ShaderCell], _shade: _ShadeCallback
+        out self,
+        *,
+        _cell: ArcPointer[_ShaderCell],
+        _shade: _ShadeCallback,
+        _shade_on_gpu: _ShadeOnGPUCallback,
     ):
         self._cell = _cell
         self._shade = _shade
+        self._shade_on_gpu = _shade_on_gpu
 
     def shade(self, mut row: _ShadeRow):
         """Write the colours of `row`'s pixels to `row.colors`."""
         self._shade(self._cell[].shader, address(row))
+
+    def shade_on_gpu(self, rect: _ShadeRect, pixels: Int) raises -> Bool:
+        """Write the colours of `rect`'s pixels to the `rect.width *
+        rect.height * 4` bytes at `pixels`, row by row, shaded on the graphics
+        card. Return whether they were: `False` when there is no card to use.
+        Raise if there is one and it can't run the shader."""
+        var placed = Slot(rect)
+        var error = Slot(String())
+        var shaded = self._shade_on_gpu(
+            self._cell[].shader, placed.address(), pixels, error.address()
+        )
+        _ = placed^
+        var message = error^.take()
+        if message:
+            raise Error(message)
+        return shaded
 
     def __eq__(self, other: Self) -> Bool:
         return self._cell[].shader == other._cell[].shader
