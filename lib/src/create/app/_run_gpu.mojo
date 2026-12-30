@@ -38,6 +38,7 @@ from ._window_loop import (
 )
 from ._driver import _Driver
 from ._kept_window import _KeptWindow, _kept_windows
+from ._headless_gpu import _shade_on_gpu
 from ._reload import _goes_on, _lost_update, _reload
 from .run_settings import RunSettings, _more
 from .window_mode import WindowMode
@@ -104,6 +105,7 @@ def _present(
     mut win: GPUWindow,
     mut renderer: GPURenderer,
     mut state: _PersistentCanvasState,
+    mut app: App,
 ) raises -> Bool:
     """Draw the frame and show it; return whether the window took it."""
     # The frame's size is the viewport's, taken after events at the top of
@@ -115,6 +117,7 @@ def _present(
         state._view.pixel_h,
         state._view.scale,
     )
+    app.window._shades_on_gpu = renderer.planner.shades_on_gpu
     return _show(win, renderer)
 
 
@@ -192,6 +195,7 @@ def _run_loop(
             var start = win.ticks()
             if not _goes_on(driver, app):
                 break
+            _shade_on_gpu(renderer, app)
             waited += win.ticks() - start
         var pointer_scale = _update_dimensions(win, state, app)
         if apply_events(win.events(), state._view, app, pointer_scale):
@@ -230,7 +234,7 @@ def _run_loop(
                 took = _show(win, renderer)
                 refused = not took
         else:
-            took = _present(win, renderer, state)
+            took = _present(win, renderer, state, app)
             refused = not took
             shown = _ShownFrame(state._view)
         settling = _apply_window_mode(win, applied, app)
@@ -402,6 +406,7 @@ def _run_in(
     state.color_scheme = settings.color_scheme
     var app = App()
     app.window._backend = RenderBackend.GPU
+    _shade_on_gpu(renderer, app)
     app.window.set_design_size(width, height)
     app.window.set_autoscale(settings.autoscale)
     app.window.set_title(title)
@@ -413,7 +418,7 @@ def _run_in(
     var applied = _AppliedWindow(app)
     first_step(driver, app, state)
     _apply_window_dials(win, applied, app)
-    var refused = not _present(win, renderer, state)
+    var refused = not _present(win, renderer, state, app)
     # The clock starts in the loop, so a wait here never reaches a delta.
     _ = _apply_window_mode(win, applied, app)
     _run_loop(

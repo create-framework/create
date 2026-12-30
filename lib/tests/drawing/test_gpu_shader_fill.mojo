@@ -1,12 +1,14 @@
 # Shader fills on the GPU backend: each scene drawn through both backends
 # gives the same pixels, within one level, away from the shapes' edges. The
-# GPU backend draws a shader fill with the CPU's colours, uploaded as a
-# texture, so the two differ only where their rasterisers claim different
+# GPU backend draws a shader fill as a texture of its colours. The graphics
+# card shades all but the tiniest where it runs Mojo, and the CPU the rest, so
+# the two differ only by rounding and where their rasterisers claim different
 # edge pixels.
 from std.testing import TestSuite, assert_true
 
 from create import *
 from create.app.headless import run_headless
+from create.drawing._gpu_shading import has_device
 
 
 @fieldwise_init
@@ -160,6 +162,21 @@ struct Scene[n: Int](Program):
             canvas.text("I", (0, 0))
 
 
+struct WhereItShades(Program):
+    """Fills the frame with a shader, and marks its middle red when shaders ran
+    on the graphics card in the frame before."""
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        pass
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Flat(Color32.GREEN))
+        if app.window.shader_backend() == RenderBackend.GPU:
+            canvas.disable_stroke()
+            canvas.fill(Color.RED)
+            canvas.rectangle((0, 0), 10, 10)
+
+
 def _part(color: Color) -> Int:
     """What a pixel belongs to: 0 for the background, 1 for a stroke, which
     has no blue in any scene, and 2 for the fill or an edge mixed with it."""
@@ -233,6 +250,26 @@ def test_the_gpu_paints_the_same_shader_fills() raises -> None:
     _ = _gpu_matches_cpu[POLYGON]()
     _ = _gpu_matches_cpu[BACKGROUND]()
     _ = _gpu_matches_cpu[CHECKS]()
+
+
+def test_large_fills_are_shaded_on_the_card() raises -> None:
+    # First that they are, so that a card that falls back can't pass unnoticed.
+    var frame: Image
+    try:
+        frame = run_headless[WhereItShades](
+            100, 100, 2, backend=RenderBackend.GPU
+        )
+    except:
+        print("SKIP — no GPU device")
+        return
+    assert_true((frame.pixel(50, 50) == Color(255, 0, 0)) == has_device())
+    # Three pixels a unit: 80 x 80 units are 240 x 240 pixels.
+    _ = _gpu_matches_cpu[ACROSS](300, 300)
+    _ = _gpu_matches_cpu[TURNED](300, 300)
+    _ = _gpu_matches_cpu[HALF_OPACITY](300, 300)
+    _ = _gpu_matches_cpu[CIRCLE](300, 300)
+    _ = _gpu_matches_cpu[BACKGROUND](300, 300)
+    _ = _gpu_matches_cpu[CHECKS](300, 300)
 
 
 def test_a_shader_fill_stops_where_its_stroke_starts() raises -> None:

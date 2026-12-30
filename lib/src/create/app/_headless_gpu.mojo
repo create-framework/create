@@ -29,6 +29,15 @@ from ._reload import _goes_on, _lost_update, _reload
 from .run_settings import _more
 
 
+def _shade_on_gpu(mut renderer: GPURenderer, mut app: App):
+    """Have the frames from here on shade on the graphics card, where they can:
+    at the start of a run, and again in new code of the program, which may have
+    a shader that the card refused put right. A shader that crashed the card
+    leaves it unusable, which `has_device` then says."""
+    renderer.planner.shades_on_gpu = True
+    app.window._shades_on_gpu = True
+
+
 def _run_headless_gpu(
     mut driver: _Driver,
     width: Int,
@@ -66,6 +75,7 @@ def _run_headless_gpu(
     state.color_scheme = color_scheme
     var app = App()
     app.window._backend = RenderBackend.GPU
+    _shade_on_gpu(renderer, app)
     app.time._presents_every_frame = True
     app.window.set_design_size(width, height)
     app.window.set_autoscale(autoscale)
@@ -73,6 +83,7 @@ def _run_headless_gpu(
     app.window._set_viewport(state, pw, ph)
     first_step(driver, app, state)
     state._backend[].present_gpu(renderer, pw, ph, state._view.scale)
+    app.window._shades_on_gpu = renderer.planner.shades_on_gpu
     var now = 0
     app.time._start(now)
     # Frame 1, `__init__` and its `update`, ran in `first_step`.
@@ -84,6 +95,7 @@ def _run_headless_gpu(
         if reloads and not frames and _reload()[].check():
             if not _goes_on(driver, app):
                 break
+            _shade_on_gpu(renderer, app)
         frames_run += 1
         # Re-derived every frame, as the windowed loops do, so a dial turned
         # in `__init__` or a previous `update` reaches this one.
@@ -103,6 +115,7 @@ def _run_headless_gpu(
         # with, and SDL keeps the memory of each that waits.
         renderer.gpu.wait_for_idle()
         state._backend[].present_gpu(renderer, pw, ph, state._view.scale)
+        app.window._shades_on_gpu = renderer.planner.shades_on_gpu
     state._backend[].captures.finish_recording()
     # A recording that failed to write while the run went on, and that no
     # recording call reported since: raised now rather than lost.

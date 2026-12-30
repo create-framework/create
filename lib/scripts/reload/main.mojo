@@ -32,6 +32,20 @@ def _press_ctrl_shift_r() raises:
     _ = SDL().push_event(start)
 
 
+@fieldwise_init
+struct Glow(Shader):
+    """Large enough on the 64 x 64 frame to be shaded on the graphics card in
+    the run on the GPU, so each build runs a kernel of its own on one device.
+    """
+
+    var brightness: Float32
+
+    def color(self, pixel: Pixel) -> Color32:
+        return Color32.BLACK.lerp(
+            Color32.WHITE, pixel.local.x * self.brightness
+        )
+
+
 struct Reloaded(Program):
     var balls: List[Ball]
     var slots: Array[Int, SLOTS]
@@ -54,6 +68,7 @@ struct Reloaded(Program):
 
     # The script leaves this out of one build, up to the empty line.
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Glow(0.5))
         canvas.circle((0, 0), 10)
         if exists(getenv("RELOAD_KEY")):
             remove(getenv("RELOAD_KEY"))
