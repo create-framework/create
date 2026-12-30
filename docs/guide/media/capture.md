@@ -267,8 +267,9 @@ See [lib/examples/capture](../../../lib/examples/capture/main.mojo).
   the bands that reduction leaves in smooth gradients by scattering pixels of nearby colours, at the
   cost of a grainy look. Each recorded frame is drawn a second time, on the CPU, so recording a
   scene that is slow to draw slows it down further. The GIF is made from those frames on a thread of
-  its own, beside the program. The program waits for it only when frames come faster than it can
-  store them, as large dithered ones can.
+  its own, beside the program. The program waits for it when frames come faster than it can store
+  them, as large dithered ones can. It also waits when the recording finishes, while the last few
+  frames are stored, which can hold up that one frame.
 - `start_recording` raises if it can't open the output file, and `stop_recording` if it can't finish
   it, which deletes the unfinished file. Recording on an offscreen canvas, giving a path without the
   `.gif` ending, giving both `seconds` and `frames`, or a rectangle that is turned or covers less
