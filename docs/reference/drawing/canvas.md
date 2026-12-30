@@ -982,10 +982,10 @@ until `seconds` of the run's time or `frames` frames, until
 `cancel_recording` ends it without one. A new `start_recording`
 finishes the recording in progress first.
 
-Until it finishes, the frames stream to the file with `.partial`
-added, which then replaces the file in one step: a file already
-there is untouched until then, and stays if the recording is
-cancelled.
+Until it finishes, the frames stream to a temporary file of its own
+beside it, ending in `.partial`, which then replaces the file in one
+step: a file already there is untouched until then, and stays if the
+recording is cancelled. Any missing folders in the path are created.
 
 The run's clock is sampled `fps` times a second, so the GIF plays at
 the program's own speed whatever the display's rate: a window faster

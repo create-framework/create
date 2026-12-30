@@ -4,16 +4,15 @@
 # frames, delays, and trailer.
 
 from std.os import makedirs, rmdir
-from std.os.path import exists
 from std.testing import (
     TestSuite,
     assert_equal,
-    assert_false,
     assert_raises,
     assert_true,
 )
 
 from create import *
+from _saves import partial_files, remove_saved
 from _gif_decode import decode_gif, lzw_decode
 from create.drawing._gif import (
     DISPOSE_BACKGROUND,
@@ -295,7 +294,7 @@ def test_a_failed_gif_write_raises_with_the_output_path() raises:
     var writer = GifWriter(path, 2, 2)
     # Make the partial file read-only after the header has been written.
     writer._file.take().close()
-    writer._file = open(String(path, ".partial"), "r")
+    writer._file = open(writer.partial.path, "r")
     with assert_raises(
         contains=String("Canvas.start_recording: cannot write the GIF: ", path)
     ):
@@ -303,6 +302,21 @@ def test_a_failed_gif_write_raises_with_the_output_path() raises:
             encode_frame(_solid(Color.RED, 2, 2), 2, 2, False), 1
         )
     writer.cancel()
+
+
+def test_two_gifs_written_to_one_path_at_once_stay_whole() raises:
+    var path = String("/tmp/create_test_gif_two_writers.gif")
+    remove_saved(path)
+    var first = GifWriter(path, 2, 2)
+    var second = GifWriter(path, 2, 2)
+    first.write_frame(encode_frame(_solid(Color.RED, 2, 2), 2, 2, False), 1)
+    second.write_frame(encode_frame(_solid(Color.BLUE, 2, 2), 2, 2, False), 1)
+    first.finish()
+    assert_equal(decode_gif(path).frames[0].pixels, _solid(Color.RED, 2, 2))
+    second.finish()
+    assert_equal(decode_gif(path).frames[0].pixels, _solid(Color.BLUE, 2, 2))
+    assert_equal(len(partial_files(path)), 0)
+    remove_saved(path)
 
 
 def test_a_gif_whose_finish_failed_can_be_cancelled() raises:
@@ -313,7 +327,7 @@ def test_a_gif_whose_finish_failed_can_be_cancelled() raises:
     with assert_raises(contains="cannot move the finished recording"):
         writer.finish()
     writer.cancel()
-    assert_false(exists(path + ".partial"))
+    assert_equal(len(partial_files(path)), 0)
     with assert_raises(
         contains=String(
             "Canvas.cancel_recording: cannot discard the unfinished GIF: ", path

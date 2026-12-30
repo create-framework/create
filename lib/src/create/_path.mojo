@@ -285,14 +285,21 @@ def _random_name(path: String) raises -> String:
     return name
 
 
+def _move_partial(partial: _PartialFile) raises:
+    """Rename `partial` over the file it is for, giving it the old file's
+    permissions. A failure raises the system's reason alone, as `_rename`
+    does, and leaves `partial` where it is."""
+    if exists(partial.target):
+        _copy_permissions(partial.target, partial.path)
+    _rename(partial.path, partial.target)
+
+
 def _replace_with_partial(path: String, partial: _PartialFile) raises:
     """Rename `partial`, from `_partial_file(path)`, over the file it is for,
     giving it the old file's permissions, and flush the folder. A failure
     removes `partial` and raises, naming `path`."""
     try:
-        if exists(partial.target):
-            _copy_permissions(partial.target, partial.path)
-        _rename(partial.path, partial.target)
+        _move_partial(partial)
     except e:
         _remove_if_there(partial.path)
         raise Error("cannot replace the file (", e, "): ", path)
