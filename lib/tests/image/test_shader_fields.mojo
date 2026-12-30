@@ -110,6 +110,21 @@ def test_other_fields_are_refused_by_name() raises -> None:
         # The other ways in share one check.
         ("Float64", "canvas.fill(shader)", SINGLE),
     ]
+    var programs = List[String]()
+    for case_ in cases:
+        programs.append(_program(case_[0], case_[1]))
+    var printed_by = _build(programs)
+    for i in range(len(cases)):
+        ref printed = printed_by[i]
+        assert_true(
+            cases[i][2] in printed and "`held`" in printed,
+            String(cases[i][0], " wasn't refused by name:\n", printed),
+        )
+
+
+def _build(programs: List[String], flags: String = "") raises -> List[String]:
+    """Build each of `programs`, all at once, with the compiler's `flags`, and
+    return what the compiler printed for each, then `EXIT:` and its status."""
     var folder = String(run("mktemp -d")).strip()
     # `pixi run test` names the folder with the package it precompiled.
     var include = getenv("LOGS")
@@ -117,28 +132,75 @@ def test_other_fields_are_refused_by_name() raises -> None:
         var here = String(call_location().file_name())
         include = String(here[byte = 0 : here.rfind("/tests/").value()], "/src")
     var command = String("cd '", folder, "'")
-    for i in range(len(cases)):
+    for i in range(len(programs)):
         with open(String(folder, "/", i, ".mojo"), "w") as file:
-            file.write(_program(cases[i][0], cases[i][1]))
+            file.write(programs[i])
         command += String(
-            "; mojo build --emit llvm -I '",
+            "\n(mojo build --emit llvm ",
+            flags,
+            " -I '",
             include,
             "' ",
             i,
             ".mojo -o ",
             i,
-            ".ll > ",
+            ".ll; echo EXIT:$?) > ",
             i,
             ".txt 2>&1 &",
-        ).replace("; mojo", "\nmojo")
-    _ = run(command + "\nwait")
-    for i in range(len(cases)):
-        var printed = open(String(folder, "/", i, ".txt"), "r").read()
-        assert_true(
-            cases[i][2] in printed and "`held`" in printed,
-            String(cases[i][0], " wasn't refused by name:\n", printed),
         )
+    _ = run(command + "\nwait")
+    var printed = List[String]()
+    for i in range(len(programs)):
+        printed.append(open(String(folder, "/", i, ".txt"), "r").read())
     _ = run(String("rm -r '", folder, "'"))
+    return printed^
+
+
+def _maths(line: String, use: String = "background") -> String:
+    """A program whose shader's `color` works out its red with `line`, given to
+    the canvas's method `use`."""
+    return String(
+        "from create import *\n",
+        "@fieldwise_init\n",
+        "struct Maths(Shader):\n",
+        "    def color(self, pixel: Pixel) -> Color32:\n",
+        "        var x = pixel.local.x\n",
+        "        var red = ",
+        line,
+        "\n        return Color32(UInt8(red * 255), 0, 0)\n",
+        "def main() raises:\n",
+        "    var canvas = Canvas(1, 1)\n",
+        "    canvas.",
+        use,
+        "(Maths())\n",
+    )
+
+
+def test_float64_maths_is_refused_on_the_graphics_card() raises -> None:
+    # Compiled for a card, which needs none here: `sm_75` is an RTX 20 series.
+    var refused: List[Tuple[String, String]] = [
+        ("x * Float32(sin(1))", "`sin` calculates in Float64: give it a"),
+        ("x * Float32(clamp(2, 0, 1))", "`clamp` calculates in Float64"),
+        ("x * Float32(ease(Easing.IN_SINE, 0.5))", "`ease` calculates in"),
+        (
+            "Float32(Int(Color(9).lerp(Color(5), 0.5).red)) / 255",
+            "`Color.lerp` calculates in Float64: use a Color32",
+        ),
+    ]
+    var programs = List[String]()
+    for case_ in refused:
+        programs.append(_maths(case_[0]))
+    # The same maths in `Float32`, and a filter, which only the CPU runs.
+    programs.append(_maths("x * sin(Float32(1)) + clamp(x, 0, 1)"))
+    programs.append(_maths("x * Float32(sin(1))", "filter"))
+    var printed = _build(programs, "--target-accelerator sm_75")
+    for i in range(len(refused)):
+        assert_true(
+            refused[i][1] in printed[i] and "EXIT:1" in printed[i],
+            String(refused[i][0], " wasn't refused:\n", printed[i]),
+        )
+    for allowed in printed[len(refused) :]:
+        assert_true("EXIT:0" in allowed, allowed)
 
 
 def main() raises:

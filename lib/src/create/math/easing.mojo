@@ -23,6 +23,7 @@ tool: it maps a *range* onto an eased 0..1, where `ease` reshapes a fraction
 that is already normalised.
 """
 
+from ._not_on_gpu import refuse_float64_on_gpu
 from .number import Number, Number32, NumberOf
 from std.math import sin, cos, pow, clamp
 from .constants import PI, TAU
@@ -172,6 +173,7 @@ def ease(curve: Easing, t: Number) -> Float64:
     their run, overshooting the target before settling. Anything consuming the
     result as a colour channel or an index has to clamp it.
     """
+    refuse_float64_on_gpu["ease"]()
     return _ease(curve, t)
 
 
