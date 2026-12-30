@@ -203,5 +203,14 @@ def test_float64_maths_is_refused_on_the_graphics_card() raises -> None:
         assert_true("EXIT:0" in allowed, allowed)
 
 
+def test_a_card_with_no_target_builds_for_the_cpu() raises -> None:
+    # The compiler finds these cards, but can't compile for them: `sm_50` is a
+    # GTX 750, and `gfx1036` is in the Ryzen 7000 processors.
+    var programs: List[String] = [_maths("sin(x)")]
+    for card in ["sm_50", "gfx1036"]:
+        var printed = _build(programs, String("--target-accelerator ", card))
+        assert_true("EXIT:0" in printed[0], printed[0])
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
