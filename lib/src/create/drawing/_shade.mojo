@@ -157,18 +157,23 @@ def shade_rect(
 def shade_rect_on_gpu(
     shader: _PlacedShader, x: Int, y: Int, width: Int, height: Int
 ) raises -> Optional[List[UInt8]]:
-    """What `shade_rect` gives, shaded on the graphics card, for a shader with
-    no source. `None` when there is no card to use. Raise when there is one and
-    it can't run the shader, which `shade_rect` still can.
+    """What `shade_rect` gives, shaded on the graphics card. `None` when there
+    is no card to use. Raise when there is one and it can't run the shader,
+    which `shade_rect` still can.
 
     The card rounds some sums differently, so a colour can differ from the
     CPU's. The tint is applied on the CPU: it multiplies in `Float64`."""
-    debug_assert(not shader.source.pixels, "a filter shades on the CPU")
     if width <= 0 or height <= 0:
         return None
     var pixels = List[UInt8](unsafe_uninit_length=width * height * 4)
     var rect = _ShadeRect(
-        x, y, width, height, shader.to_position, shader.to_local
+        x,
+        y,
+        width,
+        height,
+        shader.to_position,
+        shader.to_local,
+        shader.source,
     )
     if not shader.paint.shade_on_gpu(rect, Int(pixels.unsafe_ptr())):
         return None

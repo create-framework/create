@@ -368,8 +368,9 @@ of `_GPU_SHADED_PIXELS` or more, and `shade_rect` for the rest:
   `max`, which reaches the card through CUDA, HIP, or Metal, apart from SDL's Vulkan or Metal
   device. It knows neither `Shader` nor `Pixel`: `_shader_paint` gives it `_gpu_pixel[S]`, which
   builds the `Pixel` and calls `color`. The shader's bytes and the `_ShadeRect`'s are copied to the
-  card and the pixels back, so they cross the bus twice: down for the program, and up again as SDL's
-  texture. Mojo has no way to share the memory with SDL's device.
+  card, with the source's pixels if it has one, and the shaded pixels back, so they cross the bus
+  twice: down for the program, and up again as SDL's texture. Mojo has no way to share the memory
+  with SDL's device.
 - **The kernel is the program's.** Only the program knows the shader's type, so the compiled library
   holds no kernel and opens no device: it calls the program's `_shade_on_gpu[S]`. A program with no
   shader compiles none of this.
@@ -387,13 +388,14 @@ of `_GPU_SHADED_PIXELS` or more, and `shade_rect` for the rest:
   process.
 - **An `Array`'s bounds aren't checked in a kernel,** unless the program is built with `-D
   ASSERT=all`: Mojo leaves the check out of code for a card otherwise.
-- **A filter's paint holds no kernel.** `canvas.filter` calls `_ShaderPaint.of[may_use_gpu=False]`,
-  so its shader isn't compiled for the card.
+- **A filter's source is copied to the card,** into a buffer kept between calls as the output is.
+  The `_Source` in the `_ShadeRect` holds an address in main memory, so `_gpu_pixel[S]` puts the
+  buffer's in its place, and `Pixel.color` and `Pixel.sample` read it as they do on the CPU.
 - **The host's buffers are plain `List`s.** Copying a 1080p frame into pinned memory takes 0.66 ms
   rather than 1.0, but the first pinned buffer takes about 800 ms to make, and its pixels have to be
   copied on.
-- **The tint is applied on the CPU,** on the pool, since it multiplies in `Float64`. Filters,
-  offscreen canvases, and the frames a capture or `color_at` replays are shaded on the CPU too.
+- **The tint is applied on the CPU,** on the pool, since it multiplies in `Float64`. Offscreen
+  canvases and the frames a capture or `color_at` replays are shaded on the CPU too.
 
 A whole 1920x1080 frame, headless, on an RTX 2070 and 12 threads:
 
@@ -401,7 +403,9 @@ A whole 1920x1080 frame, headless, on an RTX 2070 and 12 threads:
 |---|---|---|
 | A cheap shader over the background (a `sin` and a `distance` a pixel) | 3.6 ms | 7.1 ms |
 | 40 circles of radius 60 filled with it | 2.1 ms | 5.3 ms |
+| A cheap filter over the canvas | 9.0 ms | 14.8 ms |
 | A heavy shader over the background (240 `sin` and `cos` calls a pixel) | 3.8 ms | 360 ms |
+| The heavy one as a filter | 9.7 ms | 364 ms |
 
 **A filter is a barrier.** `canvas.filter` records a `FilterPayload` with the shader as its paint
 and the canvas's base matrix, so its `position` is in screen space and its `local` spans the design
@@ -415,13 +419,15 @@ can't hold one.
 
 On the GPU backend, `FramePlanner.advance` stops at a filter. `GPURenderer` draws what is planned so
 far and reads the frame back, and `FramePlanner._filter` shades the whole frame from it with
-`shade_rect`, uploads the result for this frame, and draws it as one quad (`emit_silhouette_mask`,
-`MODE_TEXTURE`) with blending off, so the pixels the stencil's clip keeps are replaced. The readback
-stalls the GPU until everything before it is drawn, and the upload costs a frame's worth of pixels,
-so a filter costs more there than a fill: about what the CPU shading costs, plus a round trip.
-`test_gpu_shader_filter.mojo` checks it against the CPU. `pixi run benchmark gpu --scene shaders`,
-40 shader circles and a filter at 1920x1080, measures about 22 ms a frame (on 12 threads and an RTX
-2070).
+`_shaded`, on the card where a fill would be, uploads the result for this frame, and draws it as one
+quad (`emit_silhouette_mask`, `MODE_TEXTURE`) with blending off, so the pixels the stencil's clip
+keeps are replaced. The readback stalls the GPU until everything before it is drawn, and the upload
+costs a frame's worth of pixels, so a filter costs more there than a fill. Of the 9 ms a cheap one
+takes at 1920x1080, 2.8 are the wait and the download, 1.0 copying the frame out of SDL's buffer,
+2.3 the kernel with its copies to the card and back, and the rest mostly the upload.
+`test_gpu_shader_filter.mojo` checks it against the CPU. `pixi run benchmark gpu --scene shaders`
+draws 40 shader circles and a filter at 1920x1080. Headless, such a frame takes about 11 ms on an
+RTX 2070.
 
 A shader fill's texture goes on an image slot, and binding it must not flush the batch between
 emitting the fill's vertices and turning them, or they would be drawn white: `_shader_fill` frees a

@@ -512,7 +512,7 @@ struct GPURenderer(Movable):
         )
         self.gpu.end_copy_pass(copy_pass)
         self.gpu.submit_and_wait(commands)
-        var out = List[UInt8](length=size, fill=0)
+        var out = List[UInt8](unsafe_uninit_length=size)
         unsafe_memcpy(
             dest=out.unsafe_ptr(),
             src=_bytes(self.gpu.map(buffer, cycle=False)),

@@ -109,8 +109,9 @@ struct Window(Copyable, Movable):
         return self._backend
 
     def shader_backend(self) -> RenderBackend:
-        """Where a `Shader` that fills a shape or the background runs:
-        `RenderBackend.GPU` for the graphics card, or `RenderBackend.CPU`.
+        """Where a `Shader` that fills a shape or the background, or filters
+        the canvas, runs: `RenderBackend.GPU` for the graphics card, or
+        `RenderBackend.CPU`.
 
         It is `CPU` when `backend()` is, and when no graphics card that can run
         a shader is found, so a frame can be drawn by the graphics card and its
@@ -120,7 +121,7 @@ struct Window(Copyable, Movable):
         Read it in `__init__` or in any frame. It can change once, from `GPU`
         to `CPU`, after a frame whose shader the card turned out not to run.
         Shapes of fewer pixels than a 16 by 16 square are always shaded on the
-        CPU, and so are `canvas.filter` and `image.filter`.
+        CPU, and so is `image.filter`.
 
         Reading or saving the frame shades it again on the CPU, whatever this
         says: `color_at`, `snapshot`, `save_image`, `save_screenshot`, and each

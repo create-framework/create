@@ -18,7 +18,7 @@ doesn't reach, timed with vsync off.
 - **`clips`:** 300 small groups, each clipped to a circle of its own.
 - **`shaders`:** 40 circles filled with a program's own shader, shaded on
   the graphics card if it runs Mojo, or else on the CPU, then a filter over
-  the whole frame, which reads the frame back.
+  the whole frame, shaded in the same place, which reads the frame back.
 - **`patterns`:** 40 walls filled with a `Pattern` of 32-unit tiles, about
   2400 tiles in all, alternating between two images.
 - **`tiles`:** the same walls, each tile drawn as an image of its own inside

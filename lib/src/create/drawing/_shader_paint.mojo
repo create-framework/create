@@ -101,7 +101,9 @@ def _shade_row[S: Shader](shader: Int, row: Int) abi("C"):
 struct _ShadeRect(ImplicitlyCopyable, Movable):
     """A rectangle of pixels for a shader to shade on the graphics card: the
     `width` x `height` device pixels from `(x, y)`, placed as a `_ShadeRow`'s
-    are. Its bytes are copied to the card, so it holds only numbers."""
+    are. Its bytes are copied to the card, and the pixels of its `source`, if
+    it has any, separately, since an address in main memory means nothing
+    there."""
 
     var x: Int
     var y: Int
@@ -109,13 +111,22 @@ struct _ShadeRect(ImplicitlyCopyable, Movable):
     var height: Int
     var to_position: _Transform32
     var to_local: _Transform32
+    var source: _Source
 
 
-def _gpu_pixel[S: Shader](shader: Int, rect: Int, i: Int) -> UInt32:
+def _gpu_pixel[
+    S: Shader
+](shader: Int, rect: Int, source: Int, i: Int) -> UInt32:
     """The colour of pixel `i` of a `_ShadeRect`, row by row from the top, as
     `_gpu_shading` runs it on the card: the pixel `_shade_row` would shade
-    there, with no source."""
+    there. `source` is where the card holds the pixels of the rectangle's
+    source, if it has one."""
     ref r = at[_ShadeRect](rect)
+    var there = r.source
+    if there.pixels:
+        there.pixels = Pointer[UInt8, MutUntrackedOrigin](
+            unsafe_from_address=source
+        )
     var column = r.x + i % r.width
     var row = r.y + i // r.width
     var center = Point32(Float32(column) + 0.5, Float32(row) + 0.5)
@@ -125,7 +136,7 @@ def _gpu_pixel[S: Shader](shader: Int, rect: Int, i: Int) -> UInt32:
             _local=r.to_local.apply(center),
             _column=column,
             _row=row,
-            _source=_Source.none(),
+            _source=there,
         )
     )
     return (
@@ -140,25 +151,25 @@ def _shade_on_gpu[
     S: Shader
 ](shader: Int, rect: Int, pixels: Int, error: Int) abi("C") -> Bool:
     ref r = at[_ShadeRect](rect)
+    var source = 0
+    var source_size = 0
+    if r.source.pixels:
+        source = Int(r.source.pixels.value())
+        source_size = r.source.width * r.source.height * 4
     try:
         return shade[_gpu_pixel[S]](
             shader,
             size_of[S](),
             rect,
             size_of[_ShadeRect](),
+            source,
+            source_size,
             r.width * r.height,
             pixels,
         )
     except e:
         at[String](error) = String(e)
         return False
-
-
-def _never_on_gpu(
-    shader: Int, rect: Int, pixels: Int, error: Int
-) abi("C") -> Bool:
-    """In place of `_shade_on_gpu[S]`, for a shader that only the CPU runs."""
-    return False
 
 
 def _drop_shader[S: Shader](shader: Int) abi("C"):
@@ -195,21 +206,14 @@ struct _ShaderPaint(Copyable, Equatable, ImplicitlyCopyable, Movable):
     var _shade_on_gpu: _ShadeOnGPUCallback
 
     @staticmethod
-    def of[S: Shader, *, may_use_gpu: Bool = True](shader: S) -> _ShaderPaint:
-        """A copy of `shader`, to paint with. Without `may_use_gpu`, as for a
-        filter, it isn't compiled for the graphics card at all, so it may
-        calculate what only the CPU can."""
+    def of[S: Shader](shader: S) -> _ShaderPaint:
+        """A copy of `shader`, to paint with."""
         _check_fields[S]()
         var cell = _ShaderCell(hand_over(shader.copy()), _drop_shader[S])
-        var on_gpu: _ShadeOnGPUCallback
-        comptime if may_use_gpu:
-            on_gpu = _shade_on_gpu[S]
-        else:
-            on_gpu = _never_on_gpu
         return _ShaderPaint(
             _cell=ArcPointer(cell^),
             _shade=_shade_row[S],
-            _shade_on_gpu=on_gpu,
+            _shade_on_gpu=_shade_on_gpu[S],
         )
 
     def __init__(

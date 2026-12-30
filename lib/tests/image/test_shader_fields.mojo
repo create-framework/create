@@ -198,9 +198,13 @@ def test_float64_maths_is_refused_on_the_graphics_card() raises -> None:
     var programs = List[String]()
     for case_ in refused:
         programs.append(_maths(case_[0]))
-    # The same maths in `Float32`, and a filter, which only the CPU runs.
+    # A filter over the canvas runs on the card too.
+    refused.append(refused[0])
+    programs.append(_maths(refused[0][0], "filter"))
+    # The same maths in `Float32`, and an image's filter, which only the CPU
+    # runs.
     programs.append(_maths("x * sin(Float32(1)) + clamp(x, 0, 1)"))
-    programs.append(_maths("x * Float32(sin(1))", "filter"))
+    programs.append(_maths("x * Float32(sin(1))", "snapshot().filter"))
     var printed = _build(programs, "--target-accelerator sm_75")
     for i in range(len(refused)):
         assert_true(

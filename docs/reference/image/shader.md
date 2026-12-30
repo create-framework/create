@@ -31,10 +31,10 @@ A shader is used in three places:
 - **Over what is drawn:** `canvas.filter(shader)` shades everything
   drawn so far on the canvas.
 
-**A fill or a background runs on the graphics card** when the card draws
-the frames and can run Mojo; `app.window.shader_backend()` says whether it
-can. Tiny shapes, `image.filter`, and `canvas.filter` run on the CPU. The
-shader is written the same way for both.
+**A fill, a background, or a filter over the canvas runs on the graphics
+card** when the card draws the frames and can run Mojo;
+`app.window.shader_backend()` says whether it can. Tiny shapes and
+`image.filter` run on the CPU. The shader is written the same way for both.
 
 **Use only 32-bit types in it:** `Float32`, `Point32`, `Vector32`, and
 `Color32`. A shader calculates in `Float32`, the precision graphics cards

@@ -635,10 +635,10 @@ struct FramePlanner(Movable):
 
     def _filter(mut self, c: RenderCommand, var pixels: List[UInt8]) raises:
         """A filter, given the frame's `pixels` so far as its shader's
-        source: the CPU's colours for the whole frame uploaded as a texture
-        for this frame, and drawn over the frame as one quad with blending
-        off, so each pixel the clip keeps is replaced rather than composited
-        over."""
+        source: the shader's colours for the whole frame uploaded as a
+        texture for this frame, and drawn over the frame as one quad with
+        blending off, so each pixel the clip keeps is replaced rather than
+        composited over."""
         var placed = placed_shader(c, c.transform)
         placed.source = _Source(
             pixels.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin](),
@@ -646,7 +646,7 @@ struct FramePlanner(Movable):
             self.height,
             _Transform32(c.transform),
         )
-        var rgba = shade_rect(placed, 0, 0, self.width, self.height)
+        var rgba = self._shaded(placed, 0, 0, self.width, self.height)
         _ = pixels^
         var before = self.state
         self._draw_with(before.replacing(), self.reference)

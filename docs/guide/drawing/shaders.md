@@ -162,9 +162,10 @@ image](../media/images.md#drawing-into-an-image)).
 
 ## Where a shader runs
 
-**A shader that fills a shape or the background runs on the graphics card when it can.** A graphics
-card works out thousands of pixels at once, so an effect that is far too slow on the processor can
-run smoothly there. You write the shader the same way for both. It runs on the graphics card when:
+**A shader that fills a shape or the background, or filters the canvas, runs on the graphics card
+when it can.** A graphics card works out thousands of pixels at once, so an effect that is far too
+slow on the processor can run smoothly there. You write the shader the same way for both. It runs on
+the graphics card when:
 
 - the graphics card draws the program's frames, so `app.window.backend()` is `RenderBackend.GPU`
   (see [Running a program](../basics/programs.md#running-a-program))
@@ -172,9 +173,9 @@ run smoothly there. You write the shader the same way for both. It runs on the g
 - what it shades covers at least as many pixels as a square of 16 by 16: for a smaller one, copying
   the pixels back would take longer than most shaders do on the processor
 
-Everything else runs on the processor: tiny shapes, `image.filter`, `canvas.filter`, and what is
-drawn into an offscreen canvas. So does a shader the graphics card turns out not to run. Create
-prints why, and draws every shader on the processor from then on.
+Everything else runs on the processor: tiny shapes, `image.filter`, and what is drawn into an
+offscreen canvas, its filters included. So does a shader the graphics card turns out not to run.
+Create prints why, and draws every shader on the processor from then on.
 
 **Reading or saving the frame shades it again on the processor,** even when the graphics card shaded
 it for the window. That goes for `canvas.color_at`, `canvas.snapshot`, `canvas.save_image`,
@@ -226,9 +227,8 @@ started again. If `create watch` runs the program, start that again too.
 `sin(Float32(1))`. Making a `Point` or a `Vector`, or calculating with a `Color`, doesn't compile
 either: use a `Point32`, a `Vector32`, or a `Color32`. You see the error only when you build on a
 computer whose graphics card runs Mojo, so check for it if you share a shader's code. A shader used
-only with `canvas.filter` or `image.filter` isn't compiled for the graphics card, so it doesn't get
-the error. One that fills a shape or a background does, even on an offscreen canvas, which always
-shades on the processor.
+only with `image.filter` isn't compiled for the graphics card, so it doesn't get the error. One used
+with a canvas does get it, even on an offscreen canvas, which always shades on the processor.
 
 ## How fast a shader runs
 
@@ -236,15 +236,18 @@ shades on the processor.
 by 1080 pixels, on a computer with 6 cores and 12 threads and an NVIDIA RTX 2070. A frame has about
 17 ms at 60 frames a second:
 
-| Background | On the graphics card | On the processor |
+| Shader | On the graphics card | On the processor |
 |---|---|---|
-| A simple shader, like the rings above | 3.6 ms | 7.1 ms |
-| A heavy one, with 240 `sin` and `cos` calls a pixel | 3.8 ms | 360 ms |
+| A simple one as the background, like the rings above | 3.6 ms | 7.1 ms |
+| A heavy one as the background, with 240 `sin` and `cos` calls a pixel | 3.8 ms | 360 ms |
+| A simple one as a filter over the canvas | 9 ms | 15 ms |
+| The heavy one as a filter over the canvas | 10 ms | 360 ms |
 
 On the graphics card, most of that time goes on copying the finished pixels, so a heavier shader
-costs little more. On the processor, Create spreads the work over its cores, but a shader over a
-large window is still the most expensive thing a frame can draw. So for a filter, or a program that
-should run well without a supported card:
+costs little more. A filter costs more than a background, since the frame has to be copied back
+before the shader can read it. On the processor, Create spreads the work over its cores, but a
+shader over a large window is still the most expensive thing a frame can draw. So for a program that
+filters the canvas, or that should run well without a supported card:
 
 - Shade only what needs it: a fill shades only the pixels inside the shape.
 - For an effect over the whole screen, draw into a smaller [offscreen

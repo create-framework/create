@@ -1,7 +1,8 @@
 # Filters on the GPU backend: each scene drawn through both backends gives
 # the same pixels, within one level. The scenes are rectangles on whole
 # pixels, which both rasterisers cover alike, so every pixel can be
-# compared, multisampled or not.
+# compared, multisampled or not. The graphics card shades the filters where it
+# runs Mojo, and the CPU elsewhere.
 from std.testing import TestSuite, assert_true
 
 from create import *
