@@ -1,3 +1,4 @@
+from ._not_on_gpu import refuse_on_gpu
 from .number import NumberOf, _name
 from std.math import cos, sin, sqrt
 from std.reflection import call_location
@@ -50,6 +51,9 @@ struct VectorOf[dtype: DType](
     var y: Scalar[Self.dtype]
 
     def __init__(out self, x: NumberOf[Self.dtype], y: NumberOf[Self.dtype]):
+        # Every other constructor calls this one.
+        comptime if Self.dtype == .float64:
+            refuse_on_gpu["Vector", "use a Vector32"]()
         self.x = x._value
         self.y = y._value
 
