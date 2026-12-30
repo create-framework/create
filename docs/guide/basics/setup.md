@@ -60,3 +60,13 @@ Write `main.mojo`, then run it:
 ```sh
 pixi run mojo run main.mojo
 ```
+
+## Usage data
+
+Create installs Modular's `max-core` package beside Mojo, to run [shaders](../drawing/shaders.md) on
+the graphics card. Create itself collects nothing, but Modular says that Mojo and `max-core` may
+send it usage data. To turn that off, set this in your shell:
+
+```sh
+export MODULAR_TELEMETRY_ENABLED=0
+```

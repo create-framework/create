@@ -16,7 +16,8 @@ Pixel reads and captures replay on the CPU either way. This page is for working 
 | `pattern.mojo` | The public `Pattern`: an image, its tile size, and whether it covers a shape instead (`fill(image)`) |
 | `_image_fill.mojo` | `_ImageFill`, the image a recorded fill paints, its texel mapping in device pixels, and `_sample`, the sampling both replays follow (see [Image fills](#image-fills)) |
 | `_shader_paint.mojo` | `_ShaderPaint`, a program's `Shader` carried into the replay: its heap cell and the C functions compiled into the program that shade a run of pixels and free the cell (see [Shaders](#shaders)) |
-| `_shade.mojo` | A command's shader placed in device pixels (`placed_shader`), and a rectangle shaded with it on the pool (`shade_rect`), for both replays |
+| `_shade.mojo` | A command's shader placed in device pixels (`placed_shader`), and a rectangle shaded with it, on the pool (`shade_rect`) for both replays, or on the graphics card (`shade_rect_on_gpu`) |
+| `_gpu_shading.mojo` | Runs a function over the pixels of a rectangle on the graphics card: the device, the kernel, and the only import of `max` (see [Shaders](#shaders)) |
 | `_paint.mojo` | `Paint`, what a command paints with (fill, stroke, shadow, blend mode), and `TextStyle`, what text is set in |
 | `drawable.mojo` | `Drawable`, a program's own type that draws its parts onto a canvas |
 | `drawing.mojo` | `Drawing`, vector art loaded from an SVG file: its loaders, which parse in the compiled library, and its shapes, frame, and verbs |
@@ -315,20 +316,21 @@ whether an image is opaque throughout costs a scan of its pixels.
 A program's own `Shader` (`create/image/shader.mojo`) paints a fill or a background, as a gradient
 does. The type exists only in the program, and the replay runs in the compiled library, so
 `canvas.fill[S]` wraps the shader in a `_ShaderPaint` (`_shader_paint.mojo`) when it is set: a copy
-of the shader moved into a heap cell, shared by every copy of the paint, and two C functions
-compiled into the program, `_shade_row[S]`, which shades a run of pixels into a buffer, and
-`_drop_shader[S]`, which frees the cell when the last share goes. The value is copied there, so two
-shapes drawn with different settings of one shader keep their own.
+of the shader moved into a heap cell, shared by every copy of the paint, and three C functions
+compiled into the program: `_shade_row[S]`, which shades a run of pixels into a buffer on the CPU,
+`_shade_on_gpu[S]`, which shades a rectangle of them on the graphics card, and `_drop_shader[S]`,
+which frees the cell when the last share goes. The value is copied there, so two shapes drawn with
+different settings of one shader keep their own.
 
-**A shader calculates in `Float32`, and its fields are plain values,** so that every one could run
-on a graphics card, though none does yet. `_check_fields` (`create/image/shader.mojo`) refuses any
-other field when the program is compiled, such as a `Color`, whose `Float32` form is `Color32`. It
-is called both where `_ShaderPaint.of` wraps a shader and in `Image.filter`. A shader's source is
-always as large as what it shades, so `pixel.color` is the source's pixel in the same column and
-row. Working it out from `position` could give the pixel beside it, since a `Point32` is rounded.
+**A shader calculates in `Float32`, and its fields are plain values,** so that every one can run on
+a graphics card. `_check_fields` (`create/image/shader.mojo`) refuses any other field when the
+program is compiled, such as a `Color`, whose `Float32` form is `Color32`. It is called both where
+`_ShaderPaint.of` wraps a shader and in `Image.filter`. A shader's source is always as large as what
+it shades, so `pixel.color` is the source's pixel in the same column and row. Working it out from
+`position` could give the pixel beside it, since a `Point32` is rounded.
 
 **From a pixel's column and row to the colour its shader gives, nothing uses `Float64`,** so all of
-it, `Pixel` and `_Source` included, could be compiled for a graphics card that has none. A command's
+it, `Pixel` and `_Source` included, can be compiled for a graphics card that has none. A command's
 transforms are combined and inverted as `Transform`s, and only the finished ones are rounded, once,
 to the `_Transform32`s (`create/math/_transform32.mojo`) that place each pixel. So a shape far from
 the origin, with the camera there too, still gets a precise `local`. The style's tint is applied
@@ -349,15 +351,56 @@ after the shader, and does use `Float64`.
   hands it to `_shade_groups` as a `_ShaderRun`, as every other per-pixel fill is composited. An
   antialiased edge reads one pixel at a time through `FillPaint._at`. The shader runs on the pool's
   threads with everything else in the tile.
-- **GPU:** the GPU backend can't run the program's code, so it draws the CPU's colours.
-  `FramePlanner._shader_fill` emits the fill as a white one, inset to the stroke's inner edge
-  (`emit_fill`), and `_shade_vertices` finds the device box its vertices cover, clamped to the
-  frame, shades it with `shade_rect`, uploads it as a texture for this frame (`_frame_texture`), and
-  turns the vertices to `MODE_TEXTURE` on its slot, their `uv` the position in the box, so each
+- **GPU:** SDL's pipelines can't run the program's code, so the backend draws the shader's colours
+  as a texture. `FramePlanner._shader_fill` emits the fill as a white one, inset to the stroke's
+  inner edge (`emit_fill`), and `_shade_vertices` finds the device box its vertices cover, clamped
+  to the frame, shades it with `_shaded`, uploads it as a texture for this frame (`_frame_texture`),
+  and turns the vertices to `MODE_TEXTURE` on its slot, their `uv` the position in the box, so each
   texel lands on its device pixel and nearest sampling reads it exactly. The stroke follows as its
   own emit, around the fill. A shader background is a quad over the frame, shaded the same way. Each
   shader fill costs a texture upload of its box a frame, so many small ones batch less well than
   solid fills. `test_gpu_shader_fill.mojo` checks the two backends per pixel away from edges.
+
+**A kernel shades all but the tiniest.** `FramePlanner._shaded` calls `shade_rect_on_gpu` for a box
+of `_GPU_SHADED_PIXELS` or more, and `shade_rect` for the rest:
+
+- **`_gpu_shading.shade[body]` runs a function over every pixel of a rectangle** through Modular's
+  `max`, which reaches the card through CUDA, HIP, or Metal, apart from SDL's Vulkan or Metal
+  device. It knows neither `Shader` nor `Pixel`: `_shader_paint` gives it `_gpu_pixel[S]`, which
+  builds the `Pixel` and calls `color`. The shader's bytes and the `_ShadeRect`'s are copied to the
+  card and the pixels back, so they cross the bus twice: down for the program, and up again as SDL's
+  texture. Mojo has no way to share the memory with SDL's device.
+- **The kernel is the program's.** Only the program knows the shader's type, so the compiled library
+  holds no kernel and opens no device: it calls the program's `_shade_on_gpu[S]`. A program with no
+  shader compiles none of this.
+- **The device opens at the first box a kernel shades,** in about 0.2 s, and a small probe checks
+  that the card calculates right. It is one `_Global` for the process, so the builds `create watch`
+  loads one after another share it.
+- **The CPU is always the fallback.** `has_accelerator()` is `False` in a program built where no
+  card runs Mojo, and there are 0 devices where it runs on one. A kernel built for another kind of
+  card raises. Any of these turns `FramePlanner.shades_on_gpu` off for the rest of the run, or until
+  newer code takes over, and `Window.shader_backend` follows it after the frame.
+- **A crashed card can't be opened again.** After a kernel reads a bad address, CUDA fails every
+  call of the process, and opening a new `DeviceContext` ends the program. So when a kernel fails,
+  the probe runs again, and if that fails too, `has_device()` is `False` for the rest of the
+  process.
+- **An `Array`'s bounds aren't checked in a kernel,** unless the program is built with `-D
+  ASSERT=all`: Mojo leaves the check out of code for a card otherwise.
+- **A filter's paint holds no kernel.** `canvas.filter` calls `_ShaderPaint.of[may_use_gpu=False]`,
+  so its shader isn't compiled for the card.
+- **The host's buffers are plain `List`s.** Copying a 1080p frame into pinned memory takes 0.66 ms
+  rather than 1.0, but the first pinned buffer takes about 800 ms to make, and its pixels have to be
+  copied on.
+- **The tint is applied on the CPU,** on the pool, since it multiplies in `Float64`. Filters,
+  offscreen canvases, and the frames a capture or `color_at` replays are shaded on the CPU too.
+
+A whole 1920x1080 frame, headless, on an RTX 2070 and 12 threads:
+
+| Scene | On the card | On the CPU |
+|---|---|---|
+| A cheap shader over the background (a `sin` and a `distance` a pixel) | 3.6 ms | 7.1 ms |
+| 40 circles of radius 60 filled with it | 2.1 ms | 5.3 ms |
+| A heavy shader over the background (240 `sin` and `cos` calls a pixel) | 3.8 ms | 360 ms |
 
 **A filter is a barrier.** `canvas.filter` records a `FilterPayload` with the shader as its paint
 and the canvas's base matrix, so its `position` is in screen space and its `local` spans the design
@@ -391,9 +434,9 @@ Costs (`pixi run benchmark raster`, on 6 cores and 12 threads), a cheap shader (
 | Shader background, one thread against tiles on 12 | 30.3 → 5.9 ms (×5.1) | 53.5 → 8.4 ms (×6.4) |
 | A filter over a frame of 20 stroked circles, on the pool | +11.2 ms | |
 
-Each pixel costs a call of the program's `color`, a `Pixel` built for it, and a `blend`, about 15 ns
-on one thread. A shader that costs more per pixel, such as raymarching, is best drawn on a smaller
-offscreen canvas and scaled up.
+On the CPU, each pixel costs a call of the program's `color`, a `Pixel` built for it, and a `blend`,
+about 15 ns on one thread. A shader that costs more per pixel, such as raymarching, is best drawn on
+a smaller offscreen canvas and scaled up.
 
 ## Curves
 

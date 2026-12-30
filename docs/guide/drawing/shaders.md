@@ -49,16 +49,16 @@ settings each keep their own.
 
 **`color` gives the same answer for the same pixel.** It takes `self` without `mut`, so it can't
 change the shader's fields, and it can't count or remember the pixels it has seen. The canvas shades
-many pixels at once, on several threads, in no particular order, so a pixel's colour has to come
-from the shader's fields and the `Pixel` alone.
+many pixels at once, in no particular order, so a pixel's colour has to come from the shader's
+fields and the `Pixel` alone.
 
 ## Numbers in a shader
 
 **Use only 32-bit types in a shader:** `Float32`, `Point32`, `Vector32`, and `Color32`. The rest of
 Create calculates in `Float64`, which holds a number to about 16 digits. A `Float32` takes half the
 memory and holds about 7 digits, which is plenty for choosing a colour. It is also the kind of
-number graphics cards are built for, so a shader written this way will be ready to run on one. In
-practice:
+number graphics cards are built for, which is where a shader [runs when it
+can](#where-a-shader-runs). In practice:
 
 - **A number field is a `Float32`.** The time so far is a `Float64`, so `Rings` is given
   `Float32(app.time.elapsed * 3)`, which rounds it. A number written out, such as the 2 in
@@ -156,13 +156,84 @@ transform, but keeps to a clip: inside `with canvas.clip(shape):` it shades only
 shape. An offscreen canvas has `filter` too (see [Drawing into an
 image](../media/images.md#drawing-into-an-image)).
 
+## Where a shader runs
+
+**A shader that fills a shape or the background runs on the graphics card when it can.** A graphics
+card works out thousands of pixels at once, so an effect that is far too slow on the processor can
+run smoothly there. You write the shader the same way for both. It runs on the graphics card when:
+
+- the graphics card draws the program's frames, so `app.window.backend()` is `RenderBackend.GPU`
+  (see [Running a program](../basics/programs.md#running-a-program))
+- the card can run Mojo, and is like the one in the computer the program was built on
+- what it shades covers at least as many pixels as a square of 16 by 16: for a smaller one, copying
+  the pixels back would take longer than most shaders do on the processor
+
+Everything else runs on the processor: tiny shapes, `image.filter`, `canvas.filter`, and what is
+drawn into an offscreen canvas. So does a shader the graphics card turns out not to run. Create
+prints why, and draws every shader on the processor from then on.
+
+**Only NVIDIA's cards have been tested so far,** and need driver version 580 or later. Mojo supports
+some of AMD's cards and Apple silicon too, and Create tries them. Mojo doesn't support Intel's.
+
+**`app.window.shader_backend()` says which of the two it is,** `RenderBackend.GPU` or
+`RenderBackend.CPU`. A heavy shader can be a hundred times slower on the processor, so use it to
+pick something cheaper there:
+
+```mojo
+# In `update`, with two shaders of your own:
+if app.window.shader_backend() == RenderBackend.GPU:
+    canvas.background(Clouds(time, detail=8))
+else:
+    canvas.background(Clouds(time, detail=2))
+```
+
+**The first shader pauses the program** for about a fifth of a second, while Create gets the
+graphics card ready. To hide that, draw with a shader in the first frame.
+
+**Colours can differ slightly between the two,** usually by 1 out of 255 at most, since each rounds
+its sums its own way. A shader that magnifies a tiny difference can look quite different. The usual
+case is random numbers made by keeping only the digits after the point of a large number, as in `x =
+sin(n) * 43758.5` followed by `x - floor(x)`. Make them from whole numbers instead, which are the
+same everywhere:
+
+```mojo
+# After the program, a number from 0 to 1 for each whole x and y:
+def random_at(x: Int32, y: Int32) -> Float32:
+    var n = x * 374761393 + y * 668265263
+    n = (n ^ ((n >> 13) & 0x7FFFF)) * 1274126177
+    return Float32(n & 0xFFFF) / 65535
+```
+
+**An index past the end of an `Array` isn't caught on the graphics card.** The shader reads whatever
+is in memory there, so it draws wrong colours and says nothing. The processor stops the program and
+names the line, so try a new shader with `--cpu` before you share it. To have the graphics card
+check too, which is slower, build the program with `mojo build -D ASSERT=all`.
+
+**A shader that crashes the graphics card** leaves it unable to run any other until the program is
+started again. If `create watch` runs the program, start that again too.
+
+**A maths function given a `Float64` doesn't compile for the graphics card,** and the error says so.
+`sin(1)` is one, since a number written out on its own counts as a `Float64`: write
+`sin(Float32(1))`. You see the error only when you build on a computer whose graphics card runs
+Mojo, so check for it if you share a shader's code. A shader used only with `canvas.filter` or
+`image.filter` isn't compiled for the graphics card, so it doesn't get the error. One that fills a
+shape or a background does, even on an offscreen canvas, which always shades on the processor.
+
 ## How fast a shader runs
 
-**A shader runs for every pixel it covers, every frame it is drawn**, and on the processor rather
-than the graphics card, with either backend. Create spreads the work over the processor's cores, but
-a shader over a large window is still the most expensive thing a frame can draw: on a computer with
-6 cores and 12 threads, a simple shader over a 1920 by 1080 frame takes about 6 ms, more than a
-third of the time a frame has at 60 frames a second. So:
+**A shader runs for every pixel it covers, every frame it is drawn.** These are whole frames of 1920
+by 1080 pixels, on a computer with 6 cores and 12 threads and an NVIDIA RTX 2070. A frame has about
+17 ms at 60 frames a second:
+
+| Background | On the graphics card | On the processor |
+|---|---|---|
+| A simple shader, like the rings above | 3.6 ms | 7.1 ms |
+| A heavy one, with 240 `sin` and `cos` calls a pixel | 3.8 ms | 360 ms |
+
+On the graphics card, most of that time goes on copying the finished pixels, so a heavier shader
+costs little more. On the processor, Create spreads the work over its cores, but a shader over a
+large window is still the most expensive thing a frame can draw. So for a filter, or a program that
+should run well without a supported card:
 
 - Shade only what needs it: a fill shades only the pixels inside the shape.
 - For an effect over the whole screen, draw into a smaller [offscreen
@@ -171,8 +242,5 @@ third of the time a frame has at 60 frames a second. So:
 - Filter an image once, when it changes, and keep the result, rather than every frame.
 - Keep `color` short: work out in `__init__`, or when building the shader, what doesn't change from
   pixel to pixel, and keep it in a field.
-
-Shaders are written in Mojo, the same on both backends. Shaders written for the graphics card, in
-its own language, are not supported yet.
 
 See [lib/examples/shaders](../../../lib/examples/shaders/main.mojo).

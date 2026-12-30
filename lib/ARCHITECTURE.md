@@ -313,10 +313,11 @@ recording calls, is compiled into the program itself and inlined there.
   `__init__` and `update` run on the thread that called `run`, and a frame's commands are recorded
   before any worker draws them. A shader reaches the replay as C functions compiled into the program
   (`drawing/_shader_paint.mojo`), and its `color` takes `self` read only, so the workers can call it
-  at once. `CREATE_THREADS` sets how many threads the pool has (see the [`drawing`
-  README](src/create/drawing/README.md#tiles-and-threads)). A recording has a thread of its own
-  while it lasts, which encodes its frames (`drawing/_gif_recorder.mojo`) and runs none of the
-  program's code.
+  at once. One of those functions runs the shader on the graphics card instead: the kernel is
+  compiled into the program, and the library holds none. `CREATE_THREADS` sets how many threads the
+  pool has (see the [`drawing` README](src/create/drawing/README.md#tiles-and-threads)). A recording
+  has a thread of its own while it lasts, which encodes its frames (`drawing/_gif_recorder.mojo`)
+  and runs none of the program's code.
 - **Where it is found:** at `CREATE_LIBRARY`, which the pixi activation and the test scripts set,
   and where a relative path is taken from the working directory. When it isn't set: in
   `$CONDA_PREFIX/lib`, where the conda package installs it; then, on macOS, as
