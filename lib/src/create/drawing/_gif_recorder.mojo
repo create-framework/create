@@ -316,9 +316,14 @@ struct GifRecorder(Movable):
         self._shared[].stream.writer.discard()
 
     def cancel(mut self) raises:
-        """End the recording without saving it, removing its file."""
+        """End the recording without saving it, removing its file. Raises when
+        an earlier frame couldn't be written and `add` hasn't said so."""
         self._join(drop=True)
-        self._shared[].stream.writer.cancel()
+        ref shared = self._shared[]
+        if shared.error:
+            shared.stream.writer.discard()
+            raise Error(shared.error.value())
+        shared.stream.writer.cancel()
 
     def __deinit__(deinit self):
         """End the thread, if the program failed while it was recording. The

@@ -120,6 +120,19 @@ def test_a_failed_write_reaches_finish() raises -> None:
     assert_equal(len(partial_files(_path("unfinished"))), 0)
 
 
+def test_a_failed_write_reaches_cancel() raises -> None:
+    var recorder = _recorder(_path("cancel_failed"))
+    _fail_writes(recorder)
+    recorder.add(_frame(0), 0)
+    recorder.add(_frame(1), 1)
+    # The thread ends at the write that fails, so nothing is lost by joining
+    # it here, before `cancel` would drop the frames still waiting.
+    recorder._join(drop=False)
+    with assert_raises(contains="Canvas.start_recording: cannot write the GIF"):
+        recorder.cancel()
+    assert_equal(len(partial_files(_path("cancel_failed"))), 0)
+
+
 def test_dropping_a_recorder_ends_its_thread() raises -> None:
     # As when the program raises while recording: nothing is saved, and the
     # unfinished file stays.

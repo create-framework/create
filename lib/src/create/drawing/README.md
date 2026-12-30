@@ -850,9 +850,9 @@ needs no readback and both backends capture the same pixels.
     the program pays for the replay and a copy of the pixels. Up to three frames wait in its queue;
     past that `GifRecorder.add` waits, so no frame is dropped and the file is the same on every
     machine. `finish` waits for the frames left and `cancel` drops them, and both join the thread. A
-    write that fails ends the thread, and the next `add` or `finish` raises it, so a recording can
-    stop a few frames after the failure. With one thread to use (`thread_count()`), or when none can
-    be started, `add` encodes the frame itself.
+    write that fails ends the thread, and the next `add`, `finish`, or `cancel` raises it, so a
+    recording can stop a few frames after the failure. With one thread to use (`thread_count()`), or
+    when none can be started, `add` encodes the frame itself.
   - **`GifEncoder` is written for speed**, since it runs while the program does. It keeps its tables
     and buffers from frame to frame. `_DitherRows` dithers four rows side by side, and `_CodeTable`
     finds a long run of one index at once instead of an index at a time. Neither changes a byte of
