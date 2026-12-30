@@ -97,11 +97,16 @@ def _mix[dtype: DType, //](a: UInt8, b: UInt8, t: Scalar[dtype]) -> UInt8:
 def _byte[
     dtype: DType, //
 ](channel: OptionalNumberOf[dtype], kept: UInt8) -> UInt8:
-    """A channel given to `Color.with`, rounded and kept from 0 to 255 (NaN
-    gives 0), or `kept` when none was given."""
+    """A channel given to `Color.with`, as `_rounded` gives it, or `kept` when
+    none was given."""
     if not channel:
         return kept
-    var value = channel.value()
+    return _rounded(channel.value())
+
+
+def _rounded[dtype: DType, //](value: Scalar[dtype]) -> UInt8:
+    """A channel rounded to a whole number and kept from 0 to 255. NaN gives 0.
+    """
     if not (value >= 0.0):  # negative or NaN
         return 0
     return UInt8(Int(min(value, 255.0) + 0.5))
@@ -166,6 +171,32 @@ struct ColorOf[dtype: DType](
         self.alpha = alpha
 
     def __init__(out self, gray: UInt8):
+        self = Self(gray, gray, gray)
+
+    def __init__[
+        _number: Bool = True
+    ](
+        out self,
+        red: NumberOf[Self.dtype],
+        green: NumberOf[Self.dtype],
+        blue: NumberOf[Self.dtype],
+        alpha: NumberOf[Self.dtype] = 255,
+    ):
+        """A colour from channels that were calculated, each rounded to a whole
+        number and kept from 0 to 255: `Color(glow * 255, 0, 0)` is black for a
+        `glow` below 0 and full red for one above 1.
+
+        Prefer it to `UInt8(glow * 255)`, which gives an unrelated number for
+        one outside 0 to 255."""
+        _refuse_color_on_gpu[Self.dtype, "Color"]()
+        self.red = _rounded(red._value)
+        self.green = _rounded(green._value)
+        self.blue = _rounded(blue._value)
+        self.alpha = _rounded(alpha._value)
+
+    def __init__[_number: Bool = True](out self, gray: NumberOf[Self.dtype]):
+        """A grey from a channel that was calculated, rounded to a whole number
+        and kept from 0 to 255."""
         self = Self(gray, gray, gray)
 
     def __init__[other: DType, //](out self, color: ColorOf[other]):

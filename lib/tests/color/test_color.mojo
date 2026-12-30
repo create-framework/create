@@ -605,5 +605,22 @@ def test_color32_prints_under_its_own_name() raises -> None:
     assert_equal(String(Color.RED), "Color(255, 0, 0, 255)")
 
 
+def test_a_calculated_channel_is_rounded_and_clamped() raises -> None:
+    var glow = Float32(0.5)
+    assert_equal(
+        Color32(glow * 255, -glow * 255, glow * 999), Color32(128, 0, 255)
+    )
+    assert_equal(Color32(1, 2, 3, glow * 100), Color32(1, 2, 3, 50))
+    assert_equal(Color32(glow * -9), Color32(0))
+    var level = 0.5
+    var count = 300
+    assert_equal(
+        Color(level * 255, count, -count, level), Color(128, 255, 0, 1)
+    )
+    assert_equal(Color(level * 100), Color(50))
+    var nan = Float32(0) / Float32(0)
+    assert_equal(Color32(nan, 9, 9), Color32(0, 9, 9))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
