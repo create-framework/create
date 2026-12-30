@@ -1010,11 +1010,12 @@ screen, which has the background in it.
 
 Each recorded frame is drawn again as it is presented, so recording
 a heavy scene slows it down. The frames are encoded and written on a
-thread of their own, which the program waits for only when they come
-faster than it can encode them.
+thread of their own. The program waits for it when frames come
+faster than it can encode them, and when the recording finishes,
+while it writes the last few.
 
-So a failure to write while recording, such as a
-full disk or a folder deleted while it runs, can't raise here. It
+So a failure to write while recording, such as a full disk or a
+folder deleted while it runs, can't raise here. It
 ends the recording and removes its `.partial` file instead, and
 `is_recording` reads false. The next `start_recording`,
 `stop_recording`, or `cancel_recording` raises it rather than doing
@@ -1094,8 +1095,9 @@ def cancel_recording(mut self) raises
 
 End the recording in progress without saving it: no file appears at its path, and a file already there is left as it was. Nothing happens when nothing is being recorded.
 
-A failure that ended the last recording while it ran (see
-`start_recording`) is raised here instead of cancelling anything.
+A failure to write the recording while it ran (see
+`start_recording`) is raised here instead. Its unfinished file is
+removed all the same.
 
 ### `is_recording`
 
