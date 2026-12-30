@@ -41,7 +41,8 @@ Pixel reads and captures replay on the CPU either way. This page is for working 
 | `_rows.mojo` | `shape_rows`, the device rows a shape or an image can write, for skipping the commands a tile of rows doesn't reach |
 | `_pool.mojo` | `_Pool`, the pthreads the CPU replay draws its tiles on; `thread_count` (`CREATE_THREADS`, or the cores) and `shared_pool`, the process's one pool, with its claim (`claim_shared_pool`) |
 | `_surface.mojo` | `Surface`, the borrowed RGBA view the rasteriser writes, and `MemorySurface`, an owned buffer (headless runs, pixel reads, offscreen canvases); `run_headless` hands its pixels over as an `Image` |
-| `_gif.mojo` | The GIF writer behind `canvas.start_recording`: per-frame quantising (exact up to 256 colours, else median cut, optional Floyd-Steinberg, optionally a transparent index for pixels under half alpha), LZW, frames covering a rectangle of the image with a disposal (`DISPOSE_KEEP`, `DISPOSE_BACKGROUND`), and `GifWriter`, which streams frames to the file |
+| `_gif.mojo` | `GifWriter`, the file behind `canvas.start_recording`: header, each frame's delay and disposal, trailer, streamed to a temporary file renamed into place |
+| `_gif_encoder.mojo` | `GifEncoder`, a GIF frame's bytes from its pixels: the rectangle that changed, quantising (exact up to 256 colours, else median cut, optional Floyd-Steinberg, optionally a transparent index for pixels under half alpha), and LZW |
 | `_gpu.mojo` | `GPU`: a graphics device opened through SDL's GPU API, its functions, and the structs they take; `is_software_renderer` |
 | `_gpu_renderer.mojo` | `GPURenderer`: carries a frame's segments out through SDL's GPU API: pipelines, textures, buffers, and the frame's targets; shows the frame in a window |
 | `_vulkan.mojo` | `largest_texture`: the largest texture the graphics card takes, which Vulkan is asked, since SDL can't say |
@@ -839,10 +840,14 @@ needs no readback and both backends capture the same pixels.
     is never seeded, since the window has the background in it. It writes each frame with a
     transparent index and `DISPOSE_BACKGROUND`, so each frame replaces the last.
   - **An opaque recording** keeps the last frame it added (`_Recording.previous`). It writes each
-    later frame as the rectangle whose colours changed (`_changed_rect`), drawn over the last with
-    `DISPOSE_KEEP`, with the unchanged pixels in it transparent (`_delta`). An unchanged frame
-    writes nothing, so the delay of the frame waiting to be written runs on. A pixel that didn't
-    change keeps the colour an earlier palette gave it.
+    later frame as the rectangle whose colours changed (`GifEncoder.encode_changes`), drawn over the
+    last with `DISPOSE_KEEP`, with the unchanged pixels in it transparent. An unchanged frame writes
+    nothing, so the delay of the frame waiting to be written runs on. A pixel that didn't change
+    keeps the colour an earlier palette gave it.
+  - **`GifEncoder` is written for speed**, since it runs while the program does. It keeps its tables
+    and buffers from frame to frame. `_DitherRows` dithers four rows side by side, and `_CodeTable`
+    finds a long run of one index at once instead of an index at a time. Neither changes a byte of
+    the GIF: `lib/tests/drawing/test_gif.mojo` checks the first against dithering a pixel at a time.
   - The recording keeps the capture's own base matrix and composes it with each frame's
     `screen_inv`, so a resize mid-recording is undone like any frame's.
   - **Timing:** `first_step` and `step` set `Captures.clock` from `app.time.elapsed`, since render

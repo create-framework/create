@@ -7,6 +7,7 @@ from std.os import makedirs, rmdir
 from std.testing import (
     TestSuite,
     assert_equal,
+    assert_false,
     assert_raises,
     assert_true,
 )
@@ -14,14 +15,73 @@ from std.testing import (
 from create import *
 from _saves import partial_files, remove_saved
 from _gif_decode import decode_gif, lzw_decode
-from create.drawing._gif import (
-    DISPOSE_BACKGROUND,
-    DISPOSE_KEEP,
-    GifWriter,
-    encode_frame,
-    lzw_encode,
-    quantise,
+from create.drawing._gif import DISPOSE_BACKGROUND, DISPOSE_KEEP, GifWriter
+from create.drawing._gif_encoder import (
+    EncodedFrame,
+    GifEncoder,
+    TRANSPARENT,
+    changed_rect,
 )
+
+
+def lzw_encode(indices: List[UInt8], min_code_size: Int) -> List[UInt8]:
+    """`indices` compressed by an encoder of their own."""
+    var encoder = GifEncoder()
+    encoder.indices = indices.copy()
+    var size = encoder._compress(min_code_size)
+    encoder._compressed.shrink(size)
+    return encoder._compressed.copy()
+
+
+struct _Quantised(Movable):
+    """What an encoder quantises a frame to."""
+
+    var palette: List[UInt8]
+    var indices: List[UInt8]
+    var bits: Int
+    """log2 of the palette's length in colours, once padded."""
+    var transparent: Optional[Int]
+
+    def __init__(out self, encoder: GifEncoder, frame: EncodedFrame):
+        self.palette = encoder.palette.copy()
+        self.indices = encoder.indices.copy()
+        self.bits = Int(frame.bytes[9] & 7) + 1
+        self.transparent = frame.transparent
+
+
+def quantise(
+    pixels: List[UInt8],
+    width: Int,
+    height: Int,
+    dither: Bool,
+    transparent: Bool = False,
+) -> _Quantised:
+    var encoder = GifEncoder()
+    var frame = encoder.encode(
+        pixels, width, height, dither=dither, transparent=transparent
+    )
+    return _Quantised(encoder, frame)
+
+
+def encode_frame(
+    pixels: List[UInt8],
+    width: Int,
+    height: Int,
+    dither: Bool,
+    transparent: Bool = False,
+    left: Int = 0,
+    top: Int = 0,
+) -> EncodedFrame:
+    var encoder = GifEncoder()
+    return encoder.encode(
+        pixels,
+        width,
+        height,
+        dither=dither,
+        transparent=transparent,
+        left=left,
+        top=top,
+    )
 
 
 def _random_bytes(count: Int, symbols: Int, seed: UInt64) -> List[UInt8]:
@@ -378,6 +438,123 @@ def test_a_delay_past_a_gifs_longest_repeats_the_frame() raises -> None:
             assert_equal(gif.frames[i].delay, delays[i])
             for j in range(20 * 11 * 4):
                 assert_equal(gif.frames[i].pixels[j], stripes[j])
+
+
+def test_lzw_round_trips_runs_of_every_length() raises -> None:
+    # Runs that end before, at, and past the longest one with a code, which
+    # the table looks up whole, between symbols that open other phrases.
+    var random = Random(3)
+    for min_code_size in [2, 5, 8]:
+        var data = List[UInt8]()
+        var symbols = 1 << min_code_size
+        for run in range(1500):
+            var symbol = UInt8(random.int(0, symbols) if run % 3 else 0)
+            for _ in range(random.int(1, 40 if run % 7 else 900)):
+                data.append(symbol)
+        var back = lzw_decode(lzw_encode(data, min_code_size), min_code_size)
+        assert_true(back == data)
+
+
+def _noise(width: Int, height: Int, seed: UInt64) -> List[UInt8]:
+    """Random pixels, their alpha included."""
+    return _random_bytes(width * height * 4, 256, seed)
+
+
+def _dithered(
+    pixels: List[UInt8],
+    width: Int,
+    height: Int,
+    encoder: GifEncoder,
+    transparent: Bool,
+) -> List[UInt8]:
+    """The indices Floyd-Steinberg gives `pixels` one pixel at a time, with
+    the palette `encoder` chose and the bucket each colour looks up."""
+    var out = List[UInt8](length=width * height, fill=0)
+    # In sixteenths of a level, a row and a column wider on each side.
+    var error = List[Int](length=(width + 2) * (height + 1) * 3, fill=0)
+    for y in range(height):
+        for x in range(width):
+            var i = y * width + x
+            if transparent and Int(pixels[i * 4 + 3]) < 128:
+                out[i] = TRANSPARENT
+                continue
+            var wanted: List[Int] = [0, 0, 0]
+            var at = (y * (width + 2) + x + 1) * 3
+            for c in range(3):
+                var level = Int(pixels[i * 4 + c]) * 16 + error[at + c]
+                wanted[c] = (max(0, min(level, 255 * 16)) + 8) // 16
+            var bucket = 0
+            for c in range(3):
+                bucket = bucket * 32 + wanted[c] // 8
+            out[i] = UInt8(encoder._lookup[bucket])
+            var below = at + (width + 2) * 3
+            for c in range(3):
+                var off = wanted[c] - Int(encoder.palette[Int(out[i]) * 3 + c])
+                error[at + 3 + c] += off * 7
+                error[below - 3 + c] += off * 3
+                error[below + c] += off * 5
+                error[below + 3 + c] += off
+    return out^
+
+
+def test_rows_dithered_together_match_a_pixel_at_a_time() raises -> None:
+    # Sizes either side of the rows dithered at once and the pixels they lag.
+    for size in [(1, 900), (3, 301), (6, 150), (7, 130), (64, 15), (300, 6)]:
+        for transparent in [False, True]:
+            var width = size[0]
+            var height = size[1]
+            var pixels = _noise(width, height, UInt64(width))
+            var encoder = GifEncoder()
+            _ = encoder.encode(
+                pixels, width, height, dither=True, transparent=transparent
+            )
+            assert_true(
+                encoder.indices
+                == _dithered(pixels, width, height, encoder, transparent),
+                String(width, "x", height),
+            )
+
+
+def test_the_changed_rectangle_is_the_smallest() raises -> None:
+    var random = Random(5)
+    for width in [1, 7, 8, 9, 40]:
+        var height = 12
+        var before = _noise(width, height, 1)
+        assert_false(changed_rect(before, before, width, height))
+        for changes in [1, 1, 2, 3, 20]:
+            var after = before.copy()
+            var left = width
+            var right = -1
+            var top = height
+            var bottom = -1
+            for _ in range(changes):
+                var x = random.int(0, width)
+                var y = random.int(0, height)
+                var channel = random.int(0, 3)
+                after[(y * width + x) * 4 + channel] = (
+                    before[(y * width + x) * 4 + channel] ^ 1
+                )
+                left = min(left, x)
+                right = max(right, x)
+                top = min(top, y)
+                bottom = max(bottom, y)
+            # A change of alpha alone isn't one.
+            after[3] ^= 1
+            var rect = changed_rect(before, after, width, height).value()
+            assert_equal(rect[0], left)
+            assert_equal(rect[1], top)
+            assert_equal(rect[2], right - left + 1)
+            assert_equal(rect[3], bottom - top + 1)
+
+
+def test_an_encoder_keeps_nothing_from_the_frame_before() raises -> None:
+    var encoder = GifEncoder()
+    var frames = [_noise(40, 30, 1), _rgba[_ramp](40, 30), _noise(40, 30, 2)]
+    for dither in [False, True]:
+        for i in range(len(frames)):
+            var again = encoder.encode(frames[i], 40, 30, dither=dither)
+            var fresh = encode_frame(frames[i], 40, 30, dither)
+            assert_true(again.bytes == fresh.bytes)
 
 
 def main() raises:
