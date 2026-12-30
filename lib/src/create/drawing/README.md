@@ -376,10 +376,11 @@ of `_GPU_SHADED_PIXELS` or more, and `shade_rect` for the rest:
 - **The device opens at the first box a kernel shades,** in about 0.2 s, and a small probe checks
   that the card calculates right. It is one `_Global` for the process, so the builds `create watch`
   loads one after another share it.
-- **The CPU is always the fallback.** `has_accelerator()` is `False` in a program built where no
-  card runs Mojo, and there are 0 devices where it runs on one. A kernel built for another kind of
-  card raises. Any of these turns `FramePlanner.shades_on_gpu` off for the rest of the run, or until
-  newer code takes over, and `Window.shader_backend` follows it after the frame.
+- **The CPU is always the fallback.** `_HAS_TARGET` is `False` in a program built where there is no
+  card, or one that Mojo has no target for, and there are 0 devices where it runs on one. A kernel
+  built for another kind of card raises. Any of these turns `FramePlanner.shades_on_gpu` off for the
+  rest of the run, or until newer code takes over, and `Window.shader_backend` follows it after the
+  frame.
 - **A crashed card can't be opened again.** After a kernel reads a bad address, CUDA fails every
   call of the process, and opening a new `DeviceContext` ends the program. So when a kernel fails,
   the probe runs again, and if that fails too, `has_device()` is `False` for the rest of the

@@ -10,15 +10,15 @@ lib/ARCHITECTURE.md).
 
 It is compiled into a program that uses a shader, never into the compiled
 library, which doesn't know the shader's type. A program built on a machine
-with no graphics card that runs Mojo has no code for one, and shades on the
-CPU everywhere.
+with no graphics card, or with one that Mojo has no target for, has no code for
+one, and shades on the CPU everywhere.
 """
 
 from std.ffi import _Global
-from std.sys import has_accelerator
 
 from max.gpu import global_idx
 from max.gpu.host import DeviceBuffer, DeviceContext
+from max.gpu.host.info import try_default_accelerator_succeeds
 
 
 comptime PixelBody = def(Int, Int, Int) thin -> UInt32
@@ -26,6 +26,11 @@ comptime PixelBody = def(Int, Int, Int) thin -> UInt32
 settings, the address of the placement, and the pixel's index, and returns the
 colour's red, green, blue, and alpha, red in the lowest byte."""
 
+comptime _HAS_TARGET = try_default_accelerator_succeeds()
+"""Whether the program is built for a graphics card that Mojo can compile for.
+`has_accelerator` is `True` for any card the compiler finds, such as an
+older NVIDIA one, and compiling a kernel for one that Mojo has no target for
+stops the build."""
 comptime _BLOCK = 256
 """How many pixels the card shades as one group."""
 comptime _PROBE_PIXELS = 1000
@@ -180,7 +185,7 @@ def has_device() -> Bool:
     kind this program was built for, and that hasn't turned out to be
     unusable. It opens none, so it is quick, and the card may still turn out
     not to run a shader."""
-    comptime if has_accelerator():
+    comptime if _HAS_TARGET:
         if DeviceContext.number_of_devices() == 0:
             return False
         try:
@@ -215,7 +220,7 @@ def shade[
     """
     if count <= 0:
         return False
-    comptime if has_accelerator():
+    comptime if _HAS_TARGET:
         # Before a context is made: with no device, that ends the program.
         if not has_device():
             return False
