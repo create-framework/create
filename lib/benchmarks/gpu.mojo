@@ -16,9 +16,9 @@ doesn't reach, timed with vsync off.
 - **`shadows`:** 150 stars with a blurred drop shadow and 150 triangles
   with a blurred inset shadow, whose masks are built every frame.
 - **`clips`:** 300 small groups, each clipped to a circle of its own.
-- **`shaders`:** 40 circles filled with a program's own shader, which the
-  CPU shades and uploads, then a filter over the whole frame, which reads
-  the frame back.
+- **`shaders`:** 40 circles filled with a program's own shader, shaded on
+  the graphics card if it runs Mojo, or else on the CPU, then a filter over
+  the whole frame, which reads the frame back.
 - **`patterns`:** 40 walls filled with a `Pattern` of 32-unit tiles, about
   2400 tiles in all, alternating between two images.
 - **`tiles`:** the same walls, each tile drawn as an image of its own inside

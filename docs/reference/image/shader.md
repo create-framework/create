@@ -31,10 +31,16 @@ A shader is used in three places:
 - **Over what is drawn:** `canvas.filter(shader)` shades everything
   drawn so far on the canvas.
 
+**A fill or a background runs on the graphics card** when the card draws
+the frames and can run Mojo; `app.window.shader_backend()` says whether it
+can. Tiny shapes, `image.filter`, and `canvas.filter` run on the CPU. The
+shader is written the same way for both.
+
 **Use only 32-bit types in it:** `Float32`, `Point32`, `Vector32`, and
 `Color32`. A shader calculates in `Float32`, the precision graphics cards
 work in, so a `Pixel` holds these types too. The maths functions, such as
-`sin`, give a `Float32` for a `Float32`.
+`sin`, give a `Float32` for a `Float32`. Given a `Float64`, or a number
+written out on its own, they don't compile for a graphics card.
 
 **Its settings are its fields.** Build a new value whenever they change,
 such as every frame for a shader that moves with time:
@@ -52,7 +58,7 @@ doesn't compile. Nor does one with a `Float64`, a `Point`, a `Vector`, or a
 image, filter it, and call `pixel.sample`.
 
 **`color` takes `self` read only,** since the canvas shades many pixels
-at once on several threads. It has to give a pixel's colour from the
+at once. It has to give a pixel's colour from the
 shader's fields and the `Pixel` alone, the same colour every time.
 
 Implements `Copyable`, `Deinitable`, `Movable`.

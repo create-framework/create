@@ -123,6 +123,14 @@ a graphics card, set `VK_DRIVER_FILES` to its file, such as
 every sample count needs pipelines of its own, so compare frames at `OFF` and `MEDIUM` rather than
 at every level.
 
+**Nothing in CI runs a shader on a graphics card.** Lavapipe draws the frames, but `max` needs a
+real card that runs Mojo. So a test that shades on one checks the fallback when `has_device()`
+(`drawing/_gpu_shading.mojo`) is `False`, and doesn't skip, since CI fails on a skip. CI does
+compile every example's shaders as GPU code, in `run-examples` with `CREATE_TARGET_ACCELERATOR` set.
+After a change to what shades on the card, run `pixi run test gpu_shading shade_on_gpu
+shader_backend gpu_shader_fill` on a machine with one, and again with `CUDA_VISIBLE_DEVICES=` set,
+which hides an NVIDIA card from `max` but not from Vulkan.
+
 **A GPU test skips without a graphics device**, and CI fails when one does. A Mac reached only over
 SSH may skip them. If they skip on a machine with a working driver, suspect the environment's
 libraries shadowing the host driver's: `lib/scripts/activate.sh` preloads the system's libdrm for

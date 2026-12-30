@@ -101,6 +101,10 @@ if app.window.backend() == RenderBackend.CPU:
     app.window.set_pixel_density(1)  # fewer pixels to draw
 ```
 
+`app.window.shader_backend()` says the same of your
+[shaders](../drawing/shaders.md#where-a-shader-runs): the graphics card can draw the frames and
+still not be able to run them.
+
 **On Linux, the graphics card needs a Vulkan driver.** Without one, `AUTO` draws on the CPU.
 NVIDIA's own driver includes one. For an AMD or Intel card, install the package
 `mesa-vulkan-drivers` on Ubuntu, Debian, or Fedora. Other distributions may name it differently.
