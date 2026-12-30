@@ -128,8 +128,8 @@ real card that runs Mojo. So a test that shades on one checks the fallback when 
 (`drawing/_gpu_shading.mojo`) is `False`, and doesn't skip, since CI fails on a skip. CI does
 compile every example's shaders as GPU code, in `run-examples` with `CREATE_TARGET_ACCELERATOR` set.
 After a change to what shades on the card, run `pixi run test gpu_shading shade_on_gpu
-shader_backend gpu_shader_fill` on a machine with one, and again with `CUDA_VISIBLE_DEVICES=` set,
-which hides an NVIDIA card from `max` but not from Vulkan.
+shader_backend gpu_shader_fill gpu_shader_filter` on a machine with one, and again with
+`CUDA_VISIBLE_DEVICES=` set, which hides an NVIDIA card from `max` but not from Vulkan.
 
 **A GPU test skips without a graphics device**, and CI fails when one does. A Mac reached only over
 SSH may skip them. If they skip on a machine with a working driver, suspect the environment's

@@ -5,6 +5,7 @@ from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
 from create._native import at, hand_over, take
+from create.drawing._command import filter_command
 from create.drawing._frame_planner import FramePlanner
 from create.drawing._gpu_shading import has_device
 from create.drawing._raster import _PlacedShader
@@ -200,6 +201,34 @@ def test_every_maths_function() raises -> None:
     _check("maths", _placed(_Maths()), 0, 0, (_FUNCTIONS + 2) * 10, 70)
 
 
+@fieldwise_init
+struct _Smear(Shader):
+    """Reads its own pixel, one between four others, and one past the edge."""
+
+    def color(self, pixel: Pixel) -> Color32:
+        var beside = pixel.sample(pixel.position + Vector32(2.25, -1.5))
+        var outside = pixel.sample(Point32(-9999, pixel.position.y))
+        return pixel.color.lerp(beside, 0.5).lerp(outside, 0.25)
+
+
+def test_a_shader_with_a_source() raises -> None:
+    var width = 130
+    var height = 70
+    var pixels = List[UInt8](length=width * height * 4, fill=0)
+    for i in range(len(pixels)):
+        pixels[i] = UInt8(i * 7 % 256)
+    var placed = _placed(_Smear())
+    placed.source = _Source(
+        pixels.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin](),
+        width,
+        height,
+        _Transform32(Transform()),
+    )
+    _check("source", placed)
+    _check("part of a source", placed, 40, 20, 50, 30)
+    _ = pixels^  # read through its address alone, which doesn't keep it
+
+
 def test_an_empty_rectangle() raises -> None:
     assert_false(shade_rect_on_gpu(_placed(_Across()), 0, 0, 0, 10))
 
@@ -260,6 +289,23 @@ def test_the_planner_shades_on_the_card_from_16_by_16_pixels() raises -> None:
     assert_equal(planner._shaded(shader, 0, 0, 16, 15)[0], 1, "too small")
     assert_true(planner.shades_on_gpu)
     assert_equal(take[Int](calls), 2)
+
+
+def test_the_planner_shades_a_filter_on_the_card() raises -> None:
+    var calls = hand_over(0)
+    var filter = filter_command(
+        _fake(calls, _on_gpu).paint, Transform(), 20, 30
+    )
+    var planner = FramePlanner()
+    planner.shades_on_gpu = True
+    planner.begin(20, 30, 1, grid=1)
+    planner._filter(filter, List[UInt8](length=20 * 30 * 4, fill=0))
+    assert_equal(at[Int](calls), 1)
+    assert_equal(planner.segment.uploads[0].width, 20)
+    assert_equal(planner.segment.uploads[0].height, 30)
+    assert_equal(planner.segment.uploads[0].pixels[][0], 2)
+    _ = filter^
+    assert_equal(take[Int](calls), 1)
 
 
 def _check_stops_trying(on_gpu: _ShadeOnGPUCallback) raises:

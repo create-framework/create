@@ -21,9 +21,9 @@ from max.gpu.host import DeviceBuffer, DeviceContext
 from max.gpu.host.info import try_default_accelerator_succeeds
 
 
-comptime PixelBody = def(Int, Int, Int) thin -> UInt32
-"""Gives one pixel's colour, on the graphics card. It takes the address of the
-settings, the address of the placement, and the pixel's index, and returns the
+comptime PixelBody = def(Int, Int, Int, Int) thin -> UInt32
+"""Gives one pixel's colour, on the graphics card. It takes the addresses of the
+settings, the placement, and the source, and the pixel's index, and returns the
 colour's red, green, blue, and alpha, red in the lowest byte."""
 
 comptime _HAS_TARGET = try_default_accelerator_succeeds()
@@ -49,11 +49,14 @@ struct _Device(Movable):
     var output: Optional[DeviceBuffer[.uint32]]
     """Where the kernels write, kept between calls and replaced by a larger
     one when a rectangle needs it."""
+    var source: Optional[DeviceBuffer[.uint8]]
+    """Where the kernels read a source from, kept as `output` is."""
 
     def __init__(out self):
         self.context = None
         self.unusable = False
         self.output = None
+        self.source = None
 
     def open(mut self) raises:
         """Open the card, if it isn't open. Raise if it can't be used."""
@@ -87,6 +90,8 @@ struct _Device(Movable):
             4,
             Int(Pointer(to=placement)),
             4,
+            0,
+            0,
             _PROBE_PIXELS,
             Int(pixels.unsafe_ptr()),
         )
@@ -105,6 +110,8 @@ struct _Device(Movable):
         settings_size: Int,
         placement: Int,
         placement_size: Int,
+        source: Int,
+        source_size: Int,
         count: Int,
         pixels: Int,
     ) raises:
@@ -120,6 +127,17 @@ struct _Device(Movable):
             placement_size
         )
         context.enqueue_copy(placement_there, _bytes(placement))
+        # Without a source, the kernel is still given a buffer, which `body`
+        # doesn't read.
+        if not self.source or len(self.source.value()) < source_size:
+            self.source = context.enqueue_create_buffer[.uint8](
+                max(source_size, 1)
+            )
+        var source_there = self.source.value().create_sub_buffer[.uint8](
+            0, max(source_size, 1)
+        )
+        if source_size > 0:
+            context.enqueue_copy(source_there, _bytes(source))
         if not self.output or len(self.output.value()) < count:
             self.output = context.enqueue_create_buffer[.uint32](count)
         var output = self.output.value().create_sub_buffer[.uint32](0, count)
@@ -130,6 +148,7 @@ struct _Device(Movable):
             output,
             settings_there,
             placement_there,
+            source_there,
             Int64(count),
             grid_dim=(count + _BLOCK - 1) // _BLOCK,
             block_dim=_BLOCK,
@@ -162,15 +181,18 @@ def _shade_pixels[
     output: Pointer[UInt32, MutUntrackedOrigin],
     settings: Pointer[UInt8, ImmUntrackedOrigin],
     placement: Pointer[UInt8, ImmUntrackedOrigin],
+    source: Pointer[UInt8, ImmUntrackedOrigin],
     count: Int64,
 ):
     """The kernel: one pixel, on the card."""
     var i = Int(global_idx.x)
     if i < Int(count):
-        output[unsafe_offset=i] = body(Int(settings), Int(placement), i)
+        output[unsafe_offset=i] = body(
+            Int(settings), Int(placement), Int(source), i
+        )
 
 
-def _probe_pixel(settings: Int, placement: Int, i: Int) -> UInt32:
+def _probe_pixel(settings: Int, placement: Int, source: Int, i: Int) -> UInt32:
     var scale = Pointer[Float32, ImmUntrackedOrigin](
         unsafe_from_address=settings
     )[]
@@ -203,6 +225,8 @@ def shade[
     settings_size: Int,
     placement: Int,
     placement_size: Int,
+    source: Int,
+    source_size: Int,
     count: Int,
     pixels: Int,
 ) raises -> Bool:
@@ -210,9 +234,10 @@ def shade[
     `UInt32`s at `pixels`, calculated on the graphics card, and wait for them.
     Return whether the card did: `False` when there is none to use.
 
-    `settings` and `placement` are the addresses of what `body` reads, and
-    their sizes in bytes. Both are copied to the card, so they must be plain
-    values. The caller keeps them, and `pixels`, alive.
+    `settings`, `placement`, and `source` are the addresses of what `body`
+    reads, and their sizes in bytes. All are copied to the card, so they must
+    be plain values. A `source_size` of 0 is for a `body` that reads no source.
+    The caller keeps them, and `pixels`, alive.
 
     The first call opens the card, which takes about 0.2 s. Raise if it can't
     be opened, or can't run `body`. When that leaves the card unusable, every
@@ -232,6 +257,8 @@ def shade[
                 settings_size,
                 placement,
                 placement_size,
+                source,
+                source_size,
                 count,
                 pixels,
             )

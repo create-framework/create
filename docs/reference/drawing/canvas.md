@@ -706,7 +706,8 @@ coordinates without the camera, and its `local` spans the screen,
 What is drawn after the call lands on top, unfiltered, and a second
 filter shades what the first left. Each filter reads the whole frame
 back, so it costs about as much as a shader fill over the whole
-canvas, plus a copy of it.
+canvas, plus a copy of it. It runs on the graphics card or the CPU as
+a fill does, as `app.window.shader_backend()` says.
 
 ```mojo
 # In `update`, after drawing the scene:
