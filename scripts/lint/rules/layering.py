@@ -108,6 +108,36 @@ def _refusal(importer: str, reached: str) -> str | None:
     return forbidden(importer, reached)
 
 
+GPU_SHADING = SOURCE + "drawing/_gpu_shading.mojo"
+_MAX_IMPORT = re.compile(r"^\s*(?:from|import)\s+max(?:\.|\s|$)")
+
+
+@rule(
+    "max-import",
+    "Only drawing/_gpu_shading.mojo imports max, and it imports nothing from "
+    "create",
+    DOC,
+)
+def max_import(files):
+    for file in files:
+        if not file.under("lib/src") or file.suffix != ".mojo":
+            continue
+        for number, line in file.code_lines():
+            if file.path != GPU_SHADING:
+                if _MAX_IMPORT.match(line):
+                    yield Failure(
+                        file.path, number, "max-import",
+                        "only drawing/_gpu_shading.mojo imports max: give it "
+                        "what this needs from the GPU",
+                    )
+            elif imported(file.path, line) is not None:
+                yield Failure(
+                    file.path, number, "max-import",
+                    "drawing/_gpu_shading.mojo imports nothing from create: "
+                    "take what it needs as an argument or a parameter",
+                )
+
+
 @rule(
     "layering",
     "A package imports only its own layer and the layers further in, the "

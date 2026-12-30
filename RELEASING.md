@@ -46,8 +46,9 @@ would be installed in its place on the machine that built it.
 
 **One Mojo minor version.** A `.mojoc` loads only on the compiler that built it, so the library's
 recipe builds against `mojo-compiler` at the minor version `pixi.toml` pins, and the run requirement
-allows that minor only (`upper_bound='x.x'`). So a change of Mojo version changes `pixi.toml` and
-`lib/recipe/` together.
+allows that minor only (`upper_bound='x.x'`). Each version of `max-core`, which runs shaders on the
+GPU, needs one version of the compiler. So a change of Mojo version changes `mojo` and `max-core` in
+`pixi.toml`, and `mojo-compiler` and `max-core` in `lib/recipe/`, all together.
 
 ## The release workflow
 
