@@ -186,6 +186,14 @@ def test_float64_maths_is_refused_on_the_graphics_card() raises -> None:
             "Float32(Int(Color(9).lerp(Color(5), 0.5).red)) / 255",
             "`Color.lerp` calculates in Float64: use a Color32",
         ),
+        (
+            "x * Float32(Vector(1, 2).magnitude())",
+            "`Vector` calculates in Float64: use a Vector32",
+        ),
+        (
+            "x * Float32(Point(1, 2).x)",
+            "`Point` calculates in Float64: use a Point32",
+        ),
     ]
     var programs = List[String]()
     for case_ in refused:
