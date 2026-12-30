@@ -408,22 +408,29 @@ struct _PlacedShader(Copyable, ImplicitlyCopyable, Movable):
             colors=colors,
         )
         self.paint.shade(row)
-        if self.tint != Color.WHITE:
-            for i in range(count):
-                var off = i * 4
-                var c = _tinted_color(
-                    Color(
-                        colors[unsafe_offset=off],
-                        colors[unsafe_offset=off + 1],
-                        colors[unsafe_offset=off + 2],
-                        colors[unsafe_offset=off + 3],
-                    ),
-                    self.tint,
-                )
-                colors[unsafe_offset=off] = c.red
-                colors[unsafe_offset=off + 1] = c.green
-                colors[unsafe_offset=off + 2] = c.blue
-                colors[unsafe_offset=off + 3] = c.alpha
+        self.apply_tint(count, colors)
+
+    def apply_tint(
+        self, count: Int, colors: Pointer[UInt8, MutUntrackedOrigin]
+    ):
+        """Tint the `count` colours at `colors`, four bytes each."""
+        if self.tint == Color.WHITE:
+            return
+        for i in range(count):
+            var off = i * 4
+            var c = _tinted_color(
+                Color(
+                    colors[unsafe_offset=off],
+                    colors[unsafe_offset=off + 1],
+                    colors[unsafe_offset=off + 2],
+                    colors[unsafe_offset=off + 3],
+                ),
+                self.tint,
+            )
+            colors[unsafe_offset=off] = c.red
+            colors[unsafe_offset=off + 1] = c.green
+            colors[unsafe_offset=off + 2] = c.blue
+            colors[unsafe_offset=off + 3] = c.alpha
 
     def at(self, x: Int, y: Int) -> Color:
         """The colour of device pixel `(x, y)`, tinted."""

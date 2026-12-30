@@ -1466,7 +1466,7 @@ struct Canvas(Movable, _GeometryTarget):
         """
         self._state._backend[].buffer.record(
             filter_command(
-                _ShaderPaint.of(shader),
+                _ShaderPaint.of[may_use_gpu=False](shader),
                 self._base,
                 self._width,
                 self._height,
