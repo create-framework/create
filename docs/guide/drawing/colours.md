@@ -19,7 +19,7 @@ canvas.fill(Color(255, 128, 0, 128))  # the same orange, half transparent
 canvas.fill(Color(200))  # one number is a grey: Color(200, 200, 200)
 ```
 
-A number you calculated works too. It is rounded to a whole number and kept from 0 to 255, so
+Each number is rounded to a whole number and kept from 0 to 255. So one you calculated works too:
 `Color(brightness * 255)` is white for a `brightness` of 1 or more.
 
 A translucent colour lets what is behind it show through, blended with it by its alpha.

@@ -207,9 +207,13 @@ def run_mojo_doc() -> dict:
     return doc
 
 
-# The parameter that sends a call fitting both overloads to the `Float64` one
-# (see lib/src/create/math/functions.mojo), which a program never gives.
-TIE_BREAK = "[_float32: Bool = True]"
+# The parameter that sends a call fitting both overloads to the one without it
+# (see lib/src/create/math/functions.mojo and lib/src/create/color/color.mojo),
+# which a program never gives.
+TIE_BREAK = re.compile(r"\[_(?:float32|number): Bool = True\]")
+
+# A colour's channel in a constant, `Color(_Byte(255))`, written `Color(255)`.
+BYTE = re.compile(r"\b_Byte\((\d+)\)")
 
 # A default `mojo doc` writes as the conversion a call makes from it:
 # `fps: Number = Number(12)`, declared as `fps: Number = 12`.
@@ -236,7 +240,7 @@ def with_named_precisions(doc: dict) -> dict:
 
     def named(text: str) -> str:
         text = PRECISION.sub(lambda m: names.get(m.groups(), m.group()), text)
-        text = text.replace(TIE_BREAK, "")
+        text = BYTE.sub(r"\1", TIE_BREAK.sub("", text))
         # A default value leaves the precision out: `PointOf(NumberOf(0), …)`.
         for generic in generics:
             text = text.replace(f"{generic}(", f"{names[generic, 'float64']}(")
