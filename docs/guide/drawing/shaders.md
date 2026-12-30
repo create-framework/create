@@ -69,6 +69,10 @@ can](#where-a-shader-runs). In practice:
   blue, and alpha as the `Color`, each from 0 to 255: only its calculations are in `Float32`.
 - **The maths functions follow what they are given.** `sin`, `lerp`, `smoothstep`, and the others
   give a `Float32` when given one, and so work as they do elsewhere.
+- **Give `Color32` a channel as you calculated it.** `Color32(glow * 255, 0, 0)` rounds each number
+  and keeps it from 0 to 255. Don't turn it into a `UInt8` yourself: `UInt8(glow * 255)` gives an
+  unrelated number when `glow` is below 0 or above 1, and a different one on the graphics card than
+  on the processor.
 - **A number written out takes the type of what it is used with,** as the 40 in `distance * 40`
   does. A variable that starts from one doesn't, so give it its type: `var brightness: Float32 =
   0.5`.

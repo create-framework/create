@@ -47,6 +47,15 @@ struct _Across(Shader):
 
 
 @fieldwise_init
+struct _Glow(Shader):
+    """Its channels run far below 0 and above 255."""
+
+    def color(self, pixel: Pixel) -> Color32:
+        var glow = 1 - pixel.local.distance((0.3, 0.2)) * 6
+        return Color32(glow * 255, glow * 999, -glow * 99, glow * 400)
+
+
+@fieldwise_init
 struct _Bands(Shader):
     var tones: Array[Color32, 3]
     var width: Optional[Float32]
@@ -99,6 +108,10 @@ def test_a_shader_with_fields() raises -> None:
 
 def test_a_shader_with_no_fields() raises -> None:
     _check("across", _placed(_Across()))
+
+
+def test_channels_out_of_range() raises -> None:
+    _check("glow", _placed(_Glow()))
 
 
 def test_an_array_and_an_optional() raises -> None:

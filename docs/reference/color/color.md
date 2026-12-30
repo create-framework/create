@@ -49,6 +49,29 @@ def __init__(out self, gray: UInt8)
 
 ```mojo
 @staticmethod
+def __init__[_number: Bool = True](
+    out self,
+    red: Number,
+    green: Number,
+    blue: Number,
+    alpha: Number = 255,
+)
+```
+
+A colour from channels that were calculated, each rounded to a whole number and kept from 0 to 255: `Color(glow * 255, 0, 0)` is black for a `glow` below 0 and full red for one above 1.
+
+Prefer it to `UInt8(glow * 255)`, which gives an unrelated number for
+one outside 0 to 255.
+
+```mojo
+@staticmethod
+def __init__[_number: Bool = True](out self, gray: Number)
+```
+
+A grey from a channel that was calculated, rounded to a whole number and kept from 0 to 255.
+
+```mojo
+@staticmethod
 def __init__(out self, color: Color32)
 ```
 
