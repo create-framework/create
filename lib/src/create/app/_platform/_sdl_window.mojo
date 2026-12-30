@@ -19,6 +19,10 @@ from ._sdl import (
     SDL_SYSTEM_CURSOR_TEXT,
     SDL_SYSTEM_CURSOR_WAIT,
     SDL_EVENT_QUIT,
+    SDL_EVENT_WINDOW_CLOSE_REQUESTED,
+    SDL_EVENT_WINDOW_FOCUS_GAINED,
+    SDL_EVENT_WINDOW_MOUSE_LEAVE,
+    window_id,
     SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED,
     SDL_EVENT_WINDOW_RESIZED,
     SDL_EVENT_CLIPBOARD_UPDATE,
@@ -33,6 +37,7 @@ from .event import (
     MouseMoved,
     Quit,
     Resized,
+    WindowChange,
     translate_event,
     translate_gamepad_device,
 )
@@ -167,6 +172,9 @@ trait NativeWindow:
 
 
 struct _SDLWindow(Movable):
+    var sources: List[Int]
+    """For each event `events()` last returned, the SDL id of the window it
+    was for when that isn't this one, and 0 otherwise."""
     var sdl: SDL
     var handle: Int
     var open: Bool
@@ -206,6 +214,7 @@ struct _SDLWindow(Movable):
         hidden, which the offscreen driver never shows anyway and which is what
         keeps it off the screen on macOS."""
         self.sdl = SDL()
+        self.sources = []
         self.lacks_title_bars = False
         self.announced = []
         self.cursors = List[Int](length=SDL_SYSTEM_CURSOR_COUNT, fill=0)
@@ -479,11 +488,27 @@ struct _SDLWindow(Movable):
         `width`/`height`. The owner reacts to the new size afterwards."""
         var events = self.announced^
         self.announced = []
+        self.sources = List[Int](length=len(events), fill=0)
+        var own = self.sdl.id_of_window(self.handle)
         var buf = Array[UInt8, SDL_EVENT_SIZE](fill=0)
         var ptr = buf.unsafe_ptr()
         while self.sdl.poll_event(ptr):
             var kind = event_type(ptr)
-            if kind == SDL_EVENT_QUIT:
+            # SDL's window, keyboard, and mouse events name their window.
+            var source = Int(window_id(ptr)) if 0x200 <= kind < 0x500 else 0
+            if source == own:
+                source = 0
+            if source != 0 and kind == SDL_EVENT_WINDOW_RESIZED:
+                pass  # its size is read afresh every frame
+            elif source != 0 and kind == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+                pass
+            elif kind == SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+                events.append(Event(WindowChange(WindowChange.CLOSE_REQUESTED)))
+            elif kind == SDL_EVENT_WINDOW_FOCUS_GAINED:
+                events.append(Event(WindowChange(WindowChange.FOCUS_GAINED)))
+            elif kind == SDL_EVENT_WINDOW_MOUSE_LEAVE:
+                events.append(Event(WindowChange(WindowChange.MOUSE_LEFT)))
+            elif kind == SDL_EVENT_QUIT:
                 self.open = False
                 events.append(Event(Quit()))
             elif kind == SDL_EVENT_WINDOW_RESIZED:
@@ -509,4 +534,6 @@ struct _SDLWindow(Movable):
                     translated = translate_event(kind, ptr)
                 if translated:
                     events.append(translated.value())
+            while len(self.sources) < len(events):
+                self.sources.append(source)
         return events^

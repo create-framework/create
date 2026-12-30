@@ -29,6 +29,7 @@ from create.data.table import Table, _TABLE_LAYOUT
 from create.data.xml import XML, _XML_LAYOUT
 from create.drawing.drawing import Drawing, _DRAWING_LAYOUT
 from create.app._driver import _Driver, _RunSettings
+from create.app._extra_windows import _extra_windows
 from create.app._launcher import _launch
 from create.app.app import App
 from create.app.headless import _run_headless
@@ -802,3 +803,49 @@ def create_ui_remove(ui: Int, index: Int, layout: Int) abi("C") -> Bool:
         return False
     at[UI](ui)._remove(index)
     return True
+
+
+# PROTOTYPE of #311.
+
+
+@export
+def create_open_extra_window(
+    title: Int, width: Int, height: Int, id: Int, error: Int
+) abi("C") -> Bool:
+    try:
+        at[Int](id) = _extra_windows()[].open(at[String](title), width, height)
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_extra_window_canvas(id: Int, error: Int) abi("C") -> Int:
+    ref extra = _extra_windows()[]
+    var i = extra.index(id)
+    if i < 0:
+        at[String](error) = "ExtraWindow.canvas: the window's run is over"
+        return 0
+    return extra.windows[i][].frame_canvas()
+
+
+@export
+def create_ask_extra_window(id: Int, what: Int) abi("C") -> Bool:
+    ref extra = _extra_windows()[]
+    var i = extra.index(id)
+    if i < 0 or not extra.windows[i][].is_open():
+        return False
+    if what == 1:
+        return extra.mouse_window == id
+    if what == 2:
+        return extra.focus_window == id
+    return True
+
+
+@export
+def create_close_extra_window(id: Int) abi("C"):
+    ref extra = _extra_windows()[]
+    var i = extra.index(id)
+    if i >= 0:
+        extra.windows[i][].dials.close()

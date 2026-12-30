@@ -26,6 +26,7 @@ from create.app._platform.event import (
     MouseButtonUp,
     MouseMoved,
     MouseWheel,
+    WindowChange,
     Quit,
     Resized,
     TextInput,
@@ -40,6 +41,7 @@ from create.input.key import Key
 from create.input.mouse import Mouse
 from create.drawing._viewport import Viewport
 from ._reload import _reload
+from ._extra_windows import MAIN, NO_WINDOW, _extra_windows
 
 
 def apply_events(
@@ -47,6 +49,7 @@ def apply_events(
     view: Viewport,
     mut app: App,
     pointer_scale: Float64 = 1.0,
+    sources: List[Int] = [],
 ) -> Bool:
     """Fold a frame's events into `app`'s keyboard, mouse, and gamepads;
     True means quit.
@@ -63,7 +66,47 @@ def apply_events(
     app._new_input_frame()
     var quit = False
     var restart = False
-    for event in events:
+    ref extra = _extra_windows()[]
+    var main_view = view
+    var main_scale = pointer_scale
+    for i in range(len(events)):
+        ref event = events[i]
+        # Which window the event is for, and that window's mapping.
+        var window = MAIN
+        var view = main_view
+        var pointer_scale = main_scale
+        var source = sources[i] if i < len(sources) else 0
+        if source != 0:
+            var index = extra.index_of_source(source)
+            if index < 0:
+                continue  # closed since
+            window = extra.windows[index][].id
+            view = extra.windows[index][].view
+            pointer_scale = extra.windows[index][].pointer_scale
+            if event.isa[Exposed]():
+                extra.windows[index][].exposed = True
+                continue
+        if event.isa[WindowChange]():
+            var kind = event[WindowChange].kind
+            if kind == WindowChange.FOCUS_GAINED:
+                extra.focus_window = window
+            elif kind == WindowChange.MOUSE_LEFT:
+                if extra.mouse_window == window:
+                    extra.mouse_window = NO_WINDOW
+            elif window == MAIN:
+                extra.main_closed = True
+            else:
+                extra.windows[extra.index(window)][].dials.close()
+            continue
+        if (
+            event.isa[MouseMoved]()
+            or event.isa[MouseButtonDown]()
+            or event.isa[MouseButtonUp]()
+            or event.isa[MouseWheel]()
+        ):
+            extra.mouse_window = window
+        if event.isa[FocusLost]() and extra.focus_window == window:
+            extra.focus_window = NO_WINDOW
         if event.isa[Quit]():
             quit = True
         elif event.isa[Exposed]():

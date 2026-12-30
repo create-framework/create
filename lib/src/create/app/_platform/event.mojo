@@ -308,7 +308,18 @@ struct GamepadButtonUp(ImplicitlyCopyable, Movable):
         self.timestamp = timestamp
 
 
+@fieldwise_init
+struct WindowChange(ImplicitlyCopyable, Movable):
+    """PROTOTYPE: something that happened to one window."""
+
+    var kind: Int
+    comptime FOCUS_GAINED = 0
+    comptime MOUSE_LEFT = 1
+    comptime CLOSE_REQUESTED = 2
+
+
 comptime Event = Variant[
+    WindowChange,
     Quit,
     Resized,
     Exposed,

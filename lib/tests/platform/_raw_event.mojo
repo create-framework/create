@@ -7,7 +7,12 @@ so these helpers stay pinned to the same ABI layout `CPUWindow.events()` reads.
 
 from std.ffi import c_char
 
-from create.app._platform import Event, FocusLost, NativeWindow
+from create.app._platform import (
+    Event,
+    FocusLost,
+    NativeWindow,
+    WindowChange,
+)
 from create.app._platform._sdl import SDL_EVENT_SIZE
 
 
@@ -63,6 +68,6 @@ def events_without_focus[W: NativeWindow](mut window: W) raises -> List[Event]:
     counting the events it pushed has to look past those."""
     var events = List[Event]()
     for event in window.events():
-        if not event.isa[FocusLost]():
+        if not event.isa[FocusLost]() and not event.isa[WindowChange]():
             events.append(event)
     return events^

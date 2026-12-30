@@ -50,7 +50,10 @@ comptime SDL_WINDOW_HIGH_PIXEL_DENSITY: UInt64 = 0x0000000000002000
 comptime SDL_EVENT_QUIT: UInt32 = 0x100
 comptime SDL_EVENT_WINDOW_EXPOSED: UInt32 = 0x204
 comptime SDL_EVENT_WINDOW_RESIZED: UInt32 = 0x206
+comptime SDL_EVENT_WINDOW_MOUSE_LEAVE: UInt32 = 0x20D
+comptime SDL_EVENT_WINDOW_FOCUS_GAINED: UInt32 = 0x20E
 comptime SDL_EVENT_WINDOW_FOCUS_LOST: UInt32 = 0x20F
+comptime SDL_EVENT_WINDOW_CLOSE_REQUESTED: UInt32 = 0x210
 comptime SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED: UInt32 = 0x214
 comptime SDL_EVENT_KEY_DOWN: UInt32 = 0x300
 comptime SDL_EVENT_KEY_UP: UInt32 = 0x301
@@ -459,6 +462,12 @@ struct SDL(Movable):
     def delay_ms(self, ms: Int):
         """Sleep the calling thread for `ms` milliseconds."""
         self.lib.call["SDL_Delay"](UInt32(ms))
+
+    def id_of_window(self, window: Int) raises -> Int:
+        return Int(self.lib.call["SDL_GetWindowID", UInt32](window))
+
+    def hide_window(self, window: Int) raises:
+        _ = self.lib.call["SDL_HideWindow", Bool](window)
 
     def destroy_window(self, window: Int) raises:
         self.lib.call["SDL_DestroyWindow"](window)

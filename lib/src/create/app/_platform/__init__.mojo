@@ -32,6 +32,7 @@ from .cpu_window import CPUWindow
 from .gpu_window import GPUWindow, HeadlessVideo
 from .event import (
     Event,
+    WindowChange,
     Quit,
     Resized,
     Exposed,

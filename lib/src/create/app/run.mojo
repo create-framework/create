@@ -27,6 +27,7 @@ from ._driver import _Driver, _Host, _Run, _RunSettings
 from ._kept_window import _KeptWindow, _kept_windows
 from ._reload import _MAKES_WAY, _Capture, _goes_on, _lost_update, _reload
 from .headless import _run_headless
+from ._extra_windows import _extra_windows
 from .run_settings import RunSettings, _check_frames, _more
 from create._native import Slot, address, check, entry
 
@@ -79,8 +80,17 @@ def _process_events(
     mut app: App,
     pointer_scale: Float64,
 ) raises:
-    if apply_events(win.events(), state._view, app, pointer_scale):
+    var events = win.events()
+    if apply_events(
+        events, state._view, app, pointer_scale, win.event_sources()
+    ):
         win.close()
+        app.window._closing = True
+    ref extra = _extra_windows()[]
+    if extra.main_closed and win.is_open():
+        win.close()
+        if extra.any_open():
+            win.hide()
 
 
 def _present(mut win: CPUWindow, mut state: _PersistentCanvasState) raises:
@@ -89,6 +99,8 @@ def _present(mut win: CPUWindow, mut state: _PersistentCanvasState) raises:
     state._backend[].present(
         Surface(win.pixels(), pixel_w, pixel_h), state._view.scale
     )
+    if _extra_windows()[].any_open():
+        win.set_vsync(True)  # see `_ExtraWindow.finish`
     win.present()
 
 
@@ -110,7 +122,9 @@ def _run_loop(
     # the nanoseconds the last frame's mode change waited for the window
     var settling = 0
     while (
-        win.is_open() and not app.window._closing and _more(frames_run, frames)
+        (win.is_open() or _extra_windows()[].any_open())
+        and not app.window._closing
+        and _more(frames_run, frames)
     ):
         frames_run += 1
         # In `FrameMode.ON_DEMAND`, nothing runs until something happens,
@@ -143,6 +157,7 @@ def _run_loop(
         # permanent ghost in a program that never clears. A density set with
         # `set_pixel_density` in the last `update` reaches the buffer here too.
         _ = _update_dimensions(win, state, app)
+        _extra_windows()[].measure()
         var frame_start = win.ticks()
         app._advance_frame(frame_start, waited)
         # New code can draw something else, so the last image doesn't stand.
@@ -160,7 +175,9 @@ def _run_loop(
         _apply_window_dials(win, applied, app)
         var recording = Bool(state._backend[].captures.recording)
         var kept = app.time._keeps_last_image(state.drew, recording)
-        if kept:
+        if not win.is_open():
+            state._backend[]._keep_last_frame()
+        elif kept:
             # The pixel buffer still holds the last frame: drop this one's
             # commands, and show the buffer again only if the window lost it.
             state._backend[]._keep_last_frame()
@@ -169,8 +186,11 @@ def _run_loop(
         else:
             _present(win, state)
             shown = _ShownFrame(state._view)
+        var waited_for_display = _extra_windows()[].finish(
+            main_waited=win.is_open() and not kept
+        )
         settling = _apply_window_mode(win, applied, app)
-        _finish_frame(win, app, pacer, unpaced=kept)
+        _finish_frame(win, app, pacer, unpaced=not waited_for_display)
     # A recording still running when the window closes gets its last frame
     # and its trailer, so the file is complete.
     state._backend[].captures.finish_recording()
@@ -514,10 +534,15 @@ def _run_in(
     # Later changes arrive as events; this is what was copied before.
     app.input._clipboard = win.clipboard()
     var applied = _AppliedWindow(app)
+    _extra_windows()[].start(
+        False, settings.antialiasing, settings.color_scheme
+    )
     first_step(driver, app, state)
     _apply_window_dials(win, applied, app)
     _present(win, state)
+    _ = _extra_windows()[].finish(main_waited=True)
     # The clock starts in the loop, so a wait here never reaches a delta.
     _ = _apply_window_mode(win, applied, app)
     _run_loop(driver, win, state^, app, applied^, settings.frames)
+    _extra_windows()[].stop()
     kept.note_mode(app.window)

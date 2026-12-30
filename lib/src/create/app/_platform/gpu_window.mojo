@@ -104,6 +104,15 @@ struct GPUWindow(Movable, NativeWindow):
         # The pixels are the renderer's, which goes with its run.
         self._native.start_over()
 
+    def id(self) raises -> Int:
+        return self._native.sdl.id_of_window(self._native.handle)
+
+    def hide(mut self) raises:
+        self._native.sdl.hide_window(self._native.handle)
+
+    def event_sources(self) -> List[Int]:
+        return self._native.sources.copy()
+
     def is_open(self) -> Bool:
         return self._native.open
 

@@ -20,7 +20,7 @@ to keep: in a `List`, since a bare `[a, b]` is an array on the stack, and alive
 past the call, with `_ = attributes^` after it.
 """
 
-from std.ffi import _DLHandle
+from std.ffi import _DLHandle, _Global
 from std.sys import CompilationTarget, size_of
 from std.time import perf_counter_ns
 
@@ -716,14 +716,28 @@ struct GPU(Movable):
         self._draw_indexed = _bind[_DrawIndexed](
             lib, "SDL_DrawGPUIndexedPrimitives"
         )
-        self.device = _open_device(lib)
+        # PROTOTYPE: every `GPU` alive shares one device, the last to go
+        # closing it: windows on devices of their own crash on teardown.
+        ref shared = _SHARED.get_or_create_ptr()[]
+        if shared.count == 0:
+            shared.device = _open_device(lib)
+        self.device = shared.device
+        if self.device != 0:
+            shared.count += 1
         self._lib = lib^
         if self.device == 0:
             raise Error(_no_device(self.error()))
 
     def __deinit__(deinit self):
         # SDL drops what the device still has to do, so nothing waits here.
-        self._lib.call["SDL_DestroyGPUDevice"](self.device)
+        try:
+            ref shared = _SHARED.get_or_create_ptr()[]
+            if self.device != 0:
+                shared.count -= 1
+                if shared.count == 0:
+                    self._lib.call["SDL_DestroyGPUDevice"](self.device)
+        except:
+            pass  # unreachable: `__init__` made the global
 
     def error(self) -> String:
         """SDL's account of the last call that failed."""
@@ -1130,6 +1144,22 @@ def sample_count(samples: Int) -> UInt32:
     while (1 << Int(count)) < samples:
         count += 1
     return count
+
+
+struct _SharedDevice(Movable):
+    var device: _Address
+    var count: Int
+
+    def __init__(out self):
+        self.device = 0
+        self.count = 0
+
+
+def _new_shared_device() -> _SharedDevice:
+    return _SharedDevice()
+
+
+comptime _SHARED = _Global["create_gpu_device", _new_shared_device]
 
 
 def _open_device(lib: _DLHandle) -> _Address:

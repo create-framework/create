@@ -3,6 +3,7 @@ from std.sys import stderr
 from create.drawing.canvas import Canvas, _PersistentCanvasState
 from create.app.app import App
 from ._driver import _Driver
+from ._extra_windows import _extra_windows
 
 
 def first_step(
@@ -33,6 +34,7 @@ def first_step(
         # `update` starts from the style `__init__` left, as every later
         # frame does, and from no transform.
         canvas._keep_style_and_reset_transform()
+        _extra_windows()[].keep_styles()
         var drew = _frame(driver, app, canvas)
         state = canvas^._release()
         state.drew = drew

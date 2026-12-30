@@ -39,6 +39,7 @@ from ._window_loop import (
 from ._driver import _Driver
 from ._kept_window import _KeptWindow, _kept_windows
 from ._reload import _goes_on, _lost_update, _reload
+from ._extra_windows import _extra_windows
 from .run_settings import RunSettings, _more
 from .window_mode import WindowMode
 
@@ -171,7 +172,9 @@ def _run_loop(
     # the nanoseconds the last frame's mode change waited for the window
     var settling = 0
     while (
-        win.is_open() and not app.window._closing and _more(frames_run, frames)
+        (win.is_open() or _extra_windows()[].any_open())
+        and not app.window._closing
+        and _more(frames_run, frames)
     ):
         frames_run += 1
         # In `FrameMode.ON_DEMAND`, nothing runs until something happens,
@@ -194,8 +197,16 @@ def _run_loop(
                 break
             waited += win.ticks() - start
         var pointer_scale = _update_dimensions(win, state, app)
-        if apply_events(win.events(), state._view, app, pointer_scale):
+        var events = win.events()
+        if apply_events(
+            events, state._view, app, pointer_scale, win.event_sources()
+        ):
             win.close()
+            app.window._closing = True
+        if _extra_windows()[].main_closed and win.is_open():
+            win.close()
+            if _extra_windows()[].any_open():
+                win.hide()
         if _reload()[].is_pending():
             break  # Ctrl+Shift+R
         # Re-read after events: a resize this frame changed the drawable, and
@@ -204,6 +215,7 @@ def _run_loop(
         # frame stale, and rendering against it puts the whole frame in a corner
         # of the resized drawable.
         _ = _update_dimensions(win, state, app)
+        _extra_windows()[].measure()
         var frame_start = win.ticks()
         app._advance_frame(frame_start, waited)
         # New code can draw something else, so the last image doesn't stand.
@@ -221,7 +233,10 @@ def _run_loop(
         var kept = app.time._keeps_last_image(state.drew, recording)
         # Whether the window took a frame, which waits for the display.
         var took = False
-        if kept:
+        if not win.is_open():
+            state._backend[]._keep_last_frame()
+            refused = False
+        elif kept:
             # The renderer's frame target still holds the last frame: drop
             # this one's commands, and show the target in the window again
             # only if the window lost it or never took it.
@@ -233,12 +248,17 @@ def _run_loop(
             took = _present(win, renderer, state)
             refused = not took
             shown = _ShownFrame(state._view)
+        var waited_for_display = _extra_windows()[].finish(main_waited=took)
         settling = _apply_window_mode(win, applied, app)
-        _finish_frame(win, app, pacer, unpaced=not took)
+        _finish_frame(win, app, pacer, unpaced=not waited_for_display)
     state._backend[].captures.finish_recording()
     # A recording that failed to write while the run went on, and that no
     # recording call reported since: raised now rather than lost.
     state._backend[].captures.raise_failure()
+    # PROTOTYPE: before the main window's renderer. Each has a graphics device
+    # of its own, and releasing a window on one crashes in NVIDIA's driver once
+    # the device opened first is gone.
+    _extra_windows()[].stop()
     # The renderer lets go of the window when it is destroyed.
     _ = renderer^
     _ = win
@@ -411,9 +431,11 @@ def _run_in(
     _wait_for_dimensions(win, state, app)
     app.input._clipboard = win.clipboard()
     var applied = _AppliedWindow(app)
+    _extra_windows()[].start(True, settings.antialiasing, settings.color_scheme)
     first_step(driver, app, state)
     _apply_window_dials(win, applied, app)
     var refused = not _present(win, renderer, state)
+    _ = _extra_windows()[].finish(main_waited=not refused)
     # The clock starts in the loop, so a wait here never reaches a delta.
     _ = _apply_window_mode(win, applied, app)
     _run_loop(
@@ -426,4 +448,5 @@ def _run_in(
         settings.frames,
         refused,
     )
+    _extra_windows()[].stop()
     kept.note_mode(app.window)

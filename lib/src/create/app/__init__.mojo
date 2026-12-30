@@ -3,6 +3,7 @@
 """
 from .app import App
 from .window import Window
+from .extra_window import ExtraWindow
 from .program import Program
 from .window_mode import WindowMode
 from .cursor import Cursor
