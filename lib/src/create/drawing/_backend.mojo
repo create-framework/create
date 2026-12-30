@@ -362,7 +362,7 @@ struct Backend(Movable):
         var cropped = recording.cropped
         var capture_base = recording.capture_base
         if not accumulate or restarted:
-            mem.data = List[UInt8](length=mem.width * mem.height * 4, fill=0)
+            Span(mem.data).fill(0)
         if accumulate and first and seed:
             # The finished frame already holds this frame's drawing.
             _seed(
