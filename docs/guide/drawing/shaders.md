@@ -176,6 +176,11 @@ Everything else runs on the processor: tiny shapes, `image.filter`, `canvas.filt
 drawn into an offscreen canvas. So does a shader the graphics card turns out not to run. Create
 prints why, and draws every shader on the processor from then on.
 
+**Reading or saving the frame shades it again on the processor,** even when the graphics card shaded
+it for the window. That goes for `canvas.color_at`, `canvas.snapshot`, `canvas.save_image`,
+`canvas.save_screenshot`, and every frame of a recording. One `canvas.color_at` a frame is enough to
+make a heavy shader as slow as it is without the card, so read or record with a cheaper shader.
+
 **Only NVIDIA's cards have been tested so far,** and need driver version 580 or later. Mojo supports
 some of AMD's cards and Apple silicon too, and Create tries them. Mojo doesn't support Intel's.
 
@@ -195,10 +200,10 @@ else:
 graphics card ready. To hide that, draw with a shader in the first frame.
 
 **Colours can differ slightly between the two,** usually by 1 out of 255 at most, since each rounds
-its sums its own way. A shader that magnifies a tiny difference can look quite different. The usual
-case is random numbers made by keeping only the digits after the point of a large number, as in `x =
-sin(n) * 43758.5` followed by `x - floor(x)`. Make them from whole numbers instead, which are the
-same everywhere:
+its sums its own way. So a saved image can differ slightly from the window. A shader that magnifies
+a tiny difference can look quite different. The usual case is random numbers made by keeping only
+the digits after the point of a large number, as in `x = sin(n) * 43758.5` followed by `x -
+floor(x)`. Make them from whole numbers instead, which are the same everywhere:
 
 ```mojo
 # After the program, a number from 0 to 1 for each whole x and y:
@@ -218,10 +223,12 @@ started again. If `create watch` runs the program, start that again too.
 
 **A maths function given a `Float64` doesn't compile for the graphics card,** and the error says so.
 `sin(1)` is one, since a number written out on its own counts as a `Float64`: write
-`sin(Float32(1))`. You see the error only when you build on a computer whose graphics card runs
-Mojo, so check for it if you share a shader's code. A shader used only with `canvas.filter` or
-`image.filter` isn't compiled for the graphics card, so it doesn't get the error. One that fills a
-shape or a background does, even on an offscreen canvas, which always shades on the processor.
+`sin(Float32(1))`. Making a `Point` or a `Vector`, or calculating with a `Color`, doesn't compile
+either: use a `Point32`, a `Vector32`, or a `Color32`. You see the error only when you build on a
+computer whose graphics card runs Mojo, so check for it if you share a shader's code. A shader used
+only with `canvas.filter` or `image.filter` isn't compiled for the graphics card, so it doesn't get
+the error. One that fills a shape or a background does, even on an offscreen canvas, which always
+shades on the processor.
 
 ## How fast a shader runs
 

@@ -120,7 +120,12 @@ struct Window(Copyable, Movable):
         Read it in `__init__` or in any frame. It can change once, from `GPU`
         to `CPU`, after a frame whose shader the card turned out not to run.
         Shapes of fewer pixels than a 16 by 16 square are always shaded on the
-        CPU, and so are `canvas.filter` and `image.filter`."""
+        CPU, and so are `canvas.filter` and `image.filter`.
+
+        Reading or saving the frame shades it again on the CPU, whatever this
+        says: `color_at`, `snapshot`, `save_image`, `save_screenshot`, and each
+        frame of a recording. With a heavy shader, that makes the frame many
+        times slower."""
         # The program's own code asks for the device, since the compiled
         # library holds none of what runs on the card.
         if self._shades_on_gpu and has_device():
