@@ -14,13 +14,8 @@ from std.math import floor
 
 from create.math.transform import Transform
 
-from ._gif import (
-    DISPOSE_BACKGROUND,
-    DISPOSE_KEEP,
-    EncodedFrame,
-    GifWriter,
-    encode_frame,
-)
+from ._gif import DISPOSE_BACKGROUND, DISPOSE_KEEP, GifWriter
+from ._gif_encoder import EncodedFrame, GifEncoder
 from ._surface import MemorySurface
 
 
@@ -28,76 +23,6 @@ def _centiseconds(slot: Int, fps: Float64) -> Int:
     """When `slot` starts, in a GIF's hundredths of a second from the first.
     Delays are differences of these, so rounding never accumulates."""
     return Int(Float64(slot) * 100.0 / fps + 0.5)
-
-
-def _changed_rect(
-    previous: List[UInt8], current: List[UInt8], width: Int, height: Int
-) -> Optional[Tuple[Int, Int, Int, Int]]:
-    """The smallest rectangle, as left, top, width, and height, holding
-    every pixel whose colour differs between the two `width` x `height`
-    RGBA frames, or `None` if none does. Alpha is not compared: an opaque
-    GIF shows none."""
-    var a = previous.unsafe_ptr()
-    var b = current.unsafe_ptr()
-    var left = width
-    var right = -1
-    var top = height
-    var bottom = -1
-    for y in range(height):
-        var first = -1
-        var last = -1
-        for x in range(width):
-            var o = (y * width + x) * 4
-            if (
-                a[unsafe_offset=o] != b[unsafe_offset=o]
-                or a[unsafe_offset=o + 1] != b[unsafe_offset=o + 1]
-                or a[unsafe_offset=o + 2] != b[unsafe_offset=o + 2]
-            ):
-                if first < 0:
-                    first = x
-                last = x
-        if first >= 0:
-            left = min(left, first)
-            right = max(right, last)
-            top = min(top, y)
-            bottom = y
-    if right < 0:
-        return None
-    return (left, top, right - left + 1, bottom - top + 1)
-
-
-def _delta(
-    previous: List[UInt8],
-    current: List[UInt8],
-    width: Int,
-    rect: Tuple[Int, Int, Int, Int],
-) -> Tuple[List[UInt8], Bool]:
-    """`rect` of `current` (a frame `width` wide), with the pixels whose
-    colour `previous` already has at alpha 0 and the rest at 255, and
-    whether there were any of the first: the frame to draw over `previous`
-    so the image becomes `current`."""
-    var w = rect[2]
-    var h = rect[3]
-    var out = List[UInt8](length=w * h * 4, fill=0)
-    var holes = False
-    var a = previous.unsafe_ptr()
-    var b = current.unsafe_ptr()
-    var d = out.unsafe_ptr()
-    for y in range(h):
-        for x in range(w):
-            var o = ((rect[1] + y) * width + rect[0] + x) * 4
-            var p = (y * w + x) * 4
-            if (
-                a[unsafe_offset=o] == b[unsafe_offset=o]
-                and a[unsafe_offset=o + 1] == b[unsafe_offset=o + 1]
-                and a[unsafe_offset=o + 2] == b[unsafe_offset=o + 2]
-            ):
-                holes = True
-                continue
-            for k in range(3):
-                d[unsafe_offset=p + k] = b[unsafe_offset=o + k]
-            d[unsafe_offset=p + 3] = 255
-    return (out^, holes)
 
 
 struct _Recording(Movable):
@@ -111,6 +36,7 @@ struct _Recording(Movable):
     """
 
     var writer: GifWriter
+    var encoder: GifEncoder
     var width: Int
     var height: Int
     var scale: Float64
@@ -174,6 +100,7 @@ struct _Recording(Movable):
         self.width = writer.width
         self.height = writer.height
         self.writer = writer^
+        self.encoder = GifEncoder()
         self.scale = scale
         self.capture_base = capture_base
         self.cropped = cropped
@@ -320,36 +247,23 @@ struct Captures(Movable):
         transparent recording's frames replace each other, so each is whole.
         """
         ref recording = self.recording.value()
-        var frame = Optional[EncodedFrame]()
-        if recording.transparent or not recording.previous:
-            frame = encode_frame(
+        var frame: Optional[EncodedFrame]
+        if case .some(previous) = recording.previous:
+            frame = recording.encoder.encode_changes(
+                previous,
                 mem.data,
                 recording.width,
                 recording.height,
-                recording.dither,
-                transparent=recording.transparent,
+                dither=recording.dither,
             )
         else:
-            var rect = _changed_rect(
-                recording.previous.value(),
+            frame = recording.encoder.encode(
                 mem.data,
                 recording.width,
                 recording.height,
+                dither=recording.dither,
+                transparent=recording.transparent,
             )
-            if rect:
-                var r = rect.value()
-                var delta = _delta(
-                    recording.previous.value(), mem.data, recording.width, r
-                )
-                frame = encode_frame(
-                    delta[0],
-                    r[2],
-                    r[3],
-                    recording.dither,
-                    transparent=delta[1],
-                    left=r[0],
-                    top=r[1],
-                )
         if not recording.transparent:
             recording.previous = mem.data.copy()
         if frame:
