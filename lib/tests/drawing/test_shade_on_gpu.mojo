@@ -128,6 +128,65 @@ def test_a_translucent_tint() raises -> None:
     _check("small and tinted", _placed(waves, tint), 0, 0, 9, 5)
 
 
+comptime _FUNCTIONS = 34
+
+
+@fieldwise_init
+struct _Maths(Shader):
+    """One function a column of ten pixels, so that each `Float32` function a
+    shader may call is compiled for the card and compared."""
+
+    def color(self, pixel: Pixel) -> Color32:
+        var x = pixel.local.y * 2 + 0.05  # about 0.05 to 0.75
+        var results: Array[Float32, _FUNCTIONS] = [
+            sin(x * 5),
+            cos(x * 5),
+            tan(x),
+            asin(x),
+            acos(x),
+            atan2(x, Float32(0.4)),
+            sqrt(x),
+            exp(x) / 3,
+            -log(x) / 3,
+            log(x + 1, base=2),
+            floor(x * 5) / 5,
+            ceiling(x * 5) / 5,
+            clamp(x, 0.2, 0.5),
+            Float32(1) if is_nan(x) else x,
+            Float32(1) if is_infinite(x) else x,
+            x if is_finite(x) else Float32(0),
+            lerp(x, 1, 0.5),
+            map(x, 0, 1, 1, 0),
+            inverse_lerp(x, 0, 2),
+            smoothstep(Float32(0), 1, x),
+            sign(x - 0.5),
+            fractional_part(x * 3),
+            wrap(x, 0.3),
+            degrees(x) / 90,
+            radians(x * 50),
+            ease(Easing.OUT_BOUNCE, x),
+            ease(Easing.IN_OUT_ELASTIC, x),
+            ease(Easing.OUT_EXPONENTIAL, x),
+            ease(Easing.IN_OUT_BACK, x),
+            Color32(200, 90, 40).luminance() * x,
+            Color32.RED.to_hsv()[1] * x,
+            Color32(200, 90, 40).to_oklch()[0] * x,
+            Vector32.from_angle(x).normalize().x,
+            pixel.local.distance((0.3, 0.1)),
+        ]
+        var which = min(Int(pixel.position.x) // 10, _FUNCTIONS + 1)
+        if which == _FUNCTIONS:
+            return Color32.hsv(x * 360, 0.8, 0.9)
+        if which > _FUNCTIONS:
+            return Color32.oklch(0.7, 0.1, x * 360)
+        var value = clamp(results[which] / 2 + 0.5, 0, 1)
+        return Color32(UInt8(value * 255), 0, 0)
+
+
+def test_every_maths_function() raises -> None:
+    _check("maths", _placed(_Maths()), 0, 0, (_FUNCTIONS + 2) * 10, 70)
+
+
 def test_an_empty_rectangle() raises -> None:
     assert_false(shade_rect_on_gpu(_placed(_Across()), 0, 0, 0, 10))
 

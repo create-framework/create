@@ -1,6 +1,7 @@
 from std.math import abs, atan2, cos, max, min, pi, sin, sqrt
 from std.reflection import call_location
 from create._stop import _stop
+from create.math._not_on_gpu import refuse_on_gpu
 from create.math.number import NumberOf, _name
 from create.math.optional_number import OptionalNumberOf
 
@@ -133,6 +134,11 @@ same bytes, so `Color32(color)` makes one from a `Color`, and `Color(color)`
 turns it back, with nothing lost."""
 
 
+def _refuse_color_on_gpu[dtype: DType, name: StaticString]():
+    comptime if dtype == .float64:
+        refuse_on_gpu[name, "use a Color32, which `Color32(color)` makes"]()
+
+
 struct ColorOf[dtype: DType](
     Copyable, Equatable, ImplicitlyCopyable, Movable, Writable
 ):
@@ -199,6 +205,7 @@ struct ColorOf[dtype: DType](
         Answers "is this background light or dark": the usual caller picks
         black or white text against it, with 0.18 as the crossover.
         """
+        _refuse_color_on_gpu[Self.dtype, "Color.luminance"]()
         return _luminance(
             _linear[Self.dtype](self.red),
             _linear[Self.dtype](self.green),
@@ -212,6 +219,7 @@ struct ColorOf[dtype: DType](
 
         Hue is 0.0 for grays, which have none.
         """
+        _refuse_color_on_gpu[Self.dtype, "Color.to_hsv"]()
         var r = Scalar[Self.dtype](Int(self.red)) / 255.0
         var g = Scalar[Self.dtype](Int(self.green)) / 255.0
         var b = Scalar[Self.dtype](Int(self.blue)) / 255.0
@@ -396,6 +404,7 @@ struct ColorOf[dtype: DType](
         Hue cycling is the point: `Color.hsv(app.time.frame_count() % 360, 1, 1)`
         sweeps the spectrum without hand-mixing channels.
         """
+        _refuse_color_on_gpu[Self.dtype, "Color.hsv"]()
         var hh = hue._value
         hh -= 360.0 * Scalar[Self.dtype](Int(hh / 360.0))
         if hh < 0.0:
@@ -446,6 +455,7 @@ struct ColorOf[dtype: DType](
         the screen to show is brought inside by lowering its chroma, keeping
         its lightness and hue.
         """
+        _refuse_color_on_gpu[Self.dtype, "Color.oklch"]()
         comptime assert Self.dtype.is_floating_point(), "a hue is a float"
         var l = min(max(lightness._value, 0.0), 1.0)
         # No colour a screen shows has a chroma above about 0.32, so a higher
@@ -479,6 +489,7 @@ struct ColorOf[dtype: DType](
         """Inverse of `oklch`: perceived lightness from 0 to 1, chroma, and
         hue in degrees from 0 to 360. Hue is 0.0 for greys, which have none.
         """
+        _refuse_color_on_gpu[Self.dtype, "Color.to_oklch"]()
         comptime assert Self.dtype.is_floating_point(), "a hue is a float"
         var r = _linear[Self.dtype](self.red)
         var g = _linear[Self.dtype](self.green)
@@ -516,6 +527,7 @@ struct ColorOf[dtype: DType](
         Each colour counts by how much of it shows, as in a `Gradient`: a
         fade to `TRANSPARENT` keeps its colour as it goes, rather than
         darkening towards the transparent colour's black."""
+        _refuse_color_on_gpu[Self.dtype, "Color.lerp"]()
         var tt = min(max(t._value, 0.0), 1.0)
         # How far the red, green, and blue go: `other`'s share of the mixed
         # alpha, which is `tt` itself when both have the same alpha.
