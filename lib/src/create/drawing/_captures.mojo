@@ -241,8 +241,13 @@ struct Captures(Movable):
         self.failure = None
 
     def start_recording(mut self, var recording: _Recording) raises:
-        """Make `recording` the one in progress, finishing any before it."""
-        self.finish_recording()
+        """Make `recording` the one in progress, finishing any before it. A
+        failure to finish that one raises, and removes `recording`'s file."""
+        try:
+            self.finish_recording()
+        except e:
+            recording.writer.discard()
+            raise e^
         self.recording = Optional(recording^)
 
     def finish_recording(mut self) raises:

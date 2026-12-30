@@ -852,8 +852,10 @@ needs no readback and both backends capture the same pixels.
     rounded slot times (`_centiseconds`), so they never drift. One past the 16 bits a GIF holds is
     split by `write_frame`, which writes the frame again for the rest.
   - Every loop calls `finish_recording` after its last frame. `GifWriter` (`_gif.mojo`) streams the
-    file to `path + ".partial"`, and at `finish` renames it into place through C's `rename`, since
-    the standard library has none. `cancel_recording` deletes the partial file instead.
+    file to a temporary file of its own beside `path` (`_partial_file`, as the other savers do), and
+    at `finish` renames it into place (`_move_partial`). It doesn't wait for the disk to hold the
+    file, as they do, since that could hold up the frame the recording ends in. `cancel_recording`
+    deletes the temporary file instead.
 
 See [lib/examples/capture/main.mojo](../../../examples/capture/main.mojo).
 

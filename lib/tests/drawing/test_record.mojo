@@ -9,6 +9,7 @@ from std.collections import Set
 from std.os import makedirs, remove, rmdir
 from std.os.path import exists
 
+from _saves import partial_files, remove_saved
 from _gif_decode import DecodedGif, decode_gif
 from create import *
 
@@ -63,7 +64,7 @@ struct Recorder[scenario: Int](Program):
             canvas.stop_recording()
         if Self.scenario == 6 and frame == 3:
             # Mid-recording, the frames go to the .partial file only.
-            if not exists(_path(6) + ".partial"):
+            if len(partial_files(_path(6))) == 0:
                 raise Error("no .partial file while recording")
         if Self.scenario == 6 and frame == 5:
             canvas.cancel_recording()
@@ -208,7 +209,7 @@ def _delays(gif: DecodedGif) -> Int:
 
 def _no_partial(scenario: Int) raises:
     assert_true(
-        not exists(_path(scenario) + ".partial"),
+        len(partial_files(_path(scenario))) == 0,
         "a finished recording left its .partial file",
     )
 
@@ -488,8 +489,8 @@ def test_partial_frames_stay_close_to_a_many_coloured_picture() raises -> None:
 def test_a_gif_that_cannot_be_opened_raises() raises:
     with assert_raises(
         contains=(
-            "Canvas.start_recording: cannot open the GIF for writing:"
-            " /dev/null/capture.gif"
+            "Canvas.start_recording: cannot create the folder (file exists):"
+            " /dev/null"
         )
     ):
         _ = run_headless[Recorder[10]](_WIDTH, _HEIGHT)
@@ -540,7 +541,7 @@ def test_a_recording_that_fails_to_write_stops_and_reports_it() raises:
     var m = run_headless[BlockedRecorder[True]](_WIDTH, _HEIGHT, frames=10)
     rmdir(_BLOCKED)
     assert_equal(m.pixel(_WIDTH // 2, _HEIGHT // 2), Color.GREEN)
-    assert_true(not exists(_BLOCKED + ".partial"), "the partial file is gone")
+    assert_true(len(partial_files(_BLOCKED)) == 0, "the partial file is gone")
     # The next recording, started once the failure was reported, isn't
     # blocked: it starts, and the run ending finishes it.
     assert_true(not exists(_path(50)), "reporting the failure starts nothing")
@@ -556,7 +557,58 @@ def test_a_recording_failure_no_call_reports_raises_as_the_run_ends() raises:
     ):
         _ = run_headless[BlockedRecorder[False]](_WIDTH, _HEIGHT, frames=10)
     rmdir(_BLOCKED)
-    assert_true(not exists(_BLOCKED + ".partial"), "the partial file is gone")
+    assert_true(len(partial_files(_BLOCKED)) == 0, "the partial file is gone")
+
+
+struct BlockedRestarter(Program):
+    """Starts a second recording while the first, to `_BLOCKED`, can't be
+    finished."""
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        canvas.start_recording(_BLOCKED)
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.RED)
+        if app.time.frame_count() == 5:
+            canvas.start_recording(_path(51))
+
+
+def test_a_recording_that_cannot_start_leaves_no_file() raises:
+    remove_saved(_path(51))
+    _block()
+    with assert_raises(contains="cannot move the finished recording"):
+        _ = run_headless[BlockedRestarter](_WIDTH, _HEIGHT, frames=10)
+    rmdir(_BLOCKED)
+    assert_equal(len(partial_files(_BLOCKED)), 0)
+    assert_equal(len(partial_files(_path(51))), 0)
+
+
+comptime _AGAIN = "/tmp/mojo_create_test_record_again.gif"
+
+
+struct RecordsAgain(Program):
+    """Starts a second recording to the path the first is still writing to:
+    red until then, and blue from then on."""
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        canvas.start_recording(_AGAIN)
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        var again = app.time.frame_count() >= 10
+        if app.time.frame_count() == 10:
+            canvas.start_recording(_AGAIN)
+        canvas.background(Color.BLUE if again else Color.RED)
+
+
+def test_a_recording_can_start_over_on_the_path_it_writes_to() raises -> None:
+    remove_saved(_AGAIN)
+    _ = run_headless[RecordsAgain](_WIDTH, _HEIGHT, 20)
+    var gif = decode_gif(_AGAIN)
+    for i in range(len(gif.frames)):
+        assert_equal(_rgb(gif, i, 10, 10)[0], 0)
+        assert_equal(_rgb(gif, i, 10, 10)[2], 255)
+    assert_equal(len(partial_files(_AGAIN)), 0)
+    remove_saved(_AGAIN)
 
 
 comptime _STILL = "/tmp/mojo_create_test_record_still.gif"

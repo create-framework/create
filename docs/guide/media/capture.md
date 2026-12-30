@@ -138,7 +138,7 @@ earlier one saved.
 
 **With a path, the file is saved there**, replacing a file already there, so
 `save_image("poster.png")` always leaves one `poster.png`, the latest. The folder must exist
-already.
+already, except for a recording, which creates it.
 
 **To number a path of your own, pass it through `numbered_path`**, which adds the next number before
 the extension. It works for every file a program saves, not only captures (see [Numbering
@@ -213,9 +213,11 @@ See [lib/examples/capture](../../../lib/examples/capture/main.mojo).
 
   `canvas.cancel_recording()` ends it without saving. `canvas.is_recording()` is whether a recording
   is running, and starting a new one finishes the one in progress first.
-- **It is written to a separate file first**, the file's name with `.partial` added, which replaces
-  the file only when the recording finishes. So a file already there survives a cancelled recording,
-  and a crash leaves a `.partial` file rather than a broken GIF.
+- **It is written to a separate file first**, the file's name with a few random characters and
+  `.partial` added, which replaces the file only when the recording finishes. So a file already
+  there survives a cancelled recording, and a crash leaves a `.partial` file, which is safe to
+  delete, rather than a broken GIF. Each recording has a separate file of its own, so when two
+  programs record to the same path at once, it ends up as one of the two recordings, whole.
 - **A recording that fails to write stops.** Its frames are written as the frames are shown, after
   `update` has returned, so a failure there, such as a full disk, can't raise from a call of the
   program's. The recording ends instead, its `.partial` file is deleted, and `canvas.is_recording()`

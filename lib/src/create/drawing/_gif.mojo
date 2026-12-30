@@ -16,16 +16,22 @@ frame doesn't show the one before through its holes.
 
 The file is streamed: `GifWriter` writes the header when opened, each frame
 as it is added, and the trailer at `finish`, so a long recording holds one
-frame in memory, not all of them. It streams to a `.partial` file beside the
-target and renames it into place at `finish`, so the target is only ever a
-whole GIF, an older file there survives a `cancel`, and a crash leaves a
-`.partial` behind rather than a broken GIF under the real name.
+frame in memory, not all of them. It streams to a `.partial` file of its own
+beside the target and renames it into place at `finish`, so the target is
+only ever a whole GIF, even when two recordings write to it at once, an older
+file there survives a `cancel`, and a crash leaves a `.partial` behind rather
+than a broken GIF under the real name.
 """
 
 from std.math import clamp, sqrt
 from std.os import remove
 
-from create._path import _rename
+from create._path import (
+    _move_partial,
+    _partial_file,
+    _PartialFile,
+    _remove_if_there,
+)
 
 comptime _HISTOGRAM = 1 << 15
 """Buckets in the quantiser's histogram: five bits a channel."""
@@ -479,8 +485,9 @@ struct GifWriter(Movable):
     """Open until `finish`, `discard`, or `cancel` closes it. Writing a frame
     or finishing needs it open; `discard` and `cancel` don't."""
     var path: String
-    """Where the GIF ends up; it is written to `path + ".partial"` until
-    `finish`."""
+    """Where the GIF ends up; it is written to `partial` until `finish`."""
+    var partial: _PartialFile
+    """The temporary file, which no other recording shares."""
     var width: Int
     var height: Int
     var frames: Int
@@ -498,8 +505,13 @@ struct GifWriter(Movable):
                 + path
             )
         try:
-            self._file = open(path + ".partial", "w")
+            self.partial = _partial_file(path)
+        except e:
+            raise Error("Canvas.start_recording: ", e)
+        try:
+            self._file = open(self.partial.path, "w")
         except:
+            _remove_if_there(self.partial.path)
             raise Error(
                 "Canvas.start_recording: cannot open the GIF for writing: ",
                 path,
@@ -599,7 +611,7 @@ struct GifWriter(Movable):
                 self.path,
             )
         try:
-            _rename(self.path + ".partial", self.path)
+            _move_partial(self.partial)
         except e:
             raise Error(
                 (
@@ -621,10 +633,7 @@ struct GifWriter(Movable):
                 self._file.take().close()
             except:
                 pass
-        try:
-            remove(self.path + ".partial")
-        except:
-            pass
+        _remove_if_there(self.partial.path)
 
     def cancel(mut self) raises:
         """Close and delete the file, leaving `path` as it was. The file may
@@ -632,7 +641,7 @@ struct GifWriter(Movable):
         try:
             if self._file:
                 self._file.take().close()
-            remove(self.path + ".partial")
+            remove(self.partial.path)
         except:
             raise Error(
                 "Canvas.cancel_recording: cannot discard the unfinished GIF: ",
