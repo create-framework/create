@@ -38,10 +38,12 @@ preset into lengths when the command was recorded.
 from std.math import atan2, floor, max, min, sqrt
 
 from create.geometry._fillet import (
+    _Turn,
+    _corner_turn,
+    flattened,
     rect_corner_radius,
-    sector_vertices,
     rounded_vertices,
-    triangle_corner_radius,
+    sector_vertices,
 )
 from create.geometry import Line
 from create.geometry._rings import (
@@ -948,9 +950,6 @@ def _region_middle(
     if c.payload.isa[TrianglePayload]():
         ref triangle = c.payload[TrianglePayload]
         var g = triangle.corners.copy()
-        var r = triangle_corner_radius(
-            triangle.corner_radius, g[0], g[1], g[2], g[3], g[4], g[5]
-        )
         var a = Point(g[0], g[1])
         var b = Point(g[2], g[3])
         var d = Point(g[4], g[5])
@@ -960,15 +959,26 @@ def _region_middle(
         )
         # No further in than halfway to the incircle's centre, so a
         # stroke thicker than the triangle still has a middle to dash.
-        var inset = min(half, area / perimeter) if perimeter > 0.0 else 0.0
+        var inradius = 2.0 * area / perimeter if perimeter > 0.0 else 0.0
+        var inset = min(half, inradius / 2.0)
         _grow_triangle(g, -inset)
         var corners: List[Point] = [
             Point(g[0], g[1]),
             Point(g[2], g[3]),
             Point(g[4], g[5]),
         ]
-        var rounded = max(r - inset, 0.0)
-        return rounded_vertices(corners, rounded, _step(rounded * sf))
+        var rounded = min(triangle.corner_radius, inradius) - inset
+        if rounded <= 0.0:
+            return corners^
+        # Not `rounded_vertices`, which would clamp the radius of a triangle
+        # its alignment has grown (see `TrianglePayload`).
+        var turns: List[_Turn] = [
+            _corner_turn(corners[0], corners[2], corners[1], rounded),
+            _corner_turn(corners[1], corners[0], corners[2], rounded),
+            _corner_turn(corners[2], corners[1], corners[0], rounded),
+        ]
+        var step = _step(rounded * sf)
+        return flattened(turns, step, step)
     if c.payload.isa[SectorPayload]():
         ref sector = c.payload[SectorPayload]
         var sweep = max(min(sector.sweep_angle, TAU), -TAU)

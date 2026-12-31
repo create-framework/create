@@ -38,7 +38,6 @@ from ._command import RenderCommand, TrianglePayload
 from ._pieces import Pieces
 from ._curve import stroke_pieces
 from .stroke_cap import StrokeCap
-from create.geometry._fillet import triangle_corner_radius
 from ._tessellate import _arc_segments
 from ._transform import stroke_thickness_px, pixel_scale
 
@@ -121,18 +120,8 @@ def _tile_triangle(
     var iy = (
         lengths[1] * ys[0] + lengths[2] * ys[1] + lengths[0] * ys[2]
     ) / perimeter
-    var r = min(
-        triangle_corner_radius(
-            triangle.corner_radius,
-            xs[0],
-            ys[0],
-            xs[1],
-            ys[1],
-            xs[2],
-            ys[2],
-        ),
-        inradius,
-    )
+    # The command holds a radius that fits; this is for rounding error.
+    var r = min(triangle.corner_radius, inradius)
     # Edge `i`'s outward normal.
     var nx = Array[Float64, 3](fill=0.0)
     var ny = Array[Float64, 3](fill=0.0)

@@ -303,8 +303,6 @@ struct Triangle(
     def _radius(self) -> Float64:
         """The corner radius as drawn, clamped as `canvas.triangle` clamps
         it; 0 for a degenerate triangle."""
-        if self.corner_radius <= 0.0:
-            return 0.0
         return triangle_corner_radius(
             self.corner_radius,
             self.a.x,
