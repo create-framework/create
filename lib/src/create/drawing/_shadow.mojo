@@ -27,7 +27,7 @@ alpha at a point from its distances to the silhouette's edges. They are
 spelled out again in the GPU shader, so keep the two in step.
 """
 
-from std.math import abs, asin, exp, max, min, sqrt
+from std.math import abs, asin, exp, log, max, min, sqrt
 
 from create.math.vector import Vector
 from create.math.transform import Transform
@@ -379,30 +379,91 @@ def edge_coverage[
     )
 
 
-@always_inline
-def rounded_rect_coverage[
-    w: SIMDLength, //
-](
-    px: Lanes[w],
-    py: Lanes[w],
-    half_w: Float64,
-    half_h: Float64,
-    radius: Float64,
-) -> Lanes[w]:
-    """A blurred rounded rectangle's alpha at `(px, py)` relative to its
-    centre; every length already divided by sigma.
+struct RoundedRectBlur(Copyable, ImplicitlyCopyable, Movable):
+    """A blurred rounded rectangle, whose alpha `coverage` gives at a point.
+    Every length is divided by sigma. A circle is the case where both half
+    extents equal the radius.
 
-    One Gaussian step across the signed distance to the outline: exact
-    along the straight edges, a close approximation around a corner. A
-    circle is the case `half_w == half_h == radius`.
+    An approximation with no integral in it, from Raph Levien's "Blurred
+    rounded rectangles": a Gaussian slab as wide as the shorter side, taken
+    across the distance to a rounder outline. The blur rounds the corners
+    itself, so the outline's radius grows with sigma, and a superellipse
+    keeps its corner close to the shape's own. `strength` is how much of the
+    Gaussian fits along the longer side. Within 0.11 of the true alpha at
+    every size, worst at the ends of a pill about two sigma thick, and within
+    0.06 for a circle. For a shape far wider than sigma it is one Gaussian
+    step across the outline.
+
+    What depends only on the shape is worked out once, here. The GPU shader's
+    `rounded_box_coverage` works out the same per pixel.
     """
-    var r = min(radius, min(half_w, half_h))
-    var qx = abs(px) - (half_w - r)
-    var qy = abs(py) - (half_h - r)
-    var ox = max(qx, 0.0)
-    var oy = max(qy, 0.0)
-    var sdf = sqrt(ox * ox + oy * oy) + min(max(qx, qy), 0.0) - r
-    return gaussian_cdf(-sdf)
+
+    var core_w: Float64
+    var core_h: Float64
+    """Half the extents of the outline's straight edges."""
+    var radius: Float64
+    var power: Float64
+    """The superellipse's exponent: 2 is a circle's arc."""
+    var thickness: Float64
+    """The shorter side."""
+    var strength: Float64
+
+    def __init__(out self, half_w: Float64, half_h: Float64, radius: Float64):
+        """`half_w`, `half_h`, and `radius` must be above 0."""
+        var most = min(half_w, half_h)
+        var r = min(radius, most)
+        var near = min(sqrt(r * r + 1.15 * 1.15), most)
+        self.radius = min(sqrt(r * r + 2.0 * 2.0), most)
+        self.power = 2.0 * self.radius / near
+        self.thickness = 2.0 * most
+        # The ends of a long, thin shape fade early, so it is drawn shorter.
+        var shorter = 0.625 * (
+            exp(-0.5 * half_w * half_w) - exp(-0.5 * half_h * half_h)
+        )
+        var w = half_w + min(shorter, 0.0)
+        var h = half_h - max(shorter, 0.0)
+        self.core_w = w - self.radius
+        self.core_h = h - self.radius
+        self.strength = 2.0 * gaussian_cdf(max(w, h) - 0.25 * r) - 1.0
+
+    @always_inline
+    def coverage[
+        w: SIMDLength, //
+    ](self, px: Lanes[w], py: Lanes[w]) -> Lanes[w]:
+        """The alpha at `(px, py)` relative to the centre."""
+        var qx = abs(px) - self.core_w
+        var qy = abs(py) - self.core_h
+        var ox = max(qx, 0.0)
+        var oy = max(qy, 0.0)
+        var away: Lanes[w]
+        if self.power == 2.0:
+            away = sqrt(ox * ox + oy * oy)
+        else:
+            # Beside a straight edge one of the two is 0, and the distance is
+            # the other: only a corner needs the powers, which are slow.
+            away = max(ox, oy)
+            var corner = ox.gt(0.0) & oy.gt(0.0)
+            if corner.reduce_or():
+                away = corner.select(
+                    away * self._corner(min(ox, oy) / max(away, 1e-300)), away
+                )
+        var d = away + min(max(qx, qy), 0.0) - self.radius
+        return self.strength * (
+            gaussian_cdf(self.thickness + d) - gaussian_cdf(d)
+        )
+
+    @always_inline
+    def _corner[w: SIMDLength, //](self, ratio: Lanes[w]) -> Lanes[w]:
+        """`(1 + ratio^power)^(1 / power)`: the superellipse's distance over
+        the longer of its two sides, `ratio` the shorter over the longer.
+
+        Through `exp` and `log` in `Float32`, which work on every lane at
+        once: `**` goes through the C library one lane at a time, and made a
+        shadow several times slower to draw. Its error is far below an 8-bit
+        channel's step."""
+        var p = Float32(self.power)
+        var t = max(ratio.cast[DType.float32](), 1e-30)
+        return exp(log(1.0 + exp(p * log(t))) / p).cast[DType.float64]()
 
 
 comptime _CAP_NODES: Array[Float64, 4] = [
@@ -559,10 +620,10 @@ def capsule_coverage[
 
     The core's rectangle is exact (`box_coverage`) and each half-disc cap
     a short integral (`_cap_coverage`), so a thin round-capped stroke
-    blurs as faintly as a flat-capped one, where `rounded_rect_coverage`'s
-    one step across the outline sees only the nearer edge. A dozen-odd
-    more `exp` per pixel than a box, which a line's narrow shadow can
-    afford and a large disc's would not: circles keep the one step.
+    blurs exactly as faintly as a flat-capped one, where
+    `RoundedRectBlur` is up to 0.11 out. A dozen-odd more `exp` per pixel
+    than a box, which a line's narrow shadow can afford and a large disc's
+    would not: circles keep the approximation.
     """
     var core = box_coverage(
         core_half + px, core_half - px, radius + py, radius - py
@@ -673,6 +734,10 @@ struct BlurredSilhouette(Copyable, Movable):
     var x1: Float64
     var y1: Float64
     """The outer silhouette's local bounds, before the blur's reach."""
+    var rounded: Optional[RoundedRectBlur]
+    """The outer silhouette's blur, if it is a `SIL_RECT` with a radius."""
+    var rounded_hole: Optional[RoundedRectBlur]
+    """The same for the hole of a ring."""
 
     def __init__(out self, sh: RenderCommand, thickness: Float64):
         """`sh` is a shadow command; `thickness` its stroke in local units
@@ -761,6 +826,9 @@ struct BlurredSilhouette(Copyable, Movable):
             self.x1 = max(ax, bx) + h
             self.y0 = min(ay, by) - h
             self.y1 = max(ay, by) + h
+        self.rounded = None
+        self.rounded_hole = None
+        self._round()
 
     def __init__(out self, region: InsetRegion, blur: Float64):
         """`region` blurred by `blur` local units: an inset shadow's
@@ -780,6 +848,23 @@ struct BlurredSilhouette(Copyable, Movable):
         self.x1 = g[0] + self.outer[2]
         self.y0 = g[1] - self.outer[3]
         self.y1 = g[1] + self.outer[3]
+        self.rounded = None
+        self.rounded_hole = None
+        self._round()
+
+    def _round(mut self):
+        """Work out the blurs of a rounded rectangle, and of its hole."""
+        ref g = self.outer
+        if self.kind != SIL_RECT or g[4] <= 0.0 or self.inv_sigma <= 0.0:
+            return
+        var k = self.inv_sigma
+        self.rounded = RoundedRectBlur(g[2] * k, g[3] * k, g[4] * k)
+        if self.ring > 0.0 and g[4] > self.ring:
+            self.rounded_hole = RoundedRectBlur(
+                (g[2] - self.ring) * k,
+                (g[3] - self.ring) * k,
+                (g[4] - self.ring) * k,
+            )
 
     def reach(self) -> Float64:
         """How far past the silhouette, in local units, any coverage lands."""
@@ -787,22 +872,27 @@ struct BlurredSilhouette(Copyable, Movable):
 
     def _one[
         w: SIMDLength, //
-    ](self, x: Lanes[w], y: Lanes[w], shrink: Float64) -> Lanes[w]:
-        """The outer silhouette's coverage, every edge moved in by
-        `shrink`."""
+    ](
+        self,
+        x: Lanes[w],
+        y: Lanes[w],
+        shrink: Float64,
+        rounded: Optional[RoundedRectBlur],
+    ) -> Lanes[w]:
+        """The outer silhouette's coverage, every edge moved in by `shrink`,
+        with `rounded` its blur if its corners are."""
         ref g = self.outer
         var k = self.inv_sigma
         if self.kind == SIL_RECT:
             var dx = x - g[0]
             var dy = y - g[1]
+            if rounded:
+                return rounded.value().coverage(dx * k, dy * k)
             var hw = g[2] - shrink
             var hh = g[3] - shrink
-            var r = max(g[4] - shrink, 0.0)
-            if r <= 0.0:
-                return box_coverage(
-                    (hw + dx) * k, (hw - dx) * k, (hh + dy) * k, (hh - dy) * k
-                )
-            return rounded_rect_coverage(dx * k, dy * k, hw * k, hh * k, r * k)
+            return box_coverage(
+                (hw + dx) * k, (hw - dx) * k, (hh + dy) * k, (hh - dy) * k
+            )
         if self.kind == SIL_TRIANGLE:
             return edge_coverage(
                 (g[0] * x + g[1] * y + g[2] - shrink) * k,
@@ -832,10 +922,12 @@ struct BlurredSilhouette(Copyable, Movable):
     def coverage[w: SIMDLength](self, x: Lanes[w], y: Lanes[w]) -> Lanes[w]:
         """The blurred silhouette's alpha, 0 to 1, at local `(x, y)`, a
         lane per point."""
-        var c = self._one(x, y, 0.0)
+        var c = self._one(x, y, 0.0, self.rounded)
         var covered = c.gt(0.0)
         if self.ring > 0.0 and covered.reduce_or():
-            c = covered.select(c - self._one(x, y, self.ring), c)
+            c = covered.select(
+                c - self._one(x, y, self.ring, self.rounded_hole), c
+            )
         return max(c, 0.0)
 
 

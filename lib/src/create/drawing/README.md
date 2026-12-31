@@ -1129,15 +1129,15 @@ Both replays handle a command's shadow around the command itself, in the command
   transform, so `image_shadow_mask` builds it each frame, uncached like a Bézier's (below). A line's
   silhouette is its box, lengthened by half the thickness at each end for `SQUARE`, and a capsule
   (radius half the thickness) for `ROUND`, blurred by `capsule_coverage`: the core's box exactly,
-  each cap a 16-node integral across it (`MODE_SHADOW_CAPSULE` on the GPU). A line doesn't use the
-  rounded-box coverage, which is a single step across the outline that ignores the far edge. That
-  step is fine for a shape that is wide compared with sigma, but a thin stroke's whole width is
-  within a sigma or two of both edges, so its shadow came out several times too dark. Circles and
-  rounded rectangles keep that step: their shadows are large, and the integral costs a dozen-odd
-  `exp` a pixel. A Bézier's, sector's, or polygon's pieces are rasterised into a mask and blurred
-  too (`shape_shadow_mask`, through `pieces_shadow_mask`), but **uncached**: they have no stable id
-  to key by, so each blurred Bézier, sector, or polygon shadow costs one blur per frame, and on the
-  GPU one texture upload; the textures are deleted after the frame's last draw.
+  each cap a 16-node integral across it (`MODE_SHADOW_CAPSULE` on the GPU). Circles and rounded
+  rectangles use an approximation instead (`RoundedRectBlur`, and `rounded_box_coverage` in the
+  shader): their shadows are large, and the integral costs a dozen-odd `exp` a pixel. It takes both
+  sides of the shape into account, so a shape smaller than its blur casts a faint shadow, and its
+  alpha is within 0.11 of the true one, worst at the ends of a pill about two sigma thick. A
+  Bézier's, sector's, or polygon's pieces are rasterised into a mask and blurred too
+  (`shape_shadow_mask`, through `pieces_shadow_mask`), but **uncached**: they have no stable id to
+  key by, so each blurred Bézier, sector, or polygon shadow costs one blur per frame, and on the GPU
+  one texture upload; the textures are deleted after the frame's last draw.
 - **Inset** (`casts_inset_shadow`), *with* the command: the shadow colour wherever the silhouette
   (the interior moved by the shadow transform, shrunk by the spread, and blurred) leaves the
   interior uncovered. It is composited in the same pass as the command, never over the finished

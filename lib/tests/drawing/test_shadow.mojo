@@ -43,10 +43,10 @@ from create.drawing._shadow import (
     casts_outer_shadow,
     edge_coverage,
     gaussian_cdf,
-    rounded_rect_coverage,
     shadow_command,
     shadow_transform,
     BlurredSilhouette,
+    RoundedRectBlur,
 )
 from create.drawing._blur import PlacedMask
 from create.drawing._inset import inset_uncovered
@@ -447,11 +447,10 @@ def test_coverage_is_half_on_an_edge_and_saturates_by_three_sigma() raises -> (
     assert_true(box_coverage(3.0, 1e9, 1e9, 1e9) > 0.998)
     assert_true(box_coverage(-3.0, 1e9, 1e9, 1e9) < 0.002)
     # A long straight edge of a rounded rectangle.
-    assert_almost_equal(
-        rounded_rect_coverage(10.0, 0.0, 10.0, 100.0, 2.0), 0.5, atol=1e-7
-    )
-    assert_true(rounded_rect_coverage(7.0, 0.0, 10.0, 100.0, 2.0) > 0.998)
-    assert_true(rounded_rect_coverage(13.0, 0.0, 10.0, 100.0, 2.0) < 0.002)
+    var rounded = RoundedRectBlur(10.0, 100.0, 2.0)
+    assert_almost_equal(rounded.coverage(10.0, 0.0), 0.5, atol=1e-7)
+    assert_true(rounded.coverage(7.0, 0.0) > 0.998)
+    assert_true(rounded.coverage(13.0, 0.0) < 0.002)
 
 
 def test_box_coverage_is_the_separable_erf_form() raises -> None:
@@ -477,19 +476,64 @@ def test_edge_product_matches_the_box_once_the_shape_is_wide() raises -> None:
     )
 
 
-def test_rounded_rect_coverage_is_symmetric_and_rounds_corners() raises -> None:
-    var a = rounded_rect_coverage(9.0, 4.0, 10.0, 5.0, 3.0)
-    assert_almost_equal(a, rounded_rect_coverage(-9.0, -4.0, 10.0, 5.0, 3.0))
-    # The sharp corner point is outside a rounded corner by (sqrt 2 - 1) r.
-    var corner = rounded_rect_coverage(10.0, 5.0, 10.0, 5.0, 3.0)
-    assert_almost_equal(
-        corner, gaussian_cdf(-(sqrt(2.0) - 1.0) * 3.0), atol=1e-9
-    )
-    # A circle: half at its radius in any direction.
-    var d = 4.0 / sqrt(2.0)
-    assert_almost_equal(
-        rounded_rect_coverage(d, d, 4.0, 4.0, 4.0), 0.5, atol=1e-7
-    )
+def _rounded_reference(
+    x: Float64, y: Float64, half_w: Float64, half_h: Float64, radius: Float64
+) -> Float64:
+    """A blurred rounded rectangle centred on the origin (unit sigma),
+    integrated row by row, each row one interval blurred along it exactly."""
+    var rows = 4000
+    var dy = 2.0 * half_h / Float64(rows)
+    var total = 0.0
+    for j in range(rows):
+        var t = -half_h + (Float64(j) + 0.5) * dy
+        var into = max(abs(t) - (half_h - radius), 0.0)
+        var w = half_w - radius + sqrt(max(radius * radius - into * into, 0.0))
+        var along = 0.5 * (erf((w - x) / sqrt(2.0)) - erf((-w - x) / sqrt(2.0)))
+        total += exp(-0.5 * (t - y) * (t - y)) * along
+    return total * dy / sqrt(2.0 * PI)
+
+
+def test_a_rounded_rect_blurs_as_faintly_as_its_size() raises -> None:
+    # From far smaller than sigma, where the true shadow all but vanishes, to
+    # far larger: circles, pills, and corners of a few radii.
+    var shapes: List[Tuple[Float64, Float64, Float64, Float64]] = [
+        (0.1, 0.1, 0.1, 0.01),
+        (0.5, 0.5, 0.5, 0.01),
+        (1.0, 1.0, 1.0, 0.03),
+        (3.0, 3.0, 3.0, 0.06),
+        (10.0, 10.0, 10.0, 0.03),
+        (1.0, 1.0, 0.3, 0.03),
+        (4.0, 4.0, 1.0, 0.07),
+        (20.0, 8.0, 4.0, 0.03),
+        (0.5, 4.0, 0.5, 0.09),
+        (10.0, 1.0, 1.0, 0.12),
+    ]
+    for s in shapes:
+        var blur = RoundedRectBlur(s[0], s[1], s[2])
+        for i in range(9):
+            for j in range(9):
+                var x = (s[0] + 3.0) * Float64(i) / 8.0
+                var y = (s[1] + 3.0) * Float64(j) / 8.0
+                assert_almost_equal(
+                    blur.coverage(x, y),
+                    _rounded_reference(x, y, s[0], s[1], s[2]),
+                    atol=s[3],
+                    msg=String(s[0], " by ", s[1], " at ", x, ", ", y),
+                )
+
+
+def test_a_rounded_rects_blur_is_symmetric_and_rounds_corners() raises -> None:
+    var blur = RoundedRectBlur(10.0, 5.0, 3.0)
+    assert_almost_equal(blur.coverage(9.0, 4.0), blur.coverage(-9.0, -4.0))
+    # Fainter at the corner than a sharp one's quarter.
+    assert_true(blur.coverage(10.0, 5.0) < 0.25)
+    # A lane per point gives what each point gives alone, on an edge, in a
+    # corner, inside, and outside.
+    var x = SIMD[DType.float64, 4](10.0, 9.5, 0.0, 12.0)
+    var y = SIMD[DType.float64, 4](0.0, 4.5, 0.0, 7.0)
+    var lanes = blur.coverage(x, y)
+    for i in range(4):
+        assert_almost_equal(lanes[i], blur.coverage(x[i], y[i]), atol=1e-12)
 
 
 def _blurred_line(
