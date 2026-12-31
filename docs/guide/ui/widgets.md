@@ -88,9 +88,9 @@ the widget.
   happens, such as the options of a new game.
 - **A choice group** shows a few options, each a circle with its text, and one of them is chosen:
   its circle has a dot in it. Other toolkits call these radio buttons. A click on an option chooses
-  it, and in a `UI` the up and down arrows and a gamepad's push move the choice while it has focus.
-  `selected` is the chosen option's index, from 0 at the top, and the program's to set too. Choose a
-  dropdown for a longer list, and a column of checkboxes to choose several.
+  it, and in a `UI` the up and down arrows, or left and right on a gamepad, move the choice while it
+  has focus. `selected` is the chosen option's index, from 0 at the top, and the program's to set
+  too. Choose a dropdown for a longer list, and a column of checkboxes to choose several.
 - **Tabs** switch between pages of a menu. The tabs share the width equally, and the selected one's
   text is in the accent colour, with a line beneath it. A click selects a tab, and in a `UI` the
   left and right arrows and a gamepad's push move the selection while it has focus. In a `UI`, each
@@ -114,8 +114,9 @@ the widget.
   field: what was typed becomes the `value` on Enter, or when the field loses focus, kept within the
   range and rounded to `decimals=` places (whole numbers unless given). Text that isn't a number
   puts the value back, and leaving the field with nothing typed keeps a value the program set
-  meanwhile. The − and + buttons step it by `step=`, 1 unless given, and so do the up and down
-  arrows while it has focus, and a gamepad's push in a `UI`.
+  meanwhile. The − and + buttons step it by `step=`, 1 unless given, counting from what has been
+  typed so far, and so do the up and down arrows while it has focus, and left and right on a gamepad
+  in a `UI`.
 - **A progress bar** shows how far something has got, such as a level loading or a health bar. Set
   its `value` as that moves on; `minimum=` and `maximum=` change its range from 0 to 1. A value
   outside the range fills it no further than its ends, and `fraction()` gives how full it is.
@@ -257,6 +258,9 @@ inside:
   next `update`, wherever the widget is: one inside a container is then placed by hand from there,
   and moves with the container from then on. A widget at the top level that the `UI` sizes keeps the
   size it prefers, and moves to the new position.
+- **Setting `ui[handle]` to a new widget replaces the old one where it is**, when the new one has no
+  `rect` of its own: `self.ui[self.play] = Button("Resume")` keeps the button's place, and is drawn
+  from the next `update`.
 - **`ui.place(handle, rect)` moves a widget measured from its container**, at the tree's next
   `update`, as if it had been added with `rect`: a widget the `UI` placed is then placed by hand,
   and the widgets after it close up. So `ui.place(close, Rectangle((-105, 55), 24, 24))` puts a
@@ -412,7 +416,8 @@ ui.set_tooltip(difficulty, "How hard the enemies hit")
 - **It is drawn over everything**, below the widget or above it where that leaves more room, and
   kept inside the screen from side to side. Below a turned widget means below in the widget's own
   frame, and the tooltip turns with it. It never takes the pointer.
-- **A press hides it** until the pointer leaves the widget and rests on it again.
+- **A press hides it** until the pointer leaves the widget and rests on it again. None shows while a
+  dropdown's list is open, so it never covers the options.
 - **Any widget can have one**, a label, progress bar, or picture included, though they don't take
   the pointer: the tooltip shown is that of the widget drawn last under the pointer. One without a
   tooltip of its own lets the tooltip of the widget beneath it show, such as a button's under its
@@ -483,7 +488,8 @@ looks switched off.
 again, and `ui.set_visible(handle, visible)` takes a condition. A hidden part of the tree isn't
 drawn, reacts to nothing, and takes no focus; a widget that had focus loses it. It takes no room
 either, so the widgets after it in a column or row close up. Each widget keeps its fields while
-hidden, so a slider comes back at the value it had:
+hidden, so a slider comes back at the value it had. The next `ui.update` finds a widget its place,
+so one shown or added after `update` is drawn from the next frame:
 
 ```mojo
 # In `update`: the advanced settings show while their box is ticked.

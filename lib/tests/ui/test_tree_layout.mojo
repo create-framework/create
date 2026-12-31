@@ -489,5 +489,38 @@ def test_a_panel_with_no_size_refits_as_what_is_in_it_changes() raises -> None:
     assert_equal(ui[first].rect.top(), ui[card].rect.top() - inset / 2)
 
 
+def test_a_new_widget_with_no_rect_takes_the_old_ones_place() raises -> None:
+    var ui = UI()
+    var list = ui.add(Column(Rectangle((0, 0), 200, 300)))
+    _ = ui.add(Button("A"), list)
+    var stacked = ui.add(Button("B"), list)
+    var by_hand = ui.add(Button("C", Rectangle((20, -100), 80, 30)), list)
+    var alone = ui.add(Button("D"))
+    var placed = ui.add(Button("E", Rectangle((150, 90), 60, 30)))
+    _laid_out(ui)
+    ui[alone].rect.position = Point(-150, 60)
+    _laid_out(ui)
+    var handles = [stacked, by_hand, alone, placed]
+    var before = List[Rectangle]()
+    for handle in handles:
+        before.append(ui[handle].rect.copy())
+        ui[handle] = Button("F", style=Button.TONAL)
+    # between the layouts, none is drawn at the origin
+    var canvas = Canvas(400, 300, antialiasing=Antialiasing.OFF)
+    canvas.background(Color.WHITE)
+    canvas.draw(ui)
+    for x in range(-10, 11):
+        assert_equal(canvas.color_at(Point(x, 0)), Color.WHITE)
+    _laid_out(ui)
+    for i in range(len(handles)):
+        var now = ui[handles[i]].rect.copy()
+        assert_equal(now.position, before[i].position)
+        assert_equal(now.height, before[i].height)
+        assert_true(now.width > 0)
+    assert_equal(ui[stacked].rect, before[0])
+    # still stacked: it closes up as the others do
+    assert_true(ui._nodes[stacked._index].sized_by_ui)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

@@ -3,6 +3,8 @@ call each, in a shared look, with only the topmost under the pointer
 reacting to it.
 """
 
+from std.atomic import Atomic
+from std.ffi import _Global
 from std.math import clamp, isnan
 from std.memory import ArcPointer, OwnedPointer
 from std.os import abort
@@ -44,7 +46,7 @@ from ._navigation import (
     _pad,
     _pad_push,
 )
-from ._layout import _Placement, _sized
+from ._layout import _Placement, _UNSIZED, _sized
 from ._widgets import _Widgets
 from ._tree_layout import _lay_out_tree
 from ._node import (
@@ -191,9 +193,9 @@ struct UI(Drawable, Movable):
     var _reveal: Optional[Int]
     """A node to scroll into view at the next `update`: one focus moved to
     from the keyboard, a gamepad, or code, or one `scroll_to` named."""
-    var _identity: ArcPointer[Int]
-    """A cell of its own on the heap, whose address tells its handles from
-    another `UI`'s: it stays put when the `UI` is moved."""
+    var _identity: Int
+    """A number no other `UI` ever has, even once this one is dropped, which
+    tells its handles from another's; 0 until its first widget is added."""
     var _color_scheme: Optional[ColorScheme]
     """The colour scheme set with `set_color_scheme`, if any."""
     var _canvas_color_scheme: ColorScheme
@@ -277,7 +279,7 @@ struct UI(Drawable, Movable):
         self._widgets = _Widgets()
         self._roots = []
         self._free = []
-        self._identity = ArcPointer(0)
+        self._identity = 0
         self._tip_node = None
         self._tip_since = 0
         self._tip_dismissed = False
@@ -456,7 +458,9 @@ struct UI(Drawable, Movable):
         _ = placement^  # passed by address only: kept alive past the call
         if index < 0:
             abort(DIFFERENT_VERSION)
-        return WidgetHandle[W](index, self._nodes[index].generation, self._id())
+        return WidgetHandle[W](
+            index, self._nodes[index].generation, self._identity
+        )
 
     def _new_node_here(
         mut self,
@@ -474,6 +478,8 @@ struct UI(Drawable, Movable):
         as a `_Widget`: naming a `_Widget` in a `UI` method's signature
         makes every program that names a `UI` lay out every kind of widget.
         """
+        if self._identity == 0:
+            self._identity = _next_ui_id()
         var index: Int
         if self._free:
             index = self._free.pop()
@@ -493,6 +499,7 @@ struct UI(Drawable, Movable):
                 None,
                 None,
                 0,
+                False,
                 False,
             )
         else:
@@ -514,6 +521,7 @@ struct UI(Drawable, Movable):
                     None,
                     0,
                     False,
+                    False,
                 )
             )
         self._widgets.put(index, _take_widget(kind, widget))
@@ -531,10 +539,6 @@ struct UI(Drawable, Movable):
             self._roots.append(index)
         return index
 
-    def _id(self) -> Int:
-        """Its identity: the address of its `_identity` cell."""
-        return Int(Pointer(to=self._identity[]))
-
     def _index_of[
         W: Copyable
     ](
@@ -544,7 +548,7 @@ struct UI(Drawable, Movable):
         handle is another `UI`'s or its widget has been removed. `subject`
         and `at` name the public call and the program's line that made it,
         for the stop's message."""
-        if handle._tree != self._id():
+        if handle._tree != self._identity:
             _stop(subject, "the WidgetHandle belongs to another UI", at)
         ref node = self._nodes[handle._index]
         if node.removed or node.generation != handle._generation:
@@ -766,7 +770,8 @@ struct UI(Drawable, Movable):
         them: a hidden part of the tree isn't drawn, takes no room in a
         column or row, reacts to nothing, takes no focus, and lets go of
         focus it has. Its widgets keep their fields, so showing it again
-        brings it back as it was.
+        brings it back as it was, from the tree's next `update`, which
+        makes room for it.
 
         `set_visible` takes a condition; for a fixed choice, `show` and
         `hide` read better. A page of `Tabs` shows only while its tab is
@@ -785,8 +790,8 @@ struct UI(Drawable, Movable):
     @always_inline
     def show[W: Copyable](mut self, handle: WidgetHandle[W]):
         """Show the widget `handle` names, and everything inside it, again,
-        as it was when it was hidden. Widgets are shown unless hidden; see
-        `set_visible`."""
+        as it was when it was hidden, from the tree's next `update`. Widgets
+        are shown unless hidden; see `set_visible`."""
         self._nodes[
             self._index_of(handle, "UI.show", call_location())
         ].visible = True
@@ -1468,6 +1473,7 @@ struct UI(Drawable, Movable):
             activated=False,
             push=Vector.ZERO,
             back=False,
+            arrived=False,
         )
         if not hidden:
             focus = self._focus_for(index, app)
@@ -1556,7 +1562,8 @@ struct UI(Drawable, Movable):
         for `_TOOLTIP_DELAY`, unless a press hid it, or else the focused
         widget's while its focus shows from the keyboard or a gamepad.
         `under` is the node whose tooltip the pointer is on, from
-        `_tooltip_under`. None shows while tooltips are switched off."""
+        `_tooltip_under`. None shows while tooltips are switched off, or
+        while a popup is open, which it would cover."""
         self._tip = None
         if not self._tooltips:
             # switched on again, the pointer rests a moment before one shows
@@ -1573,6 +1580,8 @@ struct UI(Drawable, Movable):
             self._tip_dismissed = False
         if app.input.just_pressed(Mouse.LEFT):
             self._tip_dismissed = True
+        if self._popup_owner():
+            return
         var shown = Optional[Int](None)
         var due = self._tip_since + _TOOLTIP_DELAY
         if pointed and not self._tip_dismissed and now < due:
@@ -1680,14 +1689,12 @@ struct UI(Drawable, Movable):
     def _topmost(self, pointer: Point) -> Optional[Int]:
         """The widget drawn last of those the pointer is over, of the ones
         that take the pointer: the one that reacts to it."""
-        var order = self._drawing_order()
         # an open popup takes every pointer, so a click anywhere else only
         # closes it
-        var p = len(order) - 1
-        while p >= 0:
-            if self._describe(order[p]).popup:
-                return order[p]
-            p -= 1
+        var popup = self._popup_owner()
+        if popup:
+            return popup
+        var order = self._drawing_order()
         var i = len(order) - 1
         while i >= 0:
             var node = self._describe(order[i])
@@ -1699,6 +1706,15 @@ struct UI(Drawable, Movable):
                 return order[i]
             i -= 1
         return None
+
+    def _popup_owner(self) -> Optional[Int]:
+        """The widget with a popup open, such as a dropdown with its list
+        open: the last in drawing order, if several do."""
+        var owner = Optional[Int](None)
+        for index in self._drawing_order():
+            if self._describe(index).popup:
+                owner = index
+        return owner
 
     def _drawing_order(self) -> List[Int]:
         """Every widget shown, a parent before what is inside it: the order
@@ -1750,6 +1766,7 @@ struct UI(Drawable, Movable):
             self._focused
             and self._focus_visible
             and not self._hidden(self._focused.value())
+            and self._laid_out(self._focused.value())
         ):
             self._draw_ring_in(
                 self._nodes[self._focused.value()].clips.copy(), 0, canvas
@@ -1767,10 +1784,12 @@ struct UI(Drawable, Movable):
     def _draw_from(self, index: Int, mut canvas: Canvas):
         """Draw the node at `index`, then what is inside it, in drawing
         order; what is inside a scroll area only in its window. A hidden
-        node is left out, with what is inside it."""
-        if not self._nodes[index].shown():
+        node is left out, with what is inside it, and so is one shown or
+        added since the last layout, which has no place yet."""
+        if not self._nodes[index].shown() or not self._nodes[index].placed:
             return
-        _draw_widget(self._widgets[index], canvas)
+        if self._laid_out(index):
+            _draw_widget(self._widgets[index], canvas)
         var node = self._describe(index)
         if node.kind == _SCROLL_AREA:
             with canvas.clip(node.rect):
@@ -1779,6 +1798,14 @@ struct UI(Drawable, Movable):
         else:
             for child in self._nodes[index].children:
                 self._draw_from(child, canvas)
+
+    def _laid_out(self, index: Int) -> Bool:
+        """Whether the widget at `index` is where the last layout placed it:
+        not when it was hidden then, nor when the program has since put a new
+        widget with no rect in its place."""
+        return (
+            self._nodes[index].placed and self._describe(index).rect != _UNSIZED
+        )
 
     def _draw_ring_in(
         self, clips: List[Rectangle], at: Int, mut canvas: Canvas
@@ -1964,7 +1991,7 @@ struct UI(Drawable, Movable):
             else:
                 self.clear_focus()  # back out, as Escape does
         elif push != Vector.ZERO:
-            if not self._focused or not self._adjusts(
+            if not self._focused or not self._takes_push(
                 self._focused.value(), push
             ):
                 self._move_focus(push, from_gamepad=True)
@@ -2028,24 +2055,18 @@ struct UI(Drawable, Movable):
         letting it move focus: a text field takes every arrow, for its
         caret, and a widget the arrows along an axis it adjusts, as a
         slider takes left and right to step it."""
-        var focused = self._focused.value()
-        var node = self._describe(focused)
+        var node = self._describe(self._focused.value())
         return (
             node.takes_typing
             or node.captures_keys
-            or self._adjusts(focused, arrow)
+            or node.arrow_axis.dot(arrow) != 0
         )
 
-    def _adjusts(self, index: Int, direction: Vector) -> Bool:
-        """Whether the node at `index` takes a push or an arrow in
-        `direction` itself, along an axis it adjusts, rather than letting
-        it move focus."""
+    def _takes_push(self, index: Int, direction: Vector) -> Bool:
+        """Whether the node at `index` takes a gamepad's push in `direction`
+        itself, along its `push_axis`, rather than letting it move focus."""
         var node = self._describe(index)
-        if node.captures_keys:
-            return True
-        if direction.y == 0:
-            return node.adjusts_x
-        return direction.x == 0 and node.adjusts_y
+        return node.captures_keys or node.push_axis.dot(direction) != 0
 
     def _move_focus(mut self, direction: Vector, *, from_gamepad: Bool):
         """Move focus to the nearest widget in `direction`, judged from where
@@ -2097,6 +2118,7 @@ struct UI(Drawable, Movable):
             activated=activated,
             push=self._pad_move if shown or captures else Vector.ZERO,
             back=focused and self._back,
+            arrived=focused and self._arrow_moved,
         )
 
     def _describe(self, index: Int) -> _Description:
@@ -2133,6 +2155,28 @@ struct UI(Drawable, Movable):
                 self._nodes[index].unselected = unselected
                 changed = True
         return changed
+
+
+def _new_ui_ids() -> Atomic[Int64]:
+    return Atomic[Int64](0)
+
+
+comptime _UI_IDS = _Global["create_ui_ids", _new_ui_ids]
+"""Process-wide counter behind `UI._identity`: an address would come round
+again once a `UI` is dropped, and its stale handles would pass for a later
+one's."""
+
+
+def _next_ui_id() -> Int:
+    """The next never-yet-used `UI` identity. Starts at 1, so 0 stays free
+    for a `UI` with no widgets yet."""
+    try:
+        return Int(_UI_IDS.get_or_create_ptr()[].fetch_add(1)) + 1
+    except e:
+        # The runtime could not allocate the process-wide counter.
+        abort(
+            String("create: cannot allocate the UI identity counter (", e, ")")
+        )
 
 
 def _check_setting(

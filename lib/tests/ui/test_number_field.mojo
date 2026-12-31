@@ -128,7 +128,7 @@ def test_the_arrows_and_a_gamepad_step_it_in_a_ui() raises -> None:
     assert_equal(ui[players].value, 3.0)
     assert_true(ui.is_focused(players))  # the arrow didn't move focus
     next_frame(app)
-    press_pad(app, Gamepad.DPAD_DOWN)
+    press_pad(app, Gamepad.DPAD_LEFT)
     ui.update(app, canvas)
     assert_equal(ui[players].value, 2.0)
     assert_true(ui.is_focused(players))
@@ -196,6 +196,73 @@ def test_typing_that_isnt_finite_puts_the_value_back() raises -> None:
         driver.key(Key.ENTER)
         assert_equal(driver.field.value, 2.0)
         assert_equal(driver.field._field.text(), "2")
+
+
+def test_a_step_counts_from_what_was_typed() raises -> None:
+    # In a `UI`, a click on a button keeps focus on the field.
+    var ui = UI()
+    var field = ui.add(NumberField(5, 0, 100, _RECT))
+    var app = App()
+    var canvas = Canvas(400, 300)
+    for at in [_FIELD, _PLUS]:
+        next_frame(app)
+        point_at(app, at)
+        press(app, at)
+        ui.update(app, canvas)
+        next_frame(app)
+        release(app, at)
+        ui.update(app, canvas)
+        if at == _FIELD:
+            ui[field]._field.select_all()
+            next_frame(app)
+            app.input._type_text("50")
+            ui.update(app, canvas)
+    assert_equal(ui[field].value, 51.0)
+    assert_equal(ui[field]._field.text(), "51")
+
+
+def test_an_arrow_steps_from_what_was_typed() raises -> None:
+    var driver = _Driver(NumberField(5, 0, 100, _RECT))
+    driver.click(_FIELD)
+    driver.type("0")
+    driver.key(Key.UP)
+    assert_equal(driver.field.value, 51.0)
+
+
+def test_an_arrow_onto_it_doesnt_step_it() raises -> None:
+    var ui = UI()
+    var above = ui.add(Button("OK", Rectangle((0, 80), 216, 40)))
+    var field = ui.add(NumberField(5, 0, 100, _RECT))
+    var app = App()
+    point_at(app, (300, 300))
+    var canvas = Canvas(400, 300)
+    ui.focus(above)
+    for expected in [5.0, 4.0]:  # the first arrives, the second steps
+        next_frame(app)
+        press_key(app, Key.DOWN)
+        ui.update(app, canvas)
+        app.input._key_up(Key.DOWN)
+        assert_true(ui.is_focused(field))
+        assert_equal(ui[field].value, expected)
+
+
+def test_a_gamepad_goes_past_it_in_a_column() raises -> None:
+    var ui = UI()
+    var column = ui.add(Column())
+    var above = ui.add(Button("Above"), column)
+    var field = ui.add(NumberField(5, 0, 100), column)
+    var below = ui.add(Button("Below"), column)
+    var app = App()
+    point_at(app, (300, 300))
+    connect_pad(app)
+    var canvas = Canvas(400, 300)
+    ui.focus(above)
+    for _ in range(2):
+        next_frame(app)
+        press_pad(app, Gamepad.DPAD_DOWN)
+        ui.update(app, canvas)
+    assert_true(ui.is_focused(below))
+    assert_equal(ui[field].value, 5.0)
 
 
 def main() raises:

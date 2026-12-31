@@ -6,6 +6,12 @@ from std.sys import argv
 from create import *
 
 
+def _dropped_ui_handle() -> WidgetHandle[Slider]:
+    """A handle to a slider whose `UI` is gone."""
+    var ui = UI()
+    return ui.add(Slider(0.5, 0, 1))
+
+
 def main() raises:
     var which = String(argv()[1])
     var ui = UI()
@@ -38,6 +44,14 @@ def main() raises:
         var button = ui.add(Button("OK"), column)
         ui.remove(button)
         ui.remove(button)
+    elif which == "dropped-ui-handle":
+        # Each `UI` dropped leaves its memory to the next, which must not
+        # take the first one's handles for its own.
+        var stale = _dropped_ui_handle()
+        for _ in range(50):
+            var other = UI()
+            _ = other.add(Button("OK"))
+            _ = other[stale].value
     elif which == "zero-slider-step":
         var slider = Slider(0.5, 0, 1, step=0)
         var app = App()

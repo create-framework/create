@@ -150,5 +150,43 @@ def test_a_hidden_widget_loses_focus_and_tab_skips_it() raises -> None:
     assert_true(ui.is_focused(second))  # a hidden widget takes no focus
 
 
+def _is_blank(ui: UI) raises -> Bool:
+    """Whether drawing `ui` now draws nothing round the canvas's middle,
+    where a widget no layout has placed would be."""
+    var canvas = _canvas()
+    canvas.background(Color.WHITE)
+    canvas.draw(ui)
+    for x in range(-60, 61, 2):
+        for y in range(-24, 25, 2):
+            if canvas.color_at(Point(x, y)) != Color.WHITE:
+                return False
+    return True
+
+
+def test_a_widget_shown_or_added_after_update_waits_for_the_next() raises -> (
+    None
+):
+    var ui = UI()
+    var list = ui.add(Column(Rectangle((0, 0), 200, 300)))
+    var first = ui.add(Button("A"), list)
+    var hidden = ui.add(Button("B", Rectangle((0, -100), 100, 40)), list)
+    ui.hide(hidden)
+    var app = App()
+    point_at(app, (180, 140))
+    var canvas = _canvas()
+    ui.update(app, canvas)
+    assert_true(_is_blank(ui))
+    ui.show(hidden)
+    ui.focus(hidden)  # nor does its ring show yet
+    _ = ui.add(Label("New"), list)
+    assert_true(_is_blank(ui))
+    next_frame(app)
+    canvas.background(Color.WHITE)
+    ui.update(app, canvas)
+    canvas.draw(ui)
+    assert_true(canvas.color_at((-40, -100)) != Color.WHITE)
+    _ = first
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

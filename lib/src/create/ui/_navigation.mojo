@@ -35,6 +35,10 @@ struct _Focus(Copyable, ImplicitlyCopyable, Movable):
     """Escape or a gamepad's east button while it captures the keys, such
     as a dropdown with its list open: for it to back out of, rather than
     the tree taking its focus away."""
+    var arrived: Bool
+    """Whether an arrow moved focus onto it this frame, for a widget that
+    reads the arrows whether or not `keys` is set, such as a number field, to
+    leave that one alone."""
 
     @staticmethod
     def standalone() -> Self:
@@ -45,6 +49,7 @@ struct _Focus(Copyable, ImplicitlyCopyable, Movable):
             activated=False,
             push=Vector.ZERO,
             back=False,
+            arrived=False,
         )
 
 
@@ -195,12 +200,19 @@ def _arrow_axis(rect: Rectangle, forward: Vector) -> Vector:
     return Vector.UP if turned.y > 0 else Vector.DOWN
 
 
-def _step_along(axis: Vector, app: App, focus: _Focus) -> Int:
+def _step_along(
+    axis: Vector,
+    app: App,
+    focus: _Focus,
+    *,
+    push_axis: Optional[Vector] = None,
+) -> Int:
     """Which way this frame steps a widget whose forward arrow is `axis`
     (see `_arrow_axis`): 1 forward, -1 back, 0 neither. A gamepad's push
-    along the axis counts, and a direction typed along it while keys act on
-    the widget; one across it is the tree's, to move focus."""
-    var push = focus.push.dot(axis)
+    along `push_axis` counts, or along `axis` without one, and a direction
+    typed along `axis` while keys act on the widget; one across it is the
+    tree's, to move focus."""
+    var push = focus.push.dot(push_axis.or_else(axis))
     if push != 0:
         return 1 if push > 0 else -1
     if not focus.keys:

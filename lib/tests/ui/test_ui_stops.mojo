@@ -203,5 +203,13 @@ def test_a_case_that_doesnt_stop_fails() raises:
         assert_stops("stops_ui.mojo", "fine", "anything")
 
 
+def test_a_handle_from_a_dropped_ui_stops() raises:
+    assert_stops(
+        "stops_ui.mojo",
+        "dropped-ui-handle",
+        "UI.__getitem__: the WidgetHandle belongs to another UI",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

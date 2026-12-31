@@ -19,8 +19,9 @@ Click the enabled widgets, or Tab through them and use Enter, Space, and the
 arrows; a gamepad's d-pad and A button work too. Left and right switch the
 tabs.
 Up and down move the choice group's choice, step the number field, and move
-through the dropdown's list once Enter opens it; Escape closes it. Rest the
-pointer on a widget with a tooltip, or give it focus from the keyboard, to
+through the dropdown's list once Enter opens it; Escape closes it. On a
+gamepad, left and right change the choice group and the number field, and up
+and down move past them. Rest the pointer on a widget with a tooltip, or give it focus from the keyboard, to
 see it. Turn the mouse wheel over the levels, or drag their scroll bar, to
 see the rest.
 """

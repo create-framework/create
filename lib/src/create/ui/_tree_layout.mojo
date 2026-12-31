@@ -7,7 +7,7 @@ from create.geometry import Align, Rectangle
 from create.math import Point
 from create.drawing import Canvas
 from ._frame import _from_local, _to_local, _turned, _upright
-from ._layout import _Placement, _stack, _stack_size
+from ._layout import _Placement, _UNSIZED, _stack, _stack_size
 from ._node import (
     _COLUMN,
     _Node,
@@ -68,6 +68,8 @@ def _size_and_place(
     theme: _Theme,
 ) raises:
     """Lay the tree out once: size every widget, then place them all."""
+    for index in range(len(nodes)):
+        nodes[index].placed = False
     var sizes = List[Tuple[Float64, Float64]](
         length=len(nodes), fill=(0.0, 0.0)
     )
@@ -93,12 +95,14 @@ def _take_moves(mut nodes: List[_Node], widgets: _Widgets):
     """Place by hand each widget whose rect the program set since the
     last layout, where it set it: its `local` measured back from the
     frame it was last placed in. A widget at the top level that the
-    tree sizes keeps its rect as its own, so is left as it is."""
+    tree sizes keeps its rect as its own, so is left as it is. One the
+    program replaced with a new widget, given no rect, is placed as the old
+    one was."""
     for index in range(len(nodes)):
         if nodes[index].removed or not nodes[index].laid:
             continue
         var rect = _describe_widget(widgets[index]).rect
-        if rect == nodes[index].laid.value():
+        if rect == nodes[index].laid.value() or rect == _UNSIZED:
             continue
         nodes[index].laid = rect
         if not nodes[index].parent and nodes[index].sized_by_ui:
@@ -210,6 +214,7 @@ def _place_from(
     is left where it is."""
     if not nodes[index].shown():
         return
+    nodes[index].placed = True
     nodes[index].clips = clips.copy()
     var node = _describe_widget(widgets[index])
     var rect = node.rect
@@ -222,11 +227,13 @@ def _place_from(
     elif nodes[index].sized_by_ui:
         # at the size it prefers, where it is and turned as it is; the rect
         # of tabs is their strip, which stays there whatever page is beneath
+        if rect == _UNSIZED and nodes[index].laid:
+            rect = nodes[index].laid.value()  # a new widget in its place
         rect = Rectangle(
-            node.rect.position,
+            rect.position,
             sizes[index][0],
             strip_height if has_pages else sizes[index][1],
-            rotation=node.rect.rotation,
+            rotation=rect.rotation,
         )
     # tabs with pages: the strip, and the room beneath it for the selected
     # page
