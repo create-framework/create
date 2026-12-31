@@ -5,8 +5,9 @@ from std.testing import (
     assert_false,
     assert_true,
 )
-from create.color.color import Color
+from create.color.color import Color, _tinted
 from create.drawing.gradient import Gradient
+from create.drawing.gradient_stop import GradientStop
 from create.drawing.optional_fill import OptionalFill
 from create.math.point import Point
 from create.math.vector import Vector
@@ -177,6 +178,45 @@ def test_tinted_multiplies_every_stop() raises -> None:
     )
     assert_equal(g._stops[][0][1], Color(128, 0, 0, 127))
     assert_equal(g._stops[][1][1], Color(0, 0, 255, 50))
+
+
+def test_tinting_a_ramp_matches_building_it() raises -> None:
+    # A tinted gradient tints its ramp rather than building another from its
+    # stops. Every entry is each entry's colour tinted, bit for bit, and within
+    # a level of the ramp its own stops would give.
+    var g = Gradient.linear(
+        [(0.0, Color.RED), (0.3, Color(20, 200, 90, 130)), (1.0, Color.WHITE)]
+    )
+    var tints: List[Tuple[Color, Float64]] = [
+        (Color.WHITE, 0.5),
+        (Color(255, 128, 60, 170), 1.0),
+        (Color(10, 250, 30), 0.31),
+        (Color.WHITE, 0.0),
+        (Color.WHITE, -1.0),
+        (Color.WHITE, FloatLiteral.nan),
+    ]
+    for tint in tints:
+        var tinted = g._tinted(tint[0], tint[1])
+        var built = Gradient.linear(
+            [GradientStop(stop[0], stop[1]) for stop in tinted._stops[]]
+        )
+        for i in range(len(g._ramp[])):
+            var got = tinted._ramp[][i]
+            var label = String("entry ", i, " under ", tint[0], " ", tint[1])
+            assert_equal(got, _tinted(g._ramp[][i], tint[0], tint[1]), label)
+            var want = built._ramp[][i]
+            assert_true(abs(Int(got.alpha) - Int(want.alpha)) <= 1, label)
+            if want.alpha == 0 or got.alpha == 0:
+                continue  # Nothing to see, whatever its colour.
+            assert_true(abs(Int(got.red) - Int(want.red)) <= 1, label)
+            assert_true(abs(Int(got.green) - Int(want.green)) <= 1, label)
+            assert_true(abs(Int(got.blue) - Int(want.blue)) <= 1, label)
+    # An opacity that clamps an alpha mixes the colours its stops then have.
+    var brighter = g._tinted(Color.WHITE, 3.0)
+    var built = Gradient.linear(
+        [GradientStop(stop[0], stop[1]) for stop in brighter._stops[]]
+    )
+    assert_equal(brighter._ramp[], built._ramp[])
 
 
 def test_equality() raises -> None:
