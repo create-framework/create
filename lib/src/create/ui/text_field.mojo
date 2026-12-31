@@ -278,7 +278,9 @@ struct TextField(
                 or self._buffer.before_caret() != caret
             ):
                 self._buffer.last_change = now
-            self._submitted = app.input.just_pressed(Key.ENTER)
+            self._submitted = app.input.just_pressed(
+                Key.ENTER
+            ) or app.input.just_pressed(Key.NUMPAD_ENTER)
         self._changed = self._buffer.text != self._last_text
         self._last_text = self._buffer.text
 
@@ -384,7 +386,8 @@ struct TextField(
         return self._changed
 
     def just_submitted(self) -> Bool:
-        """Whether Enter was pressed in it at its last `update`."""
+        """Whether Enter, the main one or the keypad's, was pressed in it at
+        its last `update`."""
         return self._submitted
 
     def _pointer_state(self) -> _Pointer:

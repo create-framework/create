@@ -32,7 +32,7 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 - `UI_DOWN = Action("ui_down")`: Moves a `UI`'s focus down, or steps the focused widget down: the Down arrow, and the d-pad's down.
 - `UI_LEFT = Action("ui_left")`: Moves a `UI`'s focus left, or steps the focused widget left, as a slider's value: the Left arrow, and the d-pad's left.
 - `UI_RIGHT = Action("ui_right")`: Moves a `UI`'s focus right, or steps the focused widget right: the Right arrow, and the d-pad's right.
-- `UI_ACCEPT = Action("ui_accept")`: Presses the focused widget of a `UI`, as a click does: Enter and Space, and a pad's south button.
+- `UI_ACCEPT = Action("ui_accept")`: Presses the focused widget of a `UI`, as a click does: Enter, the keypad's Enter, and Space, and a pad's south button.
 - `UI_BACK = Action("ui_back")`: Takes a `UI`'s focus away, or closes what the focused widget has open, such as a dropdown's list: Escape, and a pad's east button.
 - `UI_NEXT = Action("ui_next")`: Moves a `UI`'s focus on to the next widget: Tab.
 - `UI_PREVIOUS = Action("ui_previous")`: Moves a `UI`'s focus back to the widget before: Shift+Tab.

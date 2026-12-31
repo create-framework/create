@@ -79,7 +79,7 @@ and `unbind`, as it does its own:
 | Action | Keyboard | Gamepad |
 |---|---|---|
 | `Action.UI_UP`, `UI_DOWN`, `UI_LEFT`, `UI_RIGHT` | The arrows | The d-pad |
-| `Action.UI_ACCEPT` | Enter and Space | South |
+| `Action.UI_ACCEPT` | Enter, the keypad's Enter, and Space | South |
 | `Action.UI_BACK` | Escape | East |
 | `Action.UI_NEXT` | Tab | |
 | `Action.UI_PREVIOUS` | Shift+Tab | |
@@ -94,7 +94,7 @@ on their keys. The keys are in player 0's actions and are read from the keyboard
 # In `__init__`: Space is the game's jump, so only Enter presses a focused button,
 # and Escape opens the pause menu rather than taking focus away.
 app.input.unbind(Action.UI_ACCEPT)
-app.input.bind(Action.UI_ACCEPT, Key.ENTER, Gamepad.SOUTH)
+app.input.bind(Action.UI_ACCEPT, Key.ENTER, Key.NUMPAD_ENTER, Gamepad.SOUTH)
 app.input.unbind(Action.UI_BACK)
 app.input.bind(Action.UI_BACK, Gamepad.EAST)
 ```

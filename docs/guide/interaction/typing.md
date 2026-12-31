@@ -68,8 +68,8 @@ handles the keys people expect:
 - A word modifier (Option on macOS, Ctrl elsewhere) moves and deletes a word at a time.
 - The command shortcuts (Cmd on macOS, Ctrl elsewhere) select all, copy, cut, and paste. They go by
   the letter printed on the key, not its position, so they work on every layout.
-- Enter submits the field: `just_submitted()` is true in that frame, and what it means is the
-  program's to decide. Escape leaves the field.
+- Enter, on the main keyboard or the keypad, submits the field: `just_submitted()` is true in that
+  frame, and what it means is the program's to decide. Escape leaves the field.
 
 Copying and pasting go through the system clipboard, which a program can also use directly:
 `app.input.clipboard()` reads it and `app.input.set_clipboard(text)` sets it.

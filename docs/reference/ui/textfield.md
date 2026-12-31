@@ -174,7 +174,7 @@ Whether its text changed between its last two `update`s, by typing or through th
 def just_submitted(self) -> Bool
 ```
 
-Whether Enter was pressed in it at its last `update`.
+Whether Enter, the main one or the keypad's, was pressed in it at its last `update`.
 
 ### `before_caret`
 

@@ -77,9 +77,9 @@ if app.input.is_pressed(Key.NUMPAD_NINE):
     self.position = self.position + Vector(step, step)
 ```
 
-`Key.NUMPAD_ENTER` is likewise a different key from `Key.ENTER`, so check both if either should do.
-To read a number the player types, on the keypad or the main row, use [`typed_text`](typing.md)
-instead.
+`Key.NUMPAD_ENTER` is likewise a different key from `Key.ENTER`, so check both if either should do,
+as a text field and a `UI`'s focused button do. To read a number the player types, on the keypad or
+the main row, use [`typed_text`](typing.md) instead.
 
 ## Modifier keys
 
