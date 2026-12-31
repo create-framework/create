@@ -5,6 +5,7 @@ from .action import Action
 from ._reading import _Reading
 from .binding import Binding
 from ._keyboard import _KeyboardState
+from .keyboard_event import KeyboardEvent
 from ._mouse import _MouseState
 from ._gamepad import _GamepadState
 from .gamepad_axis import GamepadAxis
@@ -440,6 +441,25 @@ struct _ActionMapState(Copyable, Movable):
             reading.typed = reading.typed or binding._just_typed(keyboard)
         reading.typed = reading.typed or reading.just_pressed
         return reading
+
+    def _pressed_by(self, action: Action, event: KeyboardEvent) -> Bool:
+        """Whether `event` is one of `action`'s keys going down or repeating,
+        unless a binding of that key needing more modifiers matches it too,
+        as `_outranked` decides for the whole frame."""
+        var index = self._find(action)
+        if index == -1:
+            return False
+        var most = -1
+        for ref binding in self._actions[index].bindings:
+            if binding._pressed_by(event):
+                most = max(most, binding._modifier_count())
+        if most == -1:
+            return False
+        for ref state in self._actions:
+            for ref other in state.bindings:
+                if other._modifier_count() > most and other._pressed_by(event):
+                    return False
+        return True
 
     def _outranked(self, binding: Binding, keyboard: _KeyboardState) -> Bool:
         """Whether a key binding on `binding`'s key that needs more

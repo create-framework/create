@@ -265,5 +265,29 @@ def test_a_gamepad_goes_past_it_in_a_column() raises -> None:
     assert_equal(ui[field].value, 5.0)
 
 
+def test_a_key_bound_to_step_it_isnt_typed() raises -> None:
+    var driver = _Driver(NumberField(5, 0, 100, _RECT))
+    driver.app.input.bind(Action.UI_UP, Key.NUMPAD_EIGHT)
+    driver.app.input.bind(Action.UI_DOWN, Key.S)
+    driver.click(_FIELD)
+    next_frame(driver.app)
+    press_key(driver.app, Key.NUMPAD_EIGHT)
+    driver.app.input._type_text("8")
+    driver.frame()
+    assert_equal(driver.field.value, 6.0)
+    driver.app.input._key_up(Key.NUMPAD_EIGHT)
+    # what other keys typed before it, in the same frame too, still counts
+    driver.field._field.select_all()
+    driver.type("5")
+    next_frame(driver.app)
+    press_key(driver.app, Key.ZERO)
+    driver.app.input._type_text("0")
+    press_key(driver.app, Key.S)
+    driver.app.input._type_text("s")
+    driver.frame()
+    assert_equal(driver.field.value, 49.0)
+    assert_equal(driver.field._field.text(), "49")
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

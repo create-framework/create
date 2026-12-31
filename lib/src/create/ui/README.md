@@ -227,8 +227,9 @@ its own and it keeps the size it prefers. `ui.place` clears `laid`, so it wins o
 the same frame.
 
 A widget the program assigns through its handle with no rect of its own, `ui[play] = Button("Go")`,
-reads back `_UNSIZED`, which no layout leaves a widget with: `_take_moves` passes it over, so it is
-placed as the old one was, and drawing leaves it out until then (`_laid_out`).
+reads back `_UNSIZED`, whose sides are a hair below 0. No layout leaves a widget with that rect: an
+empty column is 0 by 0, and moving one to the origin is a move like any other. `_take_moves` passes
+it over, so it is placed as the old one was, and drawing leaves it out until then (`_laid_out`).
 
 **A turned column, row, panel, or scroll area lays out as if upright.** Placing shares out and
 aligns against `_upright(rect)`, as for an upright one, then turns each child's slot with `_turned`,
@@ -300,6 +301,11 @@ widget's update, `_update_widget` reports in `_Reply.acted` whether it was click
 its value changed (`_Changing`), and `update` calls `app.time.request_frame()` when one was, so an
 on-demand loop runs that frame at once rather than at the next event.
 
+**So does a widget drawing leaves out.** One shown, added, or replaced after `update` has no place
+until the next layout, so `_draw_from` skips it and sets `wants_frame` on the canvas's state, since
+`draw` isn't given the `App`. The loop's `_frame` turns that into `app.time.request_frame()` once
+the program's `update` returns. An offscreen canvas has a state of its own, which no loop reads.
+
 **The cursor is asked for, not set.** `_describe` gives each widget's `cursor` for this frame: the
 hand while a clickable widget or a scroll area's thumb is hovered or held, the I-beam while a text
 field is, and for a number field whichever part is. After the widgets are updated, `_ask_for_cursor`
@@ -317,8 +323,9 @@ for a text field's caret, and the arrows along the axis that steps a widget, its
 slider takes left and right). A gamepad's push is kept from moving focus the same way
 (`_takes_push`, by the widget's `push_axis`). `_arrow_moved` keeps an arrow that moved focus from
 also stepping the widget it lands on (a text field or a number field, whose keys act even on focus
-from a click, reads it as `arrived`), and a push that moved focus is cleared from `_pad_move` for
-the same reason. A push the focused widget takes itself makes focus a click gave visible, so the
+from a click, reads it as `arrived`, and starts at `events_from`, so that what was typed after the
+arrow in the same frame still reaches it), and a push that moved focus is cleared from `_pad_move`
+for the same reason. A push the focused widget takes itself makes focus a click gave visible, so the
 widget steps by it. `_focus_for` tells each node what focus means for it as a `_Focus`: whether keys
 act on it (focus visible, not from a gamepad, and the keyboard not held by another `UI`), whether
 Enter, Space, or the south button activated it, and which way a gamepad pushed on it (`push`), for
@@ -346,7 +353,9 @@ reads that arrow and the gamepad's push along it. `_describe` gives the same axi
 and `push_axis`, so the arrows and pushes across it still move focus. A choice group's and a number
 field's `push_axis` is right instead, so a gamepad's up and down go past them in a column without
 changing them; a choice group turned so its options run across keeps its own axis. A text field's
-and a number field's keys follow their text instead, since Left and Right move the caret.
+and a number field's keys follow their text instead, since Left and Right move the caret. A key that
+steps a number field never types into it, even a digit or a letter bound to `Action.UI_UP`
+(`_TextBuffer.steps`).
 
 **Several `UI`s take turns at the keyboard and mouse** through an opaque claim on each device
 (`input`'s `_Claim`). A `UI` gets a claimant number from `Input._new_claimant()` on its first

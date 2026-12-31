@@ -522,5 +522,28 @@ def test_a_new_widget_with_no_rect_takes_the_old_ones_place() raises -> None:
     assert_true(ui._nodes[stacked._index].sized_by_ui)
 
 
+def test_an_empty_column_moves_back_to_the_centre() raises -> None:
+    # It is 0 by 0, so its rect there is that of a widget given none, but
+    # the program moved it rather than replaced it.
+    var ui = UI()
+    var empty = ui.add(Column())
+    var hidden = ui.add(Column())
+    var inside = ui.add(Button("A"), hidden)
+    ui.hide(inside)
+    _laid_out(ui)
+    for position in [Point(100, 0), Point(0, 0)]:
+        ui[empty].rect.position = position
+        ui[hidden].rect.position = position
+        _laid_out(ui)
+        assert_equal(ui[empty].rect.position, position)
+        assert_equal(ui[hidden].rect.position, position)
+    # one that is replaced keeps its place
+    ui[empty].rect.position = Point(100, 0)
+    _laid_out(ui)
+    ui[empty] = Column()
+    _laid_out(ui)
+    assert_equal(ui[empty].rect.position, Point(100, 0))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

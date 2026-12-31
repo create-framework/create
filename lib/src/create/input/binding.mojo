@@ -2,6 +2,7 @@ from std.bit import pop_count
 
 from .key import Key
 from ._keyboard import _KeyboardState
+from .keyboard_event import KeyboardEvent
 from ._mouse import _MouseState
 from .mouse import Mouse
 from ._gamepad import _GamepadState
@@ -183,6 +184,21 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             self._kind == _KEY
             and keyboard.just_typed(Key(self._code))
             and self._modifiers_match(keyboard)
+        )
+
+    def _pressed_by(self, event: KeyboardEvent) -> Bool:
+        """Whether `event` is its key going down or repeating, with its
+        modifiers; never, for a button."""
+        var key = Key(self._code)
+        return (
+            self._kind == _KEY
+            and (event.is_press(key) or event.is_repeat(key))
+            and self._allows(
+                ctrl=event.ctrl,
+                shift=event.shift,
+                alt=event.alt,
+                super=event.super_key,
+            )
         )
 
     def _just_released(

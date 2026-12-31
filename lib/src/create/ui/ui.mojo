@@ -38,6 +38,7 @@ from create.color.color_scheme import ColorScheme
 from .focus_ring import FocusRing
 from .state_layers import StateLayers
 from ._navigation import (
+    _after_arrow,
     _Focus,
     _PadRepeat,
     _arrow_push,
@@ -223,6 +224,9 @@ struct UI(Drawable, Movable):
     var _arrow_moved: Bool
     """Whether an arrow key moved focus this frame, so it doesn't also
     step the slider it lands on."""
+    var _events_from: Int
+    """While `_arrow_moved`, the first of the frame's keyboard events after
+    that key's own: see `_after_arrow`."""
     var _accepted_by_keys: Bool
     """Whether `Action.UI_ACCEPT`'s keys went down this frame, read once
     for every node's focus."""
@@ -266,6 +270,7 @@ struct UI(Drawable, Movable):
         self._focus_from_gamepad = False
         self._pad_repeat = _PadRepeat()
         self._arrow_moved = False
+        self._events_from = 0
         self._accepted_by_keys = False
         self._accepted_by_pad = False
         self._direction_typed = False
@@ -1474,6 +1479,7 @@ struct UI(Drawable, Movable):
             push=Vector.ZERO,
             back=False,
             arrived=False,
+            events_from=0,
         )
         if not hidden:
             focus = self._focus_for(index, app)
@@ -1785,11 +1791,17 @@ struct UI(Drawable, Movable):
         """Draw the node at `index`, then what is inside it, in drawing
         order; what is inside a scroll area only in its window. A hidden
         node is left out, with what is inside it, and so is one shown or
-        added since the last layout, which has no place yet."""
-        if not self._nodes[index].shown() or not self._nodes[index].placed:
+        added since the last layout, which has no place yet: the canvas then
+        asks for the frame that lays it out, which an on-demand loop would
+        otherwise run only for the next event."""
+        if not self._nodes[index].shown():
             return
         if self._laid_out(index):
             _draw_widget(self._widgets[index], canvas)
+        else:
+            canvas._state.wants_frame = True
+        if not self._nodes[index].placed:
+            return
         var node = self._describe(index)
         if node.kind == _SCROLL_AREA:
             with canvas.clip(node.rect):
@@ -1979,6 +1991,7 @@ struct UI(Drawable, Movable):
                 self._move_focus(arrow, from_gamepad=False)
                 self._key_used = True
                 self._arrow_moved = True
+                self._events_from = _after_arrow(app, arrow)
         var push = _pad_push(app, self._player, self._pad_repeat)
         self._pad_move = push
         if self._pad_repeat.direction != Vector.ZERO:
@@ -2119,6 +2132,7 @@ struct UI(Drawable, Movable):
             push=self._pad_move if shown or captures else Vector.ZERO,
             back=focused and self._back,
             arrived=focused and self._arrow_moved,
+            events_from=self._events_from if self._arrow_moved else 0,
         )
 
     def _describe(self, index: Int) -> _Description:

@@ -88,6 +88,9 @@ def _frame(
     app.input._read_actions()
     var bars = app.window.letterbox_color()
     program.update(app, canvas)
+    if canvas._state.wants_frame:
+        canvas._state.wants_frame = False
+        app.time.request_frame()
     app._apply_builtin_actions()
     # Read before the letterbox, which the loop records, not the program. A
     # new letterbox colour is a change the frame has to show, as a draw is.

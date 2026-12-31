@@ -392,5 +392,57 @@ def test_a_frame_not_kept_is_cleared() raises -> None:
     assert_true(mem.pixel(0, 0) != Color.BLUE)
 
 
+struct Panels(Program):
+    """Shows, adds, or replaces a widget between updating and drawing its
+    `UI`, in the frame `change` names, as a program does when a timer ends."""
+
+    var ui: UI
+    var hidden: WidgetHandle[Button]
+    var change: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self = Self(0)
+
+    def __init__(out self, change: Int):
+        var ui = UI()
+        _ = ui.add(Column())  # empty, so 0 by 0, which asks for nothing
+        self.hidden = ui.add(Button("OK", Rectangle((0, 0), 20, 20)))
+        ui.hide(self.hidden)
+        self.ui = ui^
+        self.change = change
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        self.ui.update(app, canvas)
+        if app.time.frame_count() == 1:
+            if self.change == 1:
+                self.ui.show(self.hidden)
+            elif self.change == 2:
+                _ = self.ui.add(Button("New"))
+            elif self.change == 3:
+                self.ui.show(self.hidden)
+                self.ui.update(app, canvas)
+                self.ui[self.hidden] = Button("Go")
+        canvas.draw(self.ui)
+
+
+def test_a_widget_drawn_before_its_layout_asks_for_a_frame() raises -> None:
+    for change in range(4):
+        var app = App()
+        app.window.set_design_size(64, 64)
+        var state = _PersistentCanvasState()
+        app.window._set_viewport(state, 64, 64)
+        var host = Slot(_Host[Panels]())
+        at[_Host[Panels]](host.address()).program = Panels(change)
+        var driver = _Driver.of[Panels](host.address())
+        for frame in range(2):
+            app._new_input_frame()
+            app._count_frame()
+            state = step(driver, app, state^)
+            # only the frame with the change asks: the next one lays it out
+            assert_equal(app.time._frame_requested, change > 0 and frame == 0)
+        _ = driver^
+        _ = host^
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
