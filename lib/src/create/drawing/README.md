@@ -588,8 +588,24 @@ winding count per *layer*. The slabs come from a sweep upwards: each runs to the
 or end, cut down to the lowest crossing between neighbours in its middle's order until none cross.
 Only neighbours need searching, because any crossing inside a slab flips some neighbouring pair.
 Each stretch between neighbouring edges is classified fill, stroke, or nothing (`_Rule.classify`),
-runs of one class merge, and each run is one trapezoid, every x taken from the edge's lower end so
-neighbouring quads share corners exactly.
+and runs of one class merge.
+
+**Tiles.** A run between the same two edges, slab after slab, is one trapezoid, so a polygon costs
+quads for its corners and crossings rather than for every edge level with one. `_Tiles` carries the
+open ones up through the slabs, finding each again by its left edge. Every x is taken from the
+edge's lower end, so quads that share a side compute the same corners on it, and they must share
+*all* of them: a side with a corner on one quad and none on its neighbour could leave a gap or paint
+a pixel twice, since the GPU rounds each vertex. So where a tile beside another begins or ends
+partway up the side they share, the other gets a corner there too (`_share`), and is cut into a quad
+per step up its sides (`_Tiles._emit`). Where one side has fewer corners, the steps left are
+triangles to a single point of it. That point is at the tile's wider end, because a tile often
+narrows to a point on one of its own sides, and triangles to there would have no width but for
+rounding.
+
+**Which way it is swept.** An area chart is wide in edges and short in rows: a slab across y meets
+nearly every one of them. `_is_wide` compares how many edges a slab meets on average each way, and
+where it is far fewer across x, the sweep swaps the axes. Otherwise it goes up y, since quads with
+long rows fill faster.
 
 **The rim, the seams, and bare lines.** `_pieces`, in the geometry package, cuts the edges at every
 crossing into the **rim** (outside along one side), the **seams** (inside on both), and **bare**
@@ -639,18 +655,25 @@ touches itself at a point, each empty wedge and each filled one gets a corner of
 polygon of one loop that doesn't meet itself is its own rim (`_simple_rim`), and its edges needn't
 be cut, which is most polygons and saves most of the time.
 
-The cost is the number of slabs times the edges spanning each. Cutting the edges reads, for every
-edge, only the ones near it, sorted into bands across y by `_Bands`, so a polygon of many short
-edges costs about linear time there rather than quadratic.
+The time goes on the slabs times the edges spanning each. Cutting the edges reads, for every edge,
+only the ones near it, sorted into bands across y by `_Bands`, so a polygon of many short edges
+costs about linear time there rather than quadratic.
 
-Tiling alone (`polygon_quads`, stroked 4 thick, on a Ryzen 5 2600X): ~7 µs per 5-tip star, ~95 µs
-per 40-tip star, and ~80 µs per pentagram, most of it cutting its edges.
+Tiling alone (`polygon_quads`, on a Ryzen 5 2600X), stroked:
+
+| Polygon | Time | Quads |
+|---|---|---|
+| A 5-tip star | 12 µs | 45 |
+| A 40-tip star | 0.25 ms | 430 |
+| A pentagram, most of it cutting its edges | 0.11 ms | 110 |
+| A circle of 256 points | 0.19 ms | 1000 |
+| A jagged area chart of 1000 points | 2.7 ms | 3800 |
+| A scribble of 50 points, crossing itself everywhere | 15 ms | 4100 |
 
 A **rounded** polygon (`Polygon.corner_radius`) is flattened by its `shape_command` when recorded,
 through `rounded_vertices`, each fillet as finely as a circle of that radius is drawn at the current
 transform, so every replay, shadow, and clip sees an ordinary polygon. Its fillets add vertices and
-so slabs: tiled as above, ~30 µs per rounded 5-tip star, ~130 µs per rounded pentagram, ~480 µs per
-rounded 40-tip star.
+so slabs.
 
 A free-form **shape** (`Shape`) is flattened by its `shape_command` when recorded too: each curved
 segment within `FLATTEN_TOLERANCE_PX` at the current transform, each outline one loop of the

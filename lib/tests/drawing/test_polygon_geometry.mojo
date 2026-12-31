@@ -799,5 +799,93 @@ def test_a_polygon_through_no_place_draws_nothing() raises -> None:
             assert_equal(len(q.fill_quads) + len(q.stroke_quads), 0)
 
 
+def _count(q: Pieces) -> Int:
+    return (len(q.fill_quads) + len(q.stroke_quads)) // 4
+
+
+def _chart(points: Int, across: Bool) -> Polygon:
+    """An area chart of a jagged line 56 long, its baseline along x or, if
+    `across`, along y."""
+    var corners = List[Point]()
+    for i in range(points):
+        var along = -28.0 + 56.0 * Float64(i) / Float64(points - 1)
+        # Neither regular nor level, so that no two corners share a slab.
+        var height = 12.0 * sin(Float64(i * i)) + 8.0 * Float64(i % 2)
+        corners.append(Point(along, height))
+    corners.append(Point(28.0, -24.0))
+    corners.append(Point(-28.0, -24.0))
+    if across:
+        for ref p in corners:
+            p = Point(p.y, p.x)
+    return Polygon(corners^)
+
+
+def test_quads_follow_corners_not_every_edge_beside_them() raises -> None:
+    # Whichever way the chart lies, each of its corners costs a few quads, and
+    # not one for every spike level with it.
+    for across in [False, True]:
+        var chart = _chart(200, across)
+        var plain = _quads(
+            chart,
+            _device(Transform()),
+            _ResolvedStyle(fill=Color.RED, stroke_enabled=False),
+        )
+        assert_true(_count(plain) < 2 * 202)
+        assert_true(abs(_area(plain.fill_quads) - chart.area()) < 1e-6)
+        _assert_paints_once(plain)
+        var stroked = _quads(chart, _device(Transform()), _stroked(0.2))
+        assert_true(_count(stroked) < 12 * 202)
+        var total = _area(stroked.fill_quads) + _area(stroked.stroke_quads)
+        assert_true(abs(total - chart.area()) < 1e-6)
+        _assert_paints_once(stroked)
+
+
+def test_a_chart_swept_either_way_is_the_same_shape() raises -> None:
+    # The upright chart is swept across x and the one on its side across y,
+    # under a mitred stroke outside as well, whose winding has to survive the
+    # axes being swapped.
+    for grow in [0.0, 0.4]:
+        var upright = _quads(
+            _chart(200, False), _device(Transform()), _mitred(0.4), grow
+        )
+        var side = _quads(
+            _chart(200, True), _device(Transform()), _mitred(0.4), grow
+        )
+        assert_true(_area(upright.fill_quads) > 100.0)
+        assert_true(
+            abs(_area(upright.fill_quads) - _area(side.fill_quads)) < 1e-6
+        )
+        assert_true(
+            abs(_area(upright.stroke_quads) - _area(side.stroke_quads)) < 1e-6
+        )
+        for q in [upright.fill_quads.copy(), upright.stroke_quads.copy()]:
+            for i in range(0, len(q), 4):
+                assert_true(_convex(q, i))
+
+
+def test_a_quad_that_ends_in_a_point_overlaps_nothing() raises -> None:
+    # A stretch of fill here narrows to a point on the very line of its other
+    # side, which has corners along it and runs right through pixel centres.
+    var crossed: List[Point] = [
+        (-15.0, -5.0),
+        (10.0, 15.0),
+        (-5.0, -5.0),
+        (15.0, 0.0),
+        (0.0, -5.0),
+    ]
+    for join in [StrokeJoin.MITER, StrokeJoin.BEVEL, StrokeJoin.ROUND]:
+        for thickness in range(1, 17):
+            var style = _stroked(Float64(thickness))
+            style.stroke_join = join
+            for grow in [0.0, 0.5, 1.0]:
+                _assert_paints_once(
+                    _loops_quads(
+                        [crossed.copy()],
+                        style,
+                        grow=grow * Float64(thickness),
+                    )
+                )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
