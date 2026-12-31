@@ -41,6 +41,14 @@ comptime _SF_FORMAT_VORBIS: Int32 = 0x0060
 comptime _SF_FORMAT_MPEG_LAYER_III: Int32 = 0x0082
 
 
+def _is_mp3_sample_rate(sample_rate: Int) -> Bool:
+    """Whether MPEG layer III has a place for `sample_rate`."""
+    for rate in [8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000]:
+        if sample_rate == rate:
+            return True
+    return False
+
+
 def sound_format(path: String) -> Int32:
     """The format a sound saved to `path` is written in, chosen by its
     extension, in any case: `.wav` and `.flac` hold 16-bit samples, `.ogg`
@@ -159,6 +167,19 @@ struct SndFile:
             cpath.unsafe_ptr(), SFM_WRITE, info.unsafe_ptr()
         )
         if handle == 0:
+            if (
+                format & _SF_FORMAT_CONTAINER == _SF_FORMAT_MPEG
+                and not _is_mp3_sample_rate(sample_rate)
+            ):
+                raise Error(
+                    (
+                        "cannot encode the sound (MP3 holds only 8000, 11025,"
+                        " 12000, 16000, 22050, 24000, 32000, 44100, or 48000"
+                        " samples a second, got "
+                    ),
+                    sample_rate,
+                    ")",
+                )
             var err = self.lib.call[
                 "sf_strerror", Pointer[UInt8, MutUntrackedOrigin]
             ](Int(0))

@@ -333,11 +333,17 @@ def test_save_of_a_sound_the_format_cannot_hold_raises() raises -> None:
         Sound.from_samples(samples, sample_rate=1000).save(path)
     except e:
         var message = String(e)
-        assert_true(
-            message.startswith("Sound.save: cannot encode the sound ("),
+        assert_equal(
             message,
+            String(
+                (
+                    "Sound.save: cannot encode the sound (MP3 holds only 8000,"
+                    " 11025, 12000, 16000, 22050, 24000, 32000, 44100, or 48000"
+                    " samples a second, got 1000): "
+                ),
+                path,
+            ),
         )
-        assert_true(message.endswith(String("): ", path)), message)
         assert_false(exists(path))
         assert_equal(len(partial_files(path)), 0)
         return
