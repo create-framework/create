@@ -23,6 +23,7 @@ from create.drawing._text import (
     draw_glyphs,
     _FONT_SLOTS,
     _GLYPH_CACHE_LIMIT,
+    _GLYPH_FRAME_LIMIT,
     _MAX_BLUR,
     _MAX_SIZE,
     _MAX_WEIGHT,
@@ -341,26 +342,55 @@ def test_an_oversized_font_is_clamped_not_overflowed() raises -> None:
     assert_true(key > 0, "the packed key overflowed into the sign bit")
 
 
+def _fill_the_cache(mut t: TextRenderer, count: Int) raises:
+    """Put blank masks in `t`'s cache until it holds `count`. Directly rather
+    than through `_ensure_glyph`: rasterising thousands of real glyphs would
+    cost the suite a minute and prove nothing extra."""
+    var slot = t._slot(t._face(_style(Align.TOP_LEFT)))
+    while len(t._glyphs) < count:
+        var key = t._glyph_key(
+            slot, 0xE000 + len(t._glyphs), 16, FontWeight.REGULAR.value
+        )
+        t._glyphs[key] = ArcPointer(_GlyphInfo(0, 0, 0, 0, 4))
+
+
 def test_the_cache_is_bounded() raises -> None:
     # Autoscale mints a fresh pixel size per window size, so the key space is
-    # unbounded in a way a long-running program really reaches. The dict is
-    # filled directly rather than through `_ensure_glyph`: what is under test
-    # is the guard, and rasterising four thousand real glyphs to reach it
-    # would cost the suite a minute and prove nothing extra.
+    # unbounded in a way a long-running program really reaches.
     var t = TextRenderer()
-    var slot = t._slot(t._face(_ResolvedStyle()._text_style()))
-    for i in range(_GLYPH_CACHE_LIMIT):
-        var key = t._glyph_key(slot, 0xE000 + i, 16, FontWeight.REGULAR.value)
-        t._glyphs[key] = ArcPointer(_GlyphInfo(0, 0, 0, 0, 4))
-    assert_equal(len(t._glyphs), _GLYPH_CACHE_LIMIT)
-    # The next string measured drops the lot rather than growing past the
-    # limit, and the render it came from still lands its ink.
-    var top_left = _style(Align.TOP_LEFT)
-    var m = _render_with(t, top_left^)
-    assert_true(
-        len(t._glyphs) < _GLYPH_CACHE_LIMIT, "the cache grew past its limit"
-    )
-    assert_true(_ink_box(m)[2] >= 0, "nothing was rendered after a cache drop")
+    _fill_the_cache(t, _GLYPH_CACHE_LIMIT)
+    t.end_frame()
+    assert_equal(len(t._glyphs), 0)
+    assert_equal(len(t._aged_glyphs), _GLYPH_CACHE_LIMIT, "set aside")
+    # Unused by the time the cache fills again, they are dropped.
+    _fill_the_cache(t, _GLYPH_CACHE_LIMIT + 1)
+    t.end_frame()
+    assert_equal(len(t._aged_glyphs), _GLYPH_CACHE_LIMIT + 1)
+
+
+def test_the_cache_keeps_what_every_frame_draws() raises -> None:
+    # A frame of more masks than the limit must not rasterise them again in
+    # the next frame. A mask made afresh would be another allocation.
+    var t = TextRenderer()
+    var style = _style(Align.TOP_LEFT)
+    var key = t.layout("H", 0.0, 0.0, style, 1.0)[0].key
+    var mask = Int(t.glyph_mask(key).unsafe_ptr())
+    # Held, so that no new mask could be given the same address.
+    var held = t._glyphs[key]
+    for _ in range(4):
+        _fill_the_cache(t, _GLYPH_CACHE_LIMIT + 10)
+        t.end_frame()
+        assert_true(key not in t._glyphs, "the full cache wasn't aged")
+        _ = t.layout("H", 0.0, 0.0, style, 1.0)
+        assert_equal(Int(t.glyph_mask(key).unsafe_ptr()), mask)
+    _ = held^
+
+
+def test_a_cache_no_frame_ends_is_bounded() raises -> None:
+    var t = TextRenderer()
+    _fill_the_cache(t, _GLYPH_FRAME_LIMIT)
+    _ = t.width("Q", _style(Align.TOP_LEFT), 1.0)
+    assert_equal(len(t._glyphs), 1)
 
 
 def _alpha_column_peak(m: MemorySurface, y: Int) -> Int:
@@ -628,40 +658,30 @@ def test_laid_glyphs_draw_after_the_cache_is_emptied() raises -> None:
     assert_true(_same_pixels(_drawn(glyphs), before))
 
 
-def test_laid_glyphs_draw_after_the_cache_reaches_its_limit() raises -> None:
+def test_laid_glyphs_draw_after_the_cache_drops_them() raises -> None:
     var t = TextRenderer()
     var glyphs = _laid_hi(t)
     var before = _drawn(glyphs)
-    var slot = t._slot(t._face(_style(Align.TOP_LEFT)))
-    while len(t._glyphs) < _GLYPH_CACHE_LIMIT:
-        var key = t._glyph_key(
-            slot, 0xE000 + len(t._glyphs), 16, FontWeight.REGULAR.value
-        )
-        t._glyphs[key] = ArcPointer(_GlyphInfo(0, 0, 0, 0, 4))
-    # The next string measured empties the cache.
-    _ = t.layout("Q", 0.0, 0.0, _style(Align.TOP_LEFT), 1.0)
-    assert_true(len(t._glyphs) < _GLYPH_CACHE_LIMIT)
+    for _ in range(2):
+        _fill_the_cache(t, _GLYPH_CACHE_LIMIT)
+        t.end_frame()
+    assert_equal(len(t._glyphs), 0)
     assert_true(_same_pixels(_drawn(glyphs), before))
 
 
 def test_the_cache_fills_partway_through_a_string() raises -> None:
     # One short of the limit, a string of new glyphs takes the cache past it.
-    # Emptying it at the first of them would lose the keys measured before,
+    # Aging it at the first of them would lose the keys measured before,
     # and the layout would fail to read them back.
     var t = TextRenderer()
-    var slot = t._slot(t._face(_style(Align.TOP_LEFT)))
-    while len(t._glyphs) < _GLYPH_CACHE_LIMIT - 1:
-        var key = t._glyph_key(
-            slot, 0xE000 + len(t._glyphs), 16, FontWeight.REGULAR.value
-        )
-        t._glyphs[key] = ArcPointer(_GlyphInfo(0, 0, 0, 0, 4))
+    _fill_the_cache(t, _GLYPH_FRAME_LIMIT - 1)
     var placed = t.layout("Hello", 40.0, 30.0, _style(Align.TOP_LEFT), 1.0)
     assert_equal(len(placed), 5)
     for ref g in placed:
         _ = t.glyph_mask(g.key)
-    # The next string starts by emptying it.
+    # The next string starts by aging it.
     _ = t.layout("Q", 0.0, 0.0, _style(Align.TOP_LEFT), 1.0)
-    assert_true(len(t._glyphs) < _GLYPH_CACHE_LIMIT)
+    assert_equal(len(t._glyphs), 1)
 
 
 def test_laid_glyphs_draw_after_the_slots_run_out() raises -> None:

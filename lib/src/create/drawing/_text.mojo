@@ -38,13 +38,17 @@ jumping a whole pixel at a time, and rows of text keep their spacing at a
 pixel scale that makes it a fraction of a pixel."""
 
 comptime _GLYPH_CACHE_LIMIT = 4096
-"""Cached masks kept before the cache is dropped whole.
+"""Masks cached before the end of a frame ages the cache, dropping those that
+no text has used since it was last aged (`TextRenderer.end_frame`).
 
 Autoscale makes the pixel size a function of the window, so a window being
 dragged larger mints a fresh size (and a fresh set of masks) every frame.
-Unbounded, that grows without limit; dropping the lot on the rare occasion it
-fills costs one repopulating frame and needs no recency bookkeeping.
+Unbounded, that grows without limit.
 """
+comptime _GLYPH_FRAME_LIMIT = 16 * _GLYPH_CACHE_LIMIT
+"""Masks cached before the cache is aged partway through a frame: far more
+than a frame's text needs, so it bounds a program that measures text without
+ending a frame."""
 
 
 def _pixel_size(style: TextStyle, pixel_scale: Float64) -> Int:
@@ -218,8 +222,11 @@ struct TextRenderer(Movable):
     """`Font._id` to its slot."""
     var _glyphs: Dict[Int, ArcPointer[_GlyphInfo]]
     """The masks by key, each shared, so a layout taken through `laid`
-    keeps its glyphs when the cache is emptied: at `_GLYPH_CACHE_LIMIT`, as a
-    string is measured (see `_measure`), or when the slots run out."""
+    keeps its glyphs when they leave the cache: as it is aged (`_age`), or
+    when the slots run out."""
+    var _aged_glyphs: Dict[Int, ArcPointer[_GlyphInfo]]
+    """The masks that were in `_glyphs` when the cache was last aged, and
+    haven't been used since: using one moves it back."""
     var atlas_generation: Int
     """Bumped whenever a glyph key starts meaning a different bitmap: only
     when the slots run out and are handed out afresh. A backend that caches
@@ -233,7 +240,23 @@ struct TextRenderer(Movable):
         self._fonts = Dict[Int, Font]()
         self._font_slots = Dict[Int, Int]()
         self._glyphs = Dict[Int, ArcPointer[_GlyphInfo]]()
+        self._aged_glyphs = Dict[Int, ArcPointer[_GlyphInfo]]()
         self.atlas_generation = 0
+
+    def end_frame(mut self):
+        """Age the cache if it is full. Once a frame rather than as soon as
+        it fills, so every mask the frame drew is still there for the next:
+        text that needs more than `_GLYPH_CACHE_LIMIT` masks a frame takes
+        the cache past the limit, rather than being rasterised afresh each
+        frame."""
+        if len(self._glyphs) >= _GLYPH_CACHE_LIMIT:
+            self._age()
+
+    def _age(mut self):
+        """Drop the masks not used since the cache was last aged, and set the
+        rest aside until they are used again."""
+        self._aged_glyphs = self._glyphs^
+        self._glyphs = Dict[Int, ArcPointer[_GlyphInfo]]()
 
     def _ensure_font(mut self) raises:
         """Lazily load the packaged default/fallback fonts on first use.
@@ -280,6 +303,7 @@ struct TextRenderer(Movable):
             self._fonts.clear()
             self._font_slots.clear()
             self._glyphs.clear()
+            self._aged_glyphs.clear()
             self.atlas_generation += 1
         var slot = len(self._fonts)
         self._fonts[slot] = f.copy()
@@ -340,6 +364,9 @@ struct TextRenderer(Movable):
         """
         var key = self._glyph_key(slot, codepoint, size, weight, blur, offset)
         if key in self._glyphs:
+            return key
+        if key in self._aged_glyphs:
+            self._glyphs[key] = self._aged_glyphs.pop(key)
             return key
         if blur > 0:
             var plain = self._ensure_glyph(
@@ -414,12 +441,12 @@ struct TextRenderer(Movable):
         least one glyph, so a `wrap` of 0 puts one on each. Spaces may
         overhang `wrap`, as they do in CSS, since nothing is drawn of them.
         """
-        # The cache is emptied here, before the string's first glyph, and
+        # The cache is aged here, before the string's first glyph, and
         # never partway through it: the caller reads every key of the run
         # back from the cache, so each must still be there. One string may
         # take the cache past its limit by its own length.
-        if len(self._glyphs) >= _GLYPH_CACHE_LIMIT:
-            self._glyphs.clear()
+        if len(self._glyphs) >= _GLYPH_FRAME_LIMIT:
+            self._age()
         var run = _Run()
         # The current line's first glyph.
         var start = 0

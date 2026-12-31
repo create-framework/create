@@ -1000,15 +1000,20 @@ nothing is interned. Faces live in `create.text`; `TextRenderer` lays out and ca
   (`_FontFaces` in `create.text`).
 - **Never stale by switching:** a key names its face, so switching fonts keeps every face's masks
   and the GPU atlas. Only running out of `_FONT_SLOTS` (128) starts over: glyphs and slots are
-  cleared and `atlas_generation` is bumped, which the atlas watches. `_GLYPH_CACHE_LIMIT` drops the
-  masks (not the slots) whole when full, as the next string is measured, never partway through one,
-  since a layout reads every key it measured back from the cache. The GPU atlas starts over too when
-  a glyph no longer fits (`FramePlanner._pack`): it ends the segment, which still reads the old
+  cleared and `atlas_generation` is bumped, which the atlas watches. The GPU atlas starts over too
+  when a glyph no longer fits (`FramePlanner._pack`): it ends the segment, which still reads the old
   glyphs, blanks every texel (`_reset_atlas`) and packs again from the top. A blurred text shadow
   fills it fastest, since each blur gives each glyph a mask of its own: a blur slider dragged across
   fills it in a few dozen frames. A glyph too large for an empty atlas, about 1000 pixels, gets a
   texture of its own on an image slot (`FramePlanner._large_glyph`), at most `_LARGE_GLYPH_LIMIT` of
   them kept.
+- **Aging the glyph cache:** a frame that ends with `_GLYPH_CACHE_LIMIT` masks or more cached ages
+  the cache (`end_frame`, `_age`): the masks move to `_aged_glyphs`, a mask used again moves back,
+  and those still there when the cache is next aged are dropped. So text that needs more masks than
+  the limit in every frame keeps them all, rather than being rasterised again each frame. A program
+  that measures text without ending a frame ages the cache at `_GLYPH_FRAME_LIMIT`, as the next
+  string is measured, never partway through one, since a layout reads every key it measured back
+  from the cache.
 - **Lines:** `_measure` caches a string's glyphs and breaks it into `_Line`s at each newline (a
   carriage return takes no glyph) and, given a wrap width in pixels, greedily before the last run of
   spaces that fits, or between glyphs in a word wider than the wrap. `layout` aligns each line on

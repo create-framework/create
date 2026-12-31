@@ -515,7 +515,7 @@ struct Backend(Movable):
         self.buffer.clips.clear()
         self.buffer.clip = 0
         self.frame_read = None
-        _ = self._expire_images()
+        _ = self._end_frame()
 
     def keep_picture(mut self):
         """Keep the frame recorded so far as the program's still picture."""
@@ -535,14 +535,14 @@ struct Backend(Movable):
             scale,
         )
 
-    def _expire_images(mut self) raises -> List[Int]:
-        """`Resources.expire_images`, but for the still picture's images.
+    def _end_frame(mut self) raises -> List[Int]:
+        """`Resources.end_frame`, but for the still picture's images.
         They are kept at every present, not only when the picture is recorded:
         presenting the kept image again, as when the window is uncovered,
         advances the clock without drawing them."""
         if self.picture:
             self.picture.value().keep_images(self.resources)
-        return self.resources.expire_images()
+        return self.resources.end_frame()
 
     def _keep_last_frame(mut self):
         """Drop the frame's commands without replaying them, so the pixels
@@ -594,7 +594,7 @@ struct Backend(Movable):
         if self.buffer.clip == 0:
             self.buffer.clips.clear()
         self.buffer.recorded += 1
-        _ = self._expire_images()
+        _ = self._end_frame()
 
     def present_gpu(
         mut self,
@@ -643,7 +643,7 @@ struct Backend(Movable):
         self.buffer.clips.clear()
         self.buffer.clip = 0
         self.frame_read = None
-        renderer.forget_images(self._expire_images())
+        renderer.forget_images(self._end_frame())
 
     def replay[
         o: Origin[mut=True]
