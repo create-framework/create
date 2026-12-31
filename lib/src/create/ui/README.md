@@ -302,9 +302,11 @@ its value changed (`_Changing`), and `update` calls `app.time.request_frame()` w
 on-demand loop runs that frame at once rather than at the next event.
 
 **So does a widget drawing leaves out.** One shown, added, or replaced after `update` has no place
-until the next layout, so `_draw_from` skips it and sets `wants_frame` on the canvas's state, since
-`draw` isn't given the `App`. The loop's `_frame` turns that into `app.time.request_frame()` once
-the program's `update` returns. An offscreen canvas has a state of its own, which no loop reads.
+until the next layout, so `_draw_from` skips it and asks for a frame. `draw` isn't given the `App`,
+so it asks through `Time._drawing_request`, a cell the `UI` takes hold of in `update`:
+`_ask_for_layout` writes the frame the `UI` was last updated in, and `Time._asks_for_frame` counts
+it only while that is the current frame. So it works whichever canvas the `UI` is drawn onto, and a
+`UI` drawn without being updated doesn't keep the loop running for a layout that may never come.
 
 **The cursor is asked for, not set.** `_describe` gives each widget's `cursor` for this frame: the
 hand while a clickable widget or a scroll area's thumb is hovered or held, the I-beam while a text
@@ -355,7 +357,9 @@ field's `push_axis` is right instead, so a gamepad's up and down go past them in
 changing them; a choice group turned so its options run across keeps its own axis. A text field's
 and a number field's keys follow their text instead, since Left and Right move the caret. A key that
 steps a number field never types into it, even a digit or a letter bound to `Action.UI_UP`
-(`_TextBuffer.steps`).
+(`_TextBuffer.steps`). `_TextBuffer.update` stops at such a key, and the number field takes the step
+before it applies the rest of the frame's typing, so a digit typed after the arrow goes in after the
+new number.
 
 **Several `UI`s take turns at the keyboard and mouse** through an opaque claim on each device
 (`input`'s `_Claim`). A `UI` gets a claimant number from `Input._new_claimant()` on its first

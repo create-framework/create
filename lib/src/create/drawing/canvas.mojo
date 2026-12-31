@@ -178,10 +178,6 @@ struct _PersistentCanvasState(Movable):
     var still: Bool
     """Whether the program has no `update` of its own, which the default
     `Program.update` says, so what `__init__` drew is its picture."""
-    var wants_frame: Bool
-    """Whether something drawn this frame needs another frame to show, as a
-    `UI` with a widget it hasn't laid out yet does. The loop's `step` turns
-    it into `app.time.request_frame()`, since `draw` isn't given the `App`."""
     var letterbox_color: Color
     """The window's letterbox colour as the frame began, handed over by
     `App._new_canvas`: what a `save_screenshot` paints the bars in, since
@@ -196,7 +192,6 @@ struct _PersistentCanvasState(Movable):
         self.camera = Camera()
         self.drew = True
         self.still = False
-        self.wants_frame = False
         self.letterbox_color = Color.BLACK
 
     def _set_viewport(

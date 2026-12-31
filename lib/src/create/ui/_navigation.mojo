@@ -216,11 +216,20 @@ def _after_arrow(app: App, arrow: Vector) -> Int:
     elif arrow == Vector.LEFT:
         action = Action.UI_LEFT
     ref events = app.input.keyboard_events()
-    var typed = False
     for i in range(len(events)):
-        if typed and (events[i].is_press() or events[i].is_repeat()):
+        if _presses(app, action, events[i]):
+            return _next_press(app, i + 1)
+    return len(events)
+
+
+def _next_press(app: App, start: Int) -> Int:
+    """The first of the frame's keyboard events from the one counted `start`
+    that is a key going down or repeating, past the text of the key before
+    it; how many events there are when none is."""
+    ref events = app.input.keyboard_events()
+    for i in range(start, len(events)):
+        if events[i].is_press() or events[i].is_repeat():
             return i
-        typed = typed or _presses(app, action, events[i])
     return len(events)
 
 

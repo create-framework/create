@@ -289,5 +289,49 @@ def test_a_key_bound_to_step_it_isnt_typed() raises -> None:
     assert_equal(driver.field._field.text(), "49")
 
 
+def test_typing_and_steps_in_one_frame_apply_in_order() raises -> None:
+    var driver = _Driver(NumberField(5, 0, 100, _RECT))
+    driver.click(_FIELD)
+    next_frame(driver.app)
+    press_key(driver.app, Key.UP)
+    press_key(driver.app, Key.SEVEN)
+    driver.app.input._type_text("7")
+    driver.frame()
+    # the 5 steps to 6, and the 7 is typed after it
+    assert_equal(driver.field.value, 6.0)
+    assert_equal(driver.field._field.text(), "67")
+    driver.app.input._key_up(Key.UP)
+    driver.app.input._key_up(Key.SEVEN)
+    next_frame(driver.app)
+    press_key(driver.app, Key.DOWN)
+    press_key(driver.app, Key.BACKSPACE)
+    press_key(driver.app, Key.ENTER)
+    driver.frame()
+    # 67 steps to 66, loses its last digit, and Enter takes the 6
+    assert_equal(driver.field.value, 6.0)
+    assert_equal(driver.field._field.text(), "6")
+
+
+def test_the_caret_is_measured_after_a_step() raises -> None:
+    var driver = _Driver(NumberField(9, 0, 100, _RECT))
+    driver.click(_FIELD)
+    driver.key(Key.UP)
+    var after_step = driver.field._field._caret_x
+    next_frame(driver.app)
+    driver.frame()
+    assert_equal(driver.field._field.text(), "10")
+    assert_equal(after_step, driver.field._field._caret_x)
+
+
+def test_a_mouse_button_bound_to_step_it_steps_it() raises -> None:
+    var driver = _Driver(NumberField(5, 0, 100, _RECT))
+    driver.app.input.bind(Action.UI_UP, Mouse.RIGHT)
+    driver.click(_FIELD)
+    next_frame(driver.app)
+    driver.app.input._mouse_button_down(Mouse.RIGHT, _FIELD)
+    driver.frame()
+    assert_equal(driver.field.value, 6.0)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

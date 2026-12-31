@@ -12,7 +12,7 @@ from create.drawing.style import _ResolvedStyle
 from create.math import OptionalNumber
 from ._frame import _Framed, _pointer_in, _upright
 from ._pointer import _Clickable, _Pointer
-from ._text_buffer import _TextBuffer
+from ._text_buffer import _Step, _TextBuffer
 from create.color.color_scheme import ColorScheme
 from ._theme import _TextFieldLook, _Theme, _fills, _text_look, _replace_look
 from ._layout import _UNSIZED
@@ -118,6 +118,9 @@ struct TextField(
     var _last_text: String
     var _changed: Bool
     var _submitted: Bool
+    var _step: Optional[_Step]
+    """In a `NumberField`, the step its typing stopped at, for the number
+    field to take; `None` otherwise."""
     comptime _Look = _TextFieldLook
     var _look: ArcPointer[Self._Look]
     var _caret_x: Float64
@@ -157,6 +160,7 @@ struct TextField(
         self._focused = False
         self._focus_request = None
         self._last_text = text
+        self._step = None
         self._changed = False
         self._submitted = False
         self._look = _blank_look_through_library[Self]()
@@ -257,7 +261,6 @@ struct TextField(
         )
         var look = _text_look(self._look[].typed, Align.LEFT)
         var left = _upright(self.rect).left() + self.padding
-        var inner = self.rect.width - 2 * self.padding
         # the real clock, so the caret blinks in a paused game's menu too
         var now = app.time.real_elapsed
 
@@ -269,25 +272,34 @@ struct TextField(
             )
             self._buffer.last_change = now
         self._submitted = False
+        self._step = None
         if self._focused:
-            var before = self._buffer.text
-            var caret = self._buffer.before_caret()
             # the key that moved focus here isn't for the caret, nor is a
             # letter bound to do so for the text; what was typed after it is
-            self._buffer.update(app, events_from=focus.events_from)
-            if (
-                self._buffer.text != before
-                or self._buffer.before_caret() != caret
-            ):
-                self._buffer.last_change = now
+            self._type(app, focus.events_from)
             self._submitted = app.input.just_pressed(
                 Key.ENTER
             ) or app.input.just_pressed(Key.NUMPAD_ENTER)
         self._changed = self._buffer.text != self._last_text
         self._last_text = self._buffer.text
+        self._follow_caret(app, canvas)
 
-        # keep the caret inside the field while it has focus; without focus,
-        # show the text from its start
+    def _type(mut self, mut app: App, events_from: Int):
+        """Apply the frame's typing from the event counted `events_from`,
+        up to a key that steps a `NumberField`, which is left in `_step`."""
+        var before = self._buffer.text
+        var caret = self._buffer.before_caret()
+        self._step = self._buffer.update(app, events_from=events_from)
+        if self._buffer.text != before or self._buffer.before_caret() != caret:
+            self._buffer.last_change = app.time.real_elapsed
+
+    def _follow_caret(mut self, mut app: App, mut canvas: Canvas) raises:
+        """Measure where the caret and the selection are drawn, and scroll
+        the text to keep the caret inside the field while it has focus;
+        without focus, show the text from its start."""
+        var look = _text_look(self._look[].typed, Align.LEFT)
+        var inner = self.rect.width - 2 * self.padding
+        var now = app.time.real_elapsed
         self._caret_x = _measure(canvas, self._buffer.before_caret(), look)
         ref buffer = self._buffer
         if not self._focused:
@@ -309,12 +321,10 @@ struct TextField(
             )
         # the caret: steady for a moment after a change, then blinking
         var since = now - buffer.last_change
-        self._caret_shown = (
-            self._focused
-            and enabled
-            and (since < 0.5 or Int(since * 2) % 2 == 1)
+        self._caret_shown = self._focused and (
+            since < 0.5 or Int(since * 2) % 2 == 1
         )
-        if self._focused and enabled:
+        if self._focused:
             # Wake an on-demand loop when the caret next turns on or off:
             # a second after the change, then every half second.
             var flips = max(2, Int(since * 2) + 1)

@@ -1,3 +1,4 @@
+from std.memory import ArcPointer
 from std.reflection import call_location
 
 from create.math import Number, is_finite
@@ -72,6 +73,10 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
     # `_request_frame_at`, cleared as each frame starts.
     var _frame_requested: Bool
     var _frame_wanted_at: Optional[Float64]
+    var _drawing_request: ArcPointer[Int]
+    """The last frame in which something drawn asked for another, such as a
+    `UI` with a widget it hasn't laid out yet. Shared with what draws, since
+    `draw` isn't given the `App`, whichever canvas it draws onto."""
     # Whether the window's size or the design's mapping changed since the
     # last frame shown, which the loop sets before `update`.
     var _redraw_needed: Bool
@@ -99,6 +104,7 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
         self._frame_mode = FrameMode.CONTINUOUS
         self._frame_requested = False
         self._frame_wanted_at = None
+        self._drawing_request = ArcPointer(-1)
         self._redraw_needed = False
         self._still = False
         self._presents_every_frame = False
@@ -258,6 +264,14 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
         if not self._frame_wanted_at or seconds < self._frame_wanted_at.value():
             self._frame_wanted_at = seconds
 
+    def _asks_for_frame(self) -> Bool:
+        """Whether this frame asked for another to follow it at once, through
+        `request_frame` or by what it drew."""
+        return (
+            self._frame_requested
+            or self._drawing_request[] == self._frame_count
+        )
+
     def _waits(self) -> Bool:
         """Whether a frame runs only when something happens: in `ON_DEMAND`,
         and in a program without an `update`."""
@@ -272,7 +286,7 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
         changed the design size, autoscale, or pixel density, or it asked to
         stop. Any mode but `ON_DEMAND` runs every frame, as
         `CONTINUOUS` does, unless the program has no `update`."""
-        if not self._waits() or self._frame_requested or every_frame:
+        if not self._waits() or self._asks_for_frame() or every_frame:
             return None
         if self._frame_wanted_at:
             return self._frame_wanted_at.value()
