@@ -39,7 +39,7 @@ Pixel reads and captures replay on the CPU either way. This page is for working 
 | `_cpu_replay.mojo` | `CpuReplay`: commands rasterised onto a `Surface`: the CPU backend's presents and every capture and read; shadows, clips, and antialiasing around the rasterisers. Handed the images, clips, and antialiasing by `Backend.replay`, as `GPURenderer.render` is |
 | `_raster.mojo` | CPU rasteriser over a `Surface`; called only from `_cpu_replay.mojo` |
 | `_lanes.mojo` | Four RGBA pixels in 16 SIMD lanes: the helpers the CPU's four-pixel loops share |
-| `_rows.mojo` | `shape_rows`, the device rows a shape or an image can write, for skipping the commands a tile of rows doesn't reach |
+| `_bounds.mojo` | `shape_box`, `shadow_box`, and `clip_boxes`, the device pixels a command, its shadow, and each clip can reach, for skipping what can't be seen (see [What can't be seen](#what-cant-be-seen)) |
 | `_pool.mojo` | `_Pool`, the pthreads the CPU replay draws its tiles on; `thread_count` (`CREATE_THREADS`, or the cores) and `shared_pool`, the process's one pool, with its claim (`claim_shared_pool`) |
 | `_surface.mojo` | `Surface`, the borrowed RGBA view the rasteriser writes, and `MemorySurface`, an owned buffer (headless runs, pixel reads, offscreen canvases); `run_headless` hands its pixels over as an `Image` |
 | `_gif.mojo` | `GifWriter`, the file behind `canvas.start_recording`: header, each frame's delay and disposal, trailer, streamed to a temporary file renamed into place |
@@ -415,19 +415,20 @@ and the canvas's base matrix, so its `position` is in screen space and its `loca
 area. It reads pixels drawn anywhere before it, which may lie in another tile, so `CpuReplay.replay`
 draws the commands before it in full (`_draw_range`, in tiles or not), then `_filter` copies the
 surface as the shader's source (a `_Source` whose `to_texel` is the command's device mapping),
-shades the surface's rows with `shade_rect`, and writes them back in place of what was there:
-straight, or mixed by the clip's cover inside a `canvas.clip`. Then the commands after it are drawn.
-`_draw` skips a filter, so a frame drawn as windows of rows, as `test_tiled_replay.mojo` draws them,
-can't hold one.
+shades the surface with `shade_rect`, or inside a `canvas.clip` only the clip's box (see [What can't
+be seen](#what-cant-be-seen)), and writes the colours back in place of what was there: straight, or
+mixed by the clip's cover inside a `canvas.clip`. Then the commands after it are drawn. `_draw`
+skips a filter, so a frame drawn as windows of rows, as `test_tiled_replay.mojo` draws them, can't
+hold one.
 
 On the GPU backend, `FramePlanner.advance` stops at a filter. `GPURenderer` draws what is planned so
-far and reads the frame back, and `FramePlanner._filter` shades the whole frame from it with
-`_shaded`, on the card where a fill would be, uploads the result for this frame, and draws it as one
-quad (`emit_silhouette_mask`, `MODE_TEXTURE`) with blending off, so the pixels the stencil's clip
-keeps are replaced. The readback stalls the GPU until everything before it is drawn, and the upload
-costs a frame's worth of pixels, so a filter costs more there than a fill. Of the 9 ms a cheap one
-takes at 1920x1080, 2.8 are the wait and the download, 1.0 copying the frame out of SDL's buffer,
-2.3 the kernel with its copies to the card and back, and the rest mostly the upload.
+far and reads the frame back, and `FramePlanner._filter` shades the frame, or its clip's box, from
+it with `_shaded`, on the card where a fill would be, uploads the result for this frame, and draws
+it as one quad (`emit_silhouette_mask`, `MODE_TEXTURE`) with blending off, so the pixels the
+stencil's clip keeps are replaced. The readback stalls the GPU until everything before it is drawn,
+and the upload costs a frame's worth of pixels, so a filter costs more there than a fill. Of the 9
+ms a cheap one takes at 1920x1080, 2.8 are the wait and the download, 1.0 copying the frame out of
+SDL's buffer, 2.3 the kernel with its copies to the card and back, and the rest mostly the upload.
 `test_gpu_shader_filter.mojo` checks it against the CPU. `pixi run benchmark gpu --scene shaders`
 draws 40 shader circles and a filter at 1920x1080. Headless, such a frame takes about 11 ms on an
 RTX 2070.
@@ -757,6 +758,7 @@ the same shape cover the same pixels:
     (`_row_runs`), and composite a run four pixels at a time through `_composite_lanes`, as
     `fill_span` does, its alpha scaled by the run's cover. Testing the clip at each pixel instead
     made a clipped image several times slower to draw than an unclipped one.
+  - Only the rows of the clip's box are replayed, and a clip that keeps nothing replays none.
   - The rows live in a local `List` that the surfaces point into untracked (`MutUntrackedOrigin`),
     built in full before the first command so it never reallocates under them.
 - **GPU:** the stencil buffer. When `c.clip` differs from what the stencil holds,
@@ -765,12 +767,12 @@ the same shape cover the same pixels:
   writes since the last clear cover (`stencil_box`, grown by each batch drawn into it), rather than
   the whole frame. What each batch does with the stencil is a `StencilUse` (`_frame_plan.mojo`),
   which `_stencil` (`_gpu_renderer.mojo`) turns into a pipeline's settings. Level `d` increments the
-  pixels at `d − 1` that its region covers. An inverted level increments everything at `d − 1`, then
-  decrements its region. Draws then test `EQUAL` to the depth. A render pass clears the whole frame,
-  so a clipped opaque clear is a quad. The frame's target has 8 stencil bits. Under multisampling
-  the stencil is per sample, so a GPU clip's edge is antialiased like a shape's, as the CPU's is by
-  coverage. The levels use the stencil's low 7 bits: its top bit marks what a stroke that overlaps
-  itself has painted (see Curves).
+  pixels at `d − 1` that its region covers. An inverted level increments everything at `d − 1` in
+  its box, then decrements its region. Draws then test `EQUAL` to the depth. A render pass clears
+  the whole frame, so a clipped opaque clear is a quad. The frame's target has 8 stencil bits. Under
+  multisampling the stencil is per sample, so a GPU clip's edge is antialiased like a shape's, as
+  the CPU's is by coverage. The levels use the stencil's low 7 bits: its top bit marks what a stroke
+  that overlaps itself has painted (see Curves).
 - Cost: on the GPU, a clip change is a flush plus one draw per level of its chain. On the CPU, each
   clip is one rasterisation of its region per frame (per capture too), plus an index lookup per
   span.
@@ -1119,27 +1121,28 @@ Both replays handle a command's shadow around the command itself, in the command
   `FramePlanner.shadow_textures` (GPU), both dropped whole at `SHADOW_MASK_LIMIT`. On the CPU every
   mask and inset layer a frame needs is built before its first command is drawn
   (`CpuReplay._prepare`), and the frame holds a share of each cached mask, so emptying the cache
-  part-way through a frame loses none of them. **A mask holds only what can reach the surface**, so
-  a shape or an image far larger than the frame costs no more than one that fills it: what is
-  blurred is first cut to the surface grown by the blur's reach (`blur_source_box`), which leaves
-  every pixel of the surface as the whole mask would. A cached image mask keeps half a surface more
-  on each side (`ShadowPart`), so an image that moves a little is still served by it, and another is
-  made once the image has moved past that. A silhouette whose mask is no larger than such a part's
-  is kept whole. The cache (`ShadowCache`) keeps the parts that this frame or the last drew, so a
-  huge image drawn at several places in a frame is not blurred again for each. That caching holds
-  while the image is upright. Under a rotation, shear, or mirror the mask depends on the whole
-  transform, so `image_shadow_mask` builds it each frame, uncached like a Bézier's (below). A line's
-  silhouette is its box, lengthened by half the thickness at each end for `SQUARE`, and a capsule
-  (radius half the thickness) for `ROUND`, blurred by `capsule_coverage`: the core's box exactly,
-  each cap a 16-node integral across it (`MODE_SHADOW_CAPSULE` on the GPU). Circles and rounded
-  rectangles use an approximation instead (`RoundedRectBlur`, and `rounded_box_coverage` in the
-  shader): their shadows are large, and the integral costs a dozen-odd `exp` a pixel. It takes both
-  sides of the shape into account, so a shape smaller than its blur casts a faint shadow, and its
-  alpha is within 0.11 of the true one, worst at the ends of a pill about two sigma thick. A
-  Bézier's, sector's, or polygon's pieces are rasterised into a mask and blurred too
-  (`shape_shadow_mask`, through `pieces_shadow_mask`), but **uncached**: they have no stable id to
-  key by, so each blurred Bézier, sector, or polygon shadow costs one blur per frame, and on the GPU
-  one texture upload; the textures are deleted after the frame's last draw.
+  part-way through a frame loses none of them. **A mask holds only what can reach the surface**, or
+  the box of the command's clip, so a shape or an image far larger than the frame costs no more than
+  one that fills it: what is blurred is first cut to that box grown by the blur's reach
+  (`blur_source_box`), which leaves every pixel of the box as the whole mask would. A cached image
+  mask is made for the surface rather than the clip, and keeps half a surface more on each side
+  (`ShadowPart`), so an image that moves a little is still served by it, and another is made once
+  the image has moved past that. A silhouette whose mask is no larger than such a part's is kept
+  whole. The cache (`ShadowCache`) keeps the parts that this frame or the last drew, so a huge image
+  drawn at several places in a frame is not blurred again for each. That caching holds while the
+  image is upright. Under a rotation, shear, or mirror the mask depends on the whole transform, so
+  `image_shadow_mask` builds it each frame, uncached like a Bézier's (below). A line's silhouette is
+  its box, lengthened by half the thickness at each end for `SQUARE`, and a capsule (radius half the
+  thickness) for `ROUND`, blurred by `capsule_coverage`: the core's box exactly, each cap a 16-node
+  integral across it (`MODE_SHADOW_CAPSULE` on the GPU). Circles and rounded rectangles use an
+  approximation instead (`RoundedRectBlur`, and `rounded_box_coverage` in the shader): their shadows
+  are large, and the integral costs a dozen-odd `exp` a pixel. It takes both sides of the shape into
+  account, so a shape smaller than its blur casts a faint shadow, and its alpha is within 0.11 of
+  the true one, worst at the ends of a pill about two sigma thick. A Bézier's, sector's, or
+  polygon's pieces are rasterised into a mask and blurred too (`shape_shadow_mask`, through
+  `pieces_shadow_mask`), but **uncached**: they have no stable id to key by, so each blurred Bézier,
+  sector, or polygon shadow costs one blur per frame, and on the GPU one texture upload; the
+  textures are deleted after the frame's last draw.
 - **Inset** (`casts_inset_shadow`), *with* the command: the shadow colour wherever the silhouette
   (the interior moved by the shadow transform, shrunk by the spread, and blurred) leaves the
   interior uncovered. It is composited in the same pass as the command, never over the finished
@@ -1164,8 +1167,8 @@ Both replays handle a command's shadow around the command itself, in the command
     `CpuReplay._image` blits it, and mixes the shadow into each pixel's interior share (the white
     silhouette's alpha). The CPU blits the layer and the GPU draws it as a texture, in place of the
     command. Neither has a spread, as for its drop shadow.
-  - Every mask is cut to the surface, and a silhouette to the surface grown by the blur's reach, as
-    an outer shadow's is. So is an image's layer; text's covers all of its glyphs.
+  - Every mask and layer is cut to the surface, or the box of the command's clip, and a silhouette
+    to that grown by the blur's reach, as an outer shadow's is.
   - A line's or a curve's interior is its stroke, and its silhouette the stroke thinned by twice the
     spread. Every mask and layer is uncached, built once a frame, as a blurred Bézier's shadow is.
 
@@ -1263,6 +1266,33 @@ share `_blend_lanes` for every mode but `NORMAL`. A new mode goes there and in `
 (`_gpu_renderer.mojo`). It must be one blend equation of a graphics card's, which is why there is no
 `DIFFERENCE`.
 
+## What can't be seen
+
+A program often draws more than its frame shows: a world wider than the screen, or a list longer
+than the panel it scrolls in. Both replays skip what can't be seen before they cut, blur, or upload
+anything for it, from boxes of device pixels worked out in `_bounds.mojo`:
+
+- **A command's box** (`shape_box`) is its local box mapped onto the device, widened by `BOX_MARGIN`
+  for an antialiased edge and a bilinear sample. A line's or a curve's stroke is widened by its
+  reach in device pixels, so a transform that squashes the path flat keeps its thickness. So is a
+  dashed rectangle's or circle's, whose dashes can reach past its outline. An outer shadow has a box
+  of its own (`shadow_box`), since it can show when its shape doesn't. A box may hold more than the
+  command paints, which costs drawing something unseen, but never less.
+- **A clip's box** (`clip_boxes`) is its region's box cut to its parent's, so what it keeps lies
+  inside. An inverted level keeps what is around its region, so its box is its parent's.
+- **The check** (`meets`) is against the surface, or the box of the command's clip.
+  `CpuReplay._prepare_one` and `FramePlanner._command` each make it once for the shadow and once for
+  the command. What does show is then built only for that box: masks, inset layers, and a filter's
+  or a shader's colours.
+- **A command with no box** is never skipped by it: a clear, a filter, and the letterbox. Text is
+  laid out first, since only its glyphs bound it. The CPU then checks the box round them
+  (`_glyph_box`), and the GPU each glyph, so one that can't be seen takes no room in the atlas. A
+  box with a NaN in it is no box.
+
+`test_tiled_replay.mojo` moves every kind of command off each side of a surface until one row or
+column of its pixels is left, which must still be drawn, and compares a scene drawn through a clip
+with the same scene drawn without it.
+
 ## Tiles and threads
 
 The CPU replay draws a large frame on several cores at once. It splits the frame into tiles of
@@ -1287,13 +1317,10 @@ checks that, pixel for pixel, for every kind of command.
   `CpuReplay` between frames. A new feature that builds or caches something keeps it in `_prepare`,
   not in `_draw`.
 - **Binning.** `_prepare` also gives each command the rows it can write, and `_draw` skips a command
-  whose rows miss the tile's (`_Prepared.misses`). A shape's or an image's rows are its local box
-  mapped onto the device (`shape_rows`), widened by `ROW_MARGIN` for an antialiased edge and a
-  bilinear sample. A line's or a curve's stroke is widened by its reach in device pixels, so a
-  transform that squashes the path flat keeps its thickness. Text's rows come from its laid-out
-  glyphs, and a mask's or a layer's from where it is placed. A shadow widens its command's rows. A
-  kind with no rows, such as a clear, is drawn in every tile. The rows may be more than the command
-  paints, which costs a tile a command it draws nothing of, but never fewer.
+  whose rows miss the tile's (`_Prepared.misses`). They are the rows of the command's box and its
+  shadow's, cut to its clip's box (see [What can't be seen](#what-cant-be-seen)). A kind with no
+  box, such as a clear, is drawn in every tile its clip's box reaches. The rows may be more than the
+  command paints, which costs a tile a command it draws nothing of, but never fewer.
 - **The pool.** `_Pool` starts its threads (pthreads, through `external_call`) once and keeps them.
   `run` wakes them, and every thread, the caller's included, takes tiles from a shared counter until
   none are left, so a fast thread takes more tiles. A tile can't raise through C, so the pool keeps

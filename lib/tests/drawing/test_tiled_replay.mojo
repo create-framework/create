@@ -7,18 +7,23 @@ own. A window must match the whole replay byte for byte inside its rows and
 leave every other row untouched, so the windows drawn in any order, or at
 once, give the whole replay.
 
-The rest check the rows a command is binned by: each command drawn alone
-changes no pixel outside them.
+The rest check what a command is skipped by: each command drawn alone
+changes no pixel outside its rows, one that reaches a single row or column of
+the surface is drawn there, and one that reaches none, or lies outside its
+clip, is not prepared.
 
 A 120 x 90 canvas, at one pixel to the unit: screen x in -60..60, y in
 -45..45, y up. Its 90 rows are divided by none of the window heights but 1.
 """
 
+from std.math import abs, max, min
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
 from create.math.transform import Transform
-from create.drawing._command import RenderCommand
+from create.image._blur import blur_reach
+from create.drawing._bounds import meets, shape_box
+from create.drawing._command import RenderCommand, circle_command
 from create.drawing._cpu_replay import (
     _TILED_COMMANDS,
     _TILED_PIXELS,
@@ -26,8 +31,10 @@ from create.drawing._cpu_replay import (
     _Scratch,
     _draws_in_tiles,
 )
+from create.drawing._pixel_box import PixelBox
 from create.drawing._pool import _Pool
 from create.drawing._surface import MemorySurface
+from create.drawing.style import _ResolvedStyle
 
 comptime _W = 120
 comptime _H = 90
@@ -447,6 +454,243 @@ def test_a_stroke_squashed_flat_writes_only_its_rows() raises -> None:
         with canvas.transform(Transform(scale=0)):
             canvas.line((-30, 0), (30, 0))
     _assert_rows_hold(canvas)
+
+
+def _alone(
+    mut canvas: Canvas, command: Int, width: Int, height: Int, pre: Transform
+) raises -> MemorySurface:
+    """Command `command` of `canvas` alone, on a surface of its own."""
+    ref backend = canvas._state._backend[]
+    var one: List[RenderCommand] = [backend.buffer.commands[command].copy()]
+    var mem = MemorySurface(width, height)
+    var frame = backend.cpu._prepare(
+        backend.resources,
+        mem.surface(),
+        one,
+        backend.buffer.clips,
+        backend.antialiasing,
+        1.0,
+        pre,
+        False,
+        False,
+    )
+    var scratch = _Scratch()
+    backend.cpu._draw(
+        backend.resources,
+        frame,
+        scratch,
+        mem.surface(),
+        one,
+        1.0,
+        pre,
+        0,
+        height,
+    )
+    return mem^
+
+
+def _assert_drawn_at_every_edge(mut canvas: Canvas) raises:
+    """Move each command `canvas` recorded off each side of a small surface
+    until one row or column of its pixels is left, and check they are drawn as
+    they are on a surface that holds the whole command. An edge pixel may
+    differ by a quarter: where an edge passes through a sample, rounding
+    decides which side of it the sample is on."""
+    comptime room = 3
+    var wide = _W * room
+    var high = _H * room
+    for i in range(len(canvas._state._backend[].buffer.commands)):
+        var whole = _alone(
+            canvas, i, wide, high, Transform(translation=Vector(_W, _H))
+        )
+        var x0 = wide
+        var y0 = high
+        var x1 = -1
+        var y1 = -1
+        for y in range(high):
+            for x in range(wide):
+                if whole.pixel(x, y).alpha >= 128:
+                    x0 = min(x0, x)
+                    y0 = min(y0, y)
+                    x1 = max(x1, x)
+                    y1 = max(y1, y)
+        assert_true(x1 >= 0, String("command ", i, " drew too little"))
+        # The pixel of `whole` in the small surface's corner, each time.
+        var corners: List[Tuple[Int, Int]] = [
+            (x1, y0),
+            (x0 - _W + 1, y0),
+            (x0, y1),
+            (x0, y0 - _H + 1),
+        ]
+        for corner in corners:
+            var left = corner[0]
+            var top = corner[1]
+            var part = _alone(
+                canvas,
+                i,
+                _W,
+                _H,
+                Transform(translation=Vector(_W - left, _H - top)),
+            )
+            for y in range(_H):
+                for x in range(_W):
+                    var want = Color.TRANSPARENT
+                    var wx = x + left
+                    var wy = y + top
+                    if wx >= 0 and wx < wide and wy >= 0 and wy < high:
+                        want = whole.pixel(wx, wy)
+                    var got = part.pixel(x, y)
+                    if abs(Int(got.alpha) - Int(want.alpha)) > 64:
+                        raise Error(
+                            String(
+                                "command ",
+                                i,
+                                " from ",
+                                left,
+                                ", ",
+                                top,
+                                " at ",
+                                x,
+                                ", ",
+                                y,
+                                ": ",
+                                got,
+                                ", not ",
+                                want,
+                            )
+                        )
+
+
+def test_a_command_is_drawn_where_one_line_of_it_shows() raises -> None:
+    for turn in [0.0, 0.5]:
+        var canvas = _canvas(Antialiasing.MEDIUM)
+        canvas.rotate(turn)
+        _every_kind(canvas)
+        canvas.disable_shadow()
+        canvas.stroke_dash(StrokeDash(7, 5))
+        canvas.rectangle((0, 0), 40, 20)
+        canvas.polygon((-25, -20), (0, 20), (25, -20), (0, 15))
+        canvas.bezier((-30, 0), (30, 30), (-30, 30), (30, 0))
+        _assert_drawn_at_every_edge(canvas)
+
+
+def test_a_dash_past_its_shapes_outline_is_drawn_at_every_edge() raises -> None:
+    # A rectangle's or a circle's dashes are cut to its outline only where the
+    # stroke is thicker than the shape. A square cap otherwise reaches past a
+    # circle's rim, and under an uneven scale a dash, as thick in pixels all
+    # round, reaches past the sides that are squashed.
+    var canvas = _canvas(Antialiasing.MEDIUM)
+    canvas.disable_fill()
+    canvas.stroke(Color.WHITE, 60)
+    canvas.stroke_alignment(StrokeAlign.INSIDE)
+    canvas.stroke_cap(StrokeCap.SQUARE)
+    canvas.stroke_dash(StrokeDash(8, 500))
+    canvas.circle((0, 0), 60)
+    canvas.stroke_cap(StrokeCap.FLAT)
+    canvas.stroke(thickness=20)
+    canvas.stroke_dash(StrokeDash(20, 12))
+    with canvas.transform(Transform(scale_x=0.25, scale_y=4)):
+        canvas.rectangle((0, 0), 80, 42)
+        canvas.circle((0, 0), 20)
+        # With a shadow past the shape, hard and then soft.
+        for blur in [0, 4]:
+            canvas.shadow(Color.RED, offset=Vector(40, 0), blur=blur)
+            canvas.rectangle((0, 0), 80, 42)
+            canvas.circle((0, 0), 20)
+    _assert_drawn_at_every_edge(canvas)
+
+
+def test_a_clip_changes_no_pixel_it_keeps() raises -> None:
+    # Everything drawn through a clip is cut to the clip's box before it is
+    # built. A rectangle on whole pixels keeps all of a pixel or none of it, so
+    # what it keeps must be exactly what is drawn without it.
+    for turn in [0.0, 0.5]:
+        for box in [(0, 0, 20, 10), (-24, 13, 8, 30), (31, -20, 6, 6)]:
+            var plain = _canvas(Antialiasing.MEDIUM)
+            with plain.transform(Transform(rotation=turn)):
+                _every_kind(plain)
+            var clipped = _canvas(Antialiasing.MEDIUM)
+            with clipped.clip(
+                Rectangle((box[0], box[1]), box[2], box[3])
+            ), clipped.transform(Transform(rotation=turn)):
+                _every_kind(clipped)
+            var want = plain.snapshot()
+            var got = clipped.snapshot()
+            for y in range(_H):
+                for x in range(_W):
+                    # The canvas's y points up from its middle.
+                    var from_x = abs(
+                        Float64(x) + 0.5 - _W / 2 - Float64(box[0])
+                    )
+                    var from_y = abs(
+                        _H / 2 - Float64(y) - 0.5 - Float64(box[1])
+                    )
+                    var inside = 2 * from_x < Float64(
+                        box[2]
+                    ) and 2 * from_y < Float64(box[3])
+                    assert_equal(
+                        got.pixel(x, y),
+                        want.pixel(x, y) if inside else Color.TRANSPARENT,
+                        String("turned ", turn, " at ", x, ", ", y),
+                    )
+
+
+def test_what_cannot_be_seen_is_not_prepared() raises -> None:
+    # Off each side, then on the surface but outside the clip.
+    var canvas = _canvas(Antialiasing.MEDIUM)
+    canvas.shadow(Color.BLACK, offset=Vector(2, -2), blur=4)
+    for at in [(200, 0), (-200, 0), (0, 200), (0, -200)]:
+        canvas.polygon((at[0], at[1]), (at[0] + 30, at[1]), (at[0], at[1] + 30))
+        canvas.text("Off", at)
+    with canvas.clip(Rectangle((-40, 0), 10, 10)):
+        canvas.polygon((20, 0), (50, 0), (20, 30))
+        # A shadow that shows, of a shape that doesn't.
+        canvas.shadow(offset=Vector(-60, 0))
+        canvas.polygon((20, -10), (50, -10), (20, 20))
+    ref backend = canvas._state._backend[]
+    var cmds = backend.buffer.commands.copy()
+    var mem = MemorySurface(_W, _H)
+    var frame = backend.cpu._prepare(
+        backend.resources,
+        mem.surface(),
+        cmds,
+        backend.buffer.clips,
+        backend.antialiasing,
+        1.0,
+        Transform(),
+        False,
+        False,
+    )
+    var last = len(cmds) - 1
+    var first = last - 9
+    for i in range(first, last):
+        ref p = frame.prepared[i]
+        var label = String("command ", i - first)
+        assert_true(p.misses(0, _H), label)
+        assert_false(p.pieces, label)
+        assert_false(p.shadow, label)
+    ref p = frame.prepared[last]
+    assert_false(p.misses(0, _H), "the shadow shows")
+    assert_true(p.shadow, "the shadow shows")
+    # The clip's 10 pixels and the margin of its box, and the blur's reach.
+    assert_true(
+        p.shadow.value().mask.width <= 16 + 2 * blur_reach(2.0),
+        "cut to the clip's box",
+    )
+    assert_false(p.pieces, "the shape doesn't")
+
+
+def test_a_box_past_any_whole_number_is_held() raises -> None:
+    # An `Int` holds no end of these boxes, and turning it into one is
+    # undefined.
+    var surface = PixelBox(0, 0, _W, _H)
+    var style = _ResolvedStyle()
+    var around = circle_command(Transform(), style, 0, 0, 1e30)
+    assert_true(meets(shape_box(around, Transform(), 1.0), surface))
+    var beside = circle_command(Transform(), style, 1e30, 0, 10)
+    assert_false(meets(shape_box(beside, Transform(), 1.0), surface))
+    # What has no box can be anywhere.
+    var nowhere = circle_command(Transform(), style, FloatLiteral.nan, 0, 10)
+    assert_true(meets(shape_box(nowhere, Transform(), 1.0), surface))
 
 
 def test_a_small_or_short_frame_draws_on_one_thread() raises -> None:

@@ -355,6 +355,50 @@ struct FilteredBetween(Program):
         canvas.rectangle((30, 0), 20, 20)
 
 
+struct Unseen[clipped: Bool](Program):
+    """One of each kind of command where none can be seen: right of the frame,
+    or on it but outside the clip."""
+
+    var image: Image
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.image = Image.solid(20, 20, Color(255, 0, 0))
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.WHITE)
+        comptime if Self.clipped:
+            with canvas.clip(Rectangle((-40, 0), 10, 10)):
+                self._draw(canvas, 20)
+        else:
+            self._draw(canvas, 100)
+
+    def _draw(self, mut canvas: Canvas, x: Float64) raises:
+        for inset in [False, True]:
+            with canvas.style(
+                shadow_enabled=True, shadow_blur=6, shadow_inset=inset
+            ):
+                canvas.rectangle((x, 0), 20, 20)
+                canvas.image(self.image, (x, 0), 20, 20)
+                canvas.text("Off", (x + 10, 0))
+                canvas.polygon((x, 0), (x + 20, 0), (x, 20))
+                canvas.fill(Gradient.linear(Color.RED, Color.BLUE))
+                canvas.circle((x, 0), 10)
+
+
+struct FilterInClip[seen: Bool](Program):
+    """A filter through a clip, on the frame or off it."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.WHITE)
+        with canvas.clip(Rectangle((20 if Self.seen else 200, 0), 20, 10)):
+            canvas.filter(Invert())
+
+
 struct ClearAfterDrawing(Program):
     """An opaque clear, a square, and an opaque clear."""
 
@@ -488,6 +532,41 @@ def test_a_filter_waits_for_the_frame() raises -> None:
     assert_equal(len(after.draws), 2)
     assert_true(after.draws[0].state.replaces, "the filter")
     assert_true(not after.draws[1].state.replaces, "the square after it")
+
+
+def test_what_cannot_be_seen_is_not_planned() raises -> None:
+    var off = _plan[Unseen[False]]()
+    assert_equal(off.draw_calls(), 0)
+    var outside = _plan[Unseen[True]]()
+    for i in range(len(off.segments)):
+        assert_equal(len(off.segments[i].uploads), 0)
+    for i in range(len(outside.segments)):
+        ref segment = outside.segments[i]
+        assert_equal(len(segment.uploads), 0)
+        for k in range(len(segment.draws)):
+            assert_true(
+                segment.draws[k].state.stencil != StencilUse.INSIDE,
+                "drew in the clip",
+            )
+
+
+def test_a_filter_shades_only_its_clips_box() raises -> None:
+    var plan = _plan[FilterInClip[True]]()
+    assert_equal(plan.pauses, 1)
+    var found = False
+    for k in range(len(plan.segments)):
+        ref segment = plan.segments[k]
+        for i in range(len(segment.draws)):
+            if segment.draws[i].state.replaces:
+                found = True
+                var box = _corners(segment, i)
+                assert_true(box[0] <= 60 and box[2] >= 80, "the clip's columns")
+                assert_true(box[1] <= 45 and box[3] >= 55, "the clip's rows")
+                assert_true(box[2] - box[0] <= 30, "too wide")
+                assert_true(box[3] - box[1] <= 20, "too tall")
+    assert_true(found, "no filter")
+    # One that nothing shows of doesn't read the frame back.
+    assert_equal(_plan[FilterInClip[False]]().pauses, 0)
 
 
 def test_only_a_clear_before_any_draw_is_the_segments_own() raises -> None:

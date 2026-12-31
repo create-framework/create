@@ -28,7 +28,9 @@ Each dash is then cut to the band the solid stroke covers
 (`dashes_within`), so a dashed stroke is the solid one with gaps: a dash
 as wide as the stroke would otherwise reach past a shape thinner than the
 stroke, past the end of a flat one, or past a corner where the middle is
-bevelled or rounded.
+bevelled or rounded. A rectangle's or a circle's are cut only where the
+shape is thinner than the stroke, so a square cap can reach a little past
+a circle's rim, and a dash under an uneven scale past a squashed side.
 
 The pattern's lengths are world units, scaled to device pixels as the
 thickness is (`pixel_scale`); `StrokeDash._resolved` has already turned a

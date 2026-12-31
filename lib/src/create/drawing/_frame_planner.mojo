@@ -76,6 +76,7 @@ from ._blur import (
     shadow_mask_key,
 )
 from ._shadow_cache import ShadowCache
+from ._bounds import clip_boxes, meets, shadow_box, shape_box
 from ._clip import _Clip
 from ._lower import (
     is_lowered,
@@ -88,7 +89,7 @@ from ._inset import inset_layer, inset_uncovered, interior_pieces
 from ._pieces import Pieces
 from ._pixel_box import PixelBox
 from ._surface import PlacedSurface
-from ._image_mapping import upright, upright_rect
+from ._image_mapping import mask_mapping, upright, upright_rect
 from ._interned_image import _InternedImage
 from ._tessellate import (
     MODE_SILHOUETTE,
@@ -329,6 +330,12 @@ struct FramePlanner(Movable):
     """The clip id the stencil holds and tests now, or 0 with the test
     off. Reset to 0 at the end of every frame, since the next frame's
     ids name different clips."""
+    var clip_boxes: List[PixelBox]
+    """A box round the pixels each clip of the frame keeps, in id order
+    (`_bounds.clip_boxes`)."""
+    var visible: PixelBox
+    """The pixels the command being planned can be seen on: the frame's, or
+    those of its clip's box."""
     var clip_depth: Int
     """How many levels of clips the stencil holds for `clip`: the value a
     pixel inside it holds, 0 with no clip."""
@@ -381,6 +388,8 @@ struct FramePlanner(Movable):
         self.height = 0
         self.scale = 1.0
         self.clip = 0
+        self.clip_boxes = List[PixelBox]()
+        self.visible = PixelBox(0, 0, 0, 0)
         self.clip_depth = 0
         self.tag = 0
         self.stencil_box = _EMPTY_BOX
@@ -400,6 +409,7 @@ struct FramePlanner(Movable):
         self.drawn = False
         self.tag = 0
         self.stencil_box = _EMPTY_BOX
+        self.visible = self._surface()
 
     def advance(
         mut self,
@@ -414,13 +424,23 @@ struct FramePlanner(Movable):
 
         It stops early, returning `False`, at a filter, which reads what is
         drawn before it: call it again with the frame's pixels in `frame`, as
-        top-down RGBA bytes, once the segments so far have drawn."""
+        top-down RGBA bytes, once the segments so far have drawn.
+
+        What can't be seen, off the frame or outside the box of its clip, is
+        left out before anything is built or uploaded for it."""
+        if self.next_command == 0:
+            self.clip_boxes = clip_boxes(
+                clips, Transform(), self.scale, self._surface()
+            )
         while self.next_command < len(cmds):
             ref c = cmds[self.next_command]
-            # A command that covers nothing under its transform is skipped
-            # before anything is set or aligned for it, as `CpuReplay._one`
-            # skips it.
-            if not covers_pixels(c):
+            self.visible = self._surface()
+            if c.clip != 0:
+                self.visible = self.clip_boxes[c.clip - 1]
+            # A command that covers nothing under its transform, or whose
+            # clip keeps nothing, is skipped before anything is set or
+            # aligned for it, as `CpuReplay` skips it.
+            if not covers_pixels(c) or self.visible.is_empty():
                 self.next_command += 1
                 continue
             if c.clip != self.clip:
@@ -442,6 +462,7 @@ struct FramePlanner(Movable):
             else:
                 self._command(c, images, text)
             self.next_command += 1
+        self.visible = self._surface()
         self._apply_clip(0, clips, images, text)
         self._end_segment()
         return True
@@ -480,13 +501,18 @@ struct FramePlanner(Movable):
         mut text: TextRenderer,
     ) raises:
         """Emit one command with its shadows, its stroke already aligned. The
-        blend state and clip are already set."""
+        blend state and clip are already set. The command and its outer shadow
+        are each checked against `visible` before anything is built for
+        them."""
         # The shadow shares the command's blend mode, so it joins the
         # same batch; an image's samples the image's own texture.
         if casts_outer_shadow(c):
             var sh = shadow_command(c, self.scale)
             var blur = shadow_blur_px(c, sh.transform, self.scale)
-            if blur == 0:
+            var box = shadow_box(sh, sh.transform, self.scale, blur)
+            if not meets(box, self.visible):
+                pass
+            elif blur == 0:
                 self._one(sh, images, text)
             elif blurs_analytically(sh):
                 emit_blurred_shadow(self.vertices, sh, self.scale)
@@ -497,10 +523,12 @@ struct FramePlanner(Movable):
             elif is_lowered(sh):
                 self._mask_shadow(
                     shape_shadow_mask(
-                        sh, sh.transform, self.scale, blur, self._surface()
+                        sh, sh.transform, self.scale, blur, self.visible
                     ),
                     c.paint.shadow_color,
                 )
+        if not meets(shape_box(c, c.transform, self.scale), self.visible):
+            return
         # Text and images are drawn with their inset shadow mixed in, as the
         # CPU builds them, in place of the command; see `_inset.mojo`.
         var inset = casts_inset_shadow(c)
@@ -514,7 +542,7 @@ struct FramePlanner(Movable):
                     shadow_transform(c, self.scale),
                     self.scale,
                     self.grid,
-                    self._surface(),
+                    self.visible,
                     text,
                     images,
                 )
@@ -535,7 +563,7 @@ struct FramePlanner(Movable):
                 shadow_transform(c, self.scale),
                 self.scale,
                 self.grid,
-                self._surface(),
+                self.visible,
             )
             if uncovered:
                 ref placed = uncovered.value()
@@ -646,10 +674,11 @@ struct FramePlanner(Movable):
 
     def _filter(mut self, c: RenderCommand, var pixels: List[UInt8]) raises:
         """A filter, given the frame's `pixels` so far as its shader's
-        source: the shader's colours for the whole frame uploaded as a
-        texture for this frame, and drawn over the frame as one quad with
-        blending off, so each pixel the clip keeps is replaced rather than
-        composited over."""
+        source: the shader's colours for the pixels it can be seen on
+        (`visible`) uploaded as a texture for this frame, and drawn over them
+        as one quad with blending off, so each pixel the clip keeps is
+        replaced rather than composited over."""
+        var box = self.visible
         var placed = placed_shader(c, c.transform)
         placed.source = _Source(
             pixels.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin](),
@@ -657,19 +686,21 @@ struct FramePlanner(Movable):
             self.height,
             _Transform32(c.transform),
         )
-        var rgba = self._shaded(placed, 0, 0, self.width, self.height)
+        var rgba = self._shaded(
+            placed, box.x0, box.y0, box.width(), box.height()
+        )
         _ = pixels^
         var before = self.state
         self._draw_with(before.replacing(), self.reference)
         var slot = self._frame_texture(
-            rgba^, self.width, self.height, TextureFormat.RGBA
+            rgba^, box.width(), box.height(), TextureFormat.RGBA
         )
         emit_silhouette_mask(
             self.vertices,
-            0.0,
-            0.0,
-            Float64(self.width),
-            Float64(self.height),
+            Float64(box.x0),
+            Float64(box.y0),
+            Float64(box.width()),
+            Float64(box.height()),
             Color.WHITE,
             MODE_TEXTURE,
             slot,
@@ -707,8 +738,8 @@ struct FramePlanner(Movable):
 
     def _shade_vertices(mut self, c: RenderCommand, first: Int) raises:
         """Turn the white fill vertices from `first` on into ones sampling
-        `c`'s shader, shaded over the device box they cover,
-        clamped to the `width` x `height` framebuffer."""
+        `c`'s shader, shaded over the part of the device box they cover that
+        can be seen (`visible`)."""
         var count = self.vertices.count()
         if count <= first:
             return
@@ -725,15 +756,21 @@ struct FramePlanner(Movable):
             hi_x = max(hi_x, x)
             lo_y = min(lo_y, y)
             hi_y = max(hi_y, y)
-        var x0 = max(Int(floor(lo_x)), 0)
-        var y0 = max(Int(floor(lo_y)), 0)
-        var x1 = min(Int(ceil(hi_x)), self.width)
-        var y1 = min(Int(ceil(hi_y)), self.height)
-        if x1 <= x0 or y1 <= y0:
-            # Off the framebuffer: the white vertices draw nothing there.
+        # Within the frame first, so the ends are numbers an `Int` holds.
+        var box = PixelBox(
+            Int(max(floor(lo_x), 0.0)),
+            Int(max(floor(lo_y), 0.0)),
+            Int(min(ceil(hi_x), Float64(self.width))),
+            Int(min(ceil(hi_y), Float64(self.height))),
+        ).clipped(self.visible)
+        if box.is_empty():
+            # Off the framebuffer, or all of it clipped away: the white
+            # vertices draw nothing there.
             return
-        var w = x1 - x0
-        var h = y1 - y0
+        var x0 = box.x0
+        var y0 = box.y0
+        var w = box.width()
+        var h = box.height()
         var rgba = self._shaded(placed_shader(c, c.transform), x0, y0, w, h)
         var slot = self._frame_texture(rgba^, w, h, TextureFormat.RGBA)
         debug_assert(
@@ -782,9 +819,14 @@ struct FramePlanner(Movable):
             ref level = clips[chain[len(chain) - depth] - 1]
             self._draw_with(self.state.using(StencilUse.RAISE), depth - 1)
             if level.invert:
-                var w = Float64(self.width)
-                var h = Float64(self.height)
-                self.vertices.quad(0.0, 0.0, w, 0.0, w, h, 0.0, h, Color.WHITE)
+                # Its box is its parent's, which holds every pixel at
+                # `depth - 1`.
+                ref box = self.clip_boxes[chain[len(chain) - depth] - 1]
+                var x0 = Float64(box.x0)
+                var y0 = Float64(box.y0)
+                var x1 = Float64(box.x1)
+                var y1 = Float64(box.y1)
+                self.vertices.quad(x0, y0, x1, y0, x1, y1, x0, y1, Color.WHITE)
                 self._draw_with(self.state.using(StencilUse.LOWER), depth)
             # A region whose transform can't be undone covers nothing, as
             # `CpuReplay._one` skips it for the CPU's clip rows.
@@ -1021,6 +1063,13 @@ struct FramePlanner(Movable):
             return
         comptime inv = 1.0 / Float64(ATLAS_SIZE)
         for ref g in placed:
+            # A glyph no one sees is neither packed nor uploaded.
+            var box = PixelBox(g.x, g.y, g.x + g.width, g.y + g.height)
+            if not upright:
+                var to = mask_mapping(glyphs, g.x, g.y, g.width, g.height)
+                box = PixelBox(to.x0, to.y0, to.x1, to.y1)
+            if box.clipped(self.visible).is_empty():
+                continue
             if not _fits_atlas(g):
                 self._large_glyph(
                     g, text, glyphs, upright, text_style.text_color
@@ -1233,7 +1282,7 @@ struct FramePlanner(Movable):
                     c.transform,
                     images[image.image].pixels[].unsafe_ptr(),
                     blur,
-                    self._surface(),
+                    self.visible,
                 ),
                 c.paint.fill_color,
             )
@@ -1241,7 +1290,7 @@ struct FramePlanner(Movable):
         var r = upright_rect(
             c.transform, image.center.x, image.center.y, image.w, image.h
         )
-        var needed = ShadowPart.needed(r, self._surface(), blur)
+        var needed = ShadowPart.needed(r, self.visible, blur)
         if needed.box.is_empty():
             return
         var sigma = Float64(blur) / 2.0
