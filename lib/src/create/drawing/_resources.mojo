@@ -81,15 +81,25 @@ struct Resources(Movable):
             pass  # unreachable: a still picture's images never expire
 
     def expire_images(mut self) raises -> List[Int]:
-        """Advance the frame clock and drop every image no render has used
-        for `IMAGE_KEEP_FRAMES` frames, returning their ids so a GPU present
-        can delete their textures. Runs after the frame has been replayed
-        and captured, so nothing still refers to what it drops."""
-        self.frame += 1
+        """Drop every image this frame didn't render that the program no
+        longer holds, and every one no render has used for
+        `IMAGE_KEEP_FRAMES` frames, returning their ids so a GPU present can
+        delete their textures, and advance the frame clock. Runs after the
+        frame has been replayed and captured, so nothing still refers to what
+        it drops.
+
+        An image this frame rendered stays even when the program has dropped
+        it, since a still picture's commands hold only its id
+        (`keep_image`)."""
         var expired = List[Int]()
         for id in self.images:
-            if self.frame - self.images[id].last_used > IMAGE_KEEP_FRAMES:
+            ref image = self.images[id]
+            var unused = self.frame - image.last_used
+            if unused >= IMAGE_KEEP_FRAMES or (
+                unused > 0 and not image.is_held_elsewhere()
+            ):
                 expired.append(id)
+        self.frame += 1
         for id in expired:
             var image = self.images.pop(id)
             if (
