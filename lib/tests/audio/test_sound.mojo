@@ -64,6 +64,13 @@ def test_from_samples_clips_out_of_range() raises -> None:
     assert_equal(s._samples[][1], -32767)
 
 
+def test_from_samples_takes_nan_as_silence() raises -> None:
+    var zero: Float64 = 0
+    var s = Sound.from_samples([zero / zero, 1.0])
+    assert_equal(s._samples[][0], 0)
+    assert_equal(s._samples[][1], 32767)
+
+
 def test_from_samples_defaults() raises -> None:
     var data: List[Float64] = [0.0, 0.0]
     var s = Sound.from_samples(data)

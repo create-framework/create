@@ -49,7 +49,7 @@ def from_samples(
 ) -> Self
 ```
 
-A sound of `samples`, from `-1.0` to `1.0`, such as a synthesized waveform. With more than one channel they interleave, a sample of each channel to a frame: left, right, left, right for stereo. A sample outside the range is clipped to it.
+A sound of `samples`, from `-1.0` to `1.0`, such as a synthesized waveform. With more than one channel they interleave, a sample of each channel to a frame: left, right, left, right for stereo. A sample outside the range is clipped to it, and NaN is silent.
 
 The program stops unless `channels` and `sample_rate` are more
 than 0 and `samples` holds whole frames.

@@ -100,6 +100,19 @@ def main():
             _ = audio.loop(Sound.from_samples(samples), at=nan[DType.float64]())
         except:
             pass
+    elif which.startswith("nan-speed"):
+        try:
+            var audio = Audio()
+            var sound = Sound.from_samples(samples)
+            var speed = nan[DType.float64]()
+            if which == "nan-speed-play":
+                _ = audio.play(sound, speed=speed)
+            elif which == "nan-speed-loop":
+                _ = audio.loop(sound, speed=speed)
+            else:
+                audio.set_speed(audio.loop(sound), speed)
+        except:
+            pass
     elif which == "spectrum-bands":
         try:
             var audio = Audio()
