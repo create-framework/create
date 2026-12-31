@@ -107,7 +107,8 @@ int wrapped(int i, int n) {
     return i >= 0 ? i % n : n - 1 - (-1 - i) % n;
 }
 
-// An image fill: `_image_fill.mojo`'s `_ImageFill._sample`, term for term.
+// An image fill: `_image_fill.mojo`'s `_ImageFill._sample`, term for term;
+// and, as `cover`, an image drawn by `canvas.image`.
 // Bilinear by hand between the four nearest texels rather than through
 // a repeating sampler: a slot has one sampler for the whole draw, and the same
 // image may be drawn clamped by `canvas.image` in the same batch.
@@ -220,7 +221,14 @@ void main() {
             : texture(u_atlas, v_uv).r;
         frag_color = vec4(v_color.rgb, v_color.a * coverage);
     } else if (v_mode < 2.5) {
-        frag_color = v_color * image_texel(v_shape.x, v_uv);
+        // An image (`v_shape.y` 1) is mixed premultiplied, as an image fill
+        // is: the sampler would mix in the colour of transparent texels,
+        // often black, and darken its edges. Pixels made for this frame lie
+        // texel on pixel, so the sampler reads each one whole.
+        vec2 size = image_size(v_shape.x);
+        frag_color = v_color * (v_shape.y > 0.5
+            ? image_fill(v_uv * size, v_shape.x, true, size)
+            : image_texel(v_shape.x, v_uv));
     } else if (v_mode < 3.5) {
         // An upright glyph too large for the atlas (`v_shape.y` 1) reads its
         // texel whole, as one in the atlas does.
