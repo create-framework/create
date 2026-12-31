@@ -466,9 +466,8 @@ def blend_rgba[
     """`src` with `other` blended into it by `mode`, as the canvas's image
     blit blends a texel: its alpha times `opacity` as the canvas fades it,
     then `Color.over` under `NORMAL` and `_blend_lanes` under any other
-    mode. `other` is placed so that the two images' centre pixels, column
-    `width // 2` and `other_width // 2` and likewise for rows, coincide, as
-    `canvas.image` centres it; what of it falls outside `src` is cut off."""
+    mode. `other` is centred as `canvas.image` centres it, half a pixel
+    rounding right and down; what of it falls outside `src` is cut off."""
     var out = PixelBuffer(_width=width, _height=height)
     var dst = out._data.unsafe_ptr()
     if width == 0 or height == 0:
@@ -476,8 +475,8 @@ def blend_rgba[
     unsafe_memcpy(dest=dst, src=src, count=width * height * 4)
     # Where `other`'s top-left pixel lands, and the rows and columns of
     # `src` it covers.
-    var left = width // 2 - other_width // 2
-    var top = height // 2 - other_height // 2
+    var left = (width - other_width + 1) // 2
+    var top = (height - other_height + 1) // 2
     var x_lo = max(left, 0)
     var x_hi = min(left + other_width, width)
     var y_lo = max(top, 0)
