@@ -25,7 +25,8 @@ that is already normalised.
 
 from ._not_on_gpu import refuse_float64_on_gpu
 from .number import Number, Number32, NumberOf
-from std.math import sin, cos, pow, clamp
+from .functions import _clamped
+from std.math import sin, cos, pow
 from .constants import PI, TAU
 
 
@@ -171,7 +172,8 @@ def ease(curve: Easing, t: Number) -> Float64:
 
     The `BACK` and `ELASTIC` curves deliberately leave 0..1 in the *middle* of
     their run, overshooting the target before settling. Anything consuming the
-    result as a colour channel or an index has to clamp it.
+    result as a colour channel or an index has to clamp it. A `t` of NaN gives
+    NaN.
     """
     refuse_float64_on_gpu["ease"]()
     return _ease(curve, t)
@@ -184,11 +186,12 @@ def ease[_float32: Bool = True](curve: Easing, t: Number32) -> Float32:
 
 def _ease[dtype: DType, //](curve: Easing, t: NumberOf[dtype]) -> Scalar[dtype]:
     comptime assert dtype.is_floating_point(), "a curve is a float"
-    var x = clamp(t._value, 0.0, 1.0)
+    var x = _clamped(t._value, 0.0, 1.0)
 
     # Every curve keeps the endpoints. Answered here, since rounding leaves
-    # some of the formulas just beside 0 or 1 there.
-    if x == 0.0 or x == 1.0:
+    # some of the formulas just beside 0 or 1 there. NaN is answered here too,
+    # since `pow` gives infinity for it.
+    if not 0.0 < x < 1.0:
         return x
 
     if curve == Easing.LINEAR:
