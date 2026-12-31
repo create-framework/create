@@ -5,7 +5,8 @@ Reached through `from create import *`, or by name from `create.math`.
 
 from ._not_on_gpu import refuse_float64_on_gpu
 from .number import Number, Number32, NumberOf
-from std.math import floor, clamp
+from .functions import _clamped
+from std.math import floor
 from .constants import PI
 
 
@@ -85,7 +86,8 @@ def inverse_lerp[
 
 def smoothstep(edge0: Number, edge1: Number, x: Number) -> Float64:
     """Like `inverse_lerp`, but clamped to 0..1 and eased at both ends: the usual
-    choice for a transition that should not start or stop abruptly."""
+    choice for a transition that should not start or stop abruptly. With both
+    edges the same it steps from 0 to 1 there. NaN gives NaN."""
     refuse_float64_on_gpu["smoothstep"]()
     return _smoothstep(edge0, edge1, x)
 
@@ -103,7 +105,11 @@ def _smoothstep[
     dtype
 ]:
     var start = edge0._value
-    var t = clamp((x._value - start) / (edge1._value - start), 0.0, 1.0)
+    # Edges in the same place make a step, which has reached 1 at the edge.
+    # Dividing gives NaN there, and infinity to either side.
+    if x._value == start and edge1._value == start:
+        return 1.0
+    var t = _clamped((x._value - start) / (edge1._value - start), 0.0, 1.0)
     return t * t * (3.0 - 2.0 * t)
 
 

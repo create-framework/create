@@ -1,5 +1,6 @@
 from .number import Number
-from std.math import floor, clamp
+from .functions import _clamped
+from std.math import floor
 
 from .point import Point
 from .random import Random
@@ -91,7 +92,7 @@ struct Noise(Copyable, Movable, Writable):
 
     def at(self, x: Number) -> Float64:
         """The field along a line: a value that wanders smoothly as `x` (a
-        time, say) moves."""
+        time, say) moves. NaN or infinity gives NaN, as in the other two."""
         return self._layered[1](Float64(x) / self._feature_size, 0.0, 0.0)
 
     def at(self, position: Point) -> Float64:
@@ -148,7 +149,7 @@ struct Noise(Copyable, Movable, Writable):
             weight_sum += weight
             weight *= self._falloff
             frequency *= 2.0
-        return clamp(0.5 + 0.5 * total / weight_sum, 0.0, 1.0)
+        return _clamped(0.5 + 0.5 * total / weight_sum, 0.0, 1.0)
 
     @staticmethod
     def _fade(t: Float64) -> Float64:

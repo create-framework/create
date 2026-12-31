@@ -4,6 +4,7 @@ from std.testing import (
     assert_equal,
     assert_almost_equal,
 )
+from std.math import isnan
 from create.math.noise import Noise
 from create.math.point import Point
 
@@ -27,6 +28,16 @@ def test_different_seed_different_field() raises -> None:
         if a.at(p) != b.at(p):
             differing += 1
     assert_true(differing > 90, "differing=" + String(differing))
+
+
+def test_nan_and_infinity_give_nan() raises -> None:
+    var noise = Noise(42)
+    var zero: Float64 = 0
+    for x in [zero / zero, 1 / zero, -1 / zero]:
+        assert_true(isnan(noise.at(x)))
+        assert_true(isnan(noise.at(Point(x, 0.5))))
+        assert_true(isnan(noise.at(Point(0.5, x))))
+        assert_true(isnan(noise.at(Point(0.5, 0.5), x)))
 
 
 def _check_range(name: String, low: Float64, high: Float64) raises -> None:

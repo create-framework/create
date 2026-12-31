@@ -64,7 +64,7 @@ def __init__(
 def at(self, x: Number) -> Float64
 ```
 
-The field along a line: a value that wanders smoothly as `x` (a time, say) moves.
+The field along a line: a value that wanders smoothly as `x` (a time, say) moves. NaN or infinity gives NaN, as in the other two.
 
 ```mojo
 def at(self, position: Point) -> Float64

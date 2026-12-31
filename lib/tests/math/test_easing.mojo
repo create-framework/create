@@ -5,6 +5,7 @@ from std.testing import (
     assert_true,
 )
 from create.math.easing import Easing, ease
+from std.math import isnan
 
 
 # --- ease: endpoints ---------------------------------------------------------
@@ -42,6 +43,13 @@ def test_ease_every_curve_starts_at_zero() raises -> None:
     for curve in _all_curves():
         assert_equal(ease(curve, 0.0), 0.0)
         assert_equal(ease(curve, Float32(0)), 0.0)
+
+
+def test_ease_every_curve_passes_nan_through() raises -> None:
+    var zero: Float64 = 0
+    for curve in _all_curves():
+        assert_true(isnan(ease(curve, zero / zero)))
+        assert_true(isnan(ease(curve, Float32(zero / zero))))
 
 
 def test_ease_every_curve_ends_at_one() raises -> None:

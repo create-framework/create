@@ -198,10 +198,21 @@ def test_inverse_lerp_degenerate_equal_range_away_from_value() raises -> None:
 
 
 def test_smoothstep_degenerate_equal_edges() raises -> None:
-    # clamp(nan, 0, 1) resolves to the upper bound in this implementation
+    # A step, which has reached 1 at the edge itself.
     assert_equal(smoothstep(3.0, 3.0, 3.0), 1.0)
     assert_equal(smoothstep(3.0, 3.0, 5.0), 1.0)
     assert_equal(smoothstep(3.0, 3.0, 1.0), 0.0)
+    assert_equal(smoothstep(Float32(3), 3, 3), 1.0)
+
+
+def test_smoothstep_passes_nan_through() raises -> None:
+    var zero: Float64 = 0
+    var nan = zero / zero
+    assert_true(isnan(smoothstep(0, 1, nan)))
+    assert_true(isnan(smoothstep(nan, 1, 0.5)))
+    assert_true(isnan(smoothstep(0, nan, 0.5)))
+    assert_true(isnan(smoothstep(3, 3, nan)))
+    assert_true(isnan(smoothstep(Float32(0), 1, Float32(nan))))
 
 
 def test_wrap_by_zero() raises -> None:

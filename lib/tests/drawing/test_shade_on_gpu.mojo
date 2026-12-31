@@ -142,7 +142,7 @@ def test_a_translucent_tint() raises -> None:
     _check("small and tinted", _placed(waves, tint), 0, 0, 9, 5)
 
 
-comptime _FUNCTIONS = 35
+comptime _FUNCTIONS = 37
 
 
 @fieldwise_init
@@ -167,6 +167,8 @@ struct _Maths(Shader):
             ceiling(x * 5) / 5,
             clamp(x, 0.2, 0.5),
             x if is_nan(clamp(sqrt(-x), 0, 1)) else Float32(0),
+            x if is_nan(smoothstep(Float32(0), 1, sqrt(-x))) else Float32(0),
+            x if is_nan(ease(Easing.OUT_BOUNCE, sqrt(-x))) else Float32(0),
             Float32(1) if is_nan(x) else x,
             Float32(1) if is_infinite(x) else x,
             x if is_finite(x) else Float32(0),
