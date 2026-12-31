@@ -350,6 +350,51 @@ def test_save_of_a_sound_the_format_cannot_hold_raises() raises -> None:
     raise Error("expected Sound.save to raise")
 
 
+def _assert_ogg_refused(sound: Sound, reason: String) raises -> None:
+    var path = _scratch("refused.ogg")
+    with assert_raises(
+        contains=String(
+            "Sound.save: cannot encode the sound (", reason, "): ", path
+        )
+    ):
+        sound.save(path)
+    assert_false(exists(path))
+    assert_equal(len(partial_files(path)), 0)
+
+
+def test_save_as_ogg_past_its_limits_raises() raises -> None:
+    # libsndfile opens these files, then crashes closing them.
+    var rate = "OGG holds at most 200000 samples a second, got "
+    var mono = List[Float64](length=100, fill=0.5)
+    _assert_ogg_refused(
+        Sound.from_samples(mono, sample_rate=384000), rate + "384000"
+    )
+    _assert_ogg_refused(
+        Sound.from_samples(mono, sample_rate=200001), rate + "200001"
+    )
+    _assert_ogg_refused(
+        Sound.from_samples(List[Float64](), sample_rate=384000),
+        rate + "384000",
+    )
+    var channels = "OGG holds at most 255 channels, got "
+    for count in [256, 300]:
+        var samples = List[Float64](length=count * 10, fill=0.5)
+        _assert_ogg_refused(
+            Sound.from_samples(samples, channels=count),
+            String(channels, count),
+        )
+
+
+def test_save_as_ogg_at_its_limits() raises -> None:
+    var samples = List[Float64](length=255 * 100, fill=0.5)
+    var path = _scratch("limits.ogg")
+    Sound.from_samples(samples, channels=255, sample_rate=200000).save(path)
+    var saved = Sound.load(path)
+    assert_equal(saved.channels(), 255)
+    assert_equal(saved.sample_rate(), 200000)
+    assert_equal(saved.frame_count(), 100)
+
+
 def test_save_keeps_the_extremes() raises -> None:
     var samples: List[Float64] = [-1.0, 1.0, 0.0]
     var path = _scratch("extremes.wav")

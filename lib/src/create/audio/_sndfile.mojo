@@ -28,6 +28,9 @@ comptime _OFF_FORMAT = 16
 comptime _CHUNK_FRAMES = 4096
 """How many frames are read or written in one call. libvorbis encodes all of
 a call's frames on the stack, so a long sound in one call overflows it."""
+comptime _VORBIS_MAX_CHANNELS = 255
+comptime _VORBIS_MAX_SAMPLE_RATE = 200000
+"""The most libvorbis encodes, in samples a second."""
 
 # `SF_INFO.format`: a container's major format with an encoding's subtype.
 comptime _SF_FORMAT_WAV: Int32 = 0x010000
@@ -153,6 +156,25 @@ struct SndFile:
         for a 16-bit file, so every sample of a WAV or FLAC is kept. Its
         MP3 encoder garbles 16-bit stereo samples written as integers.
         """
+        # `sf_open` accepts a sound Vorbis can't hold. The first write then
+        # fails, and `sf_close` crashes on the encoder that never started.
+        if format & _SF_FORMAT_CONTAINER == _SF_FORMAT_OGG:
+            if channels > _VORBIS_MAX_CHANNELS:
+                raise Error(
+                    "cannot encode the sound (OGG holds at most ",
+                    _VORBIS_MAX_CHANNELS,
+                    " channels, got ",
+                    channels,
+                    ")",
+                )
+            if sample_rate > _VORBIS_MAX_SAMPLE_RATE:
+                raise Error(
+                    "cannot encode the sound (OGG holds at most ",
+                    _VORBIS_MAX_SAMPLE_RATE,
+                    " samples a second, got ",
+                    sample_rate,
+                    ")",
+                )
         var info = List[UInt8](length=_SF_INFO_SIZE, fill=0)
         var base = info.unsafe_ptr()
         base.unsafe_offset(_OFF_SAMPLERATE).unsafe_bitcast[Int32]()[] = Int32(
