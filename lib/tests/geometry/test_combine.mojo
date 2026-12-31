@@ -524,5 +524,37 @@ def test_pieces_lying_on_each_other_add_their_windings() raises -> None:
         assert_equal(piece.winding_a, -2 * piece.winding_b)
 
 
+def test_a_shape_with_a_point_out_of_reach_encloses_nothing() raises -> None:
+    var good = _square(0, 0, 2)
+    # The last two are finite, but the products of their distances are not.
+    for far in [
+        FloatLiteral.infinity,
+        -FloatLiteral.infinity,
+        FloatLiteral.nan,
+        1e308,
+        1e160,
+    ]:
+        var bad = Shape(Path((0, 0)).lines_to([(far, 0), (1, 1)]))
+        assert_almost_equal(good.merge(bad).area(), 4.0)
+        assert_almost_equal(bad.merge(good).area(), 4.0)
+        assert_almost_equal(good.xor(bad).area(), 4.0)
+        assert_almost_equal(good.subtract(bad).area(), 4.0)
+        assert_equal(bad.subtract(good).area(), 0.0)
+        assert_equal(good.clip(bad).area(), 0.0)
+        assert_equal(bad.merge(bad).area(), 0.0)
+        assert_almost_equal(good.merge(Circle((0, 0), far)).area(), 4.0)
+
+
+def test_shapes_too_small_to_measure_combine_into_nothing() raises -> None:
+    for size in [0.0, 5e-324, 1e-310, 1e-160]:
+        var a = Shape(Path((0, 0)).lines_to([(size, 0), (size, size)]))
+        var b = Shape(Path((0, 0)).lines_to([(size, 0), (0, size)]))
+        assert_equal(a.xor(b).area(), 0.0)
+        assert_almost_equal(a.merge(_square(0, 0, 2)).area(), 4.0)
+    # A little larger, they combine as any others do.
+    var tiny = Circle((1e-130, 0), 1e-130).merge(Circle((0, 0), 1e-130))
+    assert_equal(len(tiny._outlines), 1)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

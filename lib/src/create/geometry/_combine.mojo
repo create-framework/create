@@ -34,9 +34,12 @@ lines.
 Outer loops run counter-clockwise and holes clockwise, and loops only
 touch, never cross, so the even-odd and nonzero rules fill the result
 alike.
+
+A region with a point that is infinite or not a number, or too far out to
+multiply with, encloses nothing here, as it draws nothing.
 """
 
-from std.math import atan2, max, min
+from std.math import atan2, isfinite, max, min
 from create.math import Point, Vector
 from .bezier import Bezier, _INTERSECT_PRECISION
 from .curve import Curve
@@ -657,9 +660,24 @@ def _power_of_two_near(x: Float64) -> Float64:
     return p
 
 
+def _is_in_reach(flat: _Flat) -> Bool:
+    """Whether the overlay can work with every point of `flat`: the products
+    of two distances between such points, summed in pairs, are finite."""
+    for p in flat.rings.points:
+        if not isfinite(Vector(p).magnitude_squared() * 8.0):
+            return False
+    return True
+
+
 def _overlay(a: _Flat, b: _Flat) -> _Overlay:
     """`a` and `b` split where they cross and merged where they lie on
     each other; see the module's docstring."""
+    # Out of reach, no grid fits the points, and cuts that are not a number
+    # would be split at for ever.
+    if not _is_in_reach(a):
+        return _overlay(_Flat(even_odd=False), b)
+    if not _is_in_reach(b):
+        return _overlay(a, _Flat(even_odd=False))
     # Snap to a grid about 1e-10 of the shapes' size, the size of the box
     # around them both, so shapes far from the origin are snapped as
     # finely as shapes near it. The grid is never finer than a few steps
@@ -675,7 +693,9 @@ def _overlay(a: _Flat, b: _Flat) -> _Overlay:
         lo = Point(min(lo.x, p.x), min(lo.y, p.y))
         hi = Point(max(hi.x, p.x), max(hi.y, p.y))
     var size = max(hi.x - lo.x, hi.y - lo.y)
-    if not (size > 0.0):
+    # Smaller than this, the product of two distances rounds to 0, and where
+    # edges cross can't be worked out.
+    if size < 1e-140:
         return _Overlay()
     var largest = max(max(abs(lo.x), abs(lo.y)), max(abs(hi.x), abs(hi.y)))
     var grid = max(

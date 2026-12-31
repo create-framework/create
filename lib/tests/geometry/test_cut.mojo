@@ -266,5 +266,14 @@ def test_cut_along_an_edge_cuts_nothing() raises -> None:
     assert_true(left.area() == 0.0 or right.area() == 0.0)
 
 
+def test_cutting_with_a_point_out_of_reach_cuts_nothing_off() raises -> None:
+    for far in [FloatLiteral.infinity, FloatLiteral.nan, 1e308, 1e160]:
+        var whole = _square().cut(Line((-80, 0), (far, 0)))
+        assert_almost_equal(whole[0].area() + whole[1].area(), 10000.0)
+        assert_equal(len(whole[0]._outlines) + len(whole[1]._outlines), 1)
+        var none = Circle((0, 0), far).cut(Line((-80, 0), (80, 0)))
+        assert_equal(none[0].area() + none[1].area(), 0.0)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
