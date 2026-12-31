@@ -432,6 +432,10 @@ def test_blend_at_opacity_zero_keeps_this_image() raises -> None:
     var base = _patterned(4, 4, 5, alpha=False)
     var other = _patterned(4, 4, 6, alpha=False)
     _assert_same_pixels(base.blend(other, BlendMode.SCREEN, opacity=0.0), base)
+    var zero: Float64 = 0
+    _assert_same_pixels(
+        base.blend(other, BlendMode.SCREEN, opacity=zero / zero), base
+    )
 
 
 def test_blend_centres_the_other_image_as_drawing_does() raises -> None:

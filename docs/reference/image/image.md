@@ -288,8 +288,8 @@ of the two, column `width() // 2` of this image and column
 Outside `other`, the pixels are this image's; what of `other` falls
 outside this image is cut off. Each pixel follows `BlendMode`'s
 formula, the one drawing uses, and `opacity` fades `other` as the
-style's `opacity` fades an image: 1 blends it fully, and 0 leaves
-this image as it is.
+style's `opacity` fades an image: 1 blends it fully, and 0, or NaN,
+leaves this image as it is.
 
 Where this image is transparent, `other` shows as it is in every
 mode, so an opaque `other` fills a sprite's transparent background.
