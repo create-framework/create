@@ -147,13 +147,39 @@ def test_fill_triangle_zero_height_paints_nothing() raises -> None:
             assert_equal(mem.pixel(col, row).alpha, 0)
 
 
-def test_fill_triangle_zero_width_paints_a_thin_column() raises -> None:
+def test_fill_triangle_zero_width_paints_nothing() raises -> None:
     var mem = MemorySurface(8, 8)
-    fill_triangle(mem.surface(), 3.0, 1.0, 3.0, 6.0, 3.0, 3.0, Color.WHITE)
-    for row in range(1, 7):
-        assert_equal(mem.pixel(3, row), Color.WHITE)
-    assert_equal(mem.pixel(2, 3).alpha, 0)
-    assert_equal(mem.pixel(4, 3).alpha, 0)
+    fill_triangle(mem.surface(), 3.5, 1.0, 3.5, 6.0, 3.5, 3.0, Color.WHITE)
+    for row in range(8):
+        for col in range(8):
+            assert_equal(mem.pixel(col, row).alpha, 0)
+
+
+def test_triangles_sharing_an_edge_paint_each_pixel_once() raises -> None:
+    # A square cut in four about its middle, its corners and its middle on
+    # pixel corners and then on pixel centres, where every edge runs through
+    # the centres of the pixels along it.
+    var ink = Color(255, 255, 255, 128)
+    for offset in [0.0, 0.5]:
+        var lo = 2.0 + offset
+        var hi = 12.0 + offset
+        var middle = 7.0 + offset
+        var xs: List[Float64] = [lo, hi, hi, lo]
+        var ys: List[Float64] = [lo, lo, hi, hi]
+        var mem = MemorySurface(16, 16)
+        for i in range(4):
+            var j = (i + 1) % 4
+            fill_triangle(
+                mem.surface(), xs[i], ys[i], xs[j], ys[j], middle, middle, ink
+            )
+        for row in range(16):
+            for col in range(16):
+                var inside = 2 <= row < 12 and 2 <= col < 12
+                assert_equal(
+                    mem.pixel(col, row).alpha,
+                    UInt8(128 if inside else 0),
+                    String("at ", col, ", ", row, " offset ", offset),
+                )
 
 
 def test_fill_triangle_collinear_vertices_do_not_crash() raises -> None:
@@ -190,8 +216,8 @@ def _brute_triangle[
     y3: Float64,
     c: Color,
 ):
-    """The retired per-pixel half-plane test, kept only as the reference
-    that `fill_triangle`'s scanline rewrite is bounded against."""
+    """A per-pixel half-plane test, sampled at pixel centres: the reference
+    `fill_triangle` is bounded against."""
     var W = s.width
     var H = s.height
     var min_x = max(Int(min(x1, min(x2, x3))), 0)
@@ -200,15 +226,11 @@ def _brute_triangle[
     var max_y = min(Int(max(y1, max(y2, y3))), H - 1)
     for row in range(min_y, max_y + 1):
         for col in range(min_x, max_x + 1):
-            var d1 = (x2 - x1) * (Float64(row) - y1) - (y2 - y1) * (
-                Float64(col) - x1
-            )
-            var d2 = (x3 - x2) * (Float64(row) - y2) - (y3 - y2) * (
-                Float64(col) - x2
-            )
-            var d3 = (x1 - x3) * (Float64(row) - y3) - (y1 - y3) * (
-                Float64(col) - x3
-            )
+            var x = Float64(col) + 0.5
+            var y = Float64(row) + 0.5
+            var d1 = (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1)
+            var d2 = (x3 - x2) * (y - y2) - (y3 - y2) * (x - x2)
+            var d3 = (x1 - x3) * (y - y3) - (y1 - y3) * (x - x3)
             var has_neg = (d1 < 0.0) or (d2 < 0.0) or (d3 < 0.0)
             var has_pos = (d1 > 0.0) or (d2 > 0.0) or (d3 > 0.0)
             if not (has_neg and has_pos):
@@ -219,9 +241,8 @@ def _assert_dilation_bound(
     a: MemorySurface, b: MemorySurface, bound: Int
 ) raises:
     """Every ink pixel in `a` has an ink pixel in `b` within `bound` in
-    Chebyshev distance, and vice versa — the same tolerance
-    `test_gpu_parity.mojo` applies across backends, applied here across the
-    old and new triangle rasterisers."""
+    Chebyshev distance, and vice versa: the same tolerance
+    `test_gpu_parity.mojo` applies across backends."""
     var W = a.width
     var H = a.height
     for row in range(H):
@@ -248,7 +269,7 @@ def _assert_dilation_bound(
                 assert_true(found)
 
 
-def test_fill_triangle_matches_the_old_half_plane_test_within_one_pixel() raises -> (
+def test_fill_triangle_matches_a_half_plane_test_within_one_pixel() raises -> (
     None
 ):
     var triangles = List[

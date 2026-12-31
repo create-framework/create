@@ -1125,89 +1125,13 @@ def fill_triangle[
     y3: Float64,
     c: FillPaint,
 ):
-    """Fill a device-space triangle by scanline span.
-
-    Vertices are sorted by y into a top-to-bottom chain; each integer row
-    between them intersects the long edge (top to bottom vertex) and
-    whichever short edge is active for that row (top-to-mid, then
-    mid-to-bottom), giving one `fill_span` per row instead of a per-pixel
-    three-edge sign test. The split at the mid vertex is exact (each row
-    is produced by exactly one of the two sub-loops), so a horizontal top
-    or bottom edge (mid vertex level with an end) degenerates cleanly by
-    skipping the sub-loop whose edge has zero height, rather than dividing
-    by zero. This is not bit-exact with the old per-pixel test: an edge
-    pixel may land in a different column, which is why the gate for this
-    change is `test_gpu_parity.mojo` and a dilation-bound comparison against
-    the retired algorithm, not byte equality.
+    """Fill a device-space triangle by pixel centre: `fill_quad` with the
+    first corner repeated, so it follows the same half-open rule, and
+    triangles sharing an edge, or a triangle and a quad, composite it once.
     """
-    var W = s.width
-
-    var ax = x1
-    var ay = y1
-    var bx = x2
-    var by = y2
-    var cx = x3
-    var cy = y3
-    if ay > by:
-        var tx = ax
-        var ty = ay
-        ax = bx
-        ay = by
-        bx = tx
-        by = ty
-    if by > cy:
-        var tx = bx
-        var ty = by
-        bx = cx
-        by = cy
-        cx = tx
-        cy = ty
-    if ay > by:
-        var tx = ax
-        var ty = ay
-        ax = bx
-        ay = by
-        bx = tx
-        by = ty
-
-    if cy == ay:
-        return  # Zero-height triangle: nothing to paint.
-
-    var long_dy = cy - ay
-
-    if by > ay:
-        var r0 = max(Int(ceil(ay)), s._row_lo)
-        var r1 = min(Int(floor(by)), s._row_hi - 1)
-        var short_dy = by - ay
-        for row in range(r0, r1 + 1):
-            var t_long = (Float64(row) - ay) / long_dy
-            var x_long = ax + (cx - ax) * t_long
-            var t_short = (Float64(row) - ay) / short_dy
-            var x_short = ax + (bx - ax) * t_short
-            var lo_x = min(x_long, x_short)
-            var hi_x = max(x_long, x_short)
-            var col_lo = max(Int(ceil(lo_x)), 0)
-            var col_hi = min(Int(floor(hi_x)), W - 1)
-            if col_hi >= col_lo:
-                fill_span(s, (row * W + col_lo) * 4, col_hi - col_lo + 1, c)
-
-    if cy > by:
-        var r0 = max(
-            Int(floor(by)) + 1 if by > ay else Int(ceil(ay)), s._row_lo
-        )
-        var r1 = min(Int(floor(cy)), s._row_hi - 1)
-        var short_dy = cy - by
-        for row in range(r0, r1 + 1):
-            var t_long = (Float64(row) - ay) / long_dy
-            var x_long = ax + (cx - ax) * t_long
-            var t_short = (Float64(row) - by) / short_dy
-            var x_short = bx + (cx - bx) * t_short
-            var lo_x = min(x_long, x_short)
-            var hi_x = max(x_long, x_short)
-            var col_lo = max(Int(ceil(lo_x)), 0)
-            var col_hi = min(Int(floor(hi_x)), W - 1)
-            if col_hi >= col_lo:
-                fill_span(s, (row * W + col_lo) * 4, col_hi - col_lo + 1, c)
+    var qx: Array[Float64, 4] = [x1, x1, x2, x3]
+    var qy: Array[Float64, 4] = [y1, y1, y2, y3]
+    fill_quad(s, qx, qy, c)
 
 
 def _silhouette(tint: Color, alpha: UInt8) -> Color:
