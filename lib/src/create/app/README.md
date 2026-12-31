@@ -97,9 +97,9 @@ instead of being ticked. Every frame's `Canvas` comes from `app._new_canvas(stat
 from `app.window._set_viewport`, so the settings that map the design onto the window reach `drawing`
 in one place.
 
-**Every loop lends the backend the window's last frame before `step`**, so a save made with the
-autoclear off starts from it: the CPU loops with `Backend.lend_window` (the window's or the headless
-buffer's pixels, which hold the last frame until it is presented), the GPU loops with
+**Every loop lends the backend the window's last frame before `step`**, so a read or a save made
+with the autoclear off starts from it: the CPU loops with `Backend.lend_window` (the window's or the
+headless buffer's pixels, which hold the last frame until it is presented), the GPU loops with
 `Backend.lend_renderer` (the renderer, whose frame target holds it). Presenting takes it back. Frame
 1 lends nothing, since no frame came before it. After its last frame, every loop finishes a
 recording still running and raises a recording's failure no call reported (see

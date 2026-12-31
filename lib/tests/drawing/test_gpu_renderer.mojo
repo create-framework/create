@@ -769,10 +769,16 @@ def _an_antialiased_frame_starts_from_the_last(
 
 def _a_kept_frame_is_read_at_its_own_size(mut renderer: GPURenderer) raises:
     var frame = _gpu_frame[ManyImages](renderer)
-    var kept = renderer.read_kept_frame(_SIZE, _SIZE)
-    assert_true(Bool(kept), "nothing was kept")
-    assert_true(kept.value() == frame.pixels, "another frame was kept")
-    assert_true(not renderer.read_kept_frame(_SIZE, _SIZE + 1), "another size")
+    var level = Antialiasing.OFF
+    assert_true(renderer.keeps_frame(_SIZE, _SIZE, level), "nothing was kept")
+    assert_true(renderer.read_frame() == frame.pixels, "another frame was kept")
+    assert_true(
+        not renderer.keeps_frame(_SIZE, _SIZE + 1, level), "another size"
+    )
+    assert_true(
+        not renderer.keeps_frame(_SIZE, _SIZE, Antialiasing.MEDIUM),
+        "another antialiasing",
+    )
 
 
 def _a_prepared_target_is_the_one_drawn_into(mut renderer: GPURenderer) raises:
@@ -898,7 +904,10 @@ def test_frames_drawn_through_sdl() raises -> None:
         var renderer = GPURenderer()
         with assert_raises(contains="no frame to read"):
             _ = renderer.read_frame()
-        assert_true(not renderer.read_kept_frame(_SIZE, _SIZE), "kept a frame")
+        assert_true(
+            not renderer.keeps_frame(_SIZE, _SIZE, Antialiasing.OFF),
+            "kept a frame",
+        )
         _every_mode_matches_the_cpu(renderer)
         _every_blend_mode_matches_the_cpu(renderer)
         _a_texture_that_starts_over_keeps_what_was_drawn(renderer)

@@ -29,10 +29,13 @@ def _canvas(
 def _present(
     mut app: App, var canvas: Canvas, mut mem: MemorySurface
 ) raises -> Canvas:
-    """Finish the frame onto `mem` and start the next one."""
+    """Finish the frame onto `mem` and start the next one, with `mem` lent to
+    it as the run loops lend the window's pixels. A read with the autoclear off
+    uses them, so `mem` has to outlive the canvas."""
     var state = canvas^._release()
     state._backend[].present(mem.surface(), state._view.scale)
     app.window._set_viewport(state, mem.width, mem.height)
+    state._backend[].lend_window(mem.data.unsafe_ptr(), mem.width, mem.height)
     return app._new_canvas(state^)
 
 
@@ -134,8 +137,6 @@ def test_with_the_autoclear_off_reads_start_from_the_last_frame() raises -> (
     var canvas = _canvas(app)
     canvas.disable_autoclear()
     canvas.background(Color.RED)
-    # The first read switches keeping frames on; it sees only this frame.
-    assert_equal(canvas.color_at((0, 0)), Color.RED)
     canvas = _present(app, canvas^, mem)
     # Nothing drawn yet, but the frame starts from the red one, and so does
     # the read.
@@ -145,6 +146,7 @@ def test_with_the_autoclear_off_reads_start_from_the_last_frame() raises -> (
     assert_equal(canvas.color_at((50, 0)), Color.RED)
     canvas = _present(app, canvas^, mem)
     assert_equal(canvas.snapshot().pixel(100, 50), Color.BLUE)
+    _ = mem^  # lent by address only: kept alive past the reads
 
 
 def test_with_the_autoclear_on_reads_start_clear() raises -> None:

@@ -39,8 +39,8 @@ def main() raises:
     run[Picker]("Picker")
 ```
 
-Reading works the same on both backends and never slows the GPU down: the frame so far is drawn
-again on the CPU, as [`save_image`](../media/capture.md#saving-images) does. See
+Reading works the same on both backends: the frame so far is drawn again on the CPU, as
+[`save_image`](../media/capture.md#saving-images) does. See
 [lib/examples/pixels](../../../lib/examples/pixels/main.mojo).
 
 - **Positions are in screen space**, not world space: the transform and camera don't apply (see
@@ -62,10 +62,8 @@ again on the CPU, as [`save_image`](../media/capture.md#saving-images) does. See
   about as long as drawing a frame on the CPU, which is fine for picking a colour, a snapshot, or a
   feedback effect. Read once per frame, though, rather than once for every object.
 - **With `canvas.disable_autoclear()`**, the screen keeps the drawing of earlier frames, and reads
-  see it too, except for the very first read a program makes. A read draws the frame again on the
-  CPU, and the CPU starts keeping its own copy of earlier frames only at that first read, so the
-  first read sees only its own frame's drawing. A recording keeps its copy from its first frame on
-  (see [Recording](../media/capture.md#recording)).
+  see it too. On the GPU backend, the first read in a frame then waits for the graphics card to hand
+  over the last frame's pixels. Frames that read nothing don't wait.
 
 ## Building an image pixel by pixel
 

@@ -476,19 +476,21 @@ struct GPURenderer(Movable):
         self.planner.forget_images(ids)
         self._spare_textures()
 
-    def read_kept_frame(
-        self, width: Int, height: Int
-    ) raises -> Optional[List[UInt8]]:
-        """The pixels the next `width` x `height` frame starts from with the
-        autoclear off, as top-down RGBA bytes. `None` when the last frame had
-        another size or there is none yet, since the next one then starts
-        transparent."""
+    def keeps_frame(
+        self, width: Int, height: Int, antialiasing: Antialiasing
+    ) -> Bool:
+        """Whether a `width` x `height` frame at `antialiasing` drawn next,
+        with the autoclear off, starts from the last one's pixels, which
+        `read_frame` gives. Otherwise it starts transparent: there is no last
+        frame, or it had another size or antialiasing."""
         if not self.target:
-            return None
+            return False
         ref target = self.target.value()
-        if target.width != width or target.height != height:
-            return None
-        return self.read_frame()
+        return (
+            target.width == width
+            and target.height == height
+            and target.asked == max(antialiasing._gpu_samples(), 1)
+        )
 
     def read_frame(self) raises -> List[UInt8]:
         """The last frame's pixels, as top-down RGBA bytes. Waits for the
@@ -543,17 +545,12 @@ struct GPURenderer(Movable):
                 self.largest_texture,
                 " a side",
             )
-        var asked = max(antialiasing._gpu_samples(), 1)
+        if self.keeps_frame(width, height, antialiasing):
+            return
         if self.target:
-            ref last = self.target.value()
-            if (
-                last.width == width
-                and last.height == height
-                and last.asked == asked
-            ):
-                return
-            _release_target(self.gpu, last)
+            _release_target(self.gpu, self.target.value())
             self.target = None
+        var asked = max(antialiasing._gpu_samples(), 1)
         var samples = _nearest_count(self.sample_counts, asked)
         while not self.target:
             # What was released takes up memory until the graphics card is done
