@@ -16,7 +16,7 @@ from create import *
 from create.app.headless import run_headless
 from create.drawing.render_backend import RenderBackend
 
-comptime _KINDS = 52
+comptime _KINDS = 54
 comptime _SHARP_BEND = 46
 comptime _CROSSING = 47
 """The first of three strokes that cross themselves: plain, dashed, and
@@ -85,6 +85,8 @@ def _name(kind: Int) -> String:
         "clipped self-crossing bezier",
         "text",
         "image",
+        "rectangle stroked thicker than its rounding",
+        "turned rectangle stroked thicker than its rounding",
     ]
     return names[kind]
 
@@ -259,6 +261,13 @@ def _draw(mut canvas: Canvas, kind: Int) raises:
     elif kind == 50:
         canvas.font_size(40)
         canvas.text("WM", (0, 0))
+    elif kind == 52:
+        canvas.stroke(Color.RED, 14)
+        canvas.rectangle((0, 0), 60, 50, corner_radius=5)
+    elif kind == 53:
+        canvas.stroke(Color.RED, 14)
+        with canvas.transform(Transform(rotation=0.4)):
+            canvas.rectangle((0, 0), 60, 50, corner_radius=5)
     else:
         canvas.image(Image.solid(30, 30, Color(255, 0, 0)), (0, 0))
 

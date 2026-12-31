@@ -1064,9 +1064,11 @@ translucent shape or a non-`NORMAL` blend mode is as translucent everywhere.
 red tint, on both backends and fails on any pixel deeper than one layer. A new shape or path must
 keep this:
 - **Rectangles:** the fill is inset by the stroke. The CPU's axis-aligned paths split each row into
-  stroke, fill, stroke: four bands when sharp, `_rounded_box_row` when rounded. Rotated and
-  stretched rectangles take the general affine path, which samples pixel **centres**, as every path
-  must (it once sampled corners and drew a 40-pixel rectangle 41 wide).
+  stroke, fill, stroke: four bands when sharp, `_rounded_box_row` when rounded. On the GPU a rounded
+  ring is four bands and a quarter ring at each corner, or, once the stroke is as thick as the
+  radius, four trapezoids and a fan from each corner of its sharp inner edge (`_rounded_rect_ring`).
+  Rotated and stretched rectangles take the general affine path, which samples pixel **centres**, as
+  every path must (it once sampled corners and drew a 40-pixel rectangle 41 wide).
 - **Triangles:** a rounded or stroked triangle is `triangle_pieces`, the same pieces on both
   backends.
   - **Sharp:** the ring is one quad per edge between the triangle's own edge and the inner edge,

@@ -317,10 +317,24 @@ def _mapped_quad(
     All four corners go through `m`, so a rotated box stays a rotated box
     rather than being re-derived as an axis-aligned device rect.
     """
-    var a = m._apply_xy(x0, y0)
-    var b = m._apply_xy(x1, y0)
-    var c = m._apply_xy(x1, y1)
-    var d = m._apply_xy(x0, y1)
+    _mapped_corners(vb, m, (x0, y0), (x1, y0), (x1, y1), (x0, y1), color)
+
+
+def _mapped_corners(
+    mut vb: VertexBuffer,
+    m: Transform,
+    p0: Point,
+    p1: Point,
+    p2: Point,
+    p3: Point,
+    color: Color,
+):
+    """The convex quad through four local corners, in order round it, each
+    mapped by `m`."""
+    var a = m._apply_xy(p0.x, p0.y)
+    var b = m._apply_xy(p1.x, p1.y)
+    var c = m._apply_xy(p2.x, p2.y)
+    var d = m._apply_xy(p3.x, p3.y)
     vb.quad(a[0], a[1], b[0], b[1], c[0], c[1], d[0], d[1], color)
 
 
@@ -334,14 +348,17 @@ def _corner_fan(
     span: Float64,
     n: Int,
     color: Color,
+    apex: Optional[Point] = None,
 ):
     """A solid fan of `n` segments sweeping `span` radians from `angle0`,
     every vertex mapped individually so a sheared corner still comes out as
     a genuine ellipse arc. The rect's corners always sweep a fixed quarter
     turn (`span = PI/2`); the triangle's sweep `PI - theta` per vertex, so
-    `span` is a parameter rather than a fixed quarter turn."""
+    `span` is a parameter rather than a fixed quarter turn. The fan's
+    triangles meet at `apex`, or at the arc's centre without one."""
     var step = span / Float64(n)
-    var centre = m._apply_xy(ccx, ccy)
+    var tip = apex.or_else(Point(ccx, ccy))
+    var centre = m._apply_xy(tip.x, tip.y)
     # The centre and each point of the rim are one vertex, shared by the
     # triangles that meet there.
     var first = vb.count()
@@ -364,12 +381,8 @@ def _corner_ring_fan(
     n: Int,
     color: Color,
 ):
-    """A quarter annulus between `r_inner` and `r_outer`, same centre:
-    degenerates to a solid `_corner_fan` when the inset radius has
-    collapsed, matching `emit_circle`'s own solid-disc fallback."""
-    if r_inner <= 0.0:
-        _corner_fan(vb, m, ccx, ccy, r_outer, angle0, PI / 2.0, n, color)
-        return
+    """A quarter annulus between `r_inner`, more than 0, and `r_outer`, same
+    centre."""
     var step = (PI / 2.0) / Float64(n)
     # Each point of either arc is one vertex, shared by the quads that meet
     # there: inner then outer, at each of the `n + 1` steps.
@@ -449,7 +462,49 @@ def _rounded_rect_ring(
     """The stroke ring's own cross decomposition: four straight bands
     between the tangent points, plus a corner annulus fan at each corner.
     Inner and outer corner centres coincide (insetting by `sw` shrinks the
-    radius by exactly `sw` too), so each corner is one concentric fan."""
+    radius by exactly `sw` too), so each corner is one concentric fan.
+
+    A stroke at least as thick as the radius (`inner_r` 0 or less) has a
+    sharp inner edge, whose corners lie past the arcs' centres. The bands
+    then widen towards the outer edge's tangent points, and each corner is a
+    fan from its inner corner, as a rounded triangle's is, so the pieces
+    share their edges rather than overlap."""
+    if inner_r <= 0.0:
+        _mapped_corners(
+            vb, m, (x0 + r, y0), (x1 - r, y0), (ix1, iy0), (ix0, iy0), color
+        )
+        _mapped_corners(
+            vb, m, (x1, y0 + r), (x1, y1 - r), (ix1, iy1), (ix1, iy0), color
+        )
+        _mapped_corners(
+            vb, m, (x1 - r, y1), (x0 + r, y1), (ix0, iy1), (ix1, iy1), color
+        )
+        _mapped_corners(
+            vb, m, (x0, y1 - r), (x0, y0 + r), (ix0, iy0), (ix0, iy1), color
+        )
+        comptime turn = PI / 2.0
+        _corner_fan(
+            vb, m, x0 + r, y0 + r, r, PI, turn, n, color, Point(ix0, iy0)
+        )
+        _corner_fan(
+            vb,
+            m,
+            x1 - r,
+            y0 + r,
+            r,
+            3.0 * turn,
+            turn,
+            n,
+            color,
+            Point(ix1, iy0),
+        )
+        _corner_fan(
+            vb, m, x1 - r, y1 - r, r, 0.0, turn, n, color, Point(ix1, iy1)
+        )
+        _corner_fan(
+            vb, m, x0 + r, y1 - r, r, turn, turn, n, color, Point(ix0, iy1)
+        )
+        return
     _mapped_quad(vb, m, x0 + r, iy1, x1 - r, y1, color)
     _mapped_quad(vb, m, x0 + r, y0, x1 - r, iy0, color)
     _mapped_quad(vb, m, x0, y0 + r, ix0, y1 - r, color)
