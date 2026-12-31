@@ -229,6 +229,24 @@ def test_a_time_on_the_audio_clock() raises:
     )
 
 
+def test_a_nan_speed() raises:
+    assert_stops(
+        "stops_audio.mojo",
+        "nan-speed-play",
+        "Audio.play: speed must be a number, got nan",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "nan-speed-loop",
+        "Audio.loop: speed must be a number, got nan",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "nan-speed-set",
+        "Audio.set_speed: speed must be a number, got nan",
+    )
+
+
 def test_analysis() raises:
     assert_stops(
         "stops_audio.mojo",

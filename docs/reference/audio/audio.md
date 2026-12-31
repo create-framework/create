@@ -61,7 +61,7 @@ def play(
 ) raises -> Playback
 ```
 
-Play `sound` once, as a new `Playback` at its own `volume` and `speed`; it is stale once the sound ends. Given `at`, a time on the audio clock (`time()`), it starts then, to the sample, rather than at once; a time already past starts it at once. The program stops unless `at` is finite.
+Play `sound` once, as a new `Playback` at its own `volume` and `speed`; it is stale once the sound ends. Given `at`, a time on the audio clock (`time()`), it starts then, to the sample, rather than at once; a time already past starts it at once. The program stops unless `at` is finite, and if `speed` is NaN.
 
 ```mojo
 def play(
@@ -86,7 +86,7 @@ def loop(
 ) raises -> Playback
 ```
 
-Play `sound` over and over until stopped, as a new `Playback` at its own `volume` and `speed`, as `Animator.loop` and `Tween.loop` repeat. Like every playback, it is fed as the device asks, from a copy of `sound` that shares its samples. Given `at`, it starts then on the audio clock, as for `play`. The program stops unless `at` is finite.
+Play `sound` over and over until stopped, as a new `Playback` at its own `volume` and `speed`, as `Animator.loop` and `Tween.loop` repeat. Like every playback, it is fed as the device asks, from a copy of `sound` that shares its samples. Given `at`, it starts then on the audio clock, as for `play`. The program stops unless `at` is finite, and if `speed` is NaN.
 
 ### `time`
 
@@ -234,7 +234,7 @@ def speed(self, playback: Playback) -> Float64
 def set_speed(mut self, playback: Playback, speed: Number) raises
 ```
 
-Set `playback`'s speed: `2.0` plays it twice as fast and an octave higher, `0.5` half as fast and an octave lower, as a record sped up or slowed down. Clamped to `0.01` to `100.0`. No-op if stale.
+Set `playback`'s speed: `2.0` plays it twice as fast and an octave higher, `0.5` half as fast and an octave lower, as a record sped up or slowed down. Clamped to `0.01` to `100.0`. No-op if stale. The program stops if `speed` is NaN.
 
 ### `resume`
 

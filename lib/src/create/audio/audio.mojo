@@ -1,4 +1,4 @@
-from std.math import clamp, isfinite
+from std.math import clamp, isfinite, isnan
 from std.memory import OwnedPointer
 from std.reflection import call_location, SourceLocation
 
@@ -234,11 +234,12 @@ struct Audio(Movable):
         `speed`; it is stale once the sound ends. Given `at`, a time on the
         audio clock (`time()`), it starts then, to the sample, rather than at
         once; a time already past starts it at once. The program stops unless
-        `at` is finite."""
+        `at` is finite, and if `speed` is NaN."""
         var start = self._start_time("Audio.play", at, call_location())
+        var ratio = _checked_speed("Audio.play", speed, call_location())
         try:
             return self._start_sound(
-                sound, Float64(volume), Float64(speed), False, start
+                sound, Float64(volume), ratio, False, start
             )
         except e:
             raise Error("Audio.play: ", e)
@@ -255,13 +256,12 @@ struct Audio(Movable):
         own `volume` and `speed`, as `Animator.loop` and `Tween.loop` repeat.
         Like every playback, it is fed as the device asks, from a copy of
         `sound` that shares its samples. Given `at`, it starts then on the
-        audio clock, as for `play`. The program stops unless `at` is finite.
-        """
+        audio clock, as for `play`. The program stops unless `at` is finite,
+        and if `speed` is NaN."""
         var start = self._start_time("Audio.loop", at, call_location())
+        var ratio = _checked_speed("Audio.loop", speed, call_location())
         try:
-            return self._start_sound(
-                sound, Float64(volume), Float64(speed), True, start
-            )
+            return self._start_sound(sound, Float64(volume), ratio, True, start)
         except e:
             raise Error("Audio.loop: ", e)
 
@@ -752,31 +752,34 @@ struct Audio(Movable):
             return 0.0
         return self._slots[Self._decode(playback._id)[0]].speed
 
+    @always_inline
     def set_speed(mut self, playback: Playback, speed: Number) raises:
         """Set `playback`'s speed: `2.0` plays it twice as fast and an
         octave higher, `0.5` half as fast and an octave lower, as a record
         sped up or slowed down. Clamped to `0.01` to `100.0`. No-op if stale.
-        """
+        The program stops if `speed` is NaN."""
+        var ratio = _checked_speed("Audio.set_speed", speed, call_location())
+        try:
+            self._set_speed(playback, ratio)
+        except e:
+            raise Error("Audio.set_speed: ", e)
+
+    def _set_speed(mut self, playback: Playback, speed: Float64) raises:
         var id = playback._id
         if not self._valid(id):
             return
         var index = Self._decode(id)[0]
-        var ratio = clamp(Float64(speed), _MIN_SPEED, _MAX_SPEED)
+        var ratio = clamp(speed, _MIN_SPEED, _MAX_SPEED)
         ref slot = self._slots[index]
+        # Under the stream's lock, the callback sees the ratio and its
+        # feed's rate change together, so a scheduled start keeps its time.
+        self._sdl.lock(slot.stream)
         try:
-            # Under the stream's lock, the callback sees the ratio and its
-            # feed's rate change together, so a scheduled start keeps its time.
-            self._sdl.lock(slot.stream)
-            try:
-                self._sdl.set_frequency_ratio(slot.stream, Float32(ratio))
-                if slot.feed:
-                    slot.feed.value()[].set_rate(
-                        Float64(slot.sample_rate) * ratio
-                    )
-            finally:
-                self._sdl.unlock(slot.stream)
-        except e:
-            raise Error("Audio.set_speed: ", e)
+            self._sdl.set_frequency_ratio(slot.stream, Float32(ratio))
+            if slot.feed:
+                slot.feed.value()[].set_rate(Float64(slot.sample_rate) * ratio)
+        finally:
+            self._sdl.unlock(slot.stream)
         slot.speed = ratio
 
     def resume(mut self, playback: Playback) raises:
@@ -818,3 +821,15 @@ struct Audio(Movable):
         # Freed last: the device's callback writes into it until the device is
         # closed, and a field used no further is freed before the body runs.
         _ = self._tap^
+
+
+@always_inline
+def _checked_speed(
+    subject: StaticString, speed: Number, at: SourceLocation
+) -> Float64:
+    """`speed`, stopping the program if it is NaN, which the clamp to the
+    speeds SDL can play would turn into the fastest."""
+    var ratio = Float64(speed)
+    if isnan(ratio):
+        _stop(subject, String("speed must be a number, got ", ratio), at)
+    return ratio

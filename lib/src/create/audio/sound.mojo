@@ -1,4 +1,4 @@
-from std.math import clamp, isfinite
+from std.math import clamp, isfinite, isnan
 from std.memory import ArcPointer
 from std.reflection import call_location
 
@@ -317,7 +317,7 @@ struct Sound(Copyable, ImplicitlyCopyable, Movable):
         """A sound of `samples`, from `-1.0` to `1.0`, such as a synthesized
         waveform. With more than one channel they interleave, a sample of each
         channel to a frame: left, right, left, right for stereo. A sample
-        outside the range is clipped to it.
+        outside the range is clipped to it, and NaN is silent.
 
         The program stops unless `channels` and `sample_rate` are more
         than 0 and `samples` holds whole frames.
@@ -354,7 +354,8 @@ struct Sound(Copyable, ImplicitlyCopyable, Movable):
     ) -> Sound:
         var converted = List[Int16](capacity=len(samples))
         for sample in samples:
-            converted.append(Int16(round(clamp(sample, -1.0, 1.0) * 32767.0)))
+            var kept = 0.0 if isnan(sample) else clamp(sample, -1.0, 1.0)
+            converted.append(Int16(round(kept * 32767.0)))
         return Sound(
             _samples=converted^,
             _channels=channels,

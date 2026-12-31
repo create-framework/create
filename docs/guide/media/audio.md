@@ -131,7 +131,8 @@ the old values. They also take `at=`, a time on the audio clock to start at, to 
   every playback's own volume, so two settings of `0.5` give a quarter of the recorded volume. A
   change applies at once, including to playbacks already playing.
 - **Speed** plays a sound faster and higher, or slower and lower, as a record sped up or slowed
-  down: `2.0` is twice as fast and an octave up. It is kept between `0.01` and `100.0`.
+  down: `2.0` is twice as fast and an octave up. It is kept between `0.01` and `100.0`, and the
+  program stops if it is NaN.
 - **A pause screen** calls `pause_all()` on the way in and `resume_all()` on the way out. Playbacks
   played in between play as usual, so the screen can have sounds of its own; `resume_all` also
   resumes a playback that had been paused on its own before `pause_all`.
