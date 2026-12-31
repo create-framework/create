@@ -179,6 +179,22 @@ struct HugeShadows(Program):
         self.x += 300.0
 
 
+struct HugeImageTwice(Program):
+    """Two copies of an image far larger than the frame, side by side, their
+    seam in the middle of the frame."""
+
+    var image: Image
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.image = Image.solid(20, 20, Color(255, 0, 0))
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.BLACK)
+        with canvas.style(shadow_enabled=True, shadow_blur=8.0):
+            canvas.image(self.image, (-5000, 0), 10000, 10000)
+            canvas.image(self.image, (5000, 0), 10000, 10000)
+
+
 struct RectsAround[bezier: Bool, shadow: Bool = False](Program):
     """Two rects, with a Bézier between them when `bezier` is set, with a
     blurred shadow when `shadow` is."""
@@ -510,10 +526,10 @@ def test_a_texture_is_uploaded_once() raises -> None:
 
 
 def test_a_huge_shadows_texture_is_the_frames_size() raises -> None:
-    # The second frame's image has moved past the part of its shadow the
-    # first kept, so its texture is made again and the first's released, with
+    # Each frame's image has moved past the part of its shadow the last one
+    # kept, so the third makes another texture and releases the first's, with
     # the polygon's, made for the frame alone.
-    var plan = _plan[HugeShadows](2)
+    var plan = _plan[HugeShadows](3)
     var made = 0
     for i in range(len(plan.segments[0].uploads)):
         ref upload = plan.segments[0].uploads[i]
@@ -521,6 +537,15 @@ def test_a_huge_shadows_texture_is_the_frames_size() raises -> None:
         made += 1
     assert_equal(made, 2)
     assert_equal(len(plan.released), 2)
+
+
+def test_a_huge_image_drawn_twice_keeps_both_shadows() raises -> None:
+    # The image itself and a part of its shadow for each copy, all of which
+    # the second frame draws again.
+    assert_equal(len(_plan[HugeImageTwice](1).segments[0].uploads), 3)
+    var plan = _plan[HugeImageTwice](2)
+    assert_equal(len(plan.segments[0].uploads), 0)
+    assert_equal(len(plan.released), 0)
 
 
 def main() raises:

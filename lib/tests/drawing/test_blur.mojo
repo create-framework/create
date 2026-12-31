@@ -1,8 +1,14 @@
 from std.testing import TestSuite, assert_equal, assert_true
 
-from create.drawing._blur import ShadowPart, blur_alpha, blur_image_alpha
+from create.drawing._blur import (
+    SHADOW_MASK_LIMIT,
+    ShadowPart,
+    blur_alpha,
+    blur_image_alpha,
+)
 from create.drawing._image_mapping import UprightRect
 from create.drawing._pixel_box import PixelBox
+from create.drawing._shadow_cache import ShadowCache
 from create.image._blur import box_widths
 
 
@@ -92,6 +98,13 @@ def test_a_part_is_needed_only_where_its_blur_reaches() raises -> None:
     # An ordinary image is kept whole, even partly off the surface.
     var small = ShadowPart.around(UprightRect(-10, 5, 20, 20), surface, 8)
     assert_true(small.box == PixelBox(0, 0, 20, 20))
+    # So is one a few surfaces long, whichever end of it is on the surface.
+    for x in [-240, 0]:
+        var strip = ShadowPart.around(UprightRect(x, 0, 300, 40), surface, 8)
+        assert_true(strip.box == PixelBox(0, 0, 300, 40))
+    # A long, thin one is not: the blur would make its mask far larger.
+    var line = ShadowPart.around(UprightRect(0, 0, 10000, 1), surface, 8)
+    assert_true(line.box.width() < 200)
     # A huge one is kept near the surface, and serves it as it moves a little.
     var huge = ShadowPart.around(
         UprightRect(-5000, -5000, 10000, 10000), surface, 8
@@ -107,6 +120,43 @@ def test_a_part_is_needed_only_where_its_blur_reaches() raises -> None:
     # Past the blur's reach, nothing is needed.
     var gone = UprightRect(200, 0, 50, 50)
     assert_true(ShadowPart.needed(gone, surface, 8).box.is_empty())
+
+
+def _huge_part(x: Int) -> ShadowPart:
+    """What a 10,000-pixel image with its left edge at `x` needs."""
+    return ShadowPart.needed(
+        UprightRect(x, 0, 10000, 10000), PixelBox(0, 0, 60, 40), 8
+    )
+
+
+def test_the_cache_keeps_the_parts_recent_frames_drew() raises -> None:
+    var cache = ShadowCache[Int]()
+    cache.begin_frame()
+    assert_true(not cache.find(7, _huge_part(-1000)))
+    assert_equal(len(cache.add(7, _huge_part(-1000), 1)), 0)
+    # A second place in the same frame adds to the first.
+    assert_true(not cache.find(7, _huge_part(-5000)))
+    assert_equal(len(cache.add(7, _huge_part(-5000), 2)), 0)
+    cache.begin_frame()
+    assert_equal(cache.find(7, _huge_part(-1000)).value().mask, 1)
+    assert_equal(cache.find(7, _huge_part(-5000)).value().mask, 2)
+    # Only the first is drawn from here on, so a new part drops the second.
+    for _ in range(2):
+        cache.begin_frame()
+        assert_equal(cache.find(7, _huge_part(-1000)).value().mask, 1)
+    var dropped = cache.add(7, _huge_part(-8000), 3)
+    assert_equal(len(dropped), 1)
+    assert_equal(dropped[0], 2)
+    assert_equal(cache.count, 2)
+
+
+def test_a_full_cache_drops_every_shadow() raises -> None:
+    var cache = ShadowCache[Int]()
+    cache.begin_frame()
+    for i in range(SHADOW_MASK_LIMIT):
+        assert_equal(len(cache.add(i, _huge_part(0), i)), 0)
+    assert_equal(len(cache.add(-1, _huge_part(0), -1)), SHADOW_MASK_LIMIT)
+    assert_equal(cache.count, 1)
 
 
 def main() raises:

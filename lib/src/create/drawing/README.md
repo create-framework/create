@@ -70,6 +70,7 @@ Pixel reads and captures replay on the CPU either way. This page is for working 
 | `_coverage.mojo` | CPU antialiasing: `composite_coverage` turns a shape's runs recorded on a finer grid into per-pixel coverage, composited once |
 | `_clip.mojo` | `_Clip` (one `canvas.clip` level: region command, invert, parent) and `_ClipRows`, the CPU replay's per-row runs of a clip, each with its coverage |
 | `_blur.mojo` | Gaussian blur of an alpha mask, for text and image shadows, through the box passes in `image/_blur.mojo` that `Image.blur` shares; `PlacedMask`, a mask placed on the device; `ShadowPart`, how much of an image's silhouette is blurred and cached; the blurred-mask cache limit and key |
+| `_shadow_cache.mojo` | `ShadowCache`, the blurred image shadows either backend keeps between frames |
 | `_pixel_box.mojo` | `PixelBox`, a box of whole device pixels: the surface, and the part of a mask or a layer near it |
 | `_transform.mojo` | Shared by both replay paths (split out to avoid an import cycle, so both agree on the numbers) |
 | `_image_mapping.mojo` | Where an image lands, for both replays: `upright` (the plain blit's device rect, `upright_rect`) or not (`image_mapping`, the device-to-texel inverse; `image_corners`, the GPU's quad) |
@@ -1086,21 +1087,23 @@ Both replays handle a command's shadow around the command itself, in the command
   a shape or an image far larger than the frame costs no more than one that fills it: what is
   blurred is first cut to the surface grown by the blur's reach (`blur_source_box`), which leaves
   every pixel of the surface as the whole mask would. A cached image mask keeps half a surface more
-  on each side (`ShadowPart`), so an image that moves a little is still served by it, and is made
-  again once the image has moved past that. That caching holds while the image is upright. Under a
-  rotation, shear, or mirror the mask depends on the whole transform, so `image_shadow_mask` builds
-  it each frame, uncached like a Bézier's (below). A line's silhouette is its box, lengthened by
-  half the thickness at each end for `SQUARE`, and a capsule (radius half the thickness) for
-  `ROUND`, blurred by `capsule_coverage`: the core's box exactly, each cap a 16-node integral across
-  it (`MODE_SHADOW_CAPSULE` on the GPU). A line doesn't use the rounded-box coverage, which is a
-  single step across the outline that ignores the far edge. That step is fine for a shape that is
-  wide compared with sigma, but a thin stroke's whole width is within a sigma or two of both edges,
-  so its shadow came out several times too dark. Circles and rounded rectangles keep that step:
-  their shadows are large, and the integral costs a dozen-odd `exp` a pixel. A Bézier's, sector's,
-  or polygon's pieces are rasterised into a mask and blurred too (`shape_shadow_mask`, through
-  `pieces_shadow_mask`), but **uncached**: they have no stable id to key by, so each blurred Bézier,
-  sector, or polygon shadow costs one blur per frame, and on the GPU one texture upload; the
-  textures are deleted after the frame's last draw.
+  on each side (`ShadowPart`), so an image that moves a little is still served by it, and another is
+  made once the image has moved past that. A silhouette whose mask is no larger than such a part's
+  is kept whole. The cache (`ShadowCache`) keeps the parts that this frame or the last drew, so a
+  huge image drawn at several places in a frame is not blurred again for each. That caching holds
+  while the image is upright. Under a rotation, shear, or mirror the mask depends on the whole
+  transform, so `image_shadow_mask` builds it each frame, uncached like a Bézier's (below). A line's
+  silhouette is its box, lengthened by half the thickness at each end for `SQUARE`, and a capsule
+  (radius half the thickness) for `ROUND`, blurred by `capsule_coverage`: the core's box exactly,
+  each cap a 16-node integral across it (`MODE_SHADOW_CAPSULE` on the GPU). A line doesn't use the
+  rounded-box coverage, which is a single step across the outline that ignores the far edge. That
+  step is fine for a shape that is wide compared with sigma, but a thin stroke's whole width is
+  within a sigma or two of both edges, so its shadow came out several times too dark. Circles and
+  rounded rectangles keep that step: their shadows are large, and the integral costs a dozen-odd
+  `exp` a pixel. A Bézier's, sector's, or polygon's pieces are rasterised into a mask and blurred
+  too (`shape_shadow_mask`, through `pieces_shadow_mask`), but **uncached**: they have no stable id
+  to key by, so each blurred Bézier, sector, or polygon shadow costs one blur per frame, and on the
+  GPU one texture upload; the textures are deleted after the frame's last draw.
 - **Inset** (`casts_inset_shadow`), *with* the command: the shadow colour wherever the silhouette
   (the interior moved by the shadow transform, shrunk by the spread, and blurred) leaves the
   interior uncovered. It is composited in the same pass as the command, never over the finished

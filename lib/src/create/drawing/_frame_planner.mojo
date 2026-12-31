@@ -70,12 +70,12 @@ from ._frame_plan import (
 )
 from create.image._blur import blur_reach
 from ._blur import (
-    SHADOW_MASK_LIMIT,
     PlacedMask,
     ShadowPart,
     blur_image_alpha,
     shadow_mask_key,
 )
+from ._shadow_cache import ShadowCache
 from ._clip import _Clip
 from ._lower import (
     is_lowered,
@@ -195,15 +195,6 @@ struct _AtlasRect(ImplicitlyCopyable, Movable):
         self.h = h
 
 
-@fieldwise_init
-struct _ShadowTexture(ImplicitlyCopyable, Movable):
-    """An upright image's blurred silhouette as a texture."""
-
-    var texture: Int
-    var part: ShadowPart
-    """What of the silhouette the texture holds."""
-
-
 def _blank_atlas() -> List[UInt8]:
     """The atlas's texels with no glyph packed: blank but for the opaque one
     at `(0, 0)`."""
@@ -291,9 +282,9 @@ struct FramePlanner(Movable):
     key on `Resources.images`, so an image rendered a thousand times is one entry
     and one upload; the pixels are read from the `_InternedImage` only the first
     time."""
-    var shadow_textures: Dict[Int, _ShadowTexture]
-    """Blurred image silhouettes as textures, keyed by `shadow_mask_key`
-    like the CPU's `CpuReplay.shadow_masks`. Each is a texture of its own on
+    var shadow_textures: ShadowCache[Int]
+    """Blurred image silhouettes as texture ids, cached like the CPU's
+    `CpuReplay.shadow_masks`. Each is a texture of its own on
     an image slot, where a hard shadow samples the image's own texture."""
     var released: List[Int]
     """The ids of textures no later frame samples: those dropped from the
@@ -372,7 +363,7 @@ struct FramePlanner(Movable):
         self.atlas_generation = 0
         self.large_glyphs = Dict[Int, Int]()
         self.textures = Dict[Int, Int]()
-        self.shadow_textures = Dict[Int, _ShadowTexture]()
+        self.shadow_textures = ShadowCache[Int]()
         self.released = List[Int]()
         self.next_texture = FIRST_TEXTURE
         self.ramp_rows = Dict[Int, List[Int]]()
@@ -404,6 +395,7 @@ struct FramePlanner(Movable):
         self.height = height
         self.scale = scale
         self.grid = grid
+        self.shadow_textures.begin_frame()
         self.next_command = 0
         self.drawn = False
         self.tag = 0
@@ -1254,16 +1246,8 @@ struct FramePlanner(Movable):
             return
         var sigma = Float64(blur) / 2.0
         var key = shadow_mask_key(image.image, r.width, r.height, blur)
-        var cached = self.shadow_textures.get(key)
-        if not cached or not cached.value().part.serves(needed):
-            # Drawn by an earlier command this frame, perhaps, so released
-            # rather than overwritten.
-            if cached:
-                self.released.append(self.shadow_textures.pop(key).texture)
-            if len(self.shadow_textures) >= SHADOW_MASK_LIMIT:
-                for ref entry in self.shadow_textures.items():
-                    self.released.append(entry.value.texture)
-                self.shadow_textures.clear()
+        var shadow = self.shadow_textures.find(key, needed)
+        if not shadow:
             ref img = images[image.image]
             var part = ShadowPart.around(r, self._surface(), blur)
             var mask = blur_image_alpha(
@@ -1275,20 +1259,18 @@ struct FramePlanner(Movable):
             var height = mask.height
             var texels = List[UInt8]()
             swap(texels, mask.pixels)
-            self.shadow_textures[key] = _ShadowTexture(
-                self._new_texture(
-                    width,
-                    height,
-                    ArcPointer(texels^),
-                    TextureFormat.ALPHA,
-                    smooth=False,
-                ),
-                part,
+            var texture = self._new_texture(
+                width,
+                height,
+                ArcPointer(texels^),
+                TextureFormat.ALPHA,
+                smooth=False,
             )
-        var shadow = self.shadow_textures[key]
-        var slot = self._bind(shadow.texture)
+            self.released.extend(self.shadow_textures.add(key, part, texture))
+            shadow = self.shadow_textures.find(key, needed)
+        var slot = self._bind(shadow.value().mask)
         var reach = blur_reach(sigma)
-        var box = shadow.part.box.moved(r.x, r.y).grown(reach, reach)
+        var box = shadow.value().part.box.moved(r.x, r.y).grown(reach, reach)
         emit_silhouette_mask(
             self.vertices,
             Float64(box.x0),
