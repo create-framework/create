@@ -203,7 +203,8 @@ def test_translucent_stops_composite() raises -> None:
 
 
 def test_a_triangle_spans_its_vertices() raises -> None:
-    _assert_runs_down(_render[TRIANGLE](), 50, 12, 88)
+    # The last row its tip, at the bottom of row 89, covers a whole pixel of.
+    _assert_runs_down(_render[TRIANGLE](), 50, 12, 87)
 
 
 def test_a_sector_spans_its_whole_circle() raises -> None:

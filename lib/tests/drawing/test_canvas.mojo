@@ -399,10 +399,12 @@ struct SharpTriangle(Program):
 
 
 def test_corner_radius_zero_matches_sharp_triangle() raises -> None:
-    # The right-angle vertex maps to device pixel (30, 70). corner_radius=0
-    # must leave it square, same as the untouched sharp path.
+    # The right angle is at the device's (30, 70), a pixel's corner: the pixel
+    # inside it, (30, 69), is painted, and corner_radius=0 leaves it square.
     var m = run_headless[SharpTriangle](100, 100, antialiasing=Antialiasing.OFF)
-    assert_equal(m.pixel(30, 70), Color.RED)
+    assert_equal(m.pixel(30, 69), Color.RED)
+    assert_equal(m.pixel(30, 70), Color.BLACK)
+    assert_equal(m.pixel(29, 69), Color.BLACK)
     assert_equal(m.pixel(37, 63), Color.RED)
 
 
