@@ -147,18 +147,38 @@ float gaussian_cdf(float x) {
     return x >= 0.0 ? 0.5 * (1.0 + erf) : 0.5 * (1.0 - erf);
 }
 
+// `RoundedRectBlur`, `r` above 0 and no more than either half extent.
+float rounded_box_coverage(vec2 p, vec2 half_size, float r) {
+    float most = min(half_size.x, half_size.y);
+    float near = min(sqrt(r * r + 1.15 * 1.15), most);
+    float outline = min(sqrt(r * r + 2.0 * 2.0), most);
+    float power = 2.0 * outline / near;
+    float shorter = 0.625 * (exp(-0.5 * half_size.x * half_size.x)
+        - exp(-0.5 * half_size.y * half_size.y));
+    vec2 size = half_size + vec2(min(shorter, 0.0), -max(shorter, 0.0));
+    float strength = 2.0 * gaussian_cdf(max(size.x, size.y) - 0.25 * r) - 1.0;
+    vec2 q = abs(p) - (size - outline);
+    vec2 o = max(q, 0.0);
+    float d = max(o.x, o.y);
+    if (o.x > 0.0 && o.y > 0.0) {
+        d = power == 2.0
+            ? length(o)
+            : pow(pow(o.x, power) + pow(o.y, power), 1.0 / power);
+    }
+    d += min(max(q.x, q.y), 0.0) - outline;
+    return strength * (gaussian_cdf(2.0 * most + d) - gaussian_cdf(d));
+}
+
 float box_coverage(vec2 p, vec2 half_size, float radius) {
-    if (radius <= 0.0) {
+    float r = min(radius, min(half_size.x, half_size.y));
+    if (r <= 0.0) {
         float x = gaussian_cdf(half_size.x + p.x)
             + gaussian_cdf(half_size.x - p.x) - 1.0;
         float y = gaussian_cdf(half_size.y + p.y)
             + gaussian_cdf(half_size.y - p.y) - 1.0;
         return max(x, 0.0) * max(y, 0.0);
     }
-    float r = min(radius, min(half_size.x, half_size.y));
-    vec2 q = abs(p) - (half_size - r);
-    float sdf = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
-    return gaussian_cdf(-sdf);
+    return rounded_box_coverage(p, half_size, r);
 }
 
 float edge_coverage(vec3 d) {
