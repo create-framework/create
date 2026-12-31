@@ -1324,7 +1324,7 @@ ever hold quantities affine across a triangle, so interpolation evaluates them e
 |---|---|---|
 | `MODE_SOLID` | 0 | Vertex colour, no sampling |
 | `MODE_MASK` | 1 | Glyph: atlas red scales alpha; `s0` 1 for an upright glyph, read texel by texel |
-| `MODE_TEXTURE` | 2 | Image: sampled RGBA × colour |
+| `MODE_TEXTURE` | 2 | Image: sampled RGBA × colour; `s1` 1 for an image, its texels mixed premultiplied, and 0 for pixels made for the frame, read one texel a pixel |
 | `MODE_SILHOUETTE` | 3 | Image shadow: sampled alpha scales colour alpha; `s1` 1 for an upright glyph too large for the atlas, read texel by texel |
 | `MODE_SHADOW_BOX` | 4 | Blurred rect/rounded rect/circle/flat- or square-capped line shadow; `s3` a ring |
 | `MODE_SHADOW_EDGES` | 5 | Blurred triangle shadow, three edge distances; `s3` a ring |

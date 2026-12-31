@@ -86,7 +86,10 @@ comptime MODE_MASK: Float32 = 1.0
 0 for a turned one, which reads the atlas bilinearly."""
 comptime MODE_TEXTURE: Float32 = 2.0
 """Image: the sampled RGBA multiplies the vertex colour. `s0` is the image
-slot the texture is on (`FramePlanner._bind`)."""
+slot the texture is on (`FramePlanner._bind`). `s1` is 1 for an image, whose
+texels are mixed premultiplied, so a transparent texel's colour doesn't bleed
+into its edge, and 0 for pixels shaded or drawn for the frame, read one texel a
+pixel."""
 comptime MODE_SILHOUETTE: Float32 = 3.0
 """Image shadow: the vertex colour, its alpha scaled by the sampled alpha.
 `s0` is the image slot, as for `MODE_TEXTURE`, and `s1` 1 to read the texel
@@ -886,15 +889,17 @@ def emit_image(
     ref image = c.payload[ImagePayload]
     var tint = c.paint.fill_color if image.silhouette else image.tint
     var mode = MODE_SILHOUETTE if image.silhouette else MODE_TEXTURE
+    var s0 = Float64(slot)
+    var s1 = 0.0 if image.silhouette else 1.0
     if not upright(m):
         var p = image_corners(
             m, image.center.x, image.center.y, image.w, image.h
         )
         var first = vb.count()
-        vb.push(p[0].x, p[0].y, 0.0, 0.0, tint, mode, Float64(slot))
-        vb.push(p[1].x, p[1].y, 1.0, 0.0, tint, mode, Float64(slot))
-        vb.push(p[2].x, p[2].y, 1.0, 1.0, tint, mode, Float64(slot))
-        vb.push(p[3].x, p[3].y, 0.0, 1.0, tint, mode, Float64(slot))
+        vb.push(p[0].x, p[0].y, 0.0, 0.0, tint, mode, s0, s1)
+        vb.push(p[1].x, p[1].y, 1.0, 0.0, tint, mode, s0, s1)
+        vb.push(p[2].x, p[2].y, 1.0, 1.0, tint, mode, s0, s1)
+        vb.push(p[3].x, p[3].y, 0.0, 1.0, tint, mode, s0, s1)
         vb.join_quad(first)
         return
     var r = upright_rect(m, image.center.x, image.center.y, image.w, image.h)
@@ -903,10 +908,10 @@ def emit_image(
     var x1 = Float64(r.x + r.width)
     var y1 = Float64(r.y + r.height)
     var first = vb.count()
-    vb.push(x0, y0, 0.0, 0.0, tint, mode, Float64(slot))
-    vb.push(x1, y0, 1.0, 0.0, tint, mode, Float64(slot))
-    vb.push(x1, y1, 1.0, 1.0, tint, mode, Float64(slot))
-    vb.push(x0, y1, 0.0, 1.0, tint, mode, Float64(slot))
+    vb.push(x0, y0, 0.0, 0.0, tint, mode, s0, s1)
+    vb.push(x1, y0, 1.0, 0.0, tint, mode, s0, s1)
+    vb.push(x1, y1, 1.0, 1.0, tint, mode, s0, s1)
+    vb.push(x0, y1, 0.0, 1.0, tint, mode, s0, s1)
     vb.join_quad(first)
 
 
