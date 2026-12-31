@@ -251,19 +251,18 @@ def inset_layer(
 ) raises -> PlacedSurface:
     """The text or image command `c` drawn on its own with its inset shadow
     mixed in, to composite in its place: `m`, `sm`, `scale`, `grid`, and
-    `surface` as for `inset_uncovered`, though only an image is cut to
-    `surface`. `text` lays out a text command's glyphs, and
-    `images` holds an image command's pixels. Neither has a spread to
-    shrink it by, as for its drop shadow."""
+    `surface` as for `inset_uncovered`. `text` lays out a text command's
+    glyphs, and `images` holds an image command's pixels. Neither has a
+    spread to shrink it by, as for its drop shadow."""
     if c.payload.isa[TextPayload]():
         # Blurred where it is laid out, at its own scale, as a text drop
         # shadow is; its glyphs are already antialiased.
         var blur = Int(c.paint.shadow_blur * pixel_scale(sm, scale) + 0.5)
         var ink = c.payload[TextPayload].style[].text_color
         return _shadowed(
-            _text_layer(text, c, m, scale, 0, ink),
-            _text_layer(text, c, m, scale, 0, Color.WHITE).mask(),
-            _text_layer(text, c, sm, scale, blur, Color.WHITE).mask(),
+            _text_layer(text, c, m, scale, 0, ink, surface),
+            _text_layer(text, c, m, scale, 0, Color.WHITE, surface).mask(),
+            _text_layer(text, c, sm, scale, blur, Color.WHITE, surface).mask(),
             c.paint.shadow_color,
         )
     ref image = c.payload[ImagePayload]
@@ -288,10 +287,11 @@ def _text_layer(
     scale: Float64,
     blur: Int,
     color: Color,
+    within: PixelBox,
 ) raises -> PlacedSurface:
     """The text command `c`'s glyphs, blurred by `blur` device pixels, in
-    `color` on transparent pixels where `m` places them: laid out and
-    blitted as `CpuReplay._text` draws them."""
+    `color` on transparent pixels where `m` places them, cut to `within`: laid
+    out and blitted as `CpuReplay._text` draws them."""
     ref payload = c.payload[TextPayload]
     var sf = pixel_scale(m, scale)
     var wrap = payload.wrap_pixels(sf)
@@ -325,9 +325,12 @@ def _text_layer(
                 y0 = min(y0, at.y0)
                 x1 = max(x1, at.x1)
                 y1 = max(y1, at.y1)
-    if x1 <= x0 or y1 <= y0:
+    var box = PixelBox(x0, y0, x1, y1).clipped(within)
+    if box.is_empty():
         return PlacedSurface.empty()
-    var scratch = MemorySurface(x1 - x0, y1 - y0)
+    x0 = box.x0
+    y0 = box.y0
+    var scratch = MemorySurface(box.width(), box.height())
     var s = scratch.surface()
     for ref g in glyphs:
         ref pixels = text.glyph_mask(g.key)

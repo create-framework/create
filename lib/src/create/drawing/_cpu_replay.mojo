@@ -95,7 +95,7 @@ from ._pool import (
     release_shared_pool,
     shared_pool,
 )
-from ._rows import shape_rows
+from ._bounds import clip_boxes, meets, shadow_box, shape_box
 from ._text import LaidGlyph, draw_glyphs, draw_glyphs_mapped
 from .antialiasing import Antialiasing
 from ._coverage import CoverageScratch, composite_coverage
@@ -668,11 +668,16 @@ struct _Prepared(Movable):
     rather than once for every window of rows it is drawn in: cutting a
     polygon of many edges costs far more than filling its pieces. Only
     for a shape drawn as pieces with no inset shadow."""
+    var draws: Bool
+    """Whether the command itself reaches a pixel it could be seen on. When it
+    doesn't, only its shadow is drawn."""
+    var casts: Bool
+    """Whether its outer shadow does, if it has one."""
     var row_lo: Int
     var row_hi: Int
     """The device rows the command can write, shadows included, half-open
-    and cut to the surface: a window drawing none of them skips it. Empty
-    for a command that covers nothing."""
+    and cut to the surface and to the box of its clip: a window drawing none
+    of them skips it. Empty for a command that nothing shows of."""
 
     def __init__(out self):
         self.glyphs = List[LaidGlyph]()
@@ -682,6 +687,8 @@ struct _Prepared(Movable):
         self.inset_layer = None
         self.uncovered = None
         self.pieces = None
+        self.draws = True
+        self.casts = True
         self.row_lo = Int.max
         self.row_hi = Int.min
 
@@ -690,11 +697,11 @@ struct _Prepared(Movable):
         self.row_lo = min(self.row_lo, rows[0])
         self.row_hi = max(self.row_hi, rows[1])
 
-    def reach(mut self, rows: Optional[Tuple[Int, Int]]):
-        """Widen the command's rows to hold `rows`; every row for `None`, a
-        part whose rows aren't known."""
-        if rows:
-            self.reach(rows.value())
+    def reach(mut self, box: Optional[PixelBox]):
+        """Widen the command's rows to hold `box`'s; every row for `None`, a
+        part whose box isn't known."""
+        if box:
+            self.reach((box.value().y0, box.value().y1))
         else:
             self.reach((Int.min, Int.max))
 
@@ -704,28 +711,31 @@ struct _Prepared(Movable):
         return self.row_hi <= row_lo or self.row_lo >= row_hi
 
 
-def _glyph_rows(
+def _glyph_box(
     c: RenderCommand, m: Transform, scale: Float64, glyphs: List[LaidGlyph]
-) -> Tuple[Int, Int]:
-    """The device rows the text command `c` writes from `glyphs`, laid out
-    for it under `m`, half-open: where `CpuReplay._text` blits them."""
-    var lo = Int.max
-    var hi = Int.min
-    if text_upright(m):
-        for ref g in glyphs:
-            lo = min(lo, g.y)
-            hi = max(hi, g.y + g.glyph[].height)
-        return (lo, hi)
+) -> PixelBox:
+    """The device pixels the text command `c` writes from `glyphs`, laid out
+    for it under `m`: where `CpuReplay._text` blits them. Empty for no
+    glyphs."""
+    var out = PixelBox(Int.max, Int.max, Int.min, Int.min)
+    var is_upright = text_upright(m)
     ref text = c.payload[TextPayload]
     var mapped = glyph_transform(
         m, text.position.x, text.position.y, pixel_scale(m, scale)
     )
     for ref g in glyphs:
         ref mask = g.glyph[]
-        var to = mask_mapping(mapped, g.x, g.y, mask.width, mask.height)
-        lo = min(lo, to.y0)
-        hi = max(hi, to.y1 + 1)
-    return (lo, hi)
+        var box = PixelBox(g.x, g.y, g.x + mask.width, g.y + mask.height)
+        if not is_upright:
+            var to = mask_mapping(mapped, g.x, g.y, mask.width, mask.height)
+            box = PixelBox(to.x0, to.y0, to.x1 + 1, to.y1 + 1)
+        out = PixelBox(
+            min(out.x0, box.x0),
+            min(out.y0, box.y0),
+            max(out.x1, box.x1),
+            max(out.y1, box.y1),
+        )
+    return out
 
 
 struct _Frame(Movable):
@@ -735,6 +745,9 @@ struct _Frame(Movable):
     var clips: List[_ClipRows]
     """Every `canvas.clip` level of the frame as the rows it keeps, in id
     order: a command's `clip` id less one indexes it."""
+    var boxes: List[PixelBox]
+    """A box round what each of `clips` keeps, in the same order
+    (`clip_boxes`)."""
     var prepared: List[_Prepared]
     """One per command, in the same order."""
     var skip_letterbox: Bool
@@ -747,11 +760,13 @@ struct _Frame(Movable):
         out self,
         *,
         var clips: List[_ClipRows],
+        var boxes: List[PixelBox],
         var prepared: List[_Prepared],
         skip_letterbox: Bool,
         skip_clear: Bool,
     ):
         self.clips = clips^
+        self.boxes = boxes^
         self.prepared = prepared^
         self.skip_letterbox = skip_letterbox
         self.skip_clear = skip_clear
@@ -1010,6 +1025,8 @@ struct CpuReplay(Movable):
         var first = 0
         for i in range(len(cmds)):
             if cmds[i].payload.isa[FilterPayload]():
+                if frame.prepared[i].misses(0, s.height):
+                    continue
                 self._draw_range(res, frame, s, cmds, scale, pre, first, i)
                 self._filter(frame, s, cmds[i], pre)
                 first = i + 1
@@ -1085,9 +1102,10 @@ struct CpuReplay(Movable):
         var m = pre @ c.transform
         var width = s.width
         var height = s.height
-        var lo = max(s._row_lo, 0)
-        var hi = min(s._row_hi, height)
-        if width <= 0 or hi <= lo:
+        var box = PixelBox(0, max(s._row_lo, 0), width, min(s._row_hi, height))
+        if c.clip != 0:
+            box = box.clipped(frame.boxes[c.clip - 1])
+        if box.is_empty():
             return
         var source = List[UInt8](length=width * height * 4, fill=0)
         unsafe_memcpy(
@@ -1100,25 +1118,27 @@ struct CpuReplay(Movable):
             height,
             _Transform32(m),
         )
-        var shaded = shade_rect(placed, 0, lo, width, hi - lo)
+        var shaded = shade_rect(
+            placed, box.x0, box.y0, box.width(), box.height()
+        )
         _ = source^
         var px = s.px
         if c.clip == 0:
             unsafe_memcpy(
-                dest=px.unsafe_offset(lo * width * 4),
+                dest=px.unsafe_offset(box.y0 * width * 4),
                 src=shaded.unsafe_ptr(),
-                count=(hi - lo) * width * 4,
+                count=box.height() * width * 4,
             )
             return
         ref rows = frame.clips[c.clip - 1]
-        for row in range(lo, hi):
+        for row in range(box.y0, box.y1):
             for k in range(rows.starts[row], rows.starts[row + 1]):
-                var x0 = max(rows.spans[2 * k], 0)
-                var x1 = min(rows.spans[2 * k + 1], width)
+                var x0 = max(rows.spans[2 * k], box.x0)
+                var x1 = min(rows.spans[2 * k + 1], box.x1)
                 var cover = rows.covers[k]
                 for x in range(x0, x1):
                     var d = (row * width + x) * 4
-                    var t = ((row - lo) * width + x) * 4
+                    var t = ((row - box.y0) * box.width() + x - box.x0) * 4
                     var new = Color(
                         shaded[t], shaded[t + 1], shaded[t + 2], shaded[t + 3]
                     )
@@ -1203,13 +1223,17 @@ struct CpuReplay(Movable):
         self.shadow_masks.begin_frame()
         var scratch = self.scratch^
         self.scratch = _Scratch()
-        var rows = self._clip_rows(res, scratch, clips, s, scale, pre)
+        var surface = PixelBox(0, 0, s.width, s.height)
+        var boxes = clip_boxes(clips, pre, scale, surface)
+        var rows = self._clip_rows(res, scratch, clips, boxes, s, scale, pre)
         self.scratch = scratch^
+        var prepared = self._prepare_commands(
+            res, cmds, boxes, scale, pre, surface
+        )
         return _Frame(
             clips=rows^,
-            prepared=self._prepare_commands(
-                res, cmds, scale, pre, s.width, s.height
-            ),
+            boxes=boxes^,
+            prepared=prepared^,
             skip_letterbox=skip_letterbox,
             skip_clear=skip_clear,
         )
@@ -1253,10 +1277,14 @@ struct CpuReplay(Movable):
             else:
                 # The rows are only read; a surface holds them untracked.
                 var clip = Pointer(to=frame.clips[c.clip - 1])
+                # No raster loop then walks rows the clip keeps nothing of.
+                ref box = frame.boxes[c.clip - 1]
                 self._one(
                     res,
                     scratch,
-                    w._with_clip(
+                    w._within_rows(
+                        max(w._row_lo, box.y0), min(w._row_hi, box.y1)
+                    )._with_clip(
                         clip.unsafe_mut_cast[True]().unsafe_origin_cast[
                             MutUntrackedOrigin
                         ]()
@@ -1271,19 +1299,21 @@ struct CpuReplay(Movable):
         mut self,
         mut res: Resources,
         cmds: List[RenderCommand],
+        boxes: List[PixelBox],
         scale: Float64,
         pre: Transform,
-        width: Int,
-        height: Int,
+        surface: PixelBox,
     ) raises -> List[_Prepared]:
         """One `_Prepared` per command of `cmds`, made as `_one` will draw
         it: a command whose stroke `_one` aligns is prepared aligned too.
-        `width` and `height` are the surface's, which each command's rows
-        are cut to."""
+        What can't be seen, off `surface` or outside the box in `boxes` of
+        the command's clip, is not prepared, and is skipped when the frame is
+        drawn."""
         var out = List[_Prepared](capacity=len(cmds))
         for ref c in cmds:
             var p = _Prepared()
-            if covers_pixels(c):
+            var visible = surface if c.clip == 0 else boxes[c.clip - 1]
+            if covers_pixels(c) and not visible.is_empty():
                 var offset = stroke_offset(c, pre @ c.transform, scale)
                 if offset > 0.0:
                     self._prepare_one(
@@ -1292,13 +1322,13 @@ struct CpuReplay(Movable):
                         aligned_stroke(c, offset),
                         scale,
                         pre,
-                        width,
-                        height,
+                        surface,
+                        visible,
                     )
                 else:
-                    self._prepare_one(res, p, c, scale, pre, width, height)
-            p.row_lo = max(p.row_lo, 0)
-            p.row_hi = min(p.row_hi, height)
+                    self._prepare_one(res, p, c, scale, pre, surface, visible)
+            p.row_lo = max(p.row_lo, visible.y0)
+            p.row_hi = min(p.row_hi, visible.y1)
             if p.row_hi <= p.row_lo:
                 p.row_lo = 0
                 p.row_hi = 0
@@ -1312,99 +1342,79 @@ struct CpuReplay(Movable):
         c: RenderCommand,
         scale: Float64,
         pre: Transform,
-        width: Int,
-        height: Int,
+        surface: PixelBox,
+        visible: PixelBox,
     ) raises:
         """Fill `p` with what `_replay` draws `c` from, deciding each part
-        as `_replay` does."""
+        as `_replay` does, from the part of `surface` it can be seen on,
+        `visible`: the command and its outer shadow are each checked against
+        it before anything is built for them, or, for text, once laying it out
+        has bounded it."""
         var m = pre @ c.transform
         var text = c.payload.isa[TextPayload]()
         var image = c.payload.isa[ImagePayload]()
-        var surface = PixelBox(0, 0, width, height)
         if casts_outer_shadow(c):
             var sh = shadow_command(c, _frame_scale(scale, pre))
             var sm = pre @ sh.transform
             var blur = shadow_blur_px(c, sm, scale)
-            if blur == 0:
-                # Drawn through `_one`, which skips a shadow that covers
-                # nothing.
-                if covers_pixels(sh):
-                    if text:
-                        p.shadow_glyphs = _layout_text(res, sh, scale, sm, 0)
-                        p.reach(_glyph_rows(sh, sm, scale, p.shadow_glyphs))
-                    else:
-                        p.reach(shape_rows(sh, sm, scale))
-            elif blurs_analytically(sh):
-                # The rows `_blurred_shadow` scans.
-                var shape = BlurredSilhouette(
-                    sh, local_stroke_thickness(sh, sm, scale)
-                )
-                var reach = shape.reach()
-                var b = device_bounds(
-                    sm,
-                    shape.x0 - reach,
-                    shape.y0 - reach,
-                    shape.x1 + reach,
-                    shape.y1 + reach,
-                    width,
-                    height,
-                )
-                p.reach((b[1], b[3]))
+            var box = shadow_box(sh, sm, scale, blur)
+            # `_one` skips a hard shadow that covers nothing.
+            p.casts = meets(box, visible) and covers_pixels(sh)
+            if not p.casts:
+                pass
             elif text:
                 p.shadow_glyphs = _layout_text(res, sh, scale, sm, blur)
-                p.reach(_glyph_rows(sh, sm, scale, p.shadow_glyphs))
-            elif image:
-                self._prepare_image_shadow(res, p, sh, sm, blur, surface)
-            elif is_lowered(sh):
-                p.shadow = shape_shadow_mask(sh, sm, scale, blur, surface)
-            if p.shadow:
-                ref placed = p.shadow.value()
-                p.reach((placed.y, placed.y + placed.mask.height))
+                box = _glyph_box(sh, sm, scale, p.shadow_glyphs)
+                p.casts = meets(box, visible)
+                if p.casts:
+                    p.reach(box)
+            else:
+                p.reach(box)
+                if blur > 0 and image:
+                    self._prepare_image_shadow(
+                        res, p, sh, sm, blur, surface, visible
+                    )
+                elif blur > 0 and not blurs_analytically(sh):
+                    p.shadow = shape_shadow_mask(sh, sm, scale, blur, visible)
+        # The inset shadow of a region or a curve stays inside it.
+        var box = shape_box(c, m, scale)
+        p.draws = meets(box, visible)
+        if not p.draws:
+            return
         if casts_inset_shadow(c):
             var sm = pre @ shadow_transform(c, _frame_scale(scale, pre))
             var grid = self.antialiasing._cpu_grid()
             if text or image:
                 p.inset_layer = inset_layer(
-                    c, m, sm, scale, grid, surface, res.text[], res.images
+                    c, m, sm, scale, grid, visible, res.text[], res.images
                 )
                 if p.inset_layer:
                     ref layer = p.inset_layer.value()
                     p.reach((layer.y, layer.y + layer.pixels.height))
                 return
-            var uncovered = inset_uncovered(c, m, sm, scale, grid, surface)
+            var uncovered = inset_uncovered(c, m, sm, scale, grid, visible)
             if uncovered:
                 p.uncovered = ArcPointer(uncovered.take())
         if text:
             p.glyphs = _layout_text(res, c, scale, m, 0)
-            p.reach(_glyph_rows(c, m, scale, p.glyphs))
-        else:
-            # A shape, an image, a clear, or the letterbox: the inset shadow
-            # of a region or a curve stays inside it.
-            var rows = shape_rows(c, m, scale)
-            p.reach(rows)
-            # `_replay` draws an inset-shadowed shape through
-            # `_with_inset_shadow`, which cuts its own pieces, and a shape
-            # whose rows miss the surface not at all. Rows not known may
-            # reach it.
-            var on_surface = True
-            if rows:
-                ref r = rows.value()
-                on_surface = max(r[0], 0) < min(r[1], height)
-            if (
-                on_surface
-                and not casts_inset_shadow(c)
-                and c.is_shape()
-                and _drawn_as_pieces(c)
-            ):
-                # Cut as `_shape` would cut it: on the antialiasing grid.
-                var g = Float64(self.antialiasing._cpu_grid())
-                var fine = Transform(scale=g) @ m
-                var widened = widened_hairline(c, m, scale)
-                p.pieces = ArcPointer(
-                    shape_pieces(
-                        widened.value(), fine, scale * g
-                    ) if widened else shape_pieces(c, fine, scale * g)
-                )
+            box = _glyph_box(c, m, scale, p.glyphs)
+            p.draws = meets(box, visible)
+            if p.draws:
+                p.reach(box)
+            return
+        p.reach(box)
+        # `_replay` draws an inset-shadowed shape through
+        # `_with_inset_shadow`, which cuts its own pieces.
+        if not casts_inset_shadow(c) and c.is_shape() and _drawn_as_pieces(c):
+            # Cut as `_shape` would cut it: on the antialiasing grid.
+            var g = Float64(self.antialiasing._cpu_grid())
+            var fine = Transform(scale=g) @ m
+            var widened = widened_hairline(c, m, scale)
+            p.pieces = ArcPointer(
+                shape_pieces(
+                    widened.value(), fine, scale * g
+                ) if widened else shape_pieces(c, fine, scale * g)
+            )
 
     def _prepare_image_shadow(
         mut self,
@@ -1414,10 +1424,13 @@ struct CpuReplay(Movable):
         m: Transform,
         blur: Int,
         surface: PixelBox,
+        visible: PixelBox,
     ):
         """The image silhouette command `c` blurred by `blur` device
-        pixels: a share of the mask cached for its size when upright, or a
-        mask built for it under a transform that turns it."""
+        pixels, where it reaches `visible`: a share of the mask cached for
+        its size when upright, or a mask built for it under a transform that
+        turns it. The cached mask is made for the whole `surface`, so an image
+        drawn under several clips shares it."""
         ref image = c.payload[ImagePayload]
         if image.image not in res.images:
             return
@@ -1425,13 +1438,13 @@ struct CpuReplay(Movable):
             ref img = res.images[image.image]
             if not upright(m):
                 p.shadow = image_shadow_mask(
-                    c, m, img.pixels[].unsafe_ptr(), blur, surface
+                    c, m, img.pixels[].unsafe_ptr(), blur, visible
                 )
                 return
             var r = upright_rect(
                 m, image.center.x, image.center.y, image.w, image.h
             )
-            var needed = ShadowPart.needed(r, surface, blur)
+            var needed = ShadowPart.needed(r, visible, blur)
             if needed.box.is_empty():
                 return
             var key = shadow_mask_key(image.image, r.width, r.height, blur)
@@ -1449,9 +1462,6 @@ struct CpuReplay(Movable):
                 )
                 _ = self.shadow_masks.add(key, part, made)
                 p.cached_shadow = self.shadow_masks.find(key, needed)
-            ref shadow = p.cached_shadow.value()
-            var top = r.y + shadow.part.box.y0 - shadow.mask[].pad
-            p.reach((top, top + shadow.mask[].height))
         except:
             pass  # unreachable: both keys were just checked
 
@@ -1462,6 +1472,7 @@ struct CpuReplay(Movable):
         res: Resources,
         mut scratch: _Scratch,
         clips: List[_Clip],
+        boxes: List[PixelBox],
         s: Surface[o],
         scale: Float64,
         pre: Transform,
@@ -1471,19 +1482,27 @@ struct CpuReplay(Movable):
         Each region is replayed through `_one` onto a recording surface
         `grid` times finer, as `_shape` antialiases a shape, so its rows keep
         exactly the coverage the same shape would paint, and then
-        intersected with its parent's, which comes earlier.
+        intersected with its parent's, which comes earlier. Only the rows of
+        its box in `boxes` are replayed, and none of a clip that keeps
+        nothing.
         """
         var grid = self.antialiasing._cpu_grid()
         var g = Float64(grid)
         var out = List[_ClipRows](capacity=len(clips))
         for i in range(len(clips)):
+            ref box = boxes[i]
+            if box.is_empty():
+                out.append(_ClipRows(s.height))
+                continue
             var runs = List[Int]()
             var recorder = Pointer(to=runs).unsafe_origin_cast[
                 MutUntrackedOrigin
             ]()
-            var fine = Surface[o](
-                s.px, s.width * grid, s.height * grid
-            )._recording_into(recorder)
+            var fine = (
+                Surface[o](s.px, s.width * grid, s.height * grid)
+                ._recording_into(recorder)
+                ._within_rows(box.y0 * grid, box.y1 * grid)
+            )
             var region = clips[i].region.copy()
             self._one(
                 res,
@@ -1564,7 +1583,7 @@ struct CpuReplay(Movable):
         var t = s._with_blend_mode(c.paint.blend_mode)
         # An outer shadow is the command's silhouette, replayed under it
         # through this same dispatch.
-        if casts_outer_shadow(c):
+        if prepared.casts and casts_outer_shadow(c):
             var sh = shadow_command(c, _frame_scale(scale, pre))
             var sm = pre @ sh.transform
             var blur = shadow_blur_px(c, sm, scale)
@@ -1589,6 +1608,8 @@ struct CpuReplay(Movable):
                     placed.y,
                     c.paint.shadow_color,
                 )
+        if not prepared.draws and not as_shadow:
+            return
         # An inset shadow is drawn with the command, inside it.
         if casts_inset_shadow(c):
             self._with_inset_shadow(scratch, t, c, scale, m, prepared)
