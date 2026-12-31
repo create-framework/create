@@ -16,6 +16,7 @@ from std.math import min, max
 from create.math import Point, Vector
 from .arc import Arc
 from .line import Line
+from ._collider import _segment_distance_squared
 from ._shared import (
     _arc_middles,
     _circle_crossings,
@@ -52,8 +53,8 @@ trait _Edges(_Lines):
     enclose."""
 
     def _next(self, i: Int) -> Int:
-        """The edge after edge `i` in its loop, the last wrapping to the
-        loop's first."""
+        """The edge after edge `i` in its loop: `i + 1`, but for the last,
+        which wraps to the loop's first."""
         ...
 
     def _even_odd(self) -> Bool:
@@ -317,17 +318,27 @@ def _sides[E: _Edges](region: E, i: Int, p: Point) -> Tuple[Bool, Bool]:
 
 def _sides_near[
     E: _Edges
-](region: E, across_y: _Bands, across_x: _Bands, i: Int, p: Point) -> Tuple[
-    Bool, Bool
-]:
+](
+    region: E,
+    across_y: _Bands,
+    across_x: _Bands,
+    i: Int,
+    p: Point,
+    near: Float64,
+    loop: Tuple[Int, Int] = (0, Int.max),
+) -> Tuple[Bool, Bool]:
     """`_sides`, reading only the edges in `p`'s band: across y, or across
-    x for an edge whose sides are read across in y."""
+    x for an edge whose sides are read across in y. An edge within `near` of
+    `p` runs along edge `i`. Of the edges it counts only
+    the ones from the first to the last of `loop`, so that a loop is read as
+    if it were on its own."""
     var e = region._edge(i)
     var swap = _reads_across_y(e)
     var counts = (0, 0)
     ref bands = across_x if swap else across_y
     for j in bands.bands[bands.band(p.x if swap else p.y)]:
-        _count_side(region, e, swap, p, i, j, counts)
+        if loop[0] <= j <= loop[1]:
+            _count_side(region, e, swap, p, i, j, counts, near)
     return _read_sides(region, e, swap, counts)
 
 
@@ -341,19 +352,28 @@ def _count_side[
     i: Int,
     j: Int,
     mut counts: Tuple[Int, Int],
+    near: Float64 = 0.0,
 ):
     """Add edge `j` to `counts`, the winding to the right of `p` and that
-    of the edges running along edge `e` (edge `i`) through it."""
+    of the edges running along edge `e` (edge `i`) through it: exactly, or
+    within `near` of it."""
     var q = _swapped(p) if swap else p
     var f = region._edge(j)
     var a = _swapped(f.start) if swap else f.start
     var b = _swapped(f.end) if swap else f.end
     if a.y == b.y:
         return
-    if j == i or (
-        _orientation(e.start, e.end, f.start) == 0
-        and _orientation(e.start, e.end, f.end) == 0
-        and min(a.y, b.y) <= q.y <= max(a.y, b.y)
+    if (
+        j == i
+        or (
+            _orientation(e.start, e.end, f.start) == 0
+            and _orientation(e.start, e.end, f.end) == 0
+            and min(a.y, b.y) <= q.y <= max(a.y, b.y)
+        )
+        or (
+            near > 0.0
+            and _segment_distance_squared(p, f.start, f.end) <= near * near
+        )
     ):
         counts[1] += 1 if b.y > a.y else -1
     else:
@@ -432,85 +452,209 @@ def _rim[
     return rim^
 
 
-def _pieces[
-    E: _Edges, //, inside_left: Bool = False
-](region: E) -> Tuple[List[Line], List[Line]]:
-    """The edges cut wherever another edge crosses them, in two lists: the
-    rim, pieces with the outside along one side, then the seams, pieces
-    inside on both sides, running through the inside.
+@fieldwise_init
+struct _Pieces(Movable):
+    """A region's edges cut wherever another edge crosses them, by what lies
+    beside each piece. Where edges lie on each other, each has its own piece
+    there, the same but for its direction."""
 
-    With `inside_left`, each rim piece runs with the inside on its left,
-    so the rim winds counter-clockwise round what it encloses, and a piece
-    with the outside on both sides (an edge doubled back on itself) is left
-    out. Where edges lie on each other, each has its own piece there."""
-    var rim = List[Line]()
-    var seams = List[Line]()
+    var rim: List[Line]
+    """The pieces with the inside along one side only, each running with it
+    on its left, so the rim winds counter-clockwise round what it encloses."""
+    var seams: List[Line]
+    """The pieces inside on both sides, running through the inside."""
+    var bare: List[Line]
+    """The pieces outside on both sides where their own loop encloses
+    nothing: a loop that is flat there, or doubles back along a spike. Where
+    two loops that each enclose something cancel out, as along an edge they
+    share under the even-odd rule, there is no edge at all, and no piece."""
+
+
+def _pieces[E: _Edges](region: E) -> _Pieces:
+    """The edges of `region` cut into its rim, its seams, and its bare
+    lines.
+
+    Edges and corners that only rounding keeps apart are taken to touch, so
+    that the edges a shape's outlines share still lie on each other once the
+    shape is turned."""
+    var pieces = _Pieces(List[Line](), List[Line](), List[Line]())
     var n = region._edge_count()
+    var largest = 0.0
+    for i in range(n):
+        var p = region._edge(i).start
+        largest = max(largest, max(abs(p.x), abs(p.y)))
+    var near = 256.0 * _COORDINATE_ROUNDING * largest
     var across_y = _Bands(region)
     var across_x = _Bands(region, across_x=True)
+    var cuts = List[List[Point]](capacity=n)
     for i in range(n):
-        var e = region._edge(i)
+        cuts.append(_cuts(region, across_y, i, near))
+    var corners = _join_cuts(region, cuts, near)
+    for i in range(n):
+        var e = Line(corners[i], corners[region._next(i)])
         var d = e.end - e.start
         if e.start == e.end:
             continue
-        var cuts = List[Point]()
-        # An edge that meets this one shares some y with it.
-        for j in across_y.near(
-            min(e.start.y, e.end.y), max(e.start.y, e.end.y)
-        ):
-            var other = region._edge(j)
-            if j == i or not e.intersects(other):
-                continue
-            if d.cross(other.end - other.start) == 0.0:
-                # Running along it: cut where the other's ends fall.
-                cuts.append(other.start)
-                cuts.append(other.end)
-                continue
-            # A neighbour meets the edge only at their shared vertex.
-            if j == region._next(i) or i == region._next(j):
-                continue
-            # Found along the lower of the two edges, so both are cut at
-            # the very same point and their pieces share their ends.
-            var first = e if i < j else other
-            var second = other if i < j else e
-            var fraction = List[Float64]()
-            _cut_at_line(first, second, fraction)
-            cuts.append(first.start + (first.end - first.start) * fraction[0])
+        ref points = cuts[i]
         # In order along the edge; there are only a handful.
-        var along = List[Float64](capacity=len(cuts))
-        for p in cuts:
+        var along = List[Float64](capacity=len(points))
+        for p in points:
             along.append((p - e.start).dot(d) / d.magnitude_squared())
-        for k in range(1, len(cuts)):
+        for k in range(1, len(points)):
             var m = k
             while m > 0 and along[m - 1] > along[m]:
                 along.swap_elements(m - 1, m)
-                cuts.swap_elements(m - 1, m)
+                points.swap_elements(m - 1, m)
                 m -= 1
         var start = e.start
         var at = 0.0
-        for k in range(len(cuts) + 1):
+        for k in range(len(points) + 1):
             var end = e.end
-            if k < len(cuts):
-                if along[k] <= at or along[k] >= 1.0:
+            if k < len(points):
+                if along[k] <= at or along[k] >= 1.0 or points[k] == e.end:
                     continue
                 at = along[k]
-                end = cuts[k]
+                end = points[k]
             if end == start:
                 continue
             var piece = Line(start, end)
-            var sides = _sides_near(
-                region, across_y, across_x, i, piece.midpoint()
-            )
+            var middle = piece.midpoint()
+            var sides = _sides_near(region, across_y, across_x, i, middle, near)
             if sides[0] and sides[1]:
-                seams.append(piece)
-            elif not inside_left:
-                rim.append(piece)
+                pieces.seams.append(piece)
             elif sides[0]:
-                rim.append(piece)
+                pieces.rim.append(piece)
             elif sides[1]:
-                rim.append(Line(end, start))
+                pieces.rim.append(Line(end, start))
+            else:
+                var loop = _loop_of(region, i)
+                sides = _sides_near(
+                    region, across_y, across_x, i, middle, near, loop
+                )
+                if not sides[0] and not sides[1]:
+                    pieces.bare.append(piece)
             start = end
-    return (rim^, seams^)
+    return pieces^
+
+
+def _loop_of[E: _Edges](region: E, i: Int) -> Tuple[Int, Int]:
+    """The first and the last edge of the loop that edge `i` is in."""
+    var last = i
+    while region._next(last) == last + 1:
+        last += 1
+    return (region._next(last), last)
+
+
+def _cuts[
+    E: _Edges
+](region: E, across_y: _Bands, i: Int, near: Float64) -> List[Point]:
+    """Where the other edges meet edge `i` of `region`, in no order: each
+    corner within `near` of it, and each crossing."""
+    var cuts = List[Point]()
+    var e = region._edge(i)
+    if e.start == e.end:
+        return cuts^
+    var limit = near * near
+    # An edge that meets this one shares some y with it.
+    for j in across_y.near(
+        min(e.start.y, e.end.y) - near, max(e.start.y, e.end.y) + near
+    ):
+        var other = region._edge(j)
+        if (
+            j == i
+            or min(other.start.x, other.end.x) > max(e.start.x, e.end.x) + near
+            or max(other.start.x, other.end.x) < min(e.start.x, e.end.x) - near
+        ):
+            continue
+        var touches = False
+        for p in [other.start, other.end]:
+            if _segment_distance_squared(p, e.start, e.end) <= limit:
+                cuts.append(p)
+                touches = True
+        for p in [e.start, e.end]:
+            if _segment_distance_squared(p, other.start, other.end) <= limit:
+                touches = True
+        # Edges that touch at a corner of either, or run along each other,
+        # don't cross.
+        if touches or not e.intersects(other):
+            continue
+        # Found along the lower of the two edges, so both are cut at the
+        # very same point and their pieces share their ends.
+        var first = e if i < j else other
+        var second = other if i < j else e
+        var fraction = List[Float64]()
+        _cut_at_line(first, second, fraction)
+        cuts.append(first.start + (first.end - first.start) * fraction[0])
+    return cuts^
+
+
+struct _Cut(ImplicitlyCopyable, Movable):
+    """A point of a region, for `_join_cuts`: a corner of it, with an `edge`
+    of -1, or cut number `number` of an edge."""
+
+    var point: Point
+    var edge: Int
+    var number: Int
+    var order: Float64
+    """How far the point lies along a direction that no shape's edges are
+    likely to share, so that few points are level in it. It is kept rather
+    than worked out as points are compared, which could round it differently
+    for each of the two."""
+
+    def __init__(out self, point: Point, edge: Int, number: Int):
+        self.point = point
+        self.edge = edge
+        self.number = number
+        self.order = point.x * 0.7548776662466927 + (
+            point.y * 0.5698402909980532
+        )
+
+
+def _join_cuts[
+    E: _Edges
+](region: E, mut cuts: List[List[Point]], near: Float64) -> List[Point]:
+    """Make those of `cuts` within `near` of each other, or of a corner of
+    `region`, the very same point, and give the corner each edge starts at,
+    joined likewise. Where three edges meet in one place, each two of them
+    give a point of their own, and pieces that end there have to share their
+    ends."""
+    var found = List[_Cut]()
+    var corners = List[Point](capacity=len(cuts))
+    for i in range(len(cuts)):
+        corners.append(region._edge(i).start)
+        found.append(_Cut(corners[i], -1, i))
+        for k in range(len(cuts[i])):
+            found.append(_Cut(cuts[i][k], i, k))
+    if len(found) == len(corners):
+        return corners^
+    sort(found, lambda (a, b): a.order < b.order)
+    # Corners take the place of cuts near them, and otherwise the first point
+    # found that of those after it.
+    for by_corners in [True, False]:
+        for k in range(len(found)):
+            var p = found[k].point
+            if by_corners != (found[k].edge < 0):
+                continue
+            for way in [-1, 1]:
+                var m = k + way
+                while (
+                    0 <= m < len(found)
+                    and abs(found[m].order - found[k].order) <= 2.0 * near
+                ):
+                    ref other = found[m]
+                    if (
+                        (other.edge >= 0 or (by_corners and way > 0))
+                        and other.point != p
+                        and abs(other.point.x - p.x) <= near
+                        and abs(other.point.y - p.y) <= near
+                    ):
+                        other.point = p
+                        if other.edge >= 0:
+                            cuts[other.edge][other.number] = p
+                        else:
+                            corners[other.number] = p
+                    m += way
+    return corners^
 
 
 def _contains_line[E: _Edges](region: E, l: Line) -> Bool:

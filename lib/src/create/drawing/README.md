@@ -490,7 +490,7 @@ a turn so sharp that the inside crossing lies more than `_MITER_LIMIT` half-widt
 both quads end square on their own segment's edges instead, and the join piece starts from the joint
 itself. They overlap on the inside of the turn, and `stroke_pieces` builds a joint the same way
 wherever the folds would otherwise leave a quad crossing itself, so every quad is convex. The
-polygon tiler's bands and a dash's middle line turn their corners through the same function, so
+polygon tiler's offsets and a dash's middle line turn their corners through the same function, so
 every kind agrees.
 
 `stroke_pieces(points, width, cap, join, x_axis)` returns the strip as `quads` plus convex
@@ -565,7 +565,7 @@ sector by exactly that, round the tip and the arc's ends and into the missing we
 on a corner radius, since a `SectorPayload` has none. The walk turns every corner round, so under a
 mitred or bevelled join, wherever a corner turns (any corner of a grown sector, or the notch of one
 wider than a half turn, shrunk or stroked), `sector_quads` tiles the polygon through the sector's
-outline instead (`_as_polygon`), whose bands take the join. A stroke-only sector's shadow ring is
+outline instead (`_as_polygon`), whose offsets take the join. A stroke-only sector's shadow ring is
 the grown sector's stroke band, thickened by twice the spread.
 
 A **rounded** sector never reaches `sector_quads`: its `shape_command` records it as a
@@ -579,80 +579,69 @@ circle of its radius is drawn), via `rounded_sector_command`, which keeps the se
 
 A `PolygonPayload` (`vertices`, a `grow`, and `loop_ends` and `even_odd` for a region of several
 loops and its fill rule) is tiled at replay by `polygon_quads` into the same kind of shared convex
-device quads as a sector, in local space and mapped per corner. Its loops are one `_Rings`, so the
-rim, the seams, and the inside are the geometry package's, and the polygon's own count is read by
-its rule while a band's is always nonzero. A dashed stroke dashes each loop on its own, a hole's
-middle moved away from the hole. The cut is into **horizontal slabs**: every y where an edge ends or
-two edges cross, so within a slab no edges cross, the edges sort by x, and a walk from the left
-keeps a winding count per *layer*. The slabs come from a sweep upwards: each runs to the next edge's
-start or end, cut down to the lowest crossing between neighbours in its middle's order until none
-cross. Only neighbours need searching, because any crossing inside a slab flips some neighbouring
-pair. Each stretch between neighbouring edges is classified fill, stroke, or nothing (`_classify`),
+device quads as a sector, in local space and mapped per corner. A dashed stroke dashes each loop on
+its own, a hole's middle moved away from the hole.
+
+**The sweep.** The polygon is cut into **horizontal slabs**: every y where an edge ends or two edges
+cross, so within a slab no edges cross, the edges sort by x, and a walk from the left keeps a
+winding count per *layer*. The slabs come from a sweep upwards: each runs to the next edge's start
+or end, cut down to the lowest crossing between neighbours in its middle's order until none cross.
+Only neighbours need searching, because any crossing inside a slab flips some neighbouring pair.
+Each stretch between neighbouring edges is classified fill, stroke, or nothing (`_Rule.classify`),
 runs of one class merge, and each run is one trapezoid, every x taken from the edge's lower end so
 neighbouring quads share corners exactly.
 
-Layer 0 is the polygon (nonzero). The others are **bands**: points within `d` of some lines,
-counter-clockwise pieces wound together, inside where the count is not zero. The seams' band is a
-rectangle along each seam and a polygonised disc at each end. `Polygon._pieces()` cuts the edges at
-every crossing, each crossing found along the lower-indexed edge so both edges share its point
-exactly, into the **rim** (outside along one side) and the **seams** (wound on both sides). The
-outer band (radius `grow`) and the inner band (`grow - t`) are the rim's; offsetting by `d` is the
-polygon with (outwards) or without (inwards) its band. The seam band has radius `t/2`: fill is the
+**The rim, the seams, and bare lines.** `_pieces`, in the geometry package, cuts the edges at every
+crossing into the **rim** (outside along one side), the **seams** (inside on both), and **bare**
+lines, where a loop is flat or doubles back along a spike. Three things keep the pieces' ends
+meeting exactly, so that the rim always closes:
+
+- A crossing is found along the lower-indexed of its two edges, so both are cut at the same point.
+- Cuts within rounding of each other or of a corner are made the same point (`_join_cuts`), since
+  where three edges meet in one place, each two of them give a point of their own.
+- An edge within rounding of another runs along it. A shape's outlines often share an edge, and
+  turning the shape moves its two copies apart by a rounding error.
+
+Where two loops that each enclose something cancel out along a shared edge, there is no piece, so no
+stroke crosses the open mouth of a U made from two rectangles.
+
+**The layers.** Layer 0 is the polygon, read by its fill rule. The outer edge (offset by `grow`) and
+the inner one (`grow - t`) are each a layer when the offset isn't zero, and the last is the seams'
+band: a rectangle along each seam and a polygonised disc at each end, of radius `t/2`. Fill is the
 inner offset off the seams, stroke the rest of the outer offset, so a seam is stroked centred and as
-thick as the rim. A seam disc already inside an inner-band disc is left out.
+thick as the rim. `grow` is 0 for a render call and the spread for a shadow; a stroke-only shadow's
+thickness `t + 2·spread` grows the seams' band by the spread too, so the ring is the stroke grown.
 
-A rim band is only read on one side of the rim: an inward offset inside the polygon, and an outward
-one outside. So it is built for that side alone (`_add_rim_band`), and the region it gives there is
-unchanged. A point on that side whose nearest rim point is a corner lies in the corner's normal
-cone, which opens onto the side only where the corner is reflex from it: so a corner gets nothing
-where it is convex from the side, and only a wedge spanning its turn where it is reflex, and each
-piece only the half of its rectangle on the side. The wedge is closed by the stroke join
-(`join_corner`): a **pie** for `ROUND`, a kite to the mitre's point for `MITER`, a triangle for
-`BEVEL`, so the polygon's every offset, the stroke's inner edge, an alignment, and a spread, turns
-its corners as the stroke does. `_rim_corners` tells which by probing the polygon just inside each
-corner's narrower wedge; a corner that is not two pieces meeting keeps a whole disc. A half
-rectangle's base lies on the rim's own line, so the walk across a slab skips the stretches of no
-width between them rather than starting a run there.
+**Offsets.** `_add_offset` writes the outline of a polygon moved out or in by `d`, and a point is
+inside the offset polygon exactly where that outline winds round it more than zero times. The
+outline may cross itself, fold, or run backwards, and none of that has to be found or repaired. This
+is why it holds:
 
-`grow` is 0 for a render call and the spread for a shadow; a stroke-only shadow's thickness `t +
-2·spread` grows the seam band by the spread too, so the ring is the stroke grown. The cost is the
-number of slabs times the edges spanning each, bands included: every slab runs the polygon's whole
-width, so a crossing in one corner cuts quads everywhere. Before the sweep, the stroke needs the
-edges cut where they cross (`_pieces`), the rim's corners and which side of each piece the inside
-is. Each of these reads, for every edge, only the edges near it, sorted into bands across y by
-`_Bands`, so a polygon of many short edges costs about linear time there rather than quadratic.
+- The offset polygon is the polygon with a **strip** `d` wide along each piece of the rim, and a
+  **wedge** at each corner where the moved pieces part, added to it or taken from it. A wedge is
+  closed by the stroke join (`join_corner`), so every offset, the stroke's inner edge, an alignment,
+  and a spread, turns its corners as the stroke does.
+- The rim winds once round the inside. Each strip and wedge is a loop of its own, wound so that a
+  point in it counts one more when moving out, and one less when moving in. The outline is all of
+  them added together, with the sides that two share left out, since those cancel.
+- So the count is above zero in the polygon and all its strips, or in the polygon but for them.
 
-**Offset outlines.** Most polygons are one loop that doesn't meet itself, and their bands' many
-pieces are the slow part. For such a polygon, `_add_outlines` sweeps the polygon's own loop and the
-loop offset by `grow` and by `grow - t` instead, each layer an outline whose inside is the offset
-polygon: a few edges per corner rather than a band's rectangles and wedges. `_offset_loop` moves
-each edge, meets two moved edges where they cross and turns them by the join where they part, as
-`_add_rim_band` turns the band's corners, so the outline is the band's edge and the tiling is the
-same. That holds only while the outline neither folds nor meets itself or another loop.
+Where two moved pieces meet rather than part, both strips are cut along the line from the corner to
+where they meet, and share that side. The part a strip loses is nearer to the other piece, so it is
+in the other strip, provided the other piece is long enough to reach there. If it isn't, both strips
+stay whole and the outline goes back to the corner between them. Where the lines at a piece's two
+ends cross before reaching `d`, the strip is a triangle and its moved piece vanishes: along an
+inside curve tighter than the offset, the outline is then a few short steps rather than many long
+ones that all cross.
 
-A short edge moved inwards can run backwards, as at a shallow dent in a curve's flattened arc.
-`_offset_loop` then leaves it out, and the way into it (the moved line of the edge before it, then
-the corner it starts at) meets the way out of it (the corner it ends at, then the moved line of the
-edge after it) where they first cross (`_meet`). Edges are left out in the order they vanish as the
-offset grows, which `_vanishes_at` estimates from where their corners are at no offset and at the
-whole of it: left out in another order, an edge can take with it a corner that an edge vanishing
-sooner would have moved. Since the order is only estimated, an outline that left out any edge is
-checked: every corner must lie the offset from the loop and no nearer, give or take a join's chords
-(`_EdgeRows` finds the edges near each corner). A loop worn down to a triangle that still has an
-edge running backwards is too thin to keep anything, and its outline is empty.
+Which piece follows which round a corner is told by what lies between them, so where a polygon
+touches itself at a point, each empty wedge and each filled one gets a corner of its own (`_Rim`). A
+polygon of one loop that doesn't meet itself is its own rim (`_simple_rim`), and its edges needn't
+be cut, which is most polygons and saves most of the time.
 
-The outlines are given up for the bands where the ways into and out of a backwards edge don't cross,
-where a corner lies nearer the loop than the offset, as where the loop narrows to less than the
-offset across and its outline would split in two, or where any two edges of the loops touch or cross
-(`_loops_meet`). A bevel's chord lies well inside the offset at a sharp corner, so a bevelled
-outline that left out an edge there is given up too.
-
-A polygon that crosses itself or has several loops gets the same once its edges are cut (`_pieces`):
-`_rim_loops` joins the rim's pieces end to end into loops, each turned to run with the inside on its
-left, and those are offset, while the seams keep their centred band. Every end of the rim must meet
-exactly two pieces, and the offsets of two loops must lie one inside the other just as the loops do:
-a thin ring's hole moved outwards can go round its outer loop moved inwards without crossing it,
-which would count the fill backwards.
+The cost is the number of slabs times the edges spanning each. Cutting the edges reads, for every
+edge, only the ones near it, sorted into bands across y by `_Bands`, so a polygon of many short
+edges costs about linear time there rather than quadratic.
 
 Tiling alone (`polygon_quads`, stroked 4 thick, on a Ryzen 5 2600X): ~7 µs per 5-tip star, ~95 µs
 per 40-tip star, and ~80 µs per pentagram, most of it cutting its edges.
@@ -661,8 +650,7 @@ A **rounded** polygon (`Polygon.corner_radius`) is flattened by its `shape_comma
 through `rounded_vertices`, each fillet as finely as a circle of that radius is drawn at the current
 transform, so every replay, shadow, and clip sees an ordinary polygon. Its fillets add vertices and
 so slabs: tiled as above, ~30 µs per rounded 5-tip star, ~130 µs per rounded pentagram, ~480 µs per
-rounded 40-tip star. Where a fillet is tighter than the stroke, or a tip or neck is thinner, the
-inset folds, and the polygon is tiled through its bands.
+rounded 40-tip star.
 
 A free-form **shape** (`Shape`) is flattened by its `shape_command` when recorded too: each curved
 segment within `FLATTEN_TOLERANCE_PX` at the current transform, each outline one loop of the

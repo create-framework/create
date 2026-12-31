@@ -23,7 +23,7 @@ The walk turns every corner round, as a round stroke join does. Under a
 mitred or bevelled join, wherever a corner would turn (any corner of a
 grown sector, or the notch of one wider than a half turn, shrunk or
 eroded by its stroke), the sector is tiled as the polygon through its
-outline instead, whose bands take the join.
+outline instead, whose offsets take the join.
 """
 
 from std.math import asin, atan, atan2, cos, max, min, sin, sqrt

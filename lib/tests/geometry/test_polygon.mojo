@@ -204,14 +204,14 @@ def test_move_by() raises -> None:
 
 def test_pieces_split_the_rim_from_the_seams() raises -> None:
     var simple = _l_shape()._pieces()
-    assert_equal(len(simple[0]), 6)
-    assert_equal(len(simple[1]), 0)
+    assert_equal(len(simple.rim), 6)
+    assert_equal(len(simple.seams), 0)
     # Each edge is cut in three: its ends run along the outside, its middle
     # through the doubly wound centre.
     var star = _pentagram()._pieces()
-    assert_equal(len(star[0]), 10)
-    assert_equal(len(star[1]), 5)
-    for seam in star[1]:
+    assert_equal(len(star.rim), 10)
+    assert_equal(len(star.seams), 5)
+    for seam in star.seams:
         assert_true(seam.midpoint().distance(Point(0, 0)) < 5.0)
 
 

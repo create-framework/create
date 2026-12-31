@@ -47,6 +47,7 @@ from create.geometry import Line
 from create.geometry._rings import (
     _contains_point,
     _inside,
+    _Pieces,
     _pieces,
     _Rings,
     _winding,
@@ -685,8 +686,8 @@ def _region_middles(
     if len(loops) == 0:
         return _reaching(middles^, d, thickness)
     var region = _Rings(loops.copy(), even_odd=polygon.even_odd)
-    var pieces = _pieces[inside_left=True](region)
-    if _uncut(region, pieces[0], pieces[1]):
+    var pieces = _pieces(region)
+    if _uncut(region, pieces):
         # No edge is cut, so each loop has the inside on one side all
         # along, and keeps its own start and direction.
         for loop in loops:
@@ -709,7 +710,7 @@ def _region_middles(
             )
             middles.pivots.append(pivots.copy() if pivoted else List[Int]())
         return _reaching(middles^, d, thickness)
-    for loop in _chains(pieces[0], rim=True):
+    for loop in _chains(pieces.rim, rim=True):
         # The inside is on its left: what it encloses if counter-clockwise.
         var towards = _signed_area2(loop) > 0.0
         middles.closed.append(
@@ -725,7 +726,7 @@ def _region_middles(
             )
         )
         middles.pivots.append(pivots.copy() if pivoted else List[Int]())
-    for var run in _chains(pieces[1], rim=False):
+    for var run in _chains(pieces.seams, rim=False):
         if len(run) > 3 and run[0] == run[len(run) - 1]:
             _ = run.pop()
             middles.closed.append(run^)
@@ -757,10 +758,8 @@ def _encloses_nothing(loop: List[Point]) -> Bool:
     winds round something, which is quick to see."""
     if _signed_area2(loop) != 0.0:
         return False
-    var pieces = _pieces[inside_left=True](
-        _Rings([loop.copy()], even_odd=False)
-    )
-    return len(pieces[0]) == 0 and len(pieces[1]) == 0
+    var pieces = _pieces(_Rings([loop.copy()], even_odd=False))
+    return len(pieces.rim) == 0 and len(pieces.seams) == 0
 
 
 def _midpoint(loop: List[Point]) -> Point:
@@ -774,11 +773,12 @@ def _midpoint(loop: List[Point]) -> Point:
     return loop[0]
 
 
-def _uncut(region: _Rings, rim: List[Line], seams: List[Line]) -> Bool:
+def _uncut(region: _Rings, pieces: _Pieces) -> Bool:
     """Whether `_pieces` cut no edge of `region`: every piece of the rim is
     a whole edge, in the edges' order, and there are no seams."""
-    if len(seams) > 0:
+    if len(pieces.seams) > 0:
         return False
+    ref rim = pieces.rim
     var k = 0
     for i in range(region._edge_count()):
         var e = region._edge(i)

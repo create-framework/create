@@ -634,8 +634,7 @@ def _has_one_inside(c: RenderCommand) -> Bool:
     if not c.payload.isa[PolygonPayload]():
         return True
     var region = c.payload[PolygonPayload].region()
-    var pieces = _pieces[inside_left=True](region)
-    return _uncut(region, pieces[0], pieces[1])
+    return _uncut(region, _pieces(region))
 
 
 def _draws_as_vectors(c: RenderCommand) -> Bool:

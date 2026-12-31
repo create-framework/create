@@ -17,6 +17,7 @@ from ._rings import (
     _edges,
     _holds_strictly,
     _mean_start,
+    _Pieces,
     _pieces,
     _rim,
     _winding,
@@ -414,9 +415,9 @@ struct Polygon(Copyable, Equatable, Movable, Region, Writable, _Edges):
     def _rim(self, lines: List[Line], arcs: List[Arc]) -> List[Point]:
         return _rim(self, lines, arcs)
 
-    def _pieces(self) -> Tuple[List[Line], List[Line]]:
-        """The edges cut wherever another edge crosses them: the rim, then
-        the seams (see `_rings._pieces`)."""
+    def _pieces(self) -> _Pieces:
+        """The edges cut wherever another edge crosses them (see
+        `_rings._pieces`)."""
         return _pieces(self)
 
     def _holds_strictly(self, p: Point) -> Bool:
