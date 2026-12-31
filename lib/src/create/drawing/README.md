@@ -69,7 +69,8 @@ Pixel reads and captures replay on the CPU either way. This page is for working 
 | `_triangle.mojo` | A rounded or stroked triangle as a convex fill and ring quads (`triangle_pieces`, returning `Pieces`) |
 | `_coverage.mojo` | CPU antialiasing: `composite_coverage` turns a shape's runs recorded on a finer grid into per-pixel coverage, composited once |
 | `_clip.mojo` | `_Clip` (one `canvas.clip` level: region command, invert, parent) and `_ClipRows`, the CPU replay's per-row runs of a clip, each with its coverage |
-| `_blur.mojo` | Gaussian blur of an alpha mask, for text and image shadows, through the box passes in `image/_blur.mojo` that `Image.blur` shares; `PlacedMask`, a mask placed on the device; the blurred-mask cache limit and key |
+| `_blur.mojo` | Gaussian blur of an alpha mask, for text and image shadows, through the box passes in `image/_blur.mojo` that `Image.blur` shares; `PlacedMask`, a mask placed on the device; `ShadowPart`, how much of an image's silhouette is blurred and cached; the blurred-mask cache limit and key |
+| `_pixel_box.mojo` | `PixelBox`, a box of whole device pixels: the surface, and the part of a mask or a layer near it |
 | `_transform.mojo` | Shared by both replay paths (split out to avoid an import cycle, so both agree on the numbers) |
 | `_image_mapping.mojo` | Where an image lands, for both replays: `upright` (the plain blit's device rect, `upright_rect`) or not (`image_mapping`, the device-to-texel inverse; `image_corners`, the GPU's quad) |
 
@@ -1081,10 +1082,15 @@ Both replays handle a command's shadow around the command itself, in the command
   `FramePlanner.shadow_textures` (GPU), both dropped whole at `SHADOW_MASK_LIMIT`. On the CPU every
   mask and inset layer a frame needs is built before its first command is drawn
   (`CpuReplay._prepare`), and the frame holds a share of each cached mask, so emptying the cache
-  part-way through a frame loses none of them. That caching holds while the image is upright. Under
-  a rotation, shear, or mirror the mask depends on the whole transform, so `image_shadow_mask`
-  builds it each frame, uncached like a Bézier's (below). A line's silhouette is its box, lengthened
-  by half the thickness at each end for `SQUARE`, and a capsule (radius half the thickness) for
+  part-way through a frame loses none of them. **A mask holds only what can reach the surface**, so
+  a shape or an image far larger than the frame costs no more than one that fills it: what is
+  blurred is first cut to the surface grown by the blur's reach (`blur_source_box`), which leaves
+  every pixel of the surface as the whole mask would. A cached image mask keeps half a surface more
+  on each side (`ShadowPart`), so an image that moves a little is still served by it, and is made
+  again once the image has moved past that. That caching holds while the image is upright. Under a
+  rotation, shear, or mirror the mask depends on the whole transform, so `image_shadow_mask` builds
+  it each frame, uncached like a Bézier's (below). A line's silhouette is its box, lengthened by
+  half the thickness at each end for `SQUARE`, and a capsule (radius half the thickness) for
   `ROUND`, blurred by `capsule_coverage`: the core's box exactly, each cap a 16-node integral across
   it (`MODE_SHADOW_CAPSULE` on the GPU). A line doesn't use the rounded-box coverage, which is a
   single step across the outline that ignores the far edge. That step is fine for a shape that is
@@ -1119,6 +1125,8 @@ Both replays handle a command's shadow around the command itself, in the command
     `CpuReplay._image` blits it, and mixes the shadow into each pixel's interior share (the white
     silhouette's alpha). The CPU blits the layer and the GPU draws it as a texture, in place of the
     command. Neither has a spread, as for its drop shadow.
+  - Every mask is cut to the surface, and a silhouette to the surface grown by the blur's reach, as
+    an outer shadow's is. So is an image's layer; text's covers all of its glyphs.
   - A line's or a curve's interior is its stroke, and its silhouette the stroke thinned by twice the
     spread. Every mask and layer is uncached, built once a frame, as a blurred Bézier's shadow is.
 

@@ -20,9 +20,10 @@ from std.math import ceil, floor
 from create.color.color import Color
 from create.math.point import Point
 
-from ._blur import BlurredMask, PlacedMask
+from ._blur import BlurredMask, PlacedMask, blur_source_box
 from ._curve import StrokePieces
 from ._coverage import CoverageScratch, composite_coverage
+from ._pixel_box import PixelBox
 from ._raster import FillPaint, fill_convex, fill_quad
 from ._surface import MemorySurface, Surface
 
@@ -100,26 +101,32 @@ def fill_pieces[
         fill_convex(s, polygon, paint)
 
 
-def pieces_mask(pieces: Pieces, grid: Int = 1) -> PlacedMask:
-    """Every piece, fill and stroke alike, rasterised into one alpha mask,
-    antialiased on a `grid` x `grid` of samples a pixel as a shape is
-    (`Antialiasing._cpu_grid`; 1 tests pixel centres alone).
+def pieces_mask(pieces: Pieces, within: PixelBox, grid: Int = 1) -> PlacedMask:
+    """Every piece, fill and stroke alike, rasterised into one alpha mask of
+    the pixels they cover in `within`, so its size follows the surface's rather
+    than the shape's. It is antialiased on a `grid` x `grid` of samples a pixel
+    as a shape is (`Antialiasing._cpu_grid`; 1 tests pixel centres alone).
 
     The pieces are shifted by a whole number of pixels onto the mask, so
     every pixel falls where it would on the device and the mask holds the
-    coverage the pieces paint there. No pieces give an empty mask.
+    coverage the pieces paint there. No pieces in `within` give an empty
+    mask.
     """
-    var box = pieces_bounds(pieces)
-    if not box:
+    var bounds = pieces_bounds(pieces)
+    if not bounds:
         return PlacedMask.empty()
-    var x0, y0, width, height = box.value()
+    var box = bounds.value().clipped(within)
+    if box.is_empty():
+        return PlacedMask.empty()
+    var width = box.width()
+    var height = box.height()
 
     # Filled white on a scratch surface, so the mask is the coverage the
     # pieces paint; only its alpha is kept. Antialiased, they are recorded
     # on a surface `grid` times finer and composited as coverage, as
     # `CpuReplay._shape` draws a shape.
     var scratch = MemorySurface(width, height)
-    var shift = Point(Float64(x0), Float64(y0))
+    var shift = Point(Float64(box.x0), Float64(box.y0))
     var g = Float64(grid)
     var s = scratch.surface()
     if grid == 1:
@@ -134,13 +141,14 @@ def pieces_mask(pieces: Pieces, grid: Int = 1) -> PlacedMask:
         var coverage = CoverageScratch()
         composite_coverage(s, runs, grid, Color.WHITE, coverage)
         _ = runs^
-    return PlacedMask(BlurredMask(scratch.alpha(), width, height, 0), x0, y0)
+    return PlacedMask(
+        BlurredMask(scratch.alpha(), width, height, 0), box.x0, box.y0
+    )
 
 
-def pieces_bounds(pieces: Pieces) -> Optional[Tuple[Int, Int, Int, Int]]:
-    """`(x, y, width, height)`, the whole device pixels every piece lies
-    in, with a pixel to spare on the right and below; `None` for no
-    pieces."""
+def pieces_bounds(pieces: Pieces) -> Optional[PixelBox]:
+    """The whole device pixels every piece lies in, with a pixel to spare on
+    the right and below; `None` for no pieces."""
     var lo = Point(Float64.max, Float64.max)
     var hi = Point(-Float64.max, -Float64.max)
     _extend(lo, hi, pieces.fill_quads)
@@ -151,9 +159,12 @@ def pieces_bounds(pieces: Pieces) -> Optional[Tuple[Int, Int, Int, Int]]:
         _extend(lo, hi, polygon)
     if lo.x > hi.x:
         return None
-    var x0 = Int(floor(lo.x))
-    var y0 = Int(floor(lo.y))
-    return (x0, y0, Int(ceil(hi.x)) - x0 + 1, Int(ceil(hi.y)) - y0 + 1)
+    return PixelBox(
+        Int(floor(lo.x)),
+        Int(floor(lo.y)),
+        Int(ceil(hi.x)) + 1,
+        Int(ceil(hi.y)) + 1,
+    )
 
 
 def _fill_shifted[
@@ -175,9 +186,12 @@ def _fill_shifted[
     )
 
 
-def pieces_shadow_mask(pieces: Pieces, blur: Int) -> PlacedMask:
-    """`pieces_mask` blurred by `blur` device pixels."""
-    return pieces_mask(pieces).blurred(blur)
+def pieces_shadow_mask(
+    pieces: Pieces, blur: Int, surface: PixelBox
+) -> PlacedMask:
+    """`pieces_mask` blurred by `blur` device pixels, made from the pieces
+    whose blur can reach `surface`: right on `surface`, and not past it."""
+    return pieces_mask(pieces, blur_source_box(surface, blur)).blurred(blur)
 
 
 def _extend(mut lo: Point, mut hi: Point, points: List[Point]):

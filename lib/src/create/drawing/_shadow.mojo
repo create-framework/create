@@ -50,8 +50,9 @@ from ._command import (
 )
 from create.geometry._fillet import rect_corner_radius
 from create.color.color import Color
-from ._blur import BlurredMask, PlacedMask
+from ._blur import PlacedMask, blur_source_box
 from ._image_mapping import image_mapping, upright, upright_rect
+from ._pixel_box import PixelBox
 from ._raster import blit_image, blit_image_mapped
 from ._surface import MemorySurface, PlacedSurface
 from ._transform import stroke_thickness_px, pixel_scale
@@ -195,34 +196,39 @@ def image_layer[
     c: RenderCommand,
     m: Transform,
     src: Pointer[UInt8, so],
+    within: PixelBox,
     grid: Int = 1,
     silhouette: Optional[Color] = None,
 ) -> PlacedSurface:
     """The image command `c`, its pixels at `src`, drawn on its own onto
-    transparent pixels where `m` places them: blitted as `CpuReplay._image`
-    blits it, in its tint or as a `silhouette` of one colour, its edge under
-    a turn antialiased on a `grid` x `grid` of samples a pixel."""
+    transparent pixels where `m` places them, cut to `within`: blitted as
+    `CpuReplay._image` blits it, in its tint or as a `silhouette` of one
+    colour, its edge under a turn antialiased on a `grid` x `grid` of samples a
+    pixel."""
     ref image = c.payload[ImagePayload]
     if upright(m):
         var r = upright_rect(
             m, image.center.x, image.center.y, image.w, image.h
         )
-        if r.width <= 0 or r.height <= 0:
+        var box = PixelBox(r.x, r.y, r.x + r.width, r.y + r.height).clipped(
+            within
+        )
+        if box.is_empty():
             return PlacedSurface.empty()
-        var scratch = MemorySurface(r.width, r.height)
+        var scratch = MemorySurface(box.width(), box.height())
         blit_image(
             scratch.surface(),
             src,
             image.image_w,
             image.image_h,
-            0,
-            0,
+            r.x - box.x0,
+            r.y - box.y0,
             r.width,
             r.height,
             silhouette,
             image.tint,
         )
-        return PlacedSurface(scratch^, r.x, r.y)
+        return PlacedSurface(scratch^, box.x0, box.y0)
     var mapping = image_mapping(
         m,
         image.center.x,
@@ -232,32 +238,38 @@ def image_layer[
         image.image_w,
         image.image_h,
     )
-    var width = mapping.x1 - mapping.x0
-    var height = mapping.y1 - mapping.y0
-    if width <= 0 or height <= 0:
+    var box = PixelBox(mapping.x0, mapping.y0, mapping.x1, mapping.y1).clipped(
+        within
+    )
+    if box.is_empty():
         return PlacedSurface.empty()
-    var scratch = MemorySurface(width, height)
+    var scratch = MemorySurface(box.width(), box.height())
     blit_image_mapped(
         scratch.surface(),
         src,
         image.image_w,
         image.image_h,
-        mapping.translated(-mapping.x0, -mapping.y0),
+        mapping.translated(-box.x0, -box.y0),
         silhouette,
         image.tint,
         grid,
     )
-    return PlacedSurface(scratch^, mapping.x0, mapping.y0)
+    return PlacedSurface(scratch^, box.x0, box.y0)
 
 
 def image_mask[
     so: Origin
 ](
-    c: RenderCommand, m: Transform, src: Pointer[UInt8, so], grid: Int = 1
+    c: RenderCommand,
+    m: Transform,
+    src: Pointer[UInt8, so],
+    within: PixelBox,
+    grid: Int = 1,
 ) -> PlacedMask:
     """The opaque pixels of the image command `c` as an alpha mask where `m`
-    places them: its `image_layer` as a white silhouette."""
-    return image_layer(c, m, src, grid, Optional(Color.WHITE)).mask()
+    places them, cut to `within`: its `image_layer` as a white
+    silhouette."""
+    return image_layer(c, m, src, within, grid, Optional(Color.WHITE)).mask()
 
 
 def image_shadow_mask[
@@ -267,10 +279,12 @@ def image_shadow_mask[
     m: Transform,
     src: Pointer[UInt8, so],
     blur: Int,
+    surface: PixelBox,
 ) -> PlacedMask:
     """The silhouette of the image command `c`, its pixels at `src`, mapped
     by a transform that does not keep it upright, rasterised into an alpha
-    mask and blurred by `blur` device pixels.
+    mask and blurred by `blur` device pixels: only the part whose blur can
+    reach `surface`.
 
     An upright image's mask is cached by size (`shadow_mask_key`); this one
     depends on the whole transform, so like a Bézier's it is built afresh
@@ -278,7 +292,7 @@ def image_shadow_mask[
     device, sampled at pixel centres, so a hard and a blurred shadow line
     up.
     """
-    return image_mask(c, m, src).blurred(blur)
+    return image_mask(c, m, src, blur_source_box(surface, blur)).blurred(blur)
 
 
 # --- Blur coverage -----------------------------------------------------------

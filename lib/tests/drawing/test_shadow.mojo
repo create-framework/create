@@ -48,9 +48,16 @@ from create.drawing._shadow import (
     shadow_transform,
     BlurredSilhouette,
 )
+from create.drawing._blur import PlacedMask
+from create.drawing._inset import inset_uncovered
 from create.drawing._lower import shape_shadow_mask
+from create.drawing._pixel_box import PixelBox
 from create.drawing.stroke_cap import StrokeCap
 from create.drawing.style import _ResolvedStyle
+
+
+comptime _NEAR = PixelBox(-500, -500, 500, 500)
+"""A surface that holds every shape here whole."""
 
 
 def _shadowed() -> _ResolvedStyle:
@@ -591,7 +598,7 @@ def _mask_mass(cap: StrokeCap) -> Int:
         s,
         Bezier(Point(10, 10), Point(20, 30), Point(40, 30), Point(50, 10)),
     )
-    var mask = shape_shadow_mask(c, Transform(), 1.0, 0)
+    var mask = shape_shadow_mask(c, Transform(), 1.0, 0, _NEAR)
     var total = 0
     for a in mask.mask.pixels:
         total += Int(a)
@@ -602,6 +609,63 @@ def test_a_bezier_shadow_mask_includes_its_caps() raises -> None:
     var flat = _mask_mass(StrokeCap.FLAT)
     assert_true(_mask_mass(StrokeCap.ROUND) > flat)
     assert_true(_mask_mass(StrokeCap.SQUARE) > _mask_mass(StrokeCap.ROUND))
+
+
+def _assert_cut_mask_agrees(cut: PlacedMask, whole: PlacedMask) raises:
+    """Each pixel of a 64 x 64 surface has the same alpha in both masks, but
+    for the rounding of the blur's running sums."""
+    for y in range(64):
+        for x in range(64):
+            var a = Int(
+                cut.mask.pixels[(y - cut.y) * cut.mask.width + x - cut.x]
+            )
+            var b = Int(
+                whole.mask.pixels[
+                    (y - whole.y) * whole.mask.width + x - whole.x
+                ]
+            )
+            assert_true(abs(a - b) <= 1, String("at ", x, ", ", y))
+
+
+def test_a_shadow_mask_cut_to_the_surface_draws_the_same() raises -> None:
+    # A triangle whose slanted edge crosses the surface, its corners far off.
+    var c = polygon_command(
+        Transform(),
+        _ResolvedStyle(),
+        [Point(-300.0, -300.0), Point(360.0, -300.0), Point(-300.0, 360.0)],
+    )
+    var surface = PixelBox(0, 0, 64, 64)
+    var cut = shape_shadow_mask(c, c.transform, 1.0, 12, surface)
+    var whole = shape_shadow_mask(c, c.transform, 1.0, 12, _NEAR)
+    assert_true(cut.mask.width < whole.mask.width)
+    _assert_cut_mask_agrees(cut, whole)
+
+
+def test_a_huge_shapes_masks_are_the_surfaces_size() raises -> None:
+    var c = polygon_command(
+        Transform(),
+        _ResolvedStyle(),
+        [
+            Point(-5000.0, -5000.0),
+            Point(5000.0, -5000.0),
+            Point(5000.0, 5000.0),
+            Point(-5000.0, 5000.0),
+        ],
+    )
+    var surface = PixelBox(0, 0, 64, 64)
+    var outer = shape_shadow_mask(c, c.transform, 1.0, 12, surface)
+    assert_true(outer.mask.width < 200 and outer.mask.height < 200)
+    var inset = inset_uncovered(c, c.transform, c.transform, 1.0, 4, surface)
+    assert_equal(inset.value().mask.width, 64)
+    assert_equal(inset.value().mask.height, 64)
+    var rect = rect_command(
+        Transform(), _ResolvedStyle(), 0.0, 0.0, 10000.0, 10000.0
+    )
+    var analytic = inset_uncovered(
+        rect, rect.transform, rect.transform, 1.0, 4, surface
+    )
+    assert_equal(analytic.value().mask.width, 64)
+    assert_equal(analytic.value().mask.height, 64)
 
 
 def main() raises:

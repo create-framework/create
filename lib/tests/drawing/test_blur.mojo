@@ -1,6 +1,8 @@
 from std.testing import TestSuite, assert_equal, assert_true
 
-from create.drawing._blur import blur_alpha, blur_image_alpha
+from create.drawing._blur import ShadowPart, blur_alpha, blur_image_alpha
+from create.drawing._image_mapping import UprightRect
+from create.drawing._pixel_box import PixelBox
 from create.image._blur import box_widths
 
 
@@ -75,12 +77,36 @@ def test_a_image_is_resampled_before_blurring() raises -> None:
     # half covers device columns 4..7, so the unblurred mask splits there.
     var src = List[UInt8](length=8, fill=0)
     src[7] = 255
-    var m = blur_image_alpha(src.unsafe_ptr(), 2, 1, 8, 4, 0.0)
+    var m = blur_image_alpha(
+        src.unsafe_ptr(), 2, 1, ShadowPart(8, 4, PixelBox(0, 0, 8, 4)), 0.0
+    )
     assert_equal(m.width, 8)
     assert_equal(m.height, 4)
     for y in range(4):
         for x in range(8):
             assert_equal(m.pixels[y * 8 + x], UInt8(255 if x >= 4 else 0))
+
+
+def test_a_part_is_needed_only_where_its_blur_reaches() raises -> None:
+    var surface = PixelBox(0, 0, 60, 40)
+    # An ordinary image is kept whole, even partly off the surface.
+    var small = ShadowPart.around(UprightRect(-10, 5, 20, 20), surface, 8)
+    assert_true(small.box == PixelBox(0, 0, 20, 20))
+    # A huge one is kept near the surface, and serves it as it moves a little.
+    var huge = ShadowPart.around(
+        UprightRect(-5000, -5000, 10000, 10000), surface, 8
+    )
+    assert_true(huge.box.width() < 200 and huge.box.height() < 200)
+    var near = UprightRect(-5010, -5005, 10000, 10000)
+    assert_true(huge.serves(ShadowPart.needed(near, surface, 8)))
+    var far = UprightRect(-5200, -5000, 10000, 10000)
+    assert_true(not huge.serves(ShadowPart.needed(far, surface, 8)))
+    # Another size is another silhouette.
+    var wider = UprightRect(-5000, -5000, 10001, 10000)
+    assert_true(not huge.serves(ShadowPart.needed(wider, surface, 8)))
+    # Past the blur's reach, nothing is needed.
+    var gone = UprightRect(200, 0, 50, 50)
+    assert_true(ShadowPart.needed(gone, surface, 8).box.is_empty())
 
 
 def main() raises:

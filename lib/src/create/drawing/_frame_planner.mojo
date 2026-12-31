@@ -72,6 +72,7 @@ from create.image._blur import blur_reach
 from ._blur import (
     SHADOW_MASK_LIMIT,
     PlacedMask,
+    ShadowPart,
     blur_image_alpha,
     shadow_mask_key,
 )
@@ -85,6 +86,7 @@ from ._lower import (
 )
 from ._inset import inset_layer, inset_uncovered, interior_pieces
 from ._pieces import Pieces
+from ._pixel_box import PixelBox
 from ._surface import PlacedSurface
 from ._image_mapping import upright, upright_rect
 from ._interned_image import _InternedImage
@@ -193,6 +195,15 @@ struct _AtlasRect(ImplicitlyCopyable, Movable):
         self.h = h
 
 
+@fieldwise_init
+struct _ShadowTexture(ImplicitlyCopyable, Movable):
+    """An upright image's blurred silhouette as a texture."""
+
+    var texture: Int
+    var part: ShadowPart
+    """What of the silhouette the texture holds."""
+
+
 def _blank_atlas() -> List[UInt8]:
     """The atlas's texels with no glyph packed: blank but for the opaque one
     at `(0, 0)`."""
@@ -280,7 +291,7 @@ struct FramePlanner(Movable):
     key on `Resources.images`, so an image rendered a thousand times is one entry
     and one upload; the pixels are read from the `_InternedImage` only the first
     time."""
-    var shadow_textures: Dict[Int, Int]
+    var shadow_textures: Dict[Int, _ShadowTexture]
     """Blurred image silhouettes as textures, keyed by `shadow_mask_key`
     like the CPU's `CpuReplay.shadow_masks`. Each is a texture of its own on
     an image slot, where a hard shadow samples the image's own texture."""
@@ -361,7 +372,7 @@ struct FramePlanner(Movable):
         self.atlas_generation = 0
         self.large_glyphs = Dict[Int, Int]()
         self.textures = Dict[Int, Int]()
-        self.shadow_textures = Dict[Int, Int]()
+        self.shadow_textures = Dict[Int, _ShadowTexture]()
         self.released = List[Int]()
         self.next_texture = FIRST_TEXTURE
         self.ramp_rows = Dict[Int, List[Int]]()
@@ -443,6 +454,10 @@ struct FramePlanner(Movable):
         self._end_segment()
         return True
 
+    def _surface(self) -> PixelBox:
+        """The frame's pixels."""
+        return PixelBox(0, 0, self.width, self.height)
+
     def take_segments(mut self) -> List[Segment]:
         """The segments planned since the last call, to be carried out in
         order."""
@@ -489,7 +504,9 @@ struct FramePlanner(Movable):
                 self._image_shadow(sh, images, blur)
             elif is_lowered(sh):
                 self._mask_shadow(
-                    shape_shadow_mask(sh, sh.transform, self.scale, blur),
+                    shape_shadow_mask(
+                        sh, sh.transform, self.scale, blur, self._surface()
+                    ),
                     c.paint.shadow_color,
                 )
         # Text and images are drawn with their inset shadow mixed in, as the
@@ -505,6 +522,7 @@ struct FramePlanner(Movable):
                     shadow_transform(c, self.scale),
                     self.scale,
                     self.grid,
+                    self._surface(),
                     text,
                     images,
                 )
@@ -525,6 +543,7 @@ struct FramePlanner(Movable):
                 shadow_transform(c, self.scale),
                 self.scale,
                 self.grid,
+                self._surface(),
             )
             if uncovered:
                 ref placed = uncovered.value()
@@ -1208,10 +1227,10 @@ struct FramePlanner(Movable):
         images: Dict[Int, _InternedImage],
         blur: Int,
     ) raises:
-        """The silhouette command `c` blurred by `blur` device pixels: the
-        CPU replay's mask, uploaded once and drawn over `_image`'s rect
-        grown by the blur's reach, or, under a transform that turns the
-        image, built for it this frame, as a Bézier's is."""
+        """The silhouette command `c` blurred by `blur` device pixels: the CPU
+        replay's mask, uploaded once and drawn where the CPU blits it, or,
+        under a transform that turns the image, built for it this frame, as a
+        Bézier's is."""
         ref image = c.payload[ImagePayload]
         if image.image not in images:
             return
@@ -1222,6 +1241,7 @@ struct FramePlanner(Movable):
                     c.transform,
                     images[image.image].pixels[].unsafe_ptr(),
                     blur,
+                    self._surface(),
                 ),
                 c.paint.fill_color,
             )
@@ -1229,18 +1249,25 @@ struct FramePlanner(Movable):
         var r = upright_rect(
             c.transform, image.center.x, image.center.y, image.w, image.h
         )
-        var dw = r.width
-        var dh = r.height
+        var needed = ShadowPart.needed(r, self._surface(), blur)
+        if needed.box.is_empty():
+            return
         var sigma = Float64(blur) / 2.0
-        var key = shadow_mask_key(image.image, dw, dh, blur)
-        if key not in self.shadow_textures:
+        var key = shadow_mask_key(image.image, r.width, r.height, blur)
+        var cached = self.shadow_textures.get(key)
+        if not cached or not cached.value().part.serves(needed):
+            # Drawn by an earlier command this frame, perhaps, so released
+            # rather than overwritten.
+            if cached:
+                self.released.append(self.shadow_textures.pop(key).texture)
             if len(self.shadow_textures) >= SHADOW_MASK_LIMIT:
                 for ref entry in self.shadow_textures.items():
-                    self.released.append(entry.value)
+                    self.released.append(entry.value.texture)
                 self.shadow_textures.clear()
             ref img = images[image.image]
+            var part = ShadowPart.around(r, self._surface(), blur)
             var mask = blur_image_alpha(
-                img.pixels[].unsafe_ptr(), img.width, img.height, dw, dh, sigma
+                img.pixels[].unsafe_ptr(), img.width, img.height, part, sigma
             )
             # Texels land one-to-one on device pixels, so nearest sampling
             # reads each exactly, as `blit_alpha` does.
@@ -1248,15 +1275,29 @@ struct FramePlanner(Movable):
             var height = mask.height
             var texels = List[UInt8]()
             swap(texels, mask.pixels)
-            self.shadow_textures[key] = self._new_texture(
-                width,
-                height,
-                ArcPointer(texels^),
-                TextureFormat.ALPHA,
-                smooth=False,
+            self.shadow_textures[key] = _ShadowTexture(
+                self._new_texture(
+                    width,
+                    height,
+                    ArcPointer(texels^),
+                    TextureFormat.ALPHA,
+                    smooth=False,
+                ),
+                part,
             )
-        var slot = self._bind(self.shadow_textures[key])
-        emit_image(self.vertices, c, self.scale, blur_reach(sigma), slot)
+        var shadow = self.shadow_textures[key]
+        var slot = self._bind(shadow.texture)
+        var reach = blur_reach(sigma)
+        var box = shadow.part.box.moved(r.x, r.y).grown(reach, reach)
+        emit_silhouette_mask(
+            self.vertices,
+            Float64(box.x0),
+            Float64(box.y0),
+            Float64(box.width()),
+            Float64(box.height()),
+            c.paint.fill_color,
+            slot=slot,
+        )
 
     def _mask_shadow(mut self, var placed: PlacedMask, color: Color):
         """A shadow built as a mask: a blurred curve's, sector's, or

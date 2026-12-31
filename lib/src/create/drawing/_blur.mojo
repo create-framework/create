@@ -14,6 +14,9 @@ from create.image._blur import (
     box_widths,
 )
 
+from ._image_mapping import UprightRect
+from ._pixel_box import PixelBox
+
 
 comptime SHADOW_MASK_LIMIT = 256
 """Blurred image masks a cache keeps before it is dropped whole: the same
@@ -54,6 +57,79 @@ struct BlurredMask(Movable):
         self.width = width
         self.height = height
         self.pad = pad
+
+
+def blur_source_box(surface: PixelBox, blur: Int) -> PixelBox:
+    """The pixels a blur of `blur` device pixels can spread onto `surface`:
+    a mask cut to them before it is blurred gives every pixel of `surface`
+    what the whole mask would."""
+    var reach = blur_reach(Float64(blur) / 2.0)
+    return surface.grown(reach, reach)
+
+
+@fieldwise_init
+struct ShadowPart(Copyable, ImplicitlyCopyable, Movable):
+    """The part of an upright image's silhouette a cached blurred mask was
+    made from.
+
+    An image drawn far larger than the surface has a silhouette as large, so
+    only the part near the surface is blurred: what can reach it (`needed`),
+    and half a surface more on every side (`around`), so that an image moving
+    a little each frame isn't blurred again for each one. An image of an
+    ordinary size is kept whole.
+    """
+
+    var width: Int
+    """The whole silhouette's size in device pixels, which `shadow_mask_key`
+    doesn't tell apart past 15 bits."""
+    var height: Int
+    var box: PixelBox
+    """The part, measured from the silhouette's top-left pixel."""
+
+    @staticmethod
+    def needed(r: UprightRect, surface: PixelBox, blur: Int) -> Self:
+        """The part of the silhouette over `r` whose blur can reach
+        `surface`; empty when none can."""
+        return Self._within(r, blur_source_box(surface, blur))
+
+    @staticmethod
+    def around(r: UprightRect, surface: PixelBox, blur: Int) -> Self:
+        """The part to blur and cache: `needed` with its margin."""
+        return Self._within(
+            r,
+            blur_source_box(surface, blur).grown(
+                surface.width() // 2, surface.height() // 2
+            ),
+        )
+
+    @staticmethod
+    def _within(r: UprightRect, window: PixelBox) -> Self:
+        return Self(
+            r.width,
+            r.height,
+            window.moved(-r.x, -r.y).clipped(PixelBox(0, 0, r.width, r.height)),
+        )
+
+    def serves(self, needed: Self) -> Bool:
+        """Whether a mask made from this part can be drawn where `needed` is
+        needed."""
+        return (
+            self.width == needed.width
+            and self.height == needed.height
+            and self.box.contains(needed.box)
+        )
+
+
+struct ImageShadow(Movable):
+    """An upright image's blurred silhouette, as `CpuReplay` caches it."""
+
+    var mask: BlurredMask
+    var part: ShadowPart
+    """What of the silhouette `mask` holds."""
+
+    def __init__(out self, var mask: BlurredMask, part: ShadowPart):
+        self.mask = mask^
+        self.part = part
 
 
 struct PlacedMask(Movable):
@@ -142,22 +218,26 @@ def blur_image_alpha[
     src: Pointer[UInt8, so],
     src_width: Int,
     src_height: Int,
-    width: Int,
-    height: Int,
+    part: ShadowPart,
     sigma: Float64,
 ) -> BlurredMask:
     """The alpha of the `src_width` x `src_height` RGBA image at `src`,
-    resampled to `width` x `height` and blurred by `sigma` pixels.
+    resampled to `part`'s whole size, cut to its box, and blurred by `sigma`
+    pixels.
 
     Resampled first, nearest-neighbour, as `blit_image` maps an image drawn
     at its size or larger, so the blur is in device pixels: blurring a small image before
     scaling it up would magnify its blur into blocks.
     """
+    var width = part.box.width()
+    var height = part.box.height()
     var alpha = List[UInt8](length=width * height, fill=0)
     for row in range(height):
-        var src_row = (row * src_height // height) * src_width
+        var src_row = (
+            (part.box.y0 + row) * src_height // part.height
+        ) * src_width
         for col in range(width):
-            var src_col = col * src_width // width
+            var src_col = (part.box.x0 + col) * src_width // part.width
             alpha[row * width + col] = src[
                 unsafe_offset=(src_row + src_col) * 4 + 3
             ]

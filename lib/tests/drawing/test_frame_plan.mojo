@@ -153,6 +153,32 @@ struct BlurredImage[shadows: Bool](Program):
             canvas.image(self.image, (0.0, 0.0), 20, 20)
 
 
+struct HugeShadows(Program):
+    """An image, moving 300 units a frame, and a polygon, each far larger
+    than the frame."""
+
+    var image: Image
+    var x: Float64
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.image = Image.solid(20, 20, Color(255, 0, 0))
+        self.x = 0.0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.BLACK)
+        with canvas.style(shadow_enabled=True, shadow_blur=8.0):
+            canvas.image(self.image, (self.x, 0.0), 10000, 10000)
+            canvas.polygon(
+                [
+                    Point(-5000, -5000),
+                    Point(5000, -5000),
+                    Point(5000, 5000),
+                    Point(-5000, 5000),
+                ]
+            )
+        self.x += 300.0
+
+
 struct RectsAround[bezier: Bool, shadow: Bool = False](Program):
     """Two rects, with a Bézier between them when `bezier` is set, with a
     blurred shadow when `shadow` is."""
@@ -481,6 +507,20 @@ def test_a_texture_is_uploaded_once() raises -> None:
     assert_equal(len(plan.segments[0].uploads), 1)
     assert_equal(len(plan.released), 1)
     assert_equal(plan.released[0], plan.segments[0].uploads[0].texture)
+
+
+def test_a_huge_shadows_texture_is_the_frames_size() raises -> None:
+    # The second frame's image has moved past the part of its shadow the
+    # first kept, so its texture is made again and the first's released, with
+    # the polygon's, made for the frame alone.
+    var plan = _plan[HugeShadows](2)
+    var made = 0
+    for i in range(len(plan.segments[0].uploads)):
+        ref upload = plan.segments[0].uploads[i]
+        assert_true(upload.width < 400 and upload.height < 400)
+        made += 1
+    assert_equal(made, 2)
+    assert_equal(len(plan.released), 2)
 
 
 def main() raises:

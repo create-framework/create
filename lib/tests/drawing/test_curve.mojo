@@ -15,6 +15,7 @@ from create.math.transform import Transform
 from create.color.color import Color
 from create.drawing.style import Style
 from create.drawing._lower import shape_shadow_mask
+from create.drawing._pixel_box import PixelBox
 from create.drawing._surface import MemorySurface
 from create.image._blur import blur_reach
 from create.drawing._command import bezier_chain_command, bezier_command
@@ -30,6 +31,10 @@ from create.drawing.stroke_cap import StrokeCap
 from create.drawing.stroke_join import StrokeJoin
 from create.drawing._raster import fill_all, fill_convex, fill_quad
 from create.drawing.style import _ResolvedStyle
+
+
+comptime _NEAR = PixelBox(-500, -500, 500, 500)
+"""A surface that holds every shape here whole."""
 
 
 def _assert_point_near(p: Point, q: Point, tol: Float64 = 1e-9) raises:
@@ -263,7 +268,7 @@ def test_an_unblurred_mask_is_the_stroke_itself() raises -> None:
     var c = bezier_command(
         Transform(translation=Vector(10.0, 10.0)), _stroked(5), _s_curve()
     )
-    var placed = shape_shadow_mask(c, c.transform, 1.0, 0)
+    var placed = shape_shadow_mask(c, c.transform, 1.0, 0, _NEAR)
     assert_equal(placed.mask.pad, 0)
     # The same pieces filled straight onto a device-sized surface: the quads,
     # and the joins, such as the bevel at the curve's cusp.
@@ -313,8 +318,8 @@ def test_an_unblurred_mask_is_the_stroke_itself() raises -> None:
 
 def test_a_blurred_mask_grows_by_the_reach_and_keeps_its_mass() raises -> None:
     var c = bezier_command(Transform(), _stroked(5), _s_curve())
-    var hard = shape_shadow_mask(c, c.transform, 1.0, 0)
-    var soft = shape_shadow_mask(c, c.transform, 1.0, 8)
+    var hard = shape_shadow_mask(c, c.transform, 1.0, 0, _NEAR)
+    var soft = shape_shadow_mask(c, c.transform, 1.0, 8, _NEAR)
     var pad = blur_reach(4.0)
     assert_equal(soft.mask.pad, pad)
     assert_equal(soft.x, hard.x - pad)
@@ -329,7 +334,7 @@ def test_an_invisible_stroke_gives_an_empty_mask() raises -> None:
     var s = _stroked(5)
     s.stroke_enabled = False
     var c = bezier_command(Transform(), s, _s_curve())
-    var placed = shape_shadow_mask(c, c.transform, 1.0, 8)
+    var placed = shape_shadow_mask(c, c.transform, 1.0, 8, _NEAR)
     assert_equal(placed.mask.width, 0)
     assert_equal(len(placed.mask.pixels), 0)
 
