@@ -98,8 +98,8 @@ def _any_outline(cmds: List[RenderCommand], clips: List[_Clip]) -> Bool:
 
 struct _WindowFrame(Copyable, Movable):
     """The window's last presented frame, lent to the backend by the loop
-    while a frame's `update` runs: what a capture made with the autoclear
-    off starts from, as the frame itself does.
+    while a frame's `update` runs: what a read or a capture made with the
+    autoclear off starts from, as the frame itself does.
 
     On the CPU, the window's own pixels, which still hold the last frame
     until it is presented over; on the GPU, the renderer, whose frame target
@@ -109,6 +109,10 @@ struct _WindowFrame(Copyable, Movable):
 
     var pixels: Optional[Pointer[UInt8, MutUntrackedOrigin]]
     var renderer: Optional[Pointer[GPURenderer, MutUntrackedOrigin]]
+    var read_back: Optional[List[UInt8]]
+    """The renderer's frame, as RGBA bytes, once something has asked for it:
+    reading it back waits for the graphics card, so a frame does it at most
+    once."""
     var width: Int
     var height: Int
 
@@ -116,6 +120,7 @@ struct _WindowFrame(Copyable, Movable):
         """No frame lent: outside `update`, or on an offscreen canvas."""
         self.pixels = None
         self.renderer = None
+        self.read_back = None
         self.width = 0
         self.height = 0
 
@@ -129,7 +134,7 @@ struct Backend(Movable):
 
     This is what survives the frame boundary: the command buffer, the glyph
     cache, and interned images every replay reads, the captures, and the
-    pixels kept for reads. A canvas holds it through a `BackendHandle`.
+    last read. A canvas holds it through a `BackendHandle`.
     """
 
     var antialiasing: Antialiasing
@@ -158,20 +163,11 @@ struct Backend(Movable):
     var frame_w: Int
     var frame_h: Int
     """The screen extent rounded to whole units: the size of a read at
-    design size, `frame_read`'s and `last_frame`'s, centred on the
-    screen."""
+    design size, `frame_read`'s, centred on the screen."""
     var frame_read: Optional[MemorySurface]
     """The frame so far at design size, as `canvas.color_at` last read
     it; `frame_read_at` is the `recorded` it was read at."""
     var frame_read_at: Int
-    var keep_frames: Bool
-    """Whether `present` and `present_gpu` keep a copy of each finished
-    frame in `last_frame`. Switched on by the first read made with the autoclear off,
-    the one case where a frame starts from the last one's pixels rather than
-    from its own commands."""
-    var last_frame: Optional[MemorySurface]
-    """The last presented frame at design size, while `keep_frames`
-    is on: what a read with the autoclear off starts from."""
     var target: Optional[MemorySurface]
     """The pixels of an offscreen canvas, present exactly when this backend
     records for one. Such a canvas has no frames to present, so `bake`
@@ -196,8 +192,6 @@ struct Backend(Movable):
         self.frame_h = 0
         self.frame_read = None
         self.frame_read_at = -1
-        self.keep_frames = False
-        self.last_frame = None
         self.target = None
         self.picture = None
 
@@ -226,10 +220,11 @@ struct Backend(Movable):
 
     def _window_frame(mut self) raises -> Optional[MemorySurface]:
         """The lent window frame's pixels, `None` when nothing is lent or
-        the frame starts transparent. On the GPU this reads the frame back,
-        a pipeline stall, so it is asked only when a capture needs it."""
-        var mem = MemorySurface(self.window.width, self.window.height)
+        the frame starts transparent. On the GPU the first call in a frame
+        reads it back, a pipeline stall, so it is asked only when a read or a
+        capture needs it."""
         if self.window.pixels:
+            var mem = MemorySurface(self.window.width, self.window.height)
             unsafe_memcpy(
                 dest=mem.data.unsafe_ptr(),
                 src=self.window.pixels.value(),
@@ -237,12 +232,17 @@ struct Backend(Movable):
             )
             return mem^
         if self.window.renderer:
-            var kept = self.window.renderer.value()[].read_kept_frame(
-                mem.width, mem.height
-            )
-            if not kept:
+            ref renderer = self.window.renderer.value()[]
+            # Asked every time: `update` can change the antialiasing between
+            # two reads, and the frame then starts over.
+            if not renderer.keeps_frame(
+                self.window.width, self.window.height, self.antialiasing
+            ):
                 return None
-            mem.data = kept.take()
+            if not self.window.read_back:
+                self.window.read_back = renderer.read_frame()
+            var mem = MemorySurface(self.window.width, self.window.height)
+            mem.data = self.window.read_back.value().copy()
             return mem^
         return None
 
@@ -394,8 +394,8 @@ struct Backend(Movable):
     def begin_frame(
         mut self, screen: Transform, width: Float64, height: Float64
     ):
-        """Note the frame's screen-to-window mapping and extent, for reads
-        and for keeping the finished frame."""
+        """Note the frame's screen-to-window mapping and extent, for
+        reads."""
         self.screen_inv = screen.inverse()
         self.screen_w = width
         self.screen_h = height
@@ -416,23 +416,16 @@ struct Backend(Movable):
         per screen unit.
 
         Replayed on the CPU from the commands recorded up to now, as
-        `save_image` is, so both backends read the same pixels and the GPU
-        is never asked. `seeded` starts from the last presented frame rather
-        than transparent: for a frame drawn with the autoclear off, which
-        is how the frame itself started. The first such read only switches
-        keeping frames on, so it starts transparent.
+        `save_image` is, so both backends read the same pixels. `seeded`
+        starts from the window's last frame rather than transparent: for a
+        frame drawn with the autoclear off, which is how the frame itself
+        started. Only such a read asks the GPU for anything.
         """
         var mem = MemorySurface(width, height)
         if seeded:
-            if self.last_frame:
-                ref last = self.last_frame.value()
-                _seed(
-                    mem,
-                    last,
-                    _design_pixels(last.width, last.height),
-                    to_target,
-                )
-            self.keep_frames = True
+            var last = self._window_frame()
+            if last:
+                _seed(mem, last.value(), self.screen_inv.inverse(), to_target)
         var cmds = self.buffer.commands^
         self.buffer.commands = List[RenderCommand]()
         self.replay(
@@ -460,29 +453,6 @@ struct Backend(Movable):
             )
             self.frame_read_at = self.buffer.recorded
 
-    def _keep_frame[o: Origin[mut=True]](mut self, s: Surface[o]):
-        """Sample the finished frame on `s` (window pixels) down or up to
-        design size, nearest pixel, into `last_frame`."""
-        var mem = MemorySurface(self.frame_w, self.frame_h)
-        var to_window = self.screen_inv.inverse()
-        var from_design = (
-            to_window @ (_design_pixels(self.frame_w, self.frame_h)).inverse()
-        )
-        for y in range(self.frame_h):
-            for x in range(self.frame_w):
-                var p = from_design._apply_xy(
-                    Float64(x) + 0.5, Float64(y) + 0.5
-                )
-                var wx = Int(floor(p[0]))
-                var wy = Int(floor(p[1]))
-                if wx < 0 or wy < 0 or wx >= s.width or wy >= s.height:
-                    continue
-                var src = s.offset(wx, wy)
-                var dst = (y * self.frame_w + x) * 4
-                for k in range(4):
-                    mem.data[dst + k] = s.px[unsafe_offset=src + k]
-        self.last_frame = mem^
-
     def present[
         o: Origin[mut=True]
     ](mut self, s: Surface[o], scale: Float64) raises:
@@ -508,8 +478,6 @@ struct Backend(Movable):
             seed = copy^
         # The CPU keeps the frame's pixels across an antialiasing change.
         self._record_frame(cmds, (s.width, s.height, 0), seed^)
-        if self.keep_frames:
-            self._keep_frame(s)
         cmds.clear()
         self.buffer.commands = cmds^
         self.buffer.clips.clear()
@@ -613,11 +581,6 @@ struct Backend(Movable):
         the letterbox bars are sized from, and what a screenshot reads.
         """
         self.window = _WindowFrame()
-        if self.keep_frames:
-            # No host pixels to sample, so the frame is kept as a read
-            # keeps it: replayed on the CPU, starting from the last one.
-            self.read_frame(seeded=True)
-            self.last_frame = self.frame_read.take()
         var cmds = self.buffer.commands^
         self.buffer.commands = List[RenderCommand]()
         renderer.render(

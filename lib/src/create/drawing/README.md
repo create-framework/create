@@ -823,14 +823,12 @@ and back. Pixels whose centre is off the screen are made transparent afterwards,
 the whole target.
 - `read_frame` caches the full-screen read at design size in `frame_read`: `frame_w` x `frame_h`,
   the screen extent (`screen_w`, a `Float64`) rounded to whole units and centred on the screen, so
-  `color_at` and `last_frame` share its grid. It stays current while `recorded` (bumped by every
-  `record` and `record_clear`) is unchanged, and resets at present. `color_at` and a full-screen
-  scale-1 `snapshot` share it.
-- `seeded` (autoclear off): the first such read sets `keep_frames`. From then on `present` samples
-  each finished CPU frame down to design size into `last_frame` (`_keep_frame`), and later reads
-  start from it (`_seed`), nearest pixel. `present_gpu` has no host pixels to sample, so it keeps
-  the frame as a seeded `read_frame`: one CPU replay of the frame at design size a frame, paid only
-  once a program has made such a read.
+  `color_at` shares its grid. It stays current while `recorded` (bumped by every `record` and
+  `record_clear`) is unchanged, and resets at present. `color_at` and a full-screen scale-1
+  `snapshot` share it.
+- `seeded` (autoclear off): the read starts from the window's last frame, which the loop lends
+  (`_window_frame`, see [Captures](#captures)), sampled through `_seed`, nearest pixel. A frame that
+  reads nothing pays nothing for it, on either backend.
 
 **Offscreen canvas.** `Canvas(width, height, …)` builds its own CPU `Backend` with `target`, a
 `MemorySurface` of `width*scale` × `height*scale`, set; `_offscreen()` is whether it is. It never
@@ -838,10 +836,10 @@ presents: `color_at`, `snapshot`, `save_image`, and `save_screenshot` call `bake
 replays the pending commands onto `target` (letterbox skipped), drops them and runs `expire_images`;
 baking is its `present`. Reads then come from `target`: `_read_offscreen` copies it for the whole
 canvas at its own density and otherwise resamples through `_seed`, which takes the source's
-screen-to-pixel mapping (`_base` here, `_design_pixels` for `last_frame`). `bake` and `discard`
-(`canvas.clear`) clear `clips` only when no clip is open: a command recorded inside an open
-`canvas.clip` names its level by index, which must stay valid. `autoclear` stays off on an offscreen
-canvas: `set_autoclear` would insert a clear, which the next bake would paint in.
+screen-to-pixel mapping (`_base` here, the inverse of `screen_inv` for the window's frame). `bake`
+and `discard` (`canvas.clear`) clear `clips` only when no clip is open: a command recorded inside an
+open `canvas.clip` names its level by index, which must stay valid. `autoclear` stays off on an
+offscreen canvas: `set_autoclear` would insert a clear, which the next bake would paint in.
 
 **The image cache** (`Resources.images`, `_resources.mojo`, beside the `TextRenderer`: what every
 replay reads besides the commands) holds one entry per image, keyed by a backend id; `interned_ids`
@@ -869,9 +867,11 @@ needs no readback and both backends capture the same pixels.
 - **With the autoclear off**, an opaque save starts from the last presented frame, as the frame
   does. The loops lend the `Backend` the window's last frame for the length of `step`
   (`lend_window`, the CPU window's or headless buffer's pixels; `lend_renderer`, the GPU renderer,
-  whose frame target holds it, read back by `GPURenderer.read_kept_frame` only when a save needs
-  it), and `capture` samples it through `_seed`. A present or `_keep_last_frame` takes the lend
-  back. The lend is untracked, so nothing may read it once the frame is over.
+  whose frame target holds it), and `capture` samples it through `_seed`, as a read does. The GPU
+  frame is read back only when a read or a save needs it, once a frame (`_WindowFrame.read_back`),
+  and only while `GPURenderer.keeps_frame` says the frame being drawn starts from it. A present or
+  `_keep_last_frame` takes the lend back. The lend is untracked, so nothing may read it once the
+  frame is over.
 - `canvas.start_recording(path, …)`: a `_Recording` on `Captures` that lasts across frames. Both
   presents service it through `Backend._record_frame`, by the CPU replay. `Captures.frame_due` says
   whether this frame's slot is due, the backend replays the frame onto the recording's own pixels

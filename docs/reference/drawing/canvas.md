@@ -885,9 +885,8 @@ replays the frame on the CPU once, and again only after something
 more is drawn, so many reads in a row cost one replay.
 
 With `canvas.disable_autoclear()`, a read starts from the last frame's
-pixels, as the frame did: from the second frame that reads on; the
-first sees only what it drew itself. That needs the CPU backend,
-which is also the only one that accumulates.
+pixels, as the frame did. On the GPU backend the first such read in a
+frame waits for the graphics card to hand them over.
 
 On an offscreen canvas a read replays what was drawn since the last
 one onto the canvas's own pixels, at its own `scale`.
