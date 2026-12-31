@@ -11,6 +11,7 @@ from .pattern import Pattern
 from .style import StyleFill, _ResolvedStyle
 from create.geometry import Capsule, Ellipse, Polygon, Sector, Shape
 from create.geometry.bezier import Bezier
+from create.geometry._fillet import triangle_corner_radius
 from create.geometry._rings import _Rings
 from create.math.transform import Transform
 from create.math.point import Point
@@ -75,7 +76,11 @@ struct LinePayload(Copyable, Movable):
 @fieldwise_init
 struct TrianglePayload(Copyable, Movable):
     """A triangle through `corners` (`x1, y1, x2, y2, x3, y3`), rounded by
-    `corner_radius`, requested as for a rectangle."""
+    `corner_radius`: what the triangle can hold of the radius requested
+    (`triangle_corner_radius`), plus what growing it has added. That bound is
+    for the triangle as it was given, not as grown, whose rounded corners may
+    reach past the middle of an edge, so nothing may clamp a grown triangle's
+    radius to it again."""
 
     var corners: Array[Float64, _GEOM_SLOTS]
     var corner_radius: Float64
@@ -699,9 +704,8 @@ def triangle_command(
     corners[3] = y2
     corners[4] = x3
     corners[5] = y3
-    return RenderCommand(
-        TrianglePayload(corners^, max(corner_radius, 0.0)), transform, style
-    )
+    var radius = triangle_corner_radius(corner_radius, x1, y1, x2, y2, x3, y3)
+    return RenderCommand(TrianglePayload(corners^, radius), transform, style)
 
 
 def bezier_command(

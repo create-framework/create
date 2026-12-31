@@ -1039,8 +1039,10 @@ nothing is interned. Faces live in `create.text`; `TextRenderer` lays out and ca
 ## Strokes
 
 A rectangle's or triangle's rounding is its shape's `corner_radius`, carried on
-`RectPayload.corner_radius`/`TrianglePayload.corner_radius` and clamped at replay; a shadow's spread
-grows it.
+`RectPayload.corner_radius`/`TrianglePayload.corner_radius`; a shadow's spread grows it. A
+rectangle's is clamped at replay, and a triangle's when it is recorded: a triangle's bound is half
+an edge for each corner, which the arcs of a grown obtuse triangle rightly pass, so clamping it
+again once grown would leave its round joins as spikes.
 
 **Every region draws its stroke as an inset ring** inside its edge, the fill inside that.
 `stroke_alignment` is then one grow: `aligned_stroke` (`_stroke.mojo`) grows the command by `o =

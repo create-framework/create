@@ -136,6 +136,59 @@ def test_an_outside_stroke_turns_its_corners_by_the_join() raises -> None:
             )
 
 
+def _assert_reaches(mut canvas: Canvas, shape: Triangle, reach: Float64) raises:
+    """`canvas` is painted wherever `shape` is within `reach`, and nowhere
+    else, give or take the pixels its edge crosses."""
+    var picture = canvas.snapshot()
+    for row in range(100):
+        for col in range(160):
+            var p = Point(Float64(col) - 79.5, 49.5 - Float64(row))
+            var away = shape.closest_point(p).distance(p)
+            var painted = picture.pixel(col, row).alpha > 0
+            if away > reach + 1.0:
+                assert_true(not painted, String("painted at ", p))
+            elif away < reach - 1.0:
+                assert_true(painted, String("bare at ", p))
+
+
+def test_a_round_join_never_reaches_past_the_stroke() raises -> None:
+    # Obtuse triangles, whose sharp corners' mitres would reach far past the
+    # stroke, and whose short edges are shorter than their corners' arcs.
+    # Moved so that no edge runs through a pixel's centre: a dash is cut to
+    # its band there, and rounding could leave such a pixel to neither.
+    var off = Vector(0.03, 0.03)
+    var shapes: List[Triangle] = [
+        Triangle((-30, -4), (30, -4), (0, 6)).move_by(off),
+        Triangle((30, -4), (-30, -4), (-24, 6)).move_by(off),
+        Triangle((-30, -10), (30, -10), (0, 15), corner_radius=100).move_by(
+            off
+        ),
+    ]
+    for shape in shapes:
+        for part in range(3):
+            var canvas = Canvas(160, 100, antialiasing=Antialiasing.OFF)
+            canvas.fill(Color.RED)
+            canvas.stroke_join(StrokeJoin.ROUND)
+            if part == 0:
+                canvas.stroke(Color.WHITE, 16)
+                canvas.stroke_alignment(StrokeAlign.OUTSIDE)
+            elif part == 1:
+                # Dashes so long that the first goes all the way round.
+                canvas.stroke(Color.WHITE, 16)
+                canvas.stroke_alignment(StrokeAlign.OUTSIDE)
+                canvas.stroke_dash(StrokeDash(1000, 1))
+            else:
+                canvas.disable_stroke()
+                canvas.shadow(
+                    color=Color.GREEN,
+                    offset=Vector(0, 0),
+                    blur=0,
+                    spread=16,
+                )
+            canvas.draw(shape)
+            _assert_reaches(canvas, shape, 16.0)
+
+
 def test_an_inside_stroke_shows_its_join_at_concave_corners() raises -> None:
     # An L whose notch corner is (0, 0), stroked 6 inside: the fill's
     # corner there is mitred to (-6, -6), or rounded about the notch.

@@ -80,6 +80,10 @@ def triangle_corner_radius(
     a self-intersecting one. A degenerate (collinear) triangle has two
     corners with no angle, so it gets 0 and stays the segment it is.
     """
+    # Every triangle recorded comes through here, and most are sharp: skip
+    # the trigonometry for them.
+    if radius <= 0.0:
+        return 0.0
     var r1 = min(radius, _vertex_max_radius(x1, y1, x2, y2, x3, y3))
     var r2 = min(radius, _vertex_max_radius(x2, y2, x3, y3, x1, y1))
     var r3 = min(radius, _vertex_max_radius(x3, y3, x1, y1, x2, y2))
