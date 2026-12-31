@@ -16,6 +16,7 @@ from .sector import Sector
 from .region import Region
 from .spline import Spline
 from .triangle import Triangle
+from ._combine import _boundary
 from ._fillet import (
     _SHARP,
     _Turn,
@@ -26,14 +27,14 @@ from ._fillet import (
 from ._outline import _Outline, _Segment, _arc, _line
 from ._rings import (
     _Rings,
-    _area,
-    _centroid,
+    _center_of_area,
     _closest_point,
     _contains_arc,
     _contains_line,
     _contains_point,
     _edges,
     _holds_strictly,
+    _mean_start,
     _rim,
 )
 from ._shared import _closed_outline
@@ -353,7 +354,11 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
     def area(self) -> Float64:
         """How much room it encloses, holes taken out, by its fill rule;
         within the flattening of its curves."""
-        return _area(self._flat)
+        # The shoelace sum, over the boundary wound with the inside on its left.
+        var sum = 0.0
+        for edge in _boundary(self):
+            sum += Vector(edge.start).cross(Vector(edge.end))
+        return sum / 2.0
 
     def bounds(self) -> Rectangle:
         """The tightest axis-aligned rectangle around its outlines, exactly:
@@ -378,7 +383,8 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
     def center(self) -> Point:
         """The centroid of the area it encloses, holes taken out; with no
         area, the mean of its flattened points (the origin for none)."""
-        return _centroid(self._flat)
+        var center = _center_of_area(_boundary(self))
+        return center.value() if center else _mean_start(self._flat)
 
     def closest_point(self, p: Point) -> Point:
         """`p` itself when inside, else the nearest point on an outline. A

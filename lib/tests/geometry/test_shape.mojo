@@ -186,6 +186,46 @@ def test_center_is_the_centroid_of_what_it_encloses() raises -> None:
     assert_equal(Shape().center(), Point(0, 0))
 
 
+def _box(x: Float64, y: Float64, width: Float64, height: Float64) -> Path:
+    """The outline of a rectangle, its lower left corner at `(x, y)`."""
+    return Path((x, y)).lines_to(
+        [(x + width, y), (x + width, y + height), (x, y + height)]
+    )
+
+
+def _assert_measures(shape: Shape, area: Float64, center: Point) raises:
+    """Check the area and centre of `shape` as it is, and turned: turning
+    leaves edges that lay on each other apart by a rounding error."""
+    assert_almost_equal(shape.area(), area, atol=1e-7)
+    _assert_point_near(shape.center(), center, 1e-7)
+    var about = Point(3.3, -1.7)
+    for i in range(1, 60):
+        var angle = Float64(i) * 0.107
+        var turned = shape.rotate(angle, about=about)
+        assert_almost_equal(turned.area(), area, atol=1e-7)
+        _assert_point_near(
+            turned.center(), about + (center - about).rotate(angle), 1e-7
+        )
+
+
+def test_edges_lying_on_each_other_are_measured_once() raises -> None:
+    var nonzero = Shape(_box(0, 0, 4, 2), fill_rule=FillRule.NONZERO)
+    # Two rectangles overlapping side by side, sharing part of two edges.
+    var overlapping = nonzero.add(_box(2, 0, 4, 2))
+    _assert_measures(overlapping, 12.0, Point(3, 1))
+    var moved = overlapping.move_to((10, 20)).bounds()
+    _assert_point_near(moved.position, Point(10, 20))
+    # The same outline twice, and three times under the even-odd rule.
+    _assert_measures(nonzero.add(_box(0, 0, 4, 2)), 8.0, Point(2, 1))
+    var thrice = Shape(_box(0, 0, 4, 2)).add(_box(0, 0, 4, 2))
+    _assert_measures(thrice.add(_box(0, 0, 4, 2)), 8.0, Point(2, 1))
+    # One inside the other, against its edge.
+    _assert_measures(nonzero.add(_box(0, 0.5, 2, 1)), 8.0, Point(2, 1))
+    # A third outline crossing the edges the first two share.
+    var crossed = nonzero.add(_box(1, -1, 1, 4)).add(_box(0, 0, 4, 2))
+    _assert_measures(crossed, 10.0, Point(1.9, 1))
+
+
 def test_bounds_are_exact_round_the_curves() raises -> None:
     var b = _tab().bounds()
     assert_almost_equal(b.left(), -50.0)

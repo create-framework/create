@@ -442,8 +442,7 @@ def _pieces[
     With `inside_left`, each rim piece runs with the inside on its left,
     so the rim winds counter-clockwise round what it encloses, and a piece
     with the outside on both sides (an edge doubled back on itself) is left
-    out: the rim is then the region's boundary, as `_area` and `_centroid`
-    read it."""
+    out. Where edges lie on each other, each has its own piece there."""
     var rim = List[Line]()
     var seams = List[Line]()
     var n = region._edge_count()
@@ -569,23 +568,6 @@ def _runs_along(e: Line, middle: Point, lines: List[Line]) -> Bool:
         if 0.0 <= along <= f.magnitude_squared():
             return True
     return False
-
-
-def _area[E: _Edges](region: E) -> Float64:
-    """How much room the region encloses: the shoelace sum over its rim,
-    wound counter-clockwise round the inside, so crossing and nested loops
-    count by the region's rule."""
-    var sum = 0.0
-    for piece in _pieces[inside_left=True](region)[0]:
-        sum += Vector(piece.start).cross(Vector(piece.end))
-    return sum / 2.0
-
-
-def _centroid[E: _Edges](region: E) -> Point:
-    """The centroid of the area enclosed, over the rim as `_area` reads it;
-    with no area, the mean of the edges' starts (the origin for none)."""
-    var center = _center_of_area(_pieces[inside_left=True](region)[0])
-    return center.value() if center else _mean_start(region)
 
 
 def _center_of_area(edges: List[Line]) -> Optional[Point]:
