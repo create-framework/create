@@ -135,6 +135,11 @@ def _is_variation_selector(codepoint: Int) -> Bool:
 
 comptime NO_WRAP = -1.0
 """The wrap width of text that breaks only at its newlines."""
+comptime _WRAP_TOLERANCE = 0.01
+"""How far past the wrap width a line may reach, in pixels. A width measured
+in pixels is divided by the pixel scale to give a program its own units, and
+multiplied by it again to wrap at, which may leave it a rounding error short:
+without the tolerance, text wrapped at its own measured width could break."""
 
 
 @fieldwise_init
@@ -474,7 +479,8 @@ struct TextRenderer(Movable):
                 wrap >= 0.0
                 and not space
                 and i > start
-                and Float64(run.width(start, i) + advance) > wrap
+                and Float64(run.width(start, i) + advance)
+                > wrap + _WRAP_TOLERANCE
             ):
                 if gap > start:
                     run.end_line(start, gap)

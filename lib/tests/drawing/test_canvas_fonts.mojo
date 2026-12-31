@@ -182,5 +182,16 @@ def test_a_style_prints_its_font() raises -> None:
     assert_false("font=" in String(Style()))  # unset, not printed
 
 
+def test_text_wrapped_at_its_own_width_stays_on_one_line() raises -> None:
+    # The width goes from pixels to units and back, which may round it down.
+    var canvas = _canvas()
+    for i in range(1, 200):
+        with canvas.transform(Transform(scale=0.31 + 0.017 * Float64(i))):
+            var line = canvas.text_height("Hi there you")
+            var width = canvas.text_width("Hi there you")
+            assert_equal(canvas.text_height("Hi there you", width=width), line)
+            assert_equal(canvas.text_width("Hi there you", width=width), width)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
