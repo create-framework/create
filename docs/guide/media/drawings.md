@@ -33,7 +33,8 @@ def main() raises:
 - **`Drawing.load(path)`** reads an SVG file. A relative path is relative to the source file that
   makes the call (see [File paths](../data/files.md#file-paths)). A file that can't be read, isn't
   XML, or holds something SVG doesn't allow, such as a path whose data doesn't parse, raises an
-  error naming the file. `Drawing.parse(text)` reads SVG text already in memory.
+  error naming the file. So does one whose elements are nested more than 512 deep.
+  `Drawing.parse(text)` reads SVG text already in memory.
 - **`canvas.draw(drawing)`** draws it centred on the origin at its own size, in the current
   transform, as `canvas.draw` draws any shape.
 - **`canvas.draw(drawing, position, width=…)`** draws it centred on `position` and scaled to that

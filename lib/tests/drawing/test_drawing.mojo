@@ -594,5 +594,31 @@ def test_an_unclosed_quote_in_a_url_is_unreadable() raises -> None:
         assert_equal(d._parts[][0].fill.value(), Color(255, 0, 0))
 
 
+def _nested(levels: Int) -> String:
+    """An SVG document whose innermost element, a rectangle, is `levels`
+    deep, counting the root."""
+    var open = "<g>" * (levels - 2)
+    var close = "</g>" * (levels - 2)
+    return String(
+        '<svg viewBox="0 0 10 10">',
+        open,
+        '<rect width="10" height="10"/>',
+        close,
+        "</svg>",
+    )
+
+
+def test_the_deepest_nesting_a_drawing_takes_is_read() raises -> None:
+    assert_equal(len(Drawing.parse(_nested(512)).shapes()), 1)
+
+
+def test_nesting_too_deep_raises() raises -> None:
+    for levels in [513, 100_000]:
+        with assert_raises(
+            contains="Drawing.parse: elements nested deeper than 512 levels"
+        ):
+            _ = Drawing.parse(_nested(levels))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

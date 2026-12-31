@@ -65,7 +65,7 @@ def __init__(out self, *, copy: Self)
 def load(path: String) raises -> Self
 ```
 
-Load an SVG file. A file that can't be read, isn't XML, or holds something that isn't SVG, such as a path's data that doesn't parse, raises, naming the file.
+Load an SVG file. A file that can't be read, isn't XML, or holds something that isn't SVG, such as a path's data that doesn't parse, raises, naming the file. So does one whose elements are nested more than 512 deep.
 
 A relative `path` is resolved against the directory of the calling
 source file, not the working directory, as `Image.load`'s is.
