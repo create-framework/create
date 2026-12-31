@@ -1176,7 +1176,8 @@ painted. `_read_svg` walks the file's XML once, in document order:
 
 1. **First, the whole document is searched** for every gradient, by its `id`, and every `<style>`
    sheet's rules (`_collect_gradients`, `_collect_stylesheets`), since an element can name a
-   gradient defined after it.
+   gradient defined after it. Every walk recurses, so this first one raises if the elements are
+   nested deeper than `_MAX_DEPTH`.
 2. **The root `<svg>` sets the frame.** Its view box, or its `width` and `height`, is the drawing's
    frame, and `_Reader.to_create` maps the document's coordinates into Create's: the frame's centre
    to the origin, y flipped. Without either, the frame is the box round the parts, found once they

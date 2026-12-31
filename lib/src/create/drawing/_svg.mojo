@@ -912,15 +912,28 @@ def _bounds_of(subpaths: List[_Subpath]) -> Rectangle:
     )
 
 
-def _collect_gradients(element: XML, mut into: Dict[String, XML]) raises:
-    """Every gradient in or under `element`, by its `id`."""
+comptime _MAX_DEPTH = 512
+"""Deepest nesting a drawing takes, as `JSON`'s: the document is walked
+recursively, so a deeper one raises rather than overflowing the stack."""
+
+
+def _collect_gradients(
+    element: XML, mut into: Dict[String, XML], depth: Int = 1
+) raises:
+    """Every gradient in or under `element`, by its `id`.
+
+    Raises for an element nested deeper than `_MAX_DEPTH`, counting the
+    root as 1. This walks the whole document before anything else does, so
+    the walks after it needn't check."""
+    if depth > _MAX_DEPTH:
+        raise Error("elements nested deeper than ", _MAX_DEPTH, " levels")
     var name = _local_name(element.name())
     if (
         name == "linearGradient" or name == "radialGradient"
     ) and element.has_attribute("id"):
         into[element.string("id")] = element
     for child in element.children():
-        _collect_gradients(child, into)
+        _collect_gradients(child, into, depth + 1)
 
 
 def _attribute(element: XML, name: String, default: String) raises -> String:
@@ -988,7 +1001,7 @@ def _read_svg(root: XML) raises -> Tuple[List[_DrawingPart], Rectangle]:
     if name != "svg":
         raise Error("the root element is <", root.name(), ">, not <svg>")
     var reader = _Reader()
-    _collect_gradients(root, reader.gradients)
+    _collect_gradients(root, reader.gradients)  # checks the nesting too
     _collect_stylesheets(root, reader.sheet)
     var box: Optional[Rectangle] = None
     if root.has_attribute("viewBox"):
