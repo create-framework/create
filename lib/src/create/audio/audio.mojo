@@ -158,18 +158,26 @@ struct Audio(Movable):
         """The volume every playback plays at, `1.0` unless set."""
         return self._volume
 
+    @always_inline
     def set_volume(mut self, volume: Number) raises:
         """Set the volume every playback plays at, `0.0` silent and `1.0` as
         recorded; above `1.0` amplifies, and below `0.0` is silent too.
         Applies at once, to the playbacks already playing as well as later ones;
-        each playback's own `set_volume(playback, ...)` scales it."""
-        self._volume = max(Float64(volume), 0.0)
+        each playback's own `set_volume(playback, ...)` scales it. The program
+        stops if `volume` is NaN."""
+        var gain = _checked_number(
+            "Audio.set_volume", "volume", volume, call_location()
+        )
         try:
-            for i in range(len(self._slots)):
-                if self._slots[i].stream != 0:
-                    self._apply_gain(i)
+            self._set_volume(gain)
         except e:
             raise Error("Audio.set_volume: ", e)
+
+    def _set_volume(mut self, volume: Float64) raises:
+        self._volume = max(volume, 0.0)
+        for i in range(len(self._slots)):
+            if self._slots[i].stream != 0:
+                self._apply_gain(i)
 
     def _apply_gain(mut self, index: Int) raises:
         # SDL takes its gain as a Float32; the API stays in Float64 like
@@ -234,13 +242,16 @@ struct Audio(Movable):
         `speed`; it is stale once the sound ends. Given `at`, a time on the
         audio clock (`time()`), it starts then, to the sample, rather than at
         once; a time already past starts it at once. The program stops unless
-        `at` is finite, and if `speed` is NaN."""
+        `at` is finite, and if `volume` or `speed` is NaN."""
         var start = self._start_time("Audio.play", at, call_location())
-        var ratio = _checked_speed("Audio.play", speed, call_location())
+        var gain = _checked_number(
+            "Audio.play", "volume", volume, call_location()
+        )
+        var ratio = _checked_number(
+            "Audio.play", "speed", speed, call_location()
+        )
         try:
-            return self._start_sound(
-                sound, Float64(volume), ratio, False, start
-            )
+            return self._start_sound(sound, gain, ratio, False, start)
         except e:
             raise Error("Audio.play: ", e)
 
@@ -257,11 +268,16 @@ struct Audio(Movable):
         Like every playback, it is fed as the device asks, from a copy of
         `sound` that shares its samples. Given `at`, it starts then on the
         audio clock, as for `play`. The program stops unless `at` is finite,
-        and if `speed` is NaN."""
+        and if `volume` or `speed` is NaN."""
         var start = self._start_time("Audio.loop", at, call_location())
-        var ratio = _checked_speed("Audio.loop", speed, call_location())
+        var gain = _checked_number(
+            "Audio.loop", "volume", volume, call_location()
+        )
+        var ratio = _checked_number(
+            "Audio.loop", "speed", speed, call_location()
+        )
         try:
-            return self._start_sound(sound, Float64(volume), ratio, True, start)
+            return self._start_sound(sound, gain, ratio, True, start)
         except e:
             raise Error("Audio.loop: ", e)
 
@@ -278,10 +294,14 @@ struct Audio(Movable):
         faded out. An envelope with no sustain fades out by itself. The
         synth is rendered as the device asks, at the device's own sample
         rate. Given `at`, it starts then on the audio clock, as for playing a
-        `Sound`. The program stops unless `at` is finite."""
+        `Sound`. The program stops unless `at` is finite, and if `volume` is
+        NaN."""
         var start = self._start_time("Audio.play", at, call_location())
+        var gain = _checked_number(
+            "Audio.play", "volume", volume, call_location()
+        )
         try:
-            return self._start_synth(synth, Float64(volume), start)
+            return self._start_synth(synth, gain, start)
         except e:
             raise Error("Audio.play: ", e)
 
@@ -729,21 +749,32 @@ struct Audio(Movable):
             return 0.0
         return self._slots[Self._decode(playback._id)[0]].gain
 
+    @always_inline
     def set_volume(mut self, playback: Playback, volume: Number) raises:
         """Set `playback`'s own volume, which `volume()` scales: a playback at
         `0.5` under a volume of `0.5` plays at a quarter. Below `0.0` is
-        silent, as for `volume()`. No-op if stale."""
+        silent, as for `volume()`. No-op if stale. The program stops if
+        `volume` is NaN."""
+        var gain = _checked_number(
+            "Audio.set_volume", "volume", volume, call_location()
+        )
+        try:
+            self._set_volume(playback, gain)
+        except e:
+            raise Error("Audio.set_volume: ", e)
+
+    def _set_volume(mut self, playback: Playback, volume: Float64) raises:
         var id = playback._id
         if not self._valid(id):
             return
         var index = Self._decode(id)[0]
         var previous = self._slots[index].gain
-        self._slots[index].gain = max(Float64(volume), 0.0)
+        self._slots[index].gain = max(volume, 0.0)
         try:
             self._apply_gain(index)
         except e:
             self._slots[index].gain = previous
-            raise Error("Audio.set_volume: ", e)
+            raise e^
 
     def speed(self, playback: Playback) -> Float64:
         """`playback`'s speed, `1.0` unless set; `0.0` once it is
@@ -758,7 +789,9 @@ struct Audio(Movable):
         octave higher, `0.5` half as fast and an octave lower, as a record
         sped up or slowed down. Clamped to `0.01` to `100.0`. No-op if stale.
         The program stops if `speed` is NaN."""
-        var ratio = _checked_speed("Audio.set_speed", speed, call_location())
+        var ratio = _checked_number(
+            "Audio.set_speed", "speed", speed, call_location()
+        )
         try:
             self._set_speed(playback, ratio)
         except e:
@@ -824,12 +857,13 @@ struct Audio(Movable):
 
 
 @always_inline
-def _checked_speed(
-    subject: StaticString, speed: Number, at: SourceLocation
+def _checked_number(
+    subject: StaticString, name: StaticString, value: Number, at: SourceLocation
 ) -> Float64:
-    """`speed`, stopping the program if it is NaN, which the clamp to the
-    speeds SDL can play would turn into the fastest."""
-    var ratio = Float64(speed)
-    if isnan(ratio):
-        _stop(subject, String("speed must be a number, got ", ratio), at)
-    return ratio
+    """`value`, stopping the program if it is NaN, which the clamps to what SDL
+    can play would turn into silence for a volume and the fastest for a speed.
+    """
+    var number = Float64(value)
+    if isnan(number):
+        _stop(subject, String(name, " must be a number, got ", number), at)
+    return number

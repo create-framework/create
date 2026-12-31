@@ -41,13 +41,13 @@ def volume(self, playback: Playback) -> Float64
 def set_volume(mut self, volume: Number) raises
 ```
 
-Set the volume every playback plays at, `0.0` silent and `1.0` as recorded; above `1.0` amplifies, and below `0.0` is silent too. Applies at once, to the playbacks already playing as well as later ones; each playback's own `set_volume(playback, ...)` scales it.
+Set the volume every playback plays at, `0.0` silent and `1.0` as recorded; above `1.0` amplifies, and below `0.0` is silent too. Applies at once, to the playbacks already playing as well as later ones; each playback's own `set_volume(playback, ...)` scales it. The program stops if `volume` is NaN.
 
 ```mojo
 def set_volume(mut self, playback: Playback, volume: Number) raises
 ```
 
-Set `playback`'s own volume, which `volume()` scales: a playback at `0.5` under a volume of `0.5` plays at a quarter. Below `0.0` is silent, as for `volume()`. No-op if stale.
+Set `playback`'s own volume, which `volume()` scales: a playback at `0.5` under a volume of `0.5` plays at a quarter. Below `0.0` is silent, as for `volume()`. No-op if stale. The program stops if `volume` is NaN.
 
 ### `play`
 
@@ -61,7 +61,7 @@ def play(
 ) raises -> Playback
 ```
 
-Play `sound` once, as a new `Playback` at its own `volume` and `speed`; it is stale once the sound ends. Given `at`, a time on the audio clock (`time()`), it starts then, to the sample, rather than at once; a time already past starts it at once. The program stops unless `at` is finite, and if `speed` is NaN.
+Play `sound` once, as a new `Playback` at its own `volume` and `speed`; it is stale once the sound ends. Given `at`, a time on the audio clock (`time()`), it starts then, to the sample, rather than at once; a time already past starts it at once. The program stops unless `at` is finite, and if `volume` or `speed` is NaN.
 
 ```mojo
 def play(
@@ -72,7 +72,7 @@ def play(
 ) raises -> Playback
 ```
 
-Play `synth` live, as a new `Playback` at its own `volume`: its envelope rises and holds at its sustain until `release(playback)` lets the note go, and the playback is stale once the release has faded out. An envelope with no sustain fades out by itself. The synth is rendered as the device asks, at the device's own sample rate. Given `at`, it starts then on the audio clock, as for playing a `Sound`. The program stops unless `at` is finite.
+Play `synth` live, as a new `Playback` at its own `volume`: its envelope rises and holds at its sustain until `release(playback)` lets the note go, and the playback is stale once the release has faded out. An envelope with no sustain fades out by itself. The synth is rendered as the device asks, at the device's own sample rate. Given `at`, it starts then on the audio clock, as for playing a `Sound`. The program stops unless `at` is finite, and if `volume` is NaN.
 
 ### `loop`
 
@@ -86,7 +86,7 @@ def loop(
 ) raises -> Playback
 ```
 
-Play `sound` over and over until stopped, as a new `Playback` at its own `volume` and `speed`, as `Animator.loop` and `Tween.loop` repeat. Like every playback, it is fed as the device asks, from a copy of `sound` that shares its samples. Given `at`, it starts then on the audio clock, as for `play`. The program stops unless `at` is finite, and if `speed` is NaN.
+Play `sound` over and over until stopped, as a new `Playback` at its own `volume` and `speed`, as `Animator.loop` and `Tween.loop` repeat. Like every playback, it is fed as the device asks, from a copy of `sound` that shares its samples. Given `at`, it starts then on the audio clock, as for `play`. The program stops unless `at` is finite, and if `volume` or `speed` is NaN.
 
 ### `time`
 
