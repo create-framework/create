@@ -118,6 +118,15 @@ def test_enter_and_space_press_the_focused_button() raises -> None:
     assert_true(panel.ui[panel.buttons[0]].just_clicked())
 
 
+def test_the_keypads_enter_presses_the_focused_button() raises -> None:
+    var panel = _Panel()
+    _ = panel.frame()
+    panel.key(Key.TAB)
+    panel.key(Key.NUMPAD_ENTER)
+    assert_true(panel.ui[panel.buttons[0]].just_clicked())
+    assert_false(panel.ui[panel.buttons[1]].just_clicked())
+
+
 def _enter(mut ui: UI, mut app: App) raises:
     """Press and let go of Enter, a frame of `ui` between."""
     var canvas = Canvas(400, 200)

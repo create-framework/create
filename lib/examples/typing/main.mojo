@@ -62,7 +62,10 @@ struct Typing(Program):
         # Once the phrase is typed, Enter moves on to the next one.
         var target = characters(self.phrases[self.phrase])
         var finished = self.field.text() == self.phrases[self.phrase]
-        if finished and app.input.just_pressed(Key.ENTER):
+        var entered = app.input.just_pressed(
+            Key.ENTER
+        ) or app.input.just_pressed(Key.NUMPAD_ENTER)
+        if finished and entered:
             self.phrase = (self.phrase + 1) % len(self.phrases)
             self.field.set_text("")
             self.result = ""

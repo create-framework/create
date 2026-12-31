@@ -115,6 +115,7 @@ struct _ActionMapState(Copyable, Movable):
             map._default(Action.UI_LEFT, Key.LEFT)
             map._default(Action.UI_RIGHT, Key.RIGHT)
             map._default(Action.UI_ACCEPT, Key.ENTER)
+            map._default(Action.UI_ACCEPT, Key.NUMPAD_ENTER)
             map._default(Action.UI_ACCEPT, Key.SPACE)
             map._default(Action.UI_BACK, Key.ESCAPE)
             map._default(Action.UI_NEXT, Key.TAB)

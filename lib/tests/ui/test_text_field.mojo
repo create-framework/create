@@ -76,6 +76,16 @@ def test_enter_submits_the_focused_field() raises -> None:
     assert_false(form.fields[0].just_submitted())
 
 
+def test_the_keypads_enter_submits_the_focused_field() raises -> None:
+    var form = _Form()
+    form.click(_FIRST.position)
+    form.type("ok")
+    form.key(Key.NUMPAD_ENTER)
+    assert_true(form.fields[0].just_submitted())
+    assert_false(form.fields[1].just_submitted())
+    assert_equal(form.fields[0].text(), "ok")
+
+
 def test_a_click_elsewhere_or_escape_takes_focus_away() raises -> None:
     var form = _Form()
     form.click(_FIRST.position)

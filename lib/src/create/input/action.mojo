@@ -50,8 +50,8 @@ struct Action(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """Moves a `UI`'s focus right, or steps the focused widget right: the
     Right arrow, and the d-pad's right."""
     comptime UI_ACCEPT = Action("ui_accept")
-    """Presses the focused widget of a `UI`, as a click does: Enter and
-    Space, and a pad's south button."""
+    """Presses the focused widget of a `UI`, as a click does: Enter,
+    the keypad's Enter, and Space, and a pad's south button."""
     comptime UI_BACK = Action("ui_back")
     """Takes a `UI`'s focus away, or closes what the focused widget has
     open, such as a dropdown's list: Escape, and a pad's east button."""
