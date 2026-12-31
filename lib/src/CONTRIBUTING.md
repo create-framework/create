@@ -236,8 +236,9 @@ it arrives:
 - **A maths function gives NaN back,** as `clamp` does, so that the program can find it with
   `is_nan`.
 - **A position, a size, or an opacity to draw with draws nothing.** Render calls don't check their
-  numbers for NaN, since a test on every point would slow every frame, and a `Style`'s parts have no
-  rule to check.
+  numbers for NaN, since a test on every point would slow every frame. A `Style`'s numbers follow
+  the same rule, since they describe what is drawn as a shape's radius does, and the canvas's style
+  starts afresh each frame.
 - **Data stored as whole numbers, and an amount used once, take it as 0:** a colour's channel, an
   audio sample, or the radius of `Image.blur`. A byte can't hold NaN, and 0 is black, silence, or no
   effect.
