@@ -1023,7 +1023,9 @@ nothing is interned. Faces live in `create.text`; `TextRenderer` lays out and ca
 - **Wrapping is decided at replay**, like the rest of the layout: `TextPayload.wrap` is in local
   units (`NO_WRAP` for none), and each replay converts it at the scale it lays the text out at
   (`wrap_pixels`, `pixel_scale`). `canvas.text_width`/`text_height` measure at that same scale, so a
-  measured string breaks where the drawn one does.
+  measured string breaks where the drawn one does. A line may pass the wrap width by
+  `_WRAP_TOLERANCE`, a hundredth of a pixel, since a measured width loses a rounding error on its
+  way through the program's units and back.
 - **Metrics:** the layout reads them through `Font._vertical_metrics(size)` (ascent, descent, and
   line height), which scales the face to that size first. With every glyph cached, nothing else
   would have scaled it.
