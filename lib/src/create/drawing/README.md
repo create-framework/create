@@ -849,9 +849,11 @@ replay reads besides the commands) holds one entry per image, keyed by a backend
 maps `Image._id` to it. An image never changes, so `intern_image(source, pixels, …)` reuses the
 entry whenever the identity matches. The entry holds the image's own `ArcPointer[List[UInt8]]`, not
 a copy: interning costs no pixel copy, and the share keeps the pixels alive for a command replayed
-after the `Image` is gone. `expire_images`, after each present (or offscreen bake), drops entries
-unused for `IMAGE_KEEP_FRAMES` frames and returns their ids, which `present_gpu` passes to
-`GPURenderer.forget_images` to delete their textures.
+after the `Image` is gone. `expire_images`, after each present (or offscreen bake), drops an entry
+the frame didn't use once the cache's share is the only one left, since the program has then dropped
+the image and can't draw it again. It drops one the program still holds after `IMAGE_KEEP_FRAMES`
+frames without use. It returns their ids, which `present_gpu` passes to `GPURenderer.forget_images`
+to delete their textures.
 
 ## Captures
 

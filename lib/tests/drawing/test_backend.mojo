@@ -533,6 +533,32 @@ def test_an_interned_image_outlives_the_image() raises -> None:
     assert_equal(mem.pixel(50, 50), Color.RED)
 
 
+def test_an_image_the_program_has_dropped_leaves_the_cache() raises -> None:
+    var backend = Backend()
+    var id = _intern_a_red_image(backend)
+    var mem = MemorySurface(1, 1)
+    # The frame that rendered it keeps it, and the next lets it go.
+    backend.present(mem.surface(), 1.0)
+    assert_true(id in backend.resources.images)
+    backend.present(mem.surface(), 1.0)
+    assert_true(id not in backend.resources.images)
+
+
+def test_an_image_the_program_holds_stays_cached_between_uses() raises -> None:
+    var image = Image.solid(2, 1, Color(255, 0, 0))
+    var backend = Backend()
+    var id = backend.resources.intern_image(
+        image._id, image._pixels, image.width(), image.height()
+    )
+    var mem = MemorySurface(1, 1)
+    for _ in range(IMAGE_KEEP_FRAMES):
+        backend.present(mem.surface(), 1.0)
+    assert_true(id in backend.resources.images)
+    backend.present(mem.surface(), 1.0)
+    assert_true(id not in backend.resources.images)
+    assert_equal(image.pixel(0, 0), Color(255, 0, 0))
+
+
 def test_an_image_unused_for_long_enough_is_dropped() raises -> None:
     var src = List[UInt8](length=4, fill=255)
     var backend = Backend()

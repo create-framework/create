@@ -14,9 +14,11 @@ struct _InternedImage(Copyable, Movable):
     buffer carries an id rather than a borrow of program-owned memory. The GPU
     backend keys its textures by the same id.
 
-    Dropped once no render has used it for `IMAGE_KEEP_FRAMES` frames: a
-    program that makes a new image every frame (a snapshot, say) would
-    otherwise keep every one of them alive in the cache.
+    Dropped once the program holds no copy of the image and a frame has
+    passed without rendering it, or once no render has used it for
+    `IMAGE_KEEP_FRAMES` frames: a program that makes a new image every frame
+    (a snapshot, say) would otherwise keep every one of them alive in the
+    cache.
     """
 
     var pixels: ArcPointer[List[UInt8]]
@@ -43,9 +45,15 @@ struct _InternedImage(Copyable, Movable):
         self.source = source
         self.last_used = last_used
 
+    def is_held_elsewhere(self) -> Bool:
+        """Whether anything but this cache holds the image's pixels. When
+        nothing does, the program has dropped the image and can't render it
+        again."""
+        return self.pixels.count() > 1
+
 
 comptime IMAGE_KEEP_FRAMES = 120
-"""How many frames an interned image survives without being rendered:
-about two seconds at 60 fps. Long enough that an image shown now and then is
-not copied and uploaded again each time; short enough that a fresh image per
-frame costs a bounded amount of memory."""
+"""How many frames an interned image the program still holds survives
+without being rendered: about two seconds at 60 fps. Long enough that an image
+shown now and then is not uploaded again each time; short enough that one no
+longer shown gives its texture back."""
