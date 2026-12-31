@@ -19,9 +19,10 @@ from ._pixel_box import PixelBox
 
 
 comptime SHADOW_MASK_LIMIT = 256
-"""Blurred image masks a cache keeps before it is dropped whole: the same
-policy, for the same reason, as `_text._GLYPH_CACHE_LIMIT`. Both backends'
-caches (CPU masks, GPU textures) use it."""
+"""Blurred image masks a cache keeps before it is dropped whole. An image
+drawn at a changing size mints a fresh mask every frame, which would otherwise
+grow it without limit. Both backends' caches (CPU masks, GPU textures) use
+it."""
 
 
 def shadow_mask_key(image: Int, width: Int, height: Int, blur: Int) -> Int:

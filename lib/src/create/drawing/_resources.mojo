@@ -80,6 +80,14 @@ struct Resources(Movable):
         except:
             pass  # unreachable: a still picture's images never expire
 
+    def end_frame(mut self) raises -> List[Int]:
+        """Let go of what the program has stopped drawing: glyphs
+        (`TextRenderer.end_frame`) and images, whose ids it returns
+        (`expire_images`). Runs once a frame has been presented, or an
+        offscreen canvas's commands baked."""
+        self.text[].end_frame()
+        return self.expire_images()
+
     def expire_images(mut self) raises -> List[Int]:
         """Drop every image this frame didn't render that the program no
         longer holds, and every one no render has used for
