@@ -10,6 +10,7 @@ from create.color.color import Color
 from create.drawing.style import Style
 from create.drawing._pieces import Pieces
 from create.drawing._lower import shape_shadow_mask
+from create.drawing._pixel_box import PixelBox
 from create.drawing._surface import MemorySurface
 from create.drawing._command import SectorPayload, sector_command
 from create.drawing._raster import fill_quad
@@ -22,6 +23,10 @@ from create.drawing.stroke_join import StrokeJoin
 
 comptime _SIZE = 64
 comptime _INK = Color(255, 255, 255, 128)
+
+
+comptime _NEAR = PixelBox(-500, -500, 500, 500)
+"""A surface that holds every shape here whole."""
 
 
 def _sectors() -> List[Sector]:
@@ -267,7 +272,7 @@ def test_shrunk_sectors_tile_their_erosion() raises -> None:
 def test_an_stroke_only_sector_masks_only_its_ring() raises -> None:
     var style = _ResolvedStyle(stroke=Color.RED, stroke_thickness=4)
     var c = sector_command(Transform(), style, 0.0, 0.0, 20.0, 0.0, TAU)
-    var placed = shape_shadow_mask(c, c.transform, 1.0, 0)
+    var placed = shape_shadow_mask(c, c.transform, 1.0, 0, _NEAR)
     # The device pixels whose lower-left corners are (0, 0) and (-19, 0).
     var row = (0 - placed.y) * placed.mask.width
     assert_equal(placed.mask.pixels[row - placed.x], 0)

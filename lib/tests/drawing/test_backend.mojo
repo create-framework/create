@@ -950,6 +950,43 @@ def test_a_blurred_image_shadow_softens_past_its_silhouette() raises -> None:
     assert_equal(len(backend.cpu.shadow_masks), 1)
 
 
+def test_a_huge_images_shadow_follows_it() raises -> None:
+    # A 10,000-pixel image whose shadow's right edge crosses the surface at
+    # column 50 and then moves: a little, which the cached part serves, and
+    # then further than it holds. The shadow is thrown 200 right, so its
+    # image stays off the surface.
+    var src = List[UInt8](length=16, fill=255)
+    var backend = Backend()
+    var image = backend.resources.intern_image(3, ArcPointer(src.copy()), 2, 2)
+    for turned in [False, True]:
+        for column in [50, 60, 95, 20]:
+            var mem = MemorySurface(_W, _H)
+            var cmds = List[RenderCommand]()
+            cmds.append(clear_command(Color.BLACK))
+            var s = _blurred(Color.GREEN, 8.0)
+            s.shadow_offset = Vector(200, 0)
+            var m = _base() @ Transform(
+                translation=Vector(Float64(column) - 50.0 - 5200.0, 0.0)
+            )
+            if turned:
+                m = m @ Transform(rotation=PI)
+            cmds.append(
+                image_command(m, s, 0.0, 0.0, 10000.0, 10000.0, image, 2, 2)
+            )
+            backend.replay(mem.surface(), cmds, 1.0)
+            var edge = Int(mem.pixel(column - 1, 50).red) + Int(
+                mem.pixel(column, 50).red
+            )
+            assert_true(abs(edge - 255) <= 40, String("no edge at ", column))
+            assert_equal(mem.pixel(column - 16, 50).red, 255)
+            if column + 16 < _W:
+                assert_equal(mem.pixel(column + 16, 50).red, 0)
+    assert_equal(len(backend.cpu.shadow_masks), 1)
+    for ref entry in backend.cpu.shadow_masks.items():
+        assert_true(entry.value[].mask.width < 400)
+        assert_true(entry.value[].mask.height < 400)
+
+
 def test_image_shadows_past_the_cache_limit_all_draw() raises -> None:
     # 300 images of distinct sizes, so more blurred masks than the cache
     # keeps: it empties while the frame is prepared, and every shadow made

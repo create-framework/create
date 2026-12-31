@@ -38,10 +38,12 @@ from ._lower import (
     shape_shadow_mask,
 )
 from ._pieces import Pieces, fill_pieces
+from ._pixel_box import PixelBox
 from ._blur import (
     SHADOW_MASK_LIMIT,
-    BlurredMask,
+    ImageShadow,
     PlacedMask,
+    ShadowPart,
     blur_image_alpha,
     shadow_mask_key,
 )
@@ -652,7 +654,7 @@ struct _Prepared(Movable):
     var shadow: Optional[PlacedMask]
     """A blurred outer shadow built for this frame alone: a turned image's,
     or a lowered shape's."""
-    var cached_shadow: Optional[ArcPointer[BlurredMask]]
+    var cached_shadow: Optional[ArcPointer[ImageShadow]]
     """An upright image's blurred outer shadow: a share of the mask in
     `CpuReplay.shadow_masks`, kept if the cache is emptied."""
     var inset_layer: Optional[PlacedSurface]
@@ -939,15 +941,17 @@ struct CpuReplay(Movable):
     var scratches: List[_Scratch]
     """A tiled replay's working memory, one for each of the pool's
     threads, kept between replays."""
-    var shadow_masks: Dict[Int, ArcPointer[BlurredMask]]
+    var shadow_masks: Dict[Int, ArcPointer[ImageShadow]]
     """Blurred image silhouettes, keyed by `shadow_mask_key`: an image's
-    shadow is blurred once per image, device size, and blur, not per frame."""
+    shadow is blurred once per image, device size, and blur, not per frame.
+    One far larger than the surface is blurred again when it has moved past
+    the part that was kept (`ShadowPart`)."""
 
     def __init__(out self):
         self.antialiasing = Antialiasing.OFF
         self.scratch = _Scratch()
         self.scratches = List[_Scratch]()
-        self.shadow_masks = Dict[Int, ArcPointer[BlurredMask]]()
+        self.shadow_masks = Dict[Int, ArcPointer[ImageShadow]]()
 
     def replay[
         o: Origin[mut=True]
@@ -1317,6 +1321,7 @@ struct CpuReplay(Movable):
         var m = pre @ c.transform
         var text = c.payload.isa[TextPayload]()
         var image = c.payload.isa[ImagePayload]()
+        var surface = PixelBox(0, 0, width, height)
         if casts_outer_shadow(c):
             var sh = shadow_command(c, _frame_scale(scale, pre))
             var sm = pre @ sh.transform
@@ -1350,9 +1355,9 @@ struct CpuReplay(Movable):
                 p.shadow_glyphs = _layout_text(res, sh, scale, sm, blur)
                 p.reach(_glyph_rows(sh, sm, scale, p.shadow_glyphs))
             elif image:
-                self._prepare_image_shadow(res, p, sh, sm, blur)
+                self._prepare_image_shadow(res, p, sh, sm, blur, surface)
             elif is_lowered(sh):
-                p.shadow = shape_shadow_mask(sh, sm, scale, blur)
+                p.shadow = shape_shadow_mask(sh, sm, scale, blur, surface)
             if p.shadow:
                 ref placed = p.shadow.value()
                 p.reach((placed.y, placed.y + placed.mask.height))
@@ -1361,13 +1366,13 @@ struct CpuReplay(Movable):
             var grid = self.antialiasing._cpu_grid()
             if text or image:
                 p.inset_layer = inset_layer(
-                    c, m, sm, scale, grid, res.text[], res.images
+                    c, m, sm, scale, grid, surface, res.text[], res.images
                 )
                 if p.inset_layer:
                     ref layer = p.inset_layer.value()
                     p.reach((layer.y, layer.y + layer.pixels.height))
                 return
-            var uncovered = inset_uncovered(c, m, sm, scale, grid)
+            var uncovered = inset_uncovered(c, m, sm, scale, grid, surface)
             if uncovered:
                 p.uncovered = ArcPointer(uncovered.take())
         if text:
@@ -1409,6 +1414,7 @@ struct CpuReplay(Movable):
         c: RenderCommand,
         m: Transform,
         blur: Int,
+        surface: PixelBox,
     ):
         """The image silhouette command `c` blurred by `blur` device
         pixels: a share of the mask cached for its size when upright, or a
@@ -1420,29 +1426,37 @@ struct CpuReplay(Movable):
             ref img = res.images[image.image]
             if not upright(m):
                 p.shadow = image_shadow_mask(
-                    c, m, img.pixels[].unsafe_ptr(), blur
+                    c, m, img.pixels[].unsafe_ptr(), blur, surface
                 )
                 return
             var r = upright_rect(
                 m, image.center.x, image.center.y, image.w, image.h
             )
+            var needed = ShadowPart.needed(r, surface, blur)
+            if needed.box.is_empty():
+                return
             var key = shadow_mask_key(image.image, r.width, r.height, blur)
-            if key not in self.shadow_masks:
+            var cached = self.shadow_masks.get(key)
+            if not cached or not cached.value()[].part.serves(needed):
                 if len(self.shadow_masks) >= SHADOW_MASK_LIMIT:
                     self.shadow_masks.clear()
+                var part = ShadowPart.around(r, surface, blur)
                 self.shadow_masks[key] = ArcPointer(
-                    blur_image_alpha(
-                        img.pixels[].unsafe_ptr(),
-                        img.width,
-                        img.height,
-                        r.width,
-                        r.height,
-                        Float64(blur) / 2.0,
+                    ImageShadow(
+                        blur_image_alpha(
+                            img.pixels[].unsafe_ptr(),
+                            img.width,
+                            img.height,
+                            part,
+                            Float64(blur) / 2.0,
+                        ),
+                        part,
                     )
                 )
             p.cached_shadow = self.shadow_masks[key]
-            ref mask = p.cached_shadow.value()[]
-            p.reach((r.y - mask.pad, r.y - mask.pad + mask.height))
+            ref shadow = p.cached_shadow.value()[]
+            var top = r.y + shadow.part.box.y0 - shadow.mask.pad
+            p.reach((top, top + shadow.mask.height))
         except:
             pass  # unreachable: both keys were just checked
 
@@ -2347,14 +2361,15 @@ struct CpuReplay(Movable):
             var r = upright_rect(
                 m, image.center.x, image.center.y, image.w, image.h
             )
-            ref mask = prepared.cached_shadow.value()[]
+            ref shadow = prepared.cached_shadow.value()[]
+            ref mask = shadow.mask
             blit_alpha(
                 s,
                 mask.pixels.unsafe_ptr(),
                 mask.width,
                 mask.height,
-                r.x - mask.pad,
-                r.y - mask.pad,
+                r.x + shadow.part.box.x0 - mask.pad,
+                r.y + shadow.part.box.y0 - mask.pad,
                 c.paint.fill_color,
             )
 

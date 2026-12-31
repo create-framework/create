@@ -867,16 +867,12 @@ def emit_image(
     mut vb: VertexBuffer,
     c: RenderCommand,
     scale: Float64,
-    pad: Int = 0,
     slot: Int = 0,
 ):
     """One textured quad. Upright, it is the CPU replay's device rect
-    (`upright_rect`), grown by `pad` pixels on every side: the margin a
-    blurred silhouette's mask carries (`BlurredMask.pad`), so its texels land
-    one-to-one on device pixels. Under a transform that turns the image, it
-    is the image's four mapped corners; `pad` is then 0, since such a
-    blurred silhouette is a device mask (`image_shadow_mask`) drawn by
-    `emit_silhouette_mask` instead.
+    (`upright_rect`). Under a transform that turns the image, it is the
+    image's four mapped corners. A blurred silhouette is a device mask,
+    drawn by `emit_silhouette_mask` instead.
 
     The image's texture is on image slot `slot`.
 
@@ -902,10 +898,10 @@ def emit_image(
         vb.join_quad(first)
         return
     var r = upright_rect(m, image.center.x, image.center.y, image.w, image.h)
-    var x0 = Float64(r.x - pad)
-    var y0 = Float64(r.y - pad)
-    var x1 = Float64(r.x + r.width + pad)
-    var y1 = Float64(r.y + r.height + pad)
+    var x0 = Float64(r.x)
+    var y0 = Float64(r.y)
+    var x1 = Float64(r.x + r.width)
+    var y1 = Float64(r.y + r.height)
     var first = vb.count()
     vb.push(x0, y0, 0.0, 0.0, tint, mode, Float64(slot))
     vb.push(x1, y0, 1.0, 0.0, tint, mode, Float64(slot))

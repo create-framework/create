@@ -42,6 +42,7 @@ from ._curve import (
 from ._dash import _Corner, dashed_stroke, dashes_within, is_convex
 from ._blur import PlacedMask
 from ._pieces import Pieces, pieces_shadow_mask
+from ._pixel_box import PixelBox
 from ._polygon import polygon_quads
 from ._sector import sector_quads
 from ._transform import pixel_scale, stroke_thickness_px
@@ -309,9 +310,14 @@ def _line_pieces(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
 
 
 def shape_shadow_mask(
-    c: RenderCommand, m: Transform, scale: Float64, blur: Int
+    c: RenderCommand,
+    m: Transform,
+    scale: Float64,
+    blur: Int,
+    surface: PixelBox,
 ) -> PlacedMask:
     """The shadow command `c` (`is_lowered`, one colour) mapped by `m`,
     lowered, rasterised into an alpha mask and blurred by `blur` device
-    pixels: only what it paints, so a stroke-only ring leaves its middle."""
-    return pieces_shadow_mask(shape_pieces(c, m, scale), blur)
+    pixels: only what it paints, so a stroke-only ring leaves its middle,
+    and only what can reach `surface`."""
+    return pieces_shadow_mask(shape_pieces(c, m, scale), blur, surface)

@@ -36,7 +36,7 @@ from std.math import floor, max, min
 from create.color.color import Color
 from create.math.transform import Transform
 
-from ._blur import BlurredMask, PlacedMask
+from ._blur import BlurredMask, PlacedMask, blur_source_box
 from ._command import (
     ImagePayload,
     PolygonPayload,
@@ -50,6 +50,7 @@ from ._image_mapping import mask_mapping
 from ._interned_image import _InternedImage
 from ._lower import shape_pieces
 from ._pieces import Pieces, pieces_bounds, pieces_mask
+from ._pixel_box import PixelBox
 from ._polygon import polygon_quads
 from ._raster import blit_alpha, blit_alpha_mapped
 from ._sector import sector_quads
@@ -73,12 +74,18 @@ from ._triangle import triangle_pieces
 
 
 def inset_uncovered(
-    c: RenderCommand, m: Transform, sm: Transform, scale: Float64, grid: Int
+    c: RenderCommand,
+    m: Transform,
+    sm: Transform,
+    scale: Float64,
+    grid: Int,
+    surface: PixelBox,
 ) -> Optional[PlacedMask]:
     """How much of each pixel of the region or curve `c`'s interior its
-    silhouette leaves uncovered, 255 for all of it, over the device pixels
-    the interior lies in: where its inset shadow shows, and how strongly.
-    `None` when `c` has no interior, and so casts no inset shadow.
+    silhouette leaves uncovered, 255 for all of it, over the pixels of
+    `surface` the interior lies in: where its inset shadow shows, and how
+    strongly. `None` when `c` has no interior there, and so shows no inset
+    shadow.
 
     `m` is `c`'s device matrix and `sm` its shadow transform's
     (`shadow_transform`, under the same pre-matrix). `scale` is the fallback
@@ -89,17 +96,25 @@ def inset_uncovered(
     """
     var blur = Int(c.paint.shadow_blur * pixel_scale(sm, scale) + 0.5)
     if insets_analytically(c):
-        return _analytic_uncovered(c, m, sm, scale, blur)
-    var box = pieces_bounds(interior_pieces(c, m, scale))
-    if not box:
+        return _analytic_uncovered(c, m, sm, scale, blur, surface)
+    var bounds = pieces_bounds(interior_pieces(c, m, scale))
+    if not bounds:
+        return None
+    var box = bounds.value().clipped(surface)
+    if box.is_empty():
         return None
     var silhouette = PlacedMask.empty()
     var shrunk = _shrunk(c, c.paint.shadow_spread)
     if shrunk:
         silhouette = pieces_mask(
-            interior_pieces(shrunk.value(), sm, scale), grid
+            interior_pieces(shrunk.value(), sm, scale),
+            blur_source_box(surface, blur),
+            grid,
         ).blurred(blur)
-    var x0, y0, width, height = box.value()
+    var x0 = box.x0
+    var y0 = box.y0
+    var width = box.width()
+    var height = box.height()
     var out = List[UInt8](length=width * height, fill=255)
     ref s = silhouette.mask
     for y in range(height):
@@ -114,7 +129,12 @@ def inset_uncovered(
 
 
 def _analytic_uncovered(
-    c: RenderCommand, m: Transform, sm: Transform, scale: Float64, blur: Int
+    c: RenderCommand,
+    m: Transform,
+    sm: Transform,
+    scale: Float64,
+    blur: Int,
+    surface: PixelBox,
 ) -> Optional[PlacedMask]:
     """`inset_uncovered` for a rectangle or a circle, its silhouette
     evaluated at each pixel's centre: blurred by the style's blur, or cut
@@ -138,8 +158,13 @@ def _analytic_uncovered(
         y0 = min(y0, Int(floor(p[1])))
         x1 = max(x1, Int(floor(p[0])) + 2)
         y1 = max(y1, Int(floor(p[1])) + 2)
-    var width = x1 - x0
-    var height = y1 - y0
+    var box = PixelBox(x0, y0, x1, y1).clipped(surface)
+    if box.is_empty():
+        return None
+    x0 = box.x0
+    y0 = box.y0
+    var width = box.width()
+    var height = box.height()
     var sminv = sm.inverse()
     var out = List[UInt8](length=width * height, fill=255)
     # Blurred, eight pixels' coverage at a time, a lane each, as the
@@ -220,12 +245,14 @@ def inset_layer(
     sm: Transform,
     scale: Float64,
     grid: Int,
+    surface: PixelBox,
     mut text: TextRenderer,
     images: Dict[Int, _InternedImage],
 ) raises -> PlacedSurface:
     """The text or image command `c` drawn on its own with its inset shadow
-    mixed in, to composite in its place: `m`, `sm`, `scale`, and `grid` as
-    for `inset_uncovered`. `text` lays out a text command's glyphs, and
+    mixed in, to composite in its place: `m`, `sm`, `scale`, `grid`, and
+    `surface` as for `inset_uncovered`, though only an image is cut to
+    `surface`. `text` lays out a text command's glyphs, and
     `images` holds an image command's pixels. Neither has a spread to
     shrink it by, as for its drop shadow."""
     if c.payload.isa[TextPayload]():
@@ -245,9 +272,11 @@ def inset_layer(
     var blur = Int(c.paint.shadow_blur * pixel_scale(sm, scale) + 0.5)
     var src = images[image.image].pixels[].unsafe_ptr()
     return _shadowed(
-        image_layer(c, m, src, grid),
-        image_mask(c, m, src, grid),
-        image_mask(c, sm, src, grid).blurred(blur),
+        image_layer(c, m, src, surface, grid),
+        image_mask(c, m, src, surface, grid),
+        image_mask(c, sm, src, blur_source_box(surface, blur), grid).blurred(
+            blur
+        ),
         c.paint.shadow_color,
     )
 
