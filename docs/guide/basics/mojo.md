@@ -46,6 +46,10 @@ Text is a `String`, written in double quotes. `+` joins strings, and `String(val
 into text, which is how a number reaches the screen: `canvas.text("Score: " + String(score), (0,
 0))`.
 
+The same pattern reads a number from text: `Float64("3.5")` is 3.5, and `Int("3")` is 3. Both raise
+an error when the text isn't a number of that kind, so `Int("3.5")` raises one too (see
+[Errors](#errors)). Both ignore spaces around the number.
+
 ## Functions and `mut`
 
 `def` defines a function, with each argument's type after a colon and the type of the result after
