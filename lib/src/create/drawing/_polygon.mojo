@@ -7,10 +7,16 @@ corners exactly, so under `fill_quad`'s half-open rule a translucent
 polygon composites once everywhere, fill and stroke together, however it
 folds over itself.
 
-**The sweep.** The tiling cuts the plane into horizontal slabs at every y where
-an edge ends or two edges cross. Inside a slab no edges cross, so they keep one
-left-to-right order, and each stretch between two neighbours is one trapezoid of
-fill, stroke, or nothing, told by the windings counted walking in from the left.
+**The sweep.** The tiling cuts the plane into slabs at every y where an edge
+ends or two edges cross. Inside a slab no edges cross, so they keep one
+left-to-right order, and each stretch between two neighbours is fill, stroke,
+or nothing, told by the windings counted walking in from the left. A stretch
+between the same two edges in one slab after another is one trapezoid, so a
+polygon costs quads for its corners and crossings, not for every edge that
+passes beside one. Where another trapezoid beside it begins or ends partway up
+a side they share, the side gets a corner there too, so the two still share
+every corner. A polygon wide in edges and short in rows, such as an area chart,
+is swept across x instead, where a slab has few edges.
 
 **The rim and the seams.** A polygon may have several loops, such as an outline
 and its holes, and is filled by the nonzero rule or the even-odd one, as its
@@ -207,22 +213,30 @@ struct _Rule(ImplicitlyCopyable, Movable):
 def _sweep(steps: List[_OutlineStep], rule: _Rule, m: Transform) -> Pieces:
     """Cut the plane into slabs along `steps` and tile each stretch of fill or
     stroke, mapped by `m`, as the module describes."""
-    var out = Pieces()
-    var edges = List[_Edge](capacity=len(steps))
+    var tiles = _Tiles(m, _is_wide(steps))
+    ref edges = tiles.edges
+    var stops = List[Float64](capacity=2 * len(steps))
     for step in steps:
-        if not (isfinite(step.start.x) and isfinite(step.start.y)):
+        var start = step.start
+        var end = step.end
+        if not (isfinite(start.x) and isfinite(start.y)):
             # Every point starts a step. One that is no place at all, given or
             # overflowed, leaves nothing to draw.
             return Pieces()
+        if tiles.swapped:
+            # Swapping the axes turns every winding round, so the outline is
+            # walked backwards to keep them.
+            start = Point(step.end.y, step.end.x)
+            end = Point(step.start.y, step.start.x)
         # A level edge crosses no slab, so it never changes a count.
-        if step.start.y != step.end.y:
-            edges.append(_Edge(step.start, step.end, step.layer))
+        if start.y != end.y:
+            edges.append(_Edge(start, end, step.layer))
     sort(edges, lambda (a, b): a.y0 < b.y0)
-    var stops = List[Float64](capacity=2 * len(edges))
     for e in edges:
         stops.append(e.y0)
         stops.append(e.y1)
     sort(stops)
+    tiles.from_edge = List[Int](length=len(edges), fill=-1)
 
     # A sweep upwards, one slab at a time. The edges spanning the slab are
     # carried from one to the next in their order across it, which changes
@@ -244,17 +258,40 @@ def _sweep(steps: List[_OutlineStep], rule: _Rule, m: Transform) -> Pieces:
             active.append(_Active(next, edges[next].x0))
             next += 1
         if len(active) == 0:
+            tiles.end_slab(y_lo)
             continue
         # Up to the next stop, a slab at a time, each cut down to the lowest
         # crossing within it.
         while y_lo < stops[stop]:
             var y_hi = stops[stop]
             _order_slab(edges, active, y_lo, y_hi)
-            _add_slab(out, edges, active, rule, y_lo, y_hi, m)
+            _add_slab(tiles, active, rule, y_lo)
             for ref a in active:
                 a.low = a.high
             y_lo = y_hi
-    return out^
+    tiles.end_slab(stops[len(stops) - 1] if len(stops) > 0 else 0.0)
+    return tiles^.finish()
+
+
+def _is_wide(steps: List[_OutlineStep]) -> Bool:
+    """Whether a sweep across x is worth it, meeting far fewer edges in each
+    slab than one across y. Quads cut across y fill faster, their rows being
+    longer, so it takes more than a few."""
+    if len(steps) == 0:
+        return False
+    var lo = steps[0].start
+    var hi = lo
+    var width = 0.0
+    var height = 0.0
+    for step in steps:
+        width += abs(step.end.x - step.start.x)
+        height += abs(step.end.y - step.start.y)
+        lo = Point(min(lo.x, step.start.x), min(lo.y, step.start.y))
+        hi = Point(max(hi.x, step.start.x), max(hi.y, step.start.y))
+    # Edges in a slab, on average: all they span over what the shape does.
+    var across_x = width / max(hi.x - lo.x, 1e-300)
+    var across_y = height / max(hi.y - lo.y, 1e-300)
+    return across_y > 64.0 and across_y > 4.0 * across_x
 
 
 @fieldwise_init
@@ -328,15 +365,9 @@ def _crossing(p: _Edge, q: _Edge) -> Float64:
 
 
 def _add_slab(
-    mut out: Pieces,
-    edges: List[_Edge],
-    active: List[_Active],
-    rule: _Rule,
-    y_lo: Float64,
-    y_hi: Float64,
-    m: Transform,
+    mut tiles: _Tiles, active: List[_Active], rule: _Rule, y: Float64
 ):
-    """Tile the slab from `y_lo` to `y_hi`. Walk in from the left, where every
+    """Tile the slab that begins at `y`. Walk in from the left, where every
     count is zero. The stretch after an edge runs to the next one, and runs of
     one class merge. A stretch with no width (two layers' edges along one line,
     two pieces meeting at a corner) paints nothing, so it changes no run."""
@@ -344,7 +375,7 @@ def _add_slab(
     var run_class = _NOTHING
     var run_start = 0
     for i in range(len(active)):
-        ref edge = edges[active[i].edge]
+        ref edge = tiles.edges[active[i].edge]
         counts[edge.layer] -= edge.sign
         if i + 1 < len(active):
             var here = active[i].middle()
@@ -354,17 +385,222 @@ def _add_slab(
         if cls == run_class:
             continue
         if run_class != _NOTHING:
-            ref left = edges[active[run_start].edge]
-            ref quads = (
-                out.fill_quads if run_class == _FILL else out.stroke_quads
-            )
-            # Counter-clockwise from its lower left.
-            quads.append(m._apply_xy(left.x_at(y_lo), y_lo))
-            quads.append(m._apply_xy(edge.x_at(y_lo), y_lo))
-            quads.append(m._apply_xy(edge.x_at(y_hi), y_hi))
-            quads.append(m._apply_xy(left.x_at(y_hi), y_hi))
+            tiles.add(run_class, active[run_start].edge, active[i].edge, y)
         run_class = cls
         run_start = i
+    tiles.end_slab(y)
+
+
+@fieldwise_init
+struct _Side(ImplicitlyCopyable, Movable):
+    """One side of a tile: its edge, the tile that shares it, and the corners
+    along it, where such a tile began or ended partway up."""
+
+    var edge: Int
+    var beside: Int
+    """The tile sharing the edge in the last slab the tile was in, or -1."""
+    var first_corner: Int
+    """Its place in `_Tiles.corners`, or -1 for none."""
+    var last_corner: Int
+    var corner_count: Int
+
+    def __init__(out self, edge: Int):
+        self.edge = edge
+        self.beside = -1
+        self.first_corner = -1
+        self.last_corner = -1
+        self.corner_count = 0
+
+
+@fieldwise_init
+struct _Corner(ImplicitlyCopyable, Movable):
+    """A corner along a tile's side."""
+
+    var y: Float64
+    var next: Int
+    """The place of the one above it on the same side, or -1."""
+
+
+struct _Tile(ImplicitlyCopyable, Movable):
+    """A trapezoid between two of the sweep's edges, from `start` up to
+    wherever it ends."""
+
+    var cls: Int
+    var left: _Side
+    var right: _Side
+    var start: Float64
+    var slab: Int
+    """The last slab the tile was in."""
+
+    def __init__(
+        out self, cls: Int, left: Int, right: Int, start: Float64, slab: Int
+    ):
+        self.cls = cls
+        self.left = _Side(left)
+        self.right = _Side(right)
+        self.start = start
+        self.slab = slab
+
+
+def _share(
+    mut corners: List[_Corner],
+    mut side: _Side,
+    beside: Int,
+    start: Float64,
+    y: Float64,
+):
+    """Say which tile, or -1, shares `side` from `y` on. If that is another
+    than before, `side` gets a corner there, unless its tile only begins at
+    `start`, there too."""
+    if side.beside == beside:
+        return
+    side.beside = beside
+    if start == y:
+        return
+    var k = len(corners)
+    corners.append(_Corner(y, -1))
+    if side.first_corner < 0:
+        side.first_corner = k
+    else:
+        corners[side.last_corner].next = k
+    side.last_corner = k
+    side.corner_count += 1
+
+
+struct _Tiles(Movable):
+    """The tiles of a sweep, each carried up through the slabs for as long as
+    it has the same edge on either side."""
+
+    var edges: List[_Edge]
+    var from_edge: List[Int]
+    """The tile that last had each edge on its left, or -1."""
+    var swapped: Bool
+    """Whether the sweep goes across x, each point's x and y swapped."""
+    var m: Transform
+    var out: Pieces
+    var tiles: List[_Tile]
+    var corners: List[_Corner]
+    """The corners along every tile's sides, threaded through `next`."""
+    var open: List[Int]
+    """The tiles in the slab before, from left to right."""
+    var next_open: List[Int]
+    """Those in this one so far."""
+    var slab: Int
+
+    def __init__(out self, m: Transform, swapped: Bool):
+        self.edges = List[_Edge]()
+        self.from_edge = List[Int]()
+        self.swapped = swapped
+        self.m = m
+        self.out = Pieces()
+        self.tiles = List[_Tile]()
+        self.corners = List[_Corner]()
+        self.open = List[Int]()
+        self.next_open = List[Int]()
+        self.slab = 0
+
+    def add(mut self, cls: Int, left: Int, right: Int, y: Float64):
+        """Tile the stretch of `cls` from edge `left` to edge `right` in this
+        slab, which begins at `y`: with the tile already there, if one is.
+        Stretches are added from left to right."""
+        var k = self.from_edge[left]
+        if (
+            k < 0
+            or self.tiles[k].slab != self.slab - 1
+            or self.tiles[k].right.edge != right
+            or self.tiles[k].cls != cls
+        ):
+            k = len(self.tiles)
+            self.tiles.append(_Tile(cls, left, right, y, self.slab))
+            self.from_edge[left] = k
+        self.tiles[k].slab = self.slab
+
+        var before = -1
+        if len(self.next_open) > 0:
+            before = self.next_open[len(self.next_open) - 1]
+            var shares = self.tiles[before].right.edge == left
+            self._share_right(before, k if shares else -1, y)
+            if not shares:
+                before = -1
+        ref tile = self.tiles[k]
+        _share(self.corners, tile.left, before, tile.start, y)
+        self.next_open.append(k)
+
+    def _share_right(mut self, k: Int, beside: Int, y: Float64):
+        """Say which tile, or -1, shares tile `k`'s right side from `y` on."""
+        ref tile = self.tiles[k]
+        _share(self.corners, tile.right, beside, tile.start, y)
+
+    def end_slab(mut self, y: Float64):
+        """End the slab that begins at `y`: emit the tiles of the one before
+        that don't go on into it."""
+        if len(self.next_open) > 0:
+            self._share_right(self.next_open[len(self.next_open) - 1], -1, y)
+        for k in self.open:
+            if self.tiles[k].slab != self.slab:
+                self._emit(k, y)
+        swap(self.open, self.next_open)
+        self.next_open.clear()
+        self.slab += 1
+
+    def finish(deinit self) -> Pieces:
+        return self.out^
+
+    def _emit(mut self, k: Int, end: Float64):
+        """Tile `k`, up to `end`, as quads: one, or where its sides have
+        corners along them, one between each pair of steps up its sides. Where
+        one side has fewer corners, the steps left on the other make triangles
+        to one point of it."""
+        var tile = self.tiles[k]
+        ref left = self.edges[tile.left.edge]
+        ref right = self.edges[tile.right.edge]
+        # A tile can narrow to a point, and triangles to that point would lie
+        # flat along the side itself, so they go to a point at its wider end:
+        # the side with fewer corners is at its end early, or late.
+        var early = right.x_at(end) - left.x_at(end) > (
+            right.x_at(tile.start) - left.x_at(tile.start)
+        )
+        var steps = max(tile.left.corner_count, tile.right.corner_count) + 1
+        var left_y = tile.start
+        var right_y = tile.start
+        for i in range(steps):
+            var finish = early or i == steps - 1
+            var next_left = self._step(tile.left, left_y, end, finish)
+            var next_right = self._step(tile.right, right_y, end, finish)
+            var a = self._place(tile.left.edge, left_y)
+            var b = self._place(tile.right.edge, right_y)
+            var c = self._place(tile.right.edge, next_right)
+            var d = self._place(tile.left.edge, next_left)
+            ref quads = (
+                self.out.fill_quads if tile.cls
+                == _FILL else self.out.stroke_quads
+            )
+            # Counter-clockwise from its lower left, whichever way the sweep
+            # goes.
+            quads.append(a)
+            quads.append(d if self.swapped else b)
+            quads.append(c)
+            quads.append(b if self.swapped else d)
+            left_y = next_left
+            right_y = next_right
+
+    def _step(
+        self, mut side: _Side, y: Float64, end: Float64, finish: Bool
+    ) -> Float64:
+        """The y of the next corner up `side` from `y`, taking it off: with
+        none left, its `end` if it is to `finish`, and otherwise `y` still."""
+        if side.first_corner < 0:
+            return end if finish else y
+        var corner = self.corners[side.first_corner]
+        side.first_corner = corner.next
+        return corner.y
+
+    def _place(self, edge: Int, y: Float64) -> Point:
+        """Where `edge` is at `y`, mapped to the device."""
+        var x = self.edges[edge].x_at(y)
+        if self.swapped:
+            return Point(self.m._apply_xy(y, x))
+        return Point(self.m._apply_xy(x, y))
 
 
 # ===----------------------------------------------------------------------=== #
