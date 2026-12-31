@@ -22,7 +22,7 @@ from create.geometry import (
     Spline,
     Triangle,
 )
-from create.math import PI, TAU, Point, Vector
+from create.math import PI, TAU, Point, Vector, is_nan
 
 
 def _assert_point_near(p: Point, q: Point, tol: Float64 = 1e-9) raises:
@@ -224,6 +224,69 @@ def test_edges_lying_on_each_other_are_measured_once() raises -> None:
     # A third outline crossing the edges the first two share.
     var crossed = nonzero.add(_box(1, -1, 1, 4)).add(_box(0, 0, 4, 2))
     _assert_measures(crossed, 10.0, Point(1.9, 1))
+
+
+def test_points_in_a_line_have_no_area_whichever_way_it_runs() raises -> None:
+    # Doubled back on itself, so turning it leaves slivers between its edges.
+    var line = Shape(
+        Path((0, 0)).lines_to([(100, 0), (20, 0), (50, 0), (90, 0)])
+    )
+    for degree in range(360):
+        var angle = Float64(degree) * PI / 180.0
+        var turned = line.rotate(angle, about=(0, 0))
+        assert_almost_equal(turned.area(), 0.0, atol=1e-9)
+        _assert_point_near(
+            turned.center(), Point(0, 0) + Vector(52, 0).rotate(angle)
+        )
+
+
+def test_a_long_thin_shape_keeps_its_area() raises -> None:
+    var flat = Shape(_box(0, 0, 1e6, 2e-5))
+    assert_almost_equal(flat.area(), 20.0, rtol=1e-9)
+    _assert_point_near(flat.center(), Point(5e5, 1e-5))
+    var upright = Shape(_box(0, 0, 2e-5, 1e6))
+    assert_almost_equal(upright.area(), 20.0, rtol=1e-9)
+    _assert_point_near(upright.center(), Point(1e-5, 5e5))
+
+
+def test_a_point_that_is_not_finite_leaves_no_measure() raises -> None:
+    for bad in [
+        FloatLiteral.infinity,
+        -FloatLiteral.infinity,
+        FloatLiteral.nan,
+    ]:
+        var shape = Shape(Path((0, 0)).lines_to([(bad, 0), (1, 1)]))
+        assert_true(is_nan(shape.area()))
+        assert_true(is_nan(shape.center().x))
+        assert_true(is_nan(shape.move_to((3, 4)).area()))
+
+
+def test_a_row_of_outlines_is_measured_whichever_way_it_runs() raises -> None:
+    var row = Shape()
+    for i in range(400):
+        row = row.add(_box(3.0 * Float64(i), 0, 2, 1))
+    for angle in [0.0, 0.01, PI / 4.0, PI / 2.0]:
+        var turned = row.rotate(angle, about=(0, 0))
+        assert_almost_equal(turned.area(), 800.0, atol=1e-7)
+        _assert_point_near(
+            turned.center(),
+            Point(0, 0) + Vector(599.5, 0.5).rotate(angle),
+            1e-7,
+        )
+
+
+def test_outlines_crossing_between_their_corners_are_measured() raises -> None:
+    # A plus of two bars, and the same with the middle left out.
+    var plus = Shape(_box(-3, -1, 6, 2), fill_rule=FillRule.NONZERO).add(
+        _box(-1, -3, 2, 6)
+    )
+    _assert_measures(plus, 20.0, Point(0, 0))
+    _assert_measures(plus.with(fill_rule=FillRule.EVEN_ODD), 16.0, Point(0, 0))
+    # A bow tie: two triangles, one twice as wide and as tall as the other.
+    var bow = Shape(Path((-2, -2)).lines_to([(4, 4), (4, -4), (-2, 2)]))
+    _assert_measures(
+        bow, 20.0, Point((16.0 * 8.0 / 3.0 - 4.0 * 4.0 / 3.0) / 20.0, 0)
+    )
 
 
 def test_bounds_are_exact_round_the_curves() raises -> None:
