@@ -341,6 +341,50 @@ def test_the_arrows_move_focus_once_keys_act_on_it() raises -> None:
     assert_equal(panel.focused(), 4)
 
 
+def test_an_arrow_onto_a_field_doesnt_move_its_caret() raises -> None:
+    var ui = UI()
+    var ok = ui.add(Button("OK", Rectangle((150, 60), 80, 40)))
+    var name = ui.add(TextField("Ada", Rectangle((0, 0), 160, 40)))
+    var count = ui.add(NumberField(42, 0, 100, Rectangle((0, -60), 216, 40)))
+    var other = ui.add(Button("Other", Rectangle((180, -60), 40, 40)))
+    var app = App()
+    point_at(app, (0, 95))
+    var canvas = Canvas(400, 200)
+    ui.focus(ok)
+    for expected in ["Ada", "Ad"]:  # the first arrives, the second moves it
+        next_frame(app)
+        press_key(app, Key.LEFT)
+        ui.update(app, canvas)
+        app.input._key_up(Key.LEFT)
+        assert_true(ui.is_focused(name))
+        assert_equal(ui[name].before_caret(), expected)
+    ui.focus(other)
+    for expected in ["42", "4"]:
+        next_frame(app)
+        press_key(app, Key.LEFT)
+        ui.update(app, canvas)
+        app.input._key_up(Key.LEFT)
+        assert_true(ui.is_focused(count))
+        assert_equal(ui[count]._field.before_caret(), expected)
+
+
+def test_a_letter_that_moves_focus_onto_a_field_isnt_typed() raises -> None:
+    var ui = UI()
+    var ok = ui.add(Button("OK", Rectangle((-150, 0), 80, 40)))
+    var name = ui.add(TextField("", Rectangle((0, 0), 160, 40)))
+    var app = App()
+    point_at(app, (0, 95))
+    app.input.bind(Action.UI_RIGHT, Key.D)
+    var canvas = Canvas(400, 200)
+    ui.focus(ok)
+    next_frame(app)
+    press_key(app, Key.D)
+    app.input._type_text("d")
+    ui.update(app, canvas)
+    assert_true(ui.is_focused(name))
+    assert_equal(ui[name].text(), "")
+
+
 def test_the_arrows_are_the_games_after_a_click() raises -> None:
     var panel = _Panel()
     _ = panel.frame()

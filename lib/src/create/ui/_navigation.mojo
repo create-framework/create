@@ -37,8 +37,8 @@ struct _Focus(Copyable, ImplicitlyCopyable, Movable):
     the tree taking its focus away."""
     var arrived: Bool
     """Whether an arrow moved focus onto it this frame, for a widget that
-    reads the arrows whether or not `keys` is set, such as a number field, to
-    leave that one alone."""
+    reads the keyboard whether or not `keys` is set, such as a text field or
+    a number field, to leave that key alone."""
 
     @staticmethod
     def standalone() -> Self:

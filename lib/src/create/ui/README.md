@@ -316,18 +316,18 @@ keys act on it, and not when the focused widget takes the arrow itself (`_takes_
 for a text field's caret, and the arrows along the axis that steps a widget, its `arrow_axis`, as a
 slider takes left and right). A gamepad's push is kept from moving focus the same way
 (`_takes_push`, by the widget's `push_axis`). `_arrow_moved` keeps an arrow that moved focus from
-also stepping the widget it lands on (a number field, whose arrows act even on focus from a click,
-reads it as `arrived`), and a push that moved focus is cleared from `_pad_move` for the same reason.
-A push the focused widget takes itself makes focus a click gave visible, so the widget steps by it.
-`_focus_for` tells each node what focus means for it as a `_Focus`: whether keys act on it (focus
-visible, not from a gamepad, and the keyboard not held by another `UI`), whether Enter, Space, or
-the south button activated it, and which way a gamepad pushed on it (`push`), for it to step along
-the axis it adjusts. A widget that `captures_keys`, such as a dropdown with its list open, takes
-every arrow and push and has keys act on it however it got focus; Escape and the east button then
-reach it as `back`, through `_back`, rather than clearing focus. A `TextField` on its own keeps its
-own focus; in a tree, it takes the tree's. What its `focus` method asked for is kept as
-`_focus_request` until its next update, and `_navigate` first acts on it (`_take_focus_requests`),
-so `ui[field].focus()` works as `ui.focus(field)` does.
+also stepping the widget it lands on (a text field or a number field, whose keys act even on focus
+from a click, reads it as `arrived`), and a push that moved focus is cleared from `_pad_move` for
+the same reason. A push the focused widget takes itself makes focus a click gave visible, so the
+widget steps by it. `_focus_for` tells each node what focus means for it as a `_Focus`: whether keys
+act on it (focus visible, not from a gamepad, and the keyboard not held by another `UI`), whether
+Enter, Space, or the south button activated it, and which way a gamepad pushed on it (`push`), for
+it to step along the axis it adjusts. A widget that `captures_keys`, such as a dropdown with its
+list open, takes every arrow and push and has keys act on it however it got focus; Escape and the
+east button then reach it as `back`, through `_back`, rather than clearing focus. A `TextField` on
+its own keeps its own focus; in a tree, it takes the tree's. What its `focus` method asked for is
+kept as `_focus_request` until its next update, and `_navigate` first acts on it
+(`_take_focus_requests`), so `ui[field].focus()` works as `ui.focus(field)` does.
 
 **Navigation reads the built-in `UI_` actions,** never keys or buttons by name, so a program that
 rebinds `Action.UI_ACCEPT` or `Action.UI_UP` moves every widget's focus with its own controls.
