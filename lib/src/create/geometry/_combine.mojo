@@ -1,5 +1,6 @@
 """Combining two regions into one `Shape`: what `Region.merge` and the
-other set operations share.
+other set operations share, and the boundary of one `Shape`, which its area
+and centre are measured from.
 
 Both regions are taken as their flattened outlines, closed loops of
 straight edges, each under its own fill rule. The overlay works in five
@@ -107,6 +108,21 @@ def _combine[A: Region, B: Region](a: A, b: B, op: _Op) -> Shape:
             shape, loops[i], closed[i], overlay.vertices, kept, overlay.curves
         )
     return shape^
+
+
+def _boundary(shape: Shape) -> List[Line]:
+    """The boundary of what `shape` encloses by its fill rule, each stretch
+    of it once however many edges lie there, with the inside on its left."""
+    var overlay = _overlay(_Flat.of(shape), _Flat(even_odd=False))
+    var boundary = List[Line]()
+    for g in overlay.groups:
+        var low = overlay.vertices[g.low].point
+        var high = overlay.vertices[g.high].point
+        if g.left_a and not g.right_a:
+            boundary.append(Line(low, high))
+        elif g.right_a and not g.left_a:
+            boundary.append(Line(high, low))
+    return boundary^
 
 
 struct _Flat(Movable):
