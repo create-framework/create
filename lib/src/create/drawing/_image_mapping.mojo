@@ -32,16 +32,40 @@ struct UprightRect(Copyable, ImplicitlyCopyable, Movable):
     var height: Int
 
 
+comptime _EDGE_NUDGE = 1e-6
+"""Added to an image's edge before it is rounded, in pixels. The edge two
+tiles share is worked out from each one's own centre and size, so the two
+sums may differ by a rounding error: without the nudge, an edge halfway
+between two pixels could round down for one tile and up for the other."""
+
+
+def _edge(position: Float64) -> Int:
+    """The whole pixel nearest to an image's edge at `position`."""
+    return Int(floor(position + 0.5 + _EDGE_NUDGE))
+
+
 def upright_rect(
     m: Transform, cx: Float64, cy: Float64, w: Float64, h: Float64
 ) -> UprightRect:
     """The device rect of the image centred at `(cx, cy)`, `w` by `h` local
-    units, under an `upright` `m`: at least a pixel each way, centred on the
-    mapped anchor truncated to a pixel."""
+    units, under an `upright` `m`: at least a pixel each way.
+
+    Each edge is rounded to a pixel on its own, rather than the centre and
+    the size, so images laid edge to edge share the pixel their edges round
+    to, with no gap or overlap between them. An image whose size isn't a
+    whole number of pixels may then be a pixel wider in one place than in
+    another."""
     var p = m._apply_xy(cx, cy)
-    var dw = max(Int(w * m._xx + 0.5), 1)
-    var dh = max(Int(h * -m._yy + 0.5), 1)
-    return UprightRect(Int(p[0]) - dw // 2, Int(p[1]) - dh // 2, dw, dh)
+    var half_w = w * m._xx / 2.0
+    var half_h = h * -m._yy / 2.0
+    var x0 = _edge(p[0] - half_w)
+    var y0 = _edge(p[1] - half_h)
+    return UprightRect(
+        x0,
+        y0,
+        max(_edge(p[0] + half_w) - x0, 1),
+        max(_edge(p[1] + half_h) - y0, 1),
+    )
 
 
 def image_corners(

@@ -282,10 +282,10 @@ def blend(
 A copy of this image with `other` blended into it by `mode`, as drawing `other` over this image with that `blend_mode` would combine them. This image is unchanged; the copy is a new image, with its own identity.
 
 The copy is this image's size, and `other` is centred on it, as
-`canvas.image` centres an image on its position: the centre pixels
-of the two, column `width() // 2` of this image and column
-`other.width() // 2` of `other`, and likewise for rows, coincide.
-Outside `other`, the pixels are this image's; what of `other` falls
+`canvas.image` centres an image on its position. Where the two
+widths differ by an odd number, `other` can't be centred exactly, and
+lies half a pixel right of the centre; likewise for the heights, half
+a pixel below it. Outside `other`, the pixels are this image's; what of `other` falls
 outside this image is cut off. Each pixel follows `BlendMode`'s
 formula, the one drawing uses, and `opacity` fades `other` as the
 style's `opacity` fades an image: 1 blends it fully, and 0, or NaN,
