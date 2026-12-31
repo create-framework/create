@@ -601,8 +601,8 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         Outside `other`, the pixels are this image's; what of `other` falls
         outside this image is cut off. Each pixel follows `BlendMode`'s
         formula, the one drawing uses, and `opacity` fades `other` as the
-        style's `opacity` fades an image: 1 blends it fully, and 0 leaves
-        this image as it is.
+        style's `opacity` fades an image: 1 blends it fully, and 0, or NaN,
+        leaves this image as it is.
 
         Where this image is transparent, `other` shows as it is in every
         mode, so an opaque `other` fills a sprite's transparent background.
@@ -616,7 +616,9 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         ```
         """
         # As the style's opacity reaches an image's texels (`_tinted`).
-        var faded = UInt8(max(0.0, min(255.0, 255.0 * Float64(opacity))))
+        # Written so that NaN gives 0 too.
+        var alpha = 255.0 * Float64(opacity)
+        var faded = UInt8(min(alpha, 255.0)) if alpha > 0.0 else UInt8(0)
         return Image(
             blend_rgba(
                 self._pixels[].unsafe_ptr(),

@@ -136,13 +136,13 @@ def _multiplied(c: UInt8, t: UInt8) -> UInt8:
 def _tinted(color: Color, tint: Color, opacity: Float64 = 1.0) -> Color:
     """`color` multiplied channel by channel by `tint`, its alpha also by
     `opacity`, clamped to `UInt8`. A white `tint` and an `opacity` of 1 leave
-    it exactly as it was."""
+    it exactly as it was, and an `opacity` of NaN leaves nothing to see."""
     var a = Float64(color.alpha) * (opacity * (Float64(tint.alpha) / 255.0))
     return Color(
         _multiplied(color.red, tint.red),
         _multiplied(color.green, tint.green),
         _multiplied(color.blue, tint.blue),
-        UInt8(max(0.0, min(255.0, a))),
+        UInt8(min(a, 255.0)) if a > 0.0 else 0,  # 0 for NaN too
     )
 
 

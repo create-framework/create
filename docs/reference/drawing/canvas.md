@@ -1496,7 +1496,7 @@ Multiply whatever is rendered next by the colour scheme's colour for `role`, as 
 def opacity(mut self, value: Number)
 ```
 
-Fade whatever is rendered next: fill, gradient, stroke, text, image, and shadow alike, never `background`. `1.0` (the default) leaves it untouched; `0.0` renders nothing visible. Each shape composites once, so a translucent one is evenly translucent, stroke and fill included. Resolved at record time, like every other style setting: it cannot reach back and fade what was already rendered.
+Fade whatever is rendered next: fill, gradient, stroke, text, image, and shadow alike, never `background`. `1.0` (the default) leaves it untouched; `0.0`, or NaN, renders nothing visible. Each shape composites once, so a translucent one is evenly translucent, stroke and fill included. Resolved at record time, like every other style setting: it cannot reach back and fade what was already rendered.
 
 ### `blend_mode`
 

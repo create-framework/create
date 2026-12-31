@@ -429,5 +429,24 @@ def test_tint_multiplies_an_image_and_its_shadow() raises -> None:
     assert_equal(m.pixel(140, 50), Color(200, 100, 0), "its shadow")
 
 
+def test_a_nan_opacity_draws_nothing() raises -> None:
+    var zero: Float64 = 0
+    var nan = zero / zero
+    var canvas = Canvas(20, 20)
+    canvas.background(Color.WHITE)
+    canvas.fill(Color.RED)
+    var image = Image.solid(20, 20, Color.BLUE)
+    with canvas.style():
+        canvas.opacity(nan)
+        canvas.circle((0, 0), 8)
+        canvas.image(image, (0, 0))
+    with canvas.style(opacity=nan):
+        canvas.circle((0, 0), 8)
+    canvas.draw(Circle((0, 0), 8), style=Style(opacity=nan))
+    assert_equal(canvas.color_at((0, 0)), Color.WHITE)
+    canvas.circle((0, 0), 8)
+    assert_equal(canvas.color_at((0, 0)), Color.RED)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
