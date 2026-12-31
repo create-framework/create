@@ -80,6 +80,27 @@ struct Key(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     comptime F10 = Key(67)
     comptime F11 = Key(68)
     comptime F12 = Key(69)
+    comptime F13 = Key(104)
+    comptime F14 = Key(105)
+    comptime F15 = Key(106)
+    comptime F16 = Key(107)
+    comptime F17 = Key(108)
+    comptime F18 = Key(109)
+    comptime F19 = Key(110)
+    comptime F20 = Key(111)
+    comptime F21 = Key(112)
+    comptime F22 = Key(113)
+    comptime F23 = Key(114)
+    comptime F24 = Key(115)
+
+    # System keys
+    comptime PRINT_SCREEN = Key(70)
+    comptime SCROLL_LOCK = Key(71)
+    comptime PAUSE = Key(72)
+    comptime NUM_LOCK = Key(83)
+    # The key that opens a context menu. SDL calls it `APPLICATION`; its own
+    # `MENU` (118) is a different, rare key.
+    comptime MENU = Key(101)
 
     # Letter keys, by their place on a US layout
     comptime A = Key(4)
@@ -134,6 +155,29 @@ struct Key(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     comptime COMMA = Key(54)
     comptime PERIOD = Key(55)
     comptime SLASH = Key(56)
+    # The extra key of an ISO keyboard, between left shift and `Z`, which a US
+    # layout doesn't have.
+    comptime NON_US_BACKSLASH = Key(100)
+
+    # Numeric keypad: the same keys whether Num Lock is on or off, and apart
+    # from the main keyboard's, so `NUMPAD_ENTER` is not `ENTER`.
+    comptime NUMPAD_ONE = Key(89)
+    comptime NUMPAD_TWO = Key(90)
+    comptime NUMPAD_THREE = Key(91)
+    comptime NUMPAD_FOUR = Key(92)
+    comptime NUMPAD_FIVE = Key(93)
+    comptime NUMPAD_SIX = Key(94)
+    comptime NUMPAD_SEVEN = Key(95)
+    comptime NUMPAD_EIGHT = Key(96)
+    comptime NUMPAD_NINE = Key(97)
+    comptime NUMPAD_ZERO = Key(98)
+    comptime NUMPAD_DIVIDE = Key(84)
+    comptime NUMPAD_MULTIPLY = Key(85)
+    comptime NUMPAD_MINUS = Key(86)
+    comptime NUMPAD_PLUS = Key(87)
+    comptime NUMPAD_ENTER = Key(88)
+    comptime NUMPAD_PERIOD = Key(99)
+    comptime NUMPAD_EQUALS = Key(103)
 
     def __init__(out self, value: Int):
         self.value = value
@@ -237,6 +281,23 @@ comptime _NAMED_KEYS = [
     (Key.F10, StaticString("F10")),
     (Key.F11, StaticString("F11")),
     (Key.F12, StaticString("F12")),
+    (Key.F13, StaticString("F13")),
+    (Key.F14, StaticString("F14")),
+    (Key.F15, StaticString("F15")),
+    (Key.F16, StaticString("F16")),
+    (Key.F17, StaticString("F17")),
+    (Key.F18, StaticString("F18")),
+    (Key.F19, StaticString("F19")),
+    (Key.F20, StaticString("F20")),
+    (Key.F21, StaticString("F21")),
+    (Key.F22, StaticString("F22")),
+    (Key.F23, StaticString("F23")),
+    (Key.F24, StaticString("F24")),
+    (Key.PRINT_SCREEN, StaticString("PRINT_SCREEN")),
+    (Key.SCROLL_LOCK, StaticString("SCROLL_LOCK")),
+    (Key.PAUSE, StaticString("PAUSE")),
+    (Key.NUM_LOCK, StaticString("NUM_LOCK")),
+    (Key.MENU, StaticString("MENU")),
     (Key.A, StaticString("A")),
     (Key.B, StaticString("B")),
     (Key.C, StaticString("C")),
@@ -284,6 +345,24 @@ comptime _NAMED_KEYS = [
     (Key.COMMA, StaticString("COMMA")),
     (Key.PERIOD, StaticString("PERIOD")),
     (Key.SLASH, StaticString("SLASH")),
+    (Key.NON_US_BACKSLASH, StaticString("NON_US_BACKSLASH")),
+    (Key.NUMPAD_ONE, StaticString("NUMPAD_ONE")),
+    (Key.NUMPAD_TWO, StaticString("NUMPAD_TWO")),
+    (Key.NUMPAD_THREE, StaticString("NUMPAD_THREE")),
+    (Key.NUMPAD_FOUR, StaticString("NUMPAD_FOUR")),
+    (Key.NUMPAD_FIVE, StaticString("NUMPAD_FIVE")),
+    (Key.NUMPAD_SIX, StaticString("NUMPAD_SIX")),
+    (Key.NUMPAD_SEVEN, StaticString("NUMPAD_SEVEN")),
+    (Key.NUMPAD_EIGHT, StaticString("NUMPAD_EIGHT")),
+    (Key.NUMPAD_NINE, StaticString("NUMPAD_NINE")),
+    (Key.NUMPAD_ZERO, StaticString("NUMPAD_ZERO")),
+    (Key.NUMPAD_DIVIDE, StaticString("NUMPAD_DIVIDE")),
+    (Key.NUMPAD_MULTIPLY, StaticString("NUMPAD_MULTIPLY")),
+    (Key.NUMPAD_MINUS, StaticString("NUMPAD_MINUS")),
+    (Key.NUMPAD_PLUS, StaticString("NUMPAD_PLUS")),
+    (Key.NUMPAD_ENTER, StaticString("NUMPAD_ENTER")),
+    (Key.NUMPAD_PERIOD, StaticString("NUMPAD_PERIOD")),
+    (Key.NUMPAD_EQUALS, StaticString("NUMPAD_EQUALS")),
 ]
 
 
