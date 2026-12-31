@@ -1,8 +1,10 @@
 from std.math import abs, max, min, sqrt
 from std.memory import ArcPointer
+from std.sys import size_of
 
 from create.color.color import Color, _tinted
 from .gradient_stop import GradientStop
+from ._lanes import ALPHA_LANES, _lanes_of_colors, _spread
 from create.math.transform import Transform
 from create.math.point import Point
 from create.math.vector import Vector
@@ -120,6 +122,40 @@ def _color_at(stops: List[Tuple[Float64, Color]], t: Float64) -> Color:
             var b = _premultiplied(stops[i][1])
             return _straight(a + (b - a) * f)
     return stops[n - 1][1]
+
+
+def _tinted_ramp(
+    ramp: List[Color], tint: Color, opacity: Float64
+) -> List[Color]:
+    """Every colour of `ramp`, a whole number of fours, as `_tinted` gives it,
+    worked out four at a time."""
+    comptime assert size_of[Color]() == 4, "Color must be four bytes"
+    var fade = opacity * (Float64(tint.alpha) / 255.0)
+    var by = _lanes_of_colors(tint, tint, tint, tint).cast[DType.uint32]()
+    var out = ramp.copy()
+    var bytes = out.unsafe_ptr().unsafe_bitcast[UInt8]()
+    for i in range(0, len(out), 4):
+        var at = bytes.unsafe_offset(i * 4)
+        var colors = at.unsafe_load[width=16]().cast[DType.uint32]()
+        var a = (
+            SIMD[DType.float64, 4](
+                Float64(colors[3]),
+                Float64(colors[7]),
+                Float64(colors[11]),
+                Float64(colors[15]),
+            )
+            * fade
+        )
+        # 0 for NaN too, as `_tinted` leaves it.
+        var alphas = a.gt(0.0).select(
+            min(a, SIMD[DType.float64, 4](255.0)), SIMD[DType.float64, 4](0.0)
+        )
+        at.unsafe_store[width=16](
+            ALPHA_LANES.select(
+                _spread(alphas.cast[DType.uint32]()), (colors * by + 127) // 255
+            ).cast[DType.uint8]()
+        )
+    return out^
 
 
 @fieldwise_init
@@ -434,7 +470,8 @@ struct Gradient(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         return h
 
     def _same_stops(self, other: Gradient) -> Bool:
-        """Whether the two would build the same ramp."""
+        """Whether the two have the same ramp, to within the level that tinting
+        one may round it by (`_tinted`)."""
         ref a = self._stops[]
         ref b = other._stops[]
         if len(a) != len(b):
@@ -464,13 +501,25 @@ struct Gradient(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
     def _tinted(self, tint: Color, opacity: Float64 = 1.0) -> Gradient:
         """The same gradient with every stop multiplied by `tint` and its
-        alpha by `opacity`, as a command resolves a colour's."""
+        alpha by `opacity`, as a command resolves a colour's.
+
+        The ramp is tinted entry by entry rather than built again from the
+        stops, since a program that fades its shapes does this for every one.
+        Each entry is within a level of what building it would give, and one
+        that lands on a stop is that stop's colour exactly. An `opacity` above
+        1 can clamp an alpha, which changes how the colours between two stops
+        mix, so its ramp is built."""
         var stops = self._stops[].copy()
         for i in range(len(stops)):
             stops[i] = (stops[i][0], _tinted(stops[i][1], tint, opacity))
-        return Gradient(
-            _kind=self._kind,
-            _stops=stops^,
-            _direction=self.direction,
-            _center=self.center,
-        )
+        if opacity > 1.0:
+            return Gradient(
+                _kind=self._kind,
+                _stops=stops^,
+                _direction=self.direction,
+                _center=self.center,
+            )
+        var out = self
+        out._stops = ArcPointer(stops^)
+        out._ramp = ArcPointer(_tinted_ramp(self._ramp[], tint, opacity))
+        return out

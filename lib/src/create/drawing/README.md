@@ -233,11 +233,12 @@ frame target, keep the last frame.
 ## Gradients
 
 A fill gradient rides on the command's `Paint` (`fill_source`, which holds a gradient, an image, or
-a shader); tint and opacity multiply its stops at record time. Everything a replay needs comes from
-three pieces in `create/drawing/gradient.mojo`, shared so the backends agree:
+a shader); tint and opacity multiply its stops and its ramp at record time. Everything a replay
+needs comes from three pieces in `create/drawing/gradient.mojo`, shared so the backends agree:
 - **The ramp:** `_RAMP_SIZE` (256) colours sampled from the stops at construction, behind an
   `ArcPointer` with the stops, so copying a `Gradient` (and the `Style` or `Paint` holding one) is a
-  refcount.
+  refcount. `_tinted` multiplies the ramp's entries (`_tinted_ramp`) rather than sampling another
+  from the tinted stops, which for a faded gradient cost far more than recording the shape.
 - **The device mapping:** `_device_mapping(m.inverse(), center, half)`, with the box from
   `_fill_box(c)`. The parameter (linear) or the position whose length it is (radial) is **affine in
   device pixels**: the whole design rests on that.
