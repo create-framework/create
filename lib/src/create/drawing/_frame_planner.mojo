@@ -577,7 +577,7 @@ struct FramePlanner(Movable):
                 )
                 emit_masked_pieces(
                     self.vertices,
-                    interior_pieces(c, c.transform, self.scale),
+                    interior_pieces(c, c.transform, self.scale, self.visible),
                     c.paint.shadow_color,
                     Float64(placed.x),
                     Float64(placed.y),
@@ -621,7 +621,9 @@ struct FramePlanner(Movable):
             var row = self._fill_slot(c, images)
             emit_plain_triangle(self.vertices, c, row)
         elif is_lowered(c):
-            var pieces = shape_pieces(c, c.transform, self.scale)
+            var pieces = shape_pieces(
+                c, c.transform, self.scale, within=self.visible
+            )
             if strokes_over_itself(c):
                 self._once(c, pieces, images)
             else:

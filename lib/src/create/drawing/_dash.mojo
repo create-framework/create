@@ -83,6 +83,7 @@ from ._curve import (
 )
 from ._transform import pixel_scale, stroke_thickness_px
 from ._join import join_corner
+from ._pixel_box import PixelBox
 from ._polygon import _signed_area2
 from .stroke_cap import StrokeCap
 from .stroke_join import StrokeJoin, _MITER_LIMIT
@@ -102,13 +103,18 @@ piece per pixel or less."""
 
 
 def dashed_stroke(
-    c: RenderCommand, m: Transform, scale: Float64
+    c: RenderCommand,
+    m: Transform,
+    scale: Float64,
+    *,
+    within: Optional[PixelBox] = None,
 ) -> StrokePieces:
     """The dashes of `c`'s stroke (`c.paint._stroke_dashed()`) mapped by the
-    device matrix `m`, as convex device pieces."""
+    device matrix `m`, as convex device pieces: every one that can reach a
+    pixel of `within`, or all of them without it."""
     var tangled = False
     var parted = List[_Corner]()
-    return dashed_stroke(c, m, scale, tangled, parted)
+    return dashed_stroke(c, m, scale, tangled, parted, within=within)
 
 
 def dashed_stroke(
@@ -117,6 +123,8 @@ def dashed_stroke(
     scale: Float64,
     mut tangled: Bool,
     mut parted: List[_Corner],
+    *,
+    within: Optional[PixelBox] = None,
 ) -> StrokePieces:
     """The dashes of `c`'s stroke, as the other overload gives them, with
     `tangled` set to whether a region's middle line folds back on itself
@@ -194,6 +202,7 @@ def dashed_stroke(
             pivots[k],
             centres,
             loose,
+            within,
         )
         _add_pieces(out, pieces)
     var corners = parted^
@@ -250,6 +259,7 @@ def dash_path(
         List[Int](),
         List[Point](),
         loose,
+        None,
     )
 
 
@@ -267,13 +277,18 @@ def _dash_path(
     pivots: List[Int],
     centres: List[Point],
     mut loose: List[Bool],
+    within: Optional[PixelBox],
 ) -> StrokePieces:
     """`points` dashed as `dash_path` dashes them. `pivots` holds for each
     segment from `points[i]` the index in `centres` of the corner it turns
     about, or -1, as `_inset` gives them: a dash's stretch along such a
     turn is the wedge from the corner out twice as far (`_add_dash`).
     Sets `loose[k]` where a dash along corner `k`'s turn is stroked as any
-    other instead."""
+    other instead.
+
+    With `within`, only a dash that can reach a pixel of it is stroked, and
+    the walk jumps over the whole periods of a segment that can't, so a path
+    far longer than the box costs little more than the part near it."""
     var path = points.copy()
     if closed and len(path) > 0:
         path.append(path[0])
@@ -336,8 +351,20 @@ def _dash_path(
         var pivot = pivots[i] if i < len(pivots) else -1
         var position = 0.0
         var last = path_length - travelled - length < _SNAP_PX
+        var seen = (0.0, length)
+        if within:
+            seen = _seen_along(a, direction, length, width, within.value())
         # Every switch between dash and gap inside this segment.
         while remaining <= length - position:
+            if not on and (position < seen[0] or position > seen[1]):
+                # In a gap out of sight: a whole number of periods on is the
+                # same place in the pattern. The segment's last period is
+                # walked, so the path still ends as it would.
+                var far = length - total
+                if position < seen[0]:
+                    far = min(far, seen[0])
+                if far - position >= total:
+                    position += floor((far - position) / total) * total
             # A closed path's end is its start, where the pattern already
             # began: a switch there would draw the start's dash twice.
             if closed and last and length - position - remaining < _SNAP_PX:
@@ -368,6 +395,7 @@ def _dash_path(
                         join,
                         direction,
                         open,
+                        within,
                     )
                 run = List[Point]()
                 turns = List[Int]()
@@ -406,10 +434,21 @@ def _dash_path(
                 join,
                 first_direction,
                 open,
+                within,
             )
     if on and len(run) > 0:
         _add_dash(
-            out, run, turns, centres, loose, width, cap, join, direction, open
+            out,
+            run,
+            turns,
+            centres,
+            loose,
+            width,
+            cap,
+            join,
+            direction,
+            open,
+            within,
         )
     return out^
 
@@ -452,6 +491,7 @@ def _add_dash(
     join: StrokeJoin,
     direction: Vector,
     open: Bool,
+    within: Optional[PixelBox],
 ):
     """Stroke one dash, the polyline `run`, into `out`; a dot is turned
     along `direction`, the path's where it lies, and `open` keeps a dash
@@ -464,7 +504,10 @@ def _add_dash(
     its ends: stroked like the rest, its inner edge would reach a little
     past the corner, and its outer edge past the band's. The wedge ends
     square across the dash, so only a `FLAT` end may lie on one; a dash
-    stroked as any other instead sets `loose` for its corners."""
+    stroked as any other instead sets `loose` for its corners, whether or not
+    it can reach `within`: what reaches past a corner doesn't depend on what
+    can be seen."""
+    var unseen = within and _dash_misses(run, width, within.value())
     var plain = True
     for k in turns:
         if k >= 0:
@@ -476,9 +519,12 @@ def _add_dash(
         or (cap != StrokeCap.FLAT and (turns[0] >= 0 or turns[last] >= 0))
     ):
         _loosen(turns, loose)
-        _add_pieces(
-            out, stroke_pieces(run, width, cap, join, direction, open=open)
-        )
+        if not unseen:
+            _add_pieces(
+                out, stroke_pieces(run, width, cap, join, direction, open=open)
+            )
+        return
+    if unseen:
         return
     var start = 0
     while start <= last:
@@ -510,6 +556,63 @@ def _add_dash(
                 wedge.append(corner + (run[i] - corner) * 2.0)
             _add_wedge(out, wedge^)
         start = end + 1
+
+
+def _dash_reach(width: Float64) -> Float64:
+    """How far from its middle a dash `width` wide can paint: a mitred corner
+    reaches farthest, `_MITER_LIMIT` half widths, and a pixel more allows for
+    the rounding of the corners' own arithmetic."""
+    return width / 2.0 * _MITER_LIMIT + 1.0
+
+
+def _seen_along(
+    a: Point, direction: Vector, length: Float64, width: Float64, box: PixelBox
+) -> Tuple[Float64, Float64]:
+    """The stretch, from and to distances from `a`, of the segment `length`
+    long from `a` along `direction` where a dash `width` wide can reach a pixel
+    of `box`; one past the segment's end when there is none."""
+    var reach = _dash_reach(width)
+    var lo = 0.0
+    var hi = length
+    var starts = (a.x, a.y)
+    var steps = (direction.x, direction.y)
+    var lows = (Float64(box.x0) - reach, Float64(box.y0) - reach)
+    var highs = (Float64(box.x1) + reach, Float64(box.y1) + reach)
+    comptime for axis in range(2):
+        var start = starts[axis]
+        var step = steps[axis]
+        if step == 0.0:
+            if start < lows[axis] or start > highs[axis]:
+                return (length + 1.0, length + 1.0)
+            continue
+        var t = (lows[axis] - start) / step
+        var u = (highs[axis] - start) / step
+        lo = max(lo, min(t, u))
+        hi = min(hi, max(t, u))
+    if lo > hi:
+        return (length + 1.0, length + 1.0)
+    return (lo, hi)
+
+
+def _dash_misses(run: List[Point], width: Float64, within: PixelBox) -> Bool:
+    """Whether no part of the dash `run`, stroked `width` wide, can reach a
+    pixel of `within`."""
+    var x0 = run[0].x
+    var x1 = x0
+    var y0 = run[0].y
+    var y1 = y0
+    for ref p in run:
+        x0 = min(x0, p.x)
+        x1 = max(x1, p.x)
+        y0 = min(y0, p.y)
+        y1 = max(y1, p.y)
+    var reach = _dash_reach(width)
+    return (
+        x1 + reach < Float64(within.x0)
+        or x0 - reach > Float64(within.x1)
+        or y1 + reach < Float64(within.y0)
+        or y0 - reach > Float64(within.y1)
+    )
 
 
 def _add_wedge(mut out: StrokePieces, var wedge: List[Point]):

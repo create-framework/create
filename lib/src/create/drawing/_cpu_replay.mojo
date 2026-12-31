@@ -1407,13 +1407,22 @@ struct CpuReplay(Movable):
         # `_with_inset_shadow`, which cuts its own pieces.
         if not casts_inset_shadow(c) and c.is_shape() and _drawn_as_pieces(c):
             # Cut as `_shape` would cut it: on the antialiasing grid.
-            var g = Float64(self.antialiasing._cpu_grid())
+            var grid = self.antialiasing._cpu_grid()
+            var g = Float64(grid)
             var fine = Transform(scale=g) @ m
             var widened = widened_hairline(c, m, scale)
+            var within = PixelBox(
+                visible.x0 * grid,
+                visible.y0 * grid,
+                visible.x1 * grid,
+                visible.y1 * grid,
+            )
             p.pieces = ArcPointer(
                 shape_pieces(
-                    widened.value(), fine, scale * g
-                ) if widened else shape_pieces(c, fine, scale * g)
+                    widened.value(), fine, scale * g, within=within
+                ) if widened else shape_pieces(
+                    c, fine, scale * g, within=within
+                )
             )
 
     def _prepare_image_shadow(
@@ -1795,7 +1804,10 @@ struct CpuReplay(Movable):
         elif prepared:
             self._pieces(scratch, s, c, m, prepared.value()[])
         else:
-            self._pieces(scratch, s, c, m, shape_pieces(c, m, scale))
+            var within = PixelBox(0, s._row_lo, s.width, s._row_hi)
+            self._pieces(
+                scratch, s, c, m, shape_pieces(c, m, scale, within=within)
+            )
 
     def _pieces[
         o: Origin[mut=True]

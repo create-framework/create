@@ -532,6 +532,11 @@ stroke's. Beside a sharp corner, an edge shorter than the inset would fold, so `
 smoother vertex of any edge that runs backwards. Known limitation: a rounded polygon whose fillets
 are tighter than half the stroke is only approximately inset.
 
+**Only the dashes that can be seen are cut.** `shape_pieces` takes the box of pixels its pieces are
+drawn on (`within`), and a dash that can't reach it is not stroked. On a segment out of sight,
+`_dash_path` jumps a whole number of the pattern's periods at a time, which leaves it at the same
+place in the pattern, so a line far longer than the frame costs little more than the part on it.
+
 **A preset becomes lengths at record time** (`StrokeDash._resolved`, from `Style._paint`), scaled by
 the style's thickness, and `DOTTED` sets the cap to `ROUND` there. So a shadow, whose ring thickens
 the stroke by the spread, keeps the shape's pattern. Lengths reach device pixels by `pixel_scale`,
@@ -1282,8 +1287,8 @@ anything for it, from boxes of device pixels worked out in `_bounds.mojo`:
   inside. An inverted level keeps what is around its region, so its box is its parent's.
 - **The check** (`meets`) is against the surface, or the box of the command's clip.
   `CpuReplay._prepare_one` and `FramePlanner._command` each make it once for the shadow and once for
-  the command. What does show is then built only for that box: masks, inset layers, and a filter's
-  or a shader's colours.
+  the command. What does show is then built only for that box: masks, inset layers, a filter's or a
+  shader's colours, and dashes.
 - **A command with no box** is never skipped by it: a clear, a filter, and the letterbox. Text is
   laid out first, since only its glyphs bound it. The CPU then checks the box round them
   (`_glyph_box`), and the GPU each glyph, so one that can't be seen takes no room in the atlas. A

@@ -40,7 +40,7 @@ from ._curve import (
     stroke_segment,
 )
 from ._dash import _Corner, dashed_stroke, dashes_within, is_convex
-from ._blur import PlacedMask
+from ._blur import PlacedMask, blur_source_box
 from ._pieces import Pieces, pieces_shadow_mask
 from ._pixel_box import PixelBox
 from ._polygon import polygon_quads
@@ -97,12 +97,22 @@ def is_plain_triangle(c: RenderCommand) -> Bool:
     )
 
 
-def shape_pieces(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
+def shape_pieces(
+    c: RenderCommand,
+    m: Transform,
+    scale: Float64,
+    *,
+    within: Optional[PixelBox] = None,
+) -> Pieces:
     """`c` (`is_lowered`) mapped by the device matrix `m` and cut into
     convex pieces, keeping only the parts its paint shows. `scale` is the
-    fallback pixel scale for a transform that flattens."""
+    fallback pixel scale for a transform that flattens.
+
+    With `within`, the dashes that can't reach a pixel of it are left out:
+    a long path, or a large shape, can have thousands. Every other piece is
+    kept, wherever it lies."""
     if c.paint._stroke_dashed():
-        return _dashed_pieces(c, m, scale)
+        return _dashed_pieces(c, m, scale, within)
     var out: Pieces
     if c.payload.isa[LinePayload]():
         out = _line_pieces(c, m, scale)
@@ -134,13 +144,16 @@ def shape_pieces(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
     return out^
 
 
-def _dashed_pieces(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
+def _dashed_pieces(
+    c: RenderCommand, m: Transform, scale: Float64, within: Optional[PixelBox]
+) -> Pieces:
     """`c`'s pieces with its stroke dashed: the fill the solid stroke would
-    leave, and the dashes along that stroke's middle."""
+    leave, and the dashes along that stroke's middle that can reach
+    `within`."""
     var out = Pieces()
     var tangled = False
     var parted = List[_Corner]()
-    var dashes = dashed_stroke(c, m, scale, tangled, parted)
+    var dashes = dashed_stroke(c, m, scale, tangled, parted, within=within)
     if c.payload.isa[LinePayload]() or c.payload.isa[CurvesPayload]():
         out.add_stroke(dashes)
         return out^
@@ -320,4 +333,7 @@ def shape_shadow_mask(
     lowered, rasterised into an alpha mask and blurred by `blur` device
     pixels: only what it paints, so a stroke-only ring leaves its middle,
     and only what can reach `surface`."""
-    return pieces_shadow_mask(shape_pieces(c, m, scale), blur, surface)
+    var within = blur_source_box(surface, blur)
+    return pieces_shadow_mask(
+        shape_pieces(c, m, scale, within=within), blur, surface
+    )

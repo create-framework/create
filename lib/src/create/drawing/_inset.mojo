@@ -97,7 +97,7 @@ def inset_uncovered(
     var blur = Int(c.paint.shadow_blur * pixel_scale(sm, scale) + 0.5)
     if insets_analytically(c):
         return _analytic_uncovered(c, m, sm, scale, blur, surface)
-    var bounds = pieces_bounds(interior_pieces(c, m, scale))
+    var bounds = pieces_bounds(interior_pieces(c, m, scale, surface))
     if not bounds:
         return None
     var box = bounds.value().clipped(surface)
@@ -106,9 +106,10 @@ def inset_uncovered(
     var silhouette = PlacedMask.empty()
     var shrunk = _shrunk(c, c.paint.shadow_spread)
     if shrunk:
+        var source = blur_source_box(surface, blur)
         silhouette = pieces_mask(
-            interior_pieces(shrunk.value(), sm, scale),
-            blur_source_box(surface, blur),
+            interior_pieces(shrunk.value(), sm, scale, source),
+            source,
             grid,
         ).blurred(blur)
     var x0 = box.x0
@@ -198,14 +199,16 @@ def _analytic_uncovered(
     return PlacedMask(BlurredMask(out^, width, height, 0), x0, y0)
 
 
-def interior_pieces(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
+def interior_pieces(
+    c: RenderCommand, m: Transform, scale: Float64, within: PixelBox
+) -> Pieces:
     """What the region or curve `c`'s inset shadow is clipped to, mapped by
     `m`: a region's fill inside its stroke, whether or not the fill is
     visible, since the shadow is inside the shape, not on it; a line's or a
-    curve's stroke. A rectangle's or a circle's is its `InsetRegion`
-    instead."""
+    curve's stroke, its dashes only where they can reach `within`. A
+    rectangle's or a circle's is its `InsetRegion` instead."""
     if not c.is_region():
-        return shape_pieces(c, m, scale)
+        return shape_pieces(c, m, scale, within=within)
     var out: Pieces
     if c.payload.isa[SectorPayload]():
         out = sector_quads(c, m, scale)

@@ -14,7 +14,13 @@ from std.testing import (
 )
 
 from create import *
-from create.drawing._command import polygon_command
+from create.drawing._command import (
+    RenderCommand,
+    circle_command,
+    line_command,
+    polygon_command,
+)
+from create.drawing._curve import StrokePieces
 from create.drawing._dash import (
     _Corner,
     dash_path,
@@ -22,6 +28,9 @@ from create.drawing._dash import (
     dashes_within,
 )
 from create.drawing._lower import shape_pieces
+from create.drawing._pieces import fill_pieces
+from create.drawing._pixel_box import PixelBox
+from create.drawing._surface import MemorySurface
 from create.drawing.style import _ResolvedStyle
 from create.math.transform import Transform
 
@@ -833,6 +842,60 @@ def test_a_dash_round_a_dent_is_the_band_s_own_wedge() raises -> None:
         )
         assert_equal(len(kept.quads), len(dashes.quads), String(join))
         assert_equal(len(kept.polygons), len(dashes.polygons), String(join))
+
+
+def _filled(pieces: StrokePieces) -> MemorySurface:
+    """`pieces` filled on a 60 x 40 surface."""
+    var out = MemorySurface(60, 40)
+    fill_pieces(out.surface(), pieces.quads, pieces.polygons, Color.WHITE)
+    return out^
+
+
+def test_only_the_dashes_that_can_be_seen_are_cut() raises -> None:
+    # Dashes are left out by where they lie, and every pixel of the box they
+    # are cut for is drawn as with all of them, whatever the join and the cap.
+    # The corners a dash may reach past don't depend on the box.
+    var box = PixelBox(0, 0, 60, 40)
+    for join in [StrokeJoin.MITER, StrokeJoin.ROUND, StrokeJoin.BEVEL]:
+        for cap in [StrokeCap.FLAT, StrokeCap.ROUND, StrokeCap.SQUARE]:
+            var style = _ResolvedStyle()
+            style.stroke_thickness = 6
+            style.stroke_join = join
+            style.stroke_cap = cap
+            style.stroke_dash = StrokeDash(9, 11)
+            var star = Polygon.star((50, 45), 400, 38, 9).vertices.copy()
+            var commands: List[RenderCommand] = [
+                line_command(Transform(), style, -9000, -4043, 9000, 4057),
+                circle_command(Transform(), style, 900, 20, 880),
+                polygon_command(Transform(), style, star^),
+            ]
+            for i in range(len(commands)):
+                var label = String("command ", i, ", ", join, ", ", cap)
+                ref c = commands[i]
+                var tangled = False
+                var parted = List[_Corner]()
+                var whole = dashed_stroke(c, Transform(), 1.0, tangled, parted)
+                var near_tangled = False
+                var near_parted = List[_Corner]()
+                var near = dashed_stroke(
+                    c, Transform(), 1.0, near_tangled, near_parted, within=box
+                )
+                assert_equal(near_tangled, tangled, label)
+                assert_equal(len(near_parted), len(parted), label)
+                assert_true(
+                    2 * (len(near.quads) + len(near.polygons))
+                    < len(whole.quads) + len(whole.polygons),
+                    label,
+                )
+                var want = _filled(whole)
+                var got = _filled(near)
+                var painted = 0
+                for y in range(40):
+                    for x in range(60):
+                        assert_equal(got.pixel(x, y), want.pixel(x, y), label)
+                        if want.pixel(x, y) != Color.TRANSPARENT:
+                            painted += 1
+                assert_true(painted > 0, label)
 
 
 def _capped(
