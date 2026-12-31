@@ -213,16 +213,29 @@ def ceiling[_float32: Bool = True](x: Number32) -> Float32:
 def clamp(value: Number, low: Number, high: Number) -> Float64:
     """`value` kept within `low` to `high`: `low` when it is below, `high` when
     it is above, and `value` itself in between. Gives a `Float64`, even for
-    `Int`s, so `Int(clamp(index, 0, len(items) - 1))` gives an index."""
+    `Int`s, so `Int(clamp(index, 0, len(items) - 1))` gives an index. A `value`
+    of NaN gives NaN, which is no index."""
     refuse_float64_on_gpu["clamp"]()
-    return std.math.clamp(Float64(value), Float64(low), Float64(high))
+    return _clamped(Float64(value), Float64(low), Float64(high))
 
 
 def clamp[
     _float32: Bool = True
 ](value: Number32, low: Number32, high: Number32) -> Float32:
     """`clamp`, calculated in `Float32`."""
-    return std.math.clamp(value._value, low._value, high._value)
+    return _clamped(value._value, low._value, high._value)
+
+
+@always_inline
+def _clamped[
+    dtype: DType
+](value: Scalar[dtype], low: Scalar[dtype], high: Scalar[dtype]) -> Scalar[
+    dtype
+]:
+    """`clamp` of any float. Mojo's own gives `high` for NaN; here both
+    comparisons are false for it, so it comes through."""
+    var kept = high if value > high else value
+    return low if kept < low else kept
 
 
 def is_nan(x: Number) -> Bool:

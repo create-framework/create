@@ -161,6 +161,19 @@ def test_clamp_below_inside_and_above() raises -> None:
     assert_equal(clamp(15, 0, 10), 10.0)
 
 
+def test_clamp_passes_nan_through() raises -> None:
+    var zero: Float64 = 0
+    assert_true(is_nan(clamp(zero / zero, 0, 1)))
+    assert_true(is_nan(clamp(Float32(zero / zero), 0, 1)))
+    assert_equal(clamp(1 / zero, 0, 1), 1.0)
+    assert_equal(clamp(-1 / zero, 0, 1), 0.0)
+
+
+def test_clamp_gives_low_when_the_bounds_are_reversed() raises -> None:
+    for value in [-5, 5, 15]:
+        assert_equal(clamp(value, 10, 0), 10.0)
+
+
 def test_take_int_variables() raises -> None:
     var i: Int = 4
     var low: Int = 0
