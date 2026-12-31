@@ -319,7 +319,9 @@ such as the ring above. Every shape, the `Polygon` included, can be made a shape
 ### Drawing and testing a shape
 
 - **Drawing.** Its stroke runs along every outline, a hole's included, and a dashed stroke starts
-  its pattern afresh on each outline. A gradient spans the whole shape.
+  its pattern afresh on each outline. Where two outlines share an edge and the shape lies on neither
+  side of it, such as a notch cut in from a rectangle's edge, there is no stroke. A gradient spans
+  the whole shape.
 - **Testing.** A shape's tests, `contains`, `intersects`, `closest_point`, `area`, and `center`,
   follow each curve as many short straight lines, close to within a ten-thousandth of the curve's
   own size, so a point grazing a curved edge is decided only that closely (see

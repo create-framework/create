@@ -1,7 +1,7 @@
-from std.math import sqrt
+from std.math import cos, inf, min, nan, sin, sqrt
 from create.math.vector import Vector
 from create.math.transform import Transform
-from create.math import PI
+from create.math import PI, TAU
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create.geometry import Line, Polygon
@@ -186,12 +186,12 @@ def _assert_tiles(
             var color = surface.pixel(x, y)
             assert_true(color.alpha == 0 or color == once)
             var p = Point(back._apply_xy(Float64(x) + 0.5, Float64(y) + 0.5))
-            var d = _distance(pieces[0], p)
+            var d = _distance(pieces.rim, p)
             if not s.contains(p):
                 d = -d
             if abs(d + grow) > near:
                 assert_equal(color.alpha != 0, d >= -grow)
-            var seam = _distance(pieces[1], p)
+            var seam = _distance(pieces.seams, p)
             if (
                 t > 0.0
                 and abs(d + grow - t) > near
@@ -454,10 +454,6 @@ def test_degenerate_polygons_give_no_quads() raises -> None:
         assert_equal(len(q.stroke_quads), 0)
 
 
-def main() raises:
-    TestSuite.discover_tests[__functions_in_module()]().run()
-
-
 def _ring(
     style: _ResolvedStyle, *, even_odd: Bool, hole_reversed: Bool = False
 ) -> Pieces:
@@ -590,3 +586,218 @@ def test_a_dashed_ring_dashes_both_loops() raises -> None:
             near_inner = True
     assert_true(near_outer)
     assert_true(near_inner)
+
+
+def _arrow() -> Polygon:
+    return Polygon(
+        (-20.0, -3.2),
+        (4.0, -3.2),
+        (4.0, -10.0),
+        (20.0, 0.0),
+        (4.0, 10.0),
+        (4.0, 3.2),
+        (-20.0, 3.2),
+    )
+
+
+def _loops_quads(
+    loops: List[List[Point]],
+    style: _ResolvedStyle,
+    *,
+    even_odd: Bool = True,
+    grow: Float64 = 0.0,
+) -> Pieces:
+    var vertices = List[Point]()
+    var ends = List[Int]()
+    for loop in loops:
+        vertices.extend(loop.copy())
+        ends.append(len(vertices))
+    var c = polygon_command(_device(Transform()), style, vertices^)
+    ref polygon = c.payload[PolygonPayload]
+    polygon.loop_ends = ends^
+    polygon.even_odd = even_odd
+    polygon.grow = grow
+    return polygon_quads(c, c.transform, 1.0)
+
+
+def _box(
+    x0: Float64, y0: Float64, x1: Float64, y1: Float64, turned: Float64 = 0.0
+) -> List[Point]:
+    """A rectangle's corners, turned about the origin."""
+    var m = Transform(rotation=turned)
+    return [
+        m.apply(Point(x0, y0)),
+        m.apply(Point(x1, y0)),
+        m.apply(Point(x1, y1)),
+        m.apply(Point(x0, y1)),
+    ]
+
+
+def _assert_paints_once(q: Pieces) raises:
+    var once = _once()
+    var surface = _painted(q)
+    for y in range(_SIZE):
+        for x in range(_SIZE):
+            var color = surface.pixel(x, y)
+            assert_true(color.alpha == 0 or color == once)
+
+
+def test_a_thick_outside_stroke_keeps_an_arrows_barbs() raises -> None:
+    # The notches behind the head are narrower than the stroke, so its outer
+    # edge folds there; the band round the barbs has to stay.
+    for thickness in [4.0, 6.4, 8.0, 11.0]:
+        _assert_tiles(
+            _arrow(), Transform(), _stroked(thickness), grow=thickness
+        )
+        _assert_tiles(
+            _arrow(), Transform(), _stroked(thickness), grow=thickness / 2.0
+        )
+
+
+def test_a_stroke_thicker_than_a_dent_is_tight_tiles_its_band() raises -> None:
+    # Dents of many short edges, curved more tightly than the stroke is thick:
+    # nearly every edge there vanishes on the way in or out.
+    var points = List[Point]()
+    for i in range(60):
+        var angle = TAU * Float64(i) / 60.0
+        var r = 24.0 * (1.0 - 0.25 * (1.0 + sin(4.0 * angle)))
+        points.append(Point(r * cos(angle), r * sin(angle)))
+    var dented = Polygon(points^)
+    for thickness in [3.0, 6.0, 9.0]:
+        for fraction in [0.0, 0.5, 1.0]:
+            _assert_tiles(
+                dented,
+                Transform(),
+                _stroked(thickness),
+                grow=min(thickness * fraction, 7.0),
+            )
+
+
+def test_a_stroke_that_reaches_a_hole_leaves_no_fill() raises -> None:
+    # The outline's own inner edge vanishes, having nowhere left to be, while
+    # the hole's still goes round part of the shape.
+    var outer = Polygon.regular((0.0, 0.0), 24.0, 32).vertices.copy()
+    var hole = Polygon.regular((0.0, 0.0), 4.0, 8).vertices.copy()
+    var area = Polygon(outer.copy()).area() - Polygon(hole.copy()).area()
+    for even_odd in [True, False]:
+        if not even_odd:
+            hole.reverse()
+        for thickness in [22.0, 25.0, 30.0]:
+            var q = _loops_quads(
+                [outer.copy(), hole.copy()],
+                _stroked(thickness),
+                even_odd=even_odd,
+            )
+            assert_equal(len(q.fill_quads), 0)
+            assert_true(abs(_area(q.stroke_quads) - area) < 1e-6)
+
+
+def test_no_stroke_crosses_where_two_outlines_cancel() raises -> None:
+    # A rectangle and a smaller one sharing part of its top edge make a U. Its
+    # mouth is open, so it is stroked as the U drawn as one outline is, and so
+    # it is once turned, when rounding has moved the edges off each other.
+    for turned in [0.0, 0.3, 1.1]:
+        var m = Transform(rotation=turned)
+        var outline = List[Point]()
+        for p in [
+            Point(-20, -16),
+            Point(20, -16),
+            Point(20, 16),
+            Point(8, 16),
+            Point(8, -4),
+            Point(-8, -4),
+            Point(-8, 16),
+            Point(-20, 16),
+        ]:
+            outline.append(m.apply(p))
+        for grow in [0.0, 1.5, 3.0]:
+            var style = _mitred(3)
+            var one = _loops_quads([outline.copy()], style, grow=grow)
+            var two = _loops_quads(
+                [
+                    _box(-20, -16, 20, 16, turned),
+                    _box(-8, -4, 8, 16, turned),
+                ],
+                style,
+                grow=grow,
+            )
+            assert_true(
+                abs(_area(one.stroke_quads) - _area(two.stroke_quads)) < 1e-6
+            )
+            assert_true(
+                abs(_area(one.fill_quads) - _area(two.fill_quads)) < 1e-6
+            )
+            _assert_paints_once(two)
+
+
+def test_outlines_along_each_other_are_stroked_as_one() raises -> None:
+    # Two overlapping rectangles share parts of their top and bottom edges:
+    # the outline round both has four mitred corners, and what each has inside
+    # the other is stroked as seams.
+    for turned in [0.0, 0.3]:
+        var both = _loops_quads(
+            [_box(-20, -8, 4, 8, turned), _box(-4, -8, 20, 8, turned)],
+            _mitred(2),
+            even_odd=False,
+            grow=2.0,
+        )
+        var total = _area(both.fill_quads) + _area(both.stroke_quads)
+        assert_true(abs(total - 44.0 * 20.0) < 1e-6)
+        # The seams, at -4 and 4, are 2 wide across the 16 there is inside.
+        assert_true(abs(_area(both.fill_quads) - (640.0 - 2 * 32.0)) < 1e-6)
+        # The same outline twice is that outline once.
+        var twice = _loops_quads(
+            [_box(-20, -8, 4, 8, turned), _box(-20, -8, 4, 8, turned)],
+            _mitred(2),
+            even_odd=False,
+            grow=2.0,
+        )
+        var painted = _area(twice.fill_quads) + _area(twice.stroke_quads)
+        assert_true(abs(painted - 28.0 * 20.0) < 1e-6)
+
+
+def test_a_spike_is_stroked_to_its_tip() raises -> None:
+    # The line out to (24, 0) and back encloses nothing, and is still drawn:
+    # 14 long outside the square's own stroke and 4 wide.
+    var p = Polygon(
+        (-10.0, -10.0),
+        (8.0, -10.0),
+        (8.0, 0.0),
+        (24.0, 0.0),
+        (8.0, 0.0),
+        (8.0, 10.0),
+        (-10.0, 10.0),
+    )
+    var style = _mitred(2)
+    var q = _quads(p, _device(Transform()), style, 2.0)
+    var total = _area(q.fill_quads) + _area(q.stroke_quads)
+    assert_true(abs(total - (22.0 * 24.0 + 14.0 * 4.0)) < 1e-6)
+    _assert_paints_once(q)
+
+
+def test_corners_that_touch_are_each_joined() raises -> None:
+    # Two squares meeting at the origin: outside, their strokes meet in the
+    # two empty quarters, and inside, each keeps a corner of its own.
+    var squares: List[List[Point]] = [
+        _box(-16, -16, 0, 0),
+        _box(0, 0, 16, 16),
+    ]
+    var inside = _loops_quads(squares, _mitred(2))
+    assert_true(abs(_area(inside.fill_quads) - 2 * 144.0) < 1e-6)
+    var outside = _loops_quads(squares, _mitred(2), grow=2.0)
+    assert_true(abs(_area(outside.fill_quads) - 512.0) < 1e-6)
+    # Two squares 20 wide, less the 4 by 4 they share.
+    var total = _area(outside.fill_quads) + _area(outside.stroke_quads)
+    assert_true(abs(total - (2 * 400.0 - 16.0)) < 1e-6)
+
+
+def test_a_polygon_through_no_place_draws_nothing() raises -> None:
+    for x in [nan[DType.float64](), inf[DType.float64]()]:
+        for grow in [0.0, 3.0]:
+            var p = Polygon((0.0, 0.0), (x, -x), (10.0, 10.0), (-x, 4.0))
+            var q = _quads(p, Transform(), _stroked(3), grow)
+            assert_equal(len(q.fill_quads) + len(q.stroke_quads), 0)
+
+
+def main() raises:
+    TestSuite.discover_tests[__functions_in_module()]().run()

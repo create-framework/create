@@ -5,7 +5,7 @@ where the offsets of the two segments either side leave a gap: a mitre
 carries both on to meet in a point, a bevel cuts straight across, and a
 round join is an arc about the turn's own point. `join_corner` gives that
 stretch of edge as points, so the curve strip (`stroke_pieces`), the
-polygon tiler's bands (`_add_rim_band`) and a dash's middle line (`_inset`)
+polygon tiler's offsets (`_add_offset`) and a dash's middle line (`_inset`)
 all turn their corners the same way. The inside of a turn needs no join: the
 two offsets cross there, and every stroker meets them in that one point.
 

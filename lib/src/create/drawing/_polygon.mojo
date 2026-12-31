@@ -7,72 +7,53 @@ corners exactly, so under `fill_quad`'s half-open rule a translucent
 polygon composites once everywhere, fill and stroke together, however it
 folds over itself.
 
-The tiling cuts the plane into horizontal slabs at every y where an edge
-ends or two edges cross. Inside a slab no edges cross, so they keep one
-left-to-right order, and each stretch between two neighbours is one
-trapezoid whose winding is counted walking in from the left. A polygon may
-have several loops, such as an outline and its holes, and is filled by the
-nonzero rule or the even-odd one, as its command says.
+**The sweep.** The tiling cuts the plane into horizontal slabs at every y where
+an edge ends or two edges cross. Inside a slab no edges cross, so they keep one
+left-to-right order, and each stretch between two neighbours is one trapezoid of
+fill, stroke, or nothing, told by the windings counted walking in from the left.
 
-The edges are cut where others cross them into the *rim*, pieces with the
-outside along one side, and the *seams*, pieces running through the inside
-(a pentagram's inner pentagon). The stroke is an inset band along the rim
--- what lies inside and within `stroke_thickness` of it, and a band
-centred on each seam, as thick in all, so every edge is stroked as thick.
-Points within `d` of some pieces make a *band*: a rectangle of half-width
-`d` along every piece and a disc at every end, each wound once, so a point
-is in the band where its count is not zero. The band pieces are cut into
-the slabs with the edges, which keeps every trapezoid inside or outside
-each piece whole.
+**The rim and the seams.** A polygon may have several loops, such as an outline
+and its holes, and is filled by the nonzero rule or the even-odd one, as its
+command says. Its edges are cut where others cross them (`_pieces`) into the
+*rim*, pieces with the outside along one side, and the *seams*, pieces running
+through the inside (a pentagram's inner pentagon). The stroke is an inset band
+along the rim, what lies inside and within the stroke's thickness of it, and a
+band centred on each seam, as thick in all, so every edge is stroked as thick.
+A line that encloses nothing, as a flat polygon is, is a rim that runs there and
+back.
 
-The rim's bands are only ever read on one side of the rim: an inset is the
-polygon *without* its band, so only the band's points inside count, and an
-outset the polygon *with* it, so only those outside. A point on that side
-whose nearest rim point is a corner lies in the corner's normal cone, the
-wedge between its two pieces' normals, and that cone opens onto the side
-only where the corner is reflex from it. So a rim corner needs no disc
-where it is convex from that side, and only that wedge of one, a *pie*,
-where it is reflex; and a piece needs only the half of its rectangle on
-that side. A pie spans the corner's turn, so a polygon of many shallow
-corners (a rounded one) adds a few edges per corner rather than a
-whole disc. A half rectangle's base lies on the rim's own line, so the
-walk across a slab passes over the stretches of no width between them.
+**Offsets.** The stroke's inner edge is the polygon moved in by the stroke's
+thickness. A shadow's spread and a stroke alignment move the outer edge too
+(`grow`, zero for a plain render call). Each offset is a layer of its own in the
+sweep, the outline of what the rim becomes when every point within the distance
+of it is added to the polygon, or taken from it (`_add_offset`). That is a strip
+along each of the rim's pieces, between it and where it is moved to, and at each
+corner where the moved pieces part, a wedge closed by the stroke's join
+(`join_corner`), so every offset turns its corners as the stroke does.
 
-A pie is what a round stroke join makes of the corner. The band takes the
-stroke's join instead (`join_corner`): the wedge between the two half
-rectangles closed by a mitre's point, a bevel's straight cut, or the pie's
-arc, so every offset of the polygon turns its corners as the stroke does.
-A slight turn is mitred whatever the join, which on a rounded polygon's
-many shallow corners looks the same and costs one point each.
+The layer's outline is the rim's with each strip's and wedge's added on, the
+sides that two of them share left out. It may cross itself, fold, or run
+backwards, and still **a point is inside the offset polygon exactly where the
+outline winds round it more than zero times**. The rim winds once round what is
+inside and not at all round what is outside. Moving out, each strip and wedge a
+point is in adds one to that, and moving in each takes one away. So the count is
+above zero in the polygon and all of its strips, or in the polygon but for its
+strips. Nothing has to be found out about how the outline folds.
 
-Most polygons are tiled more cheaply: the rim's offsets are drawn as
-outlines of their own, its edges moved and turned by the join just as the
-band turns them, so they are the band's edges. A polygon of one loop that
-doesn't meet itself is offset as it is (`_add_outlines`), before its rim
-is even cut; any other has its rim joined into loops (`_rim_loops`) and
-offset, and only its seams banded. Where an outline would fold, meet
-itself or another loop, or lie round another that its loop doesn't, the
-rim's bands are used.
-
-A shadow's spread offsets the whole polygon first (its `grow`, zero for a
-render call), and so does a stroke alignment: outwards it is the polygon
-or its rim's band, inwards the polygon without it. The fill is the polygon offset by the stroke's width
-less, off the seams' band, so the stroke is an inset band of the offset
-polygon. A shadow ring's thickness is the stroke's plus twice the spread,
-so its seams' band grows by the spread as well.
+Where the moved pieces meet instead, both strips are cut along the line from the
+corner to where they meet, and share that side. The part cut off a strip is
+nearer to the other piece than to its own, so it is in the other strip, as long
+as the other piece reaches that far along. Where it doesn't, the strips are left
+whole, and the outline goes back to the corner between them. Where the lines at
+a piece's two ends cross before its strip's far side, as along a tight inside
+curve, the strip is the triangle they make with it.
 """
 
-from std.math import cos, max, min, nan, sin, sqrt
+from std.math import atan2, cos, isfinite, max, min, nan, sin, sqrt
 from create.math import TAU
 
 from create.geometry import Line
-from create.geometry._collider import _segment_distance_squared
-from create.geometry._rings import (
-    _Bands,
-    _contains_point_near,
-    _pieces,
-    _Rings,
-)
+from create.geometry._rings import _pieces
 from create.math.transform import Transform
 from create.math.point import Point
 from create.math.vector import Vector
@@ -88,11 +69,16 @@ comptime _NOTHING = 0
 comptime _FILL = 1
 comptime _STROKE = 2
 
+# The layers an edge of the sweep can be in, each with a winding of its own.
+comptime _POLYGON = 0
+comptime _OUTER = 1
+comptime _INNER = 2
+comptime _SEAMS = 3
 
-struct _Edge(Copyable, ImplicitlyCopyable, Movable):
-    """One non-level edge of the polygon or a band piece, stored from its
-    lower end up. `sign` is +1 if the piece runs up along it, -1 if down;
-    `layer` is 0 for the polygon, else the band it belongs to, from 1."""
+
+struct _Edge(ImplicitlyCopyable, Movable):
+    """One edge of a layer that the sweep crosses, stored from its lower end
+    up. `sign` is +1 if the layer's outline runs up along it, -1 if down."""
 
     var x0: Float64
     var y0: Float64
@@ -104,31 +90,34 @@ struct _Edge(Copyable, ImplicitlyCopyable, Movable):
     """How far x moves per unit of y, worked out once: the sweep asks every
     edge its x many times over."""
 
-    def __init__(
-        out self,
-        x0: Float64,
-        y0: Float64,
-        x1: Float64,
-        y1: Float64,
-        sign: Int,
-        layer: Int,
-    ):
-        self.x0 = x0
-        self.y0 = y0
-        self.x1 = x1
-        self.y1 = y1
-        self.sign = sign
+    def __init__(out self, start: Point, end: Point, layer: Int):
+        """The edge from `start` to `end`, which differ in y."""
+        var up = start.y < end.y
+        self.x0 = start.x if up else end.x
+        self.y0 = start.y if up else end.y
+        self.x1 = end.x if up else start.x
+        self.y1 = end.y if up else start.y
+        self.sign = 1 if up else -1
         self.layer = layer
-        self.slope = (x1 - x0) / (y1 - y0)
+        self.slope = (self.x1 - self.x0) / (self.y1 - self.y0)
 
     def x_at(self, y: Float64) -> Float64:
-        """The edge's x at `y`, from its lower end, so every slab that asks
+        """The edge's x at `y`, from its lower end, so everything that asks
         at the same `y` gets the same answer."""
         if y <= self.y0:
             return self.x0
         if y >= self.y1:
             return self.x1
         return self.x0 + self.slope * (y - self.y0)
+
+
+@fieldwise_init
+struct _OutlineStep(ImplicitlyCopyable, Movable):
+    """One straight step of a layer's outline."""
+
+    var start: Point
+    var end: Point
+    var layer: Int
 
 
 def polygon_quads(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
@@ -141,1233 +130,186 @@ def polygon_quads(c: RenderCommand, m: Transform, scale: Float64) -> Pieces:
     covers the whole polygon, as every shape's does. Its `grow` offsets
     the polygon by that many local units first, outwards if positive.
     """
-    var out = Pieces()
     ref polygon = c.payload[PolygonPayload]
     # Two vertices enclose nothing, but a stroke on or outside the edge
     # still runs along it, as on any flat polygon; one runs along nothing.
     if len(polygon.vertices) < 2:
-        return out^
-    var shape = polygon.region()
-    var grow = polygon.grow
+        return Pieces()
     var sf = pixel_scale(m, scale)
     var t = 0.0
     if c.paint._stroke_visible():
         t = Float64(stroke_thickness_px(c.paint, m, scale)) / sf
 
     # The polygon's outer edge is offset by `grow`, the fill's by `grow - t`;
-    # each needs the rim's band of that radius, unless the offset is zero.
-    # The seams' band is half the stroke's width, either side.
-    var outer = grow
-    var inner = grow - t
-    var edges = List[_Edge]()
-    var layers = _Layers()
-    var outlines = _add_outlines(
-        edges,
-        polygon,
-        outer,
-        inner if t > 0.0 else 0.0,
-        c.paint.stroke_join,
-        sf,
-        layers,
-    )
-    if outlines:
-        _sweep(out, edges, polygon.even_odd, outer, inner, layers, t, True, m)
-        return out^
-    for loop in polygon.loops():
-        _add_loop(edges, loop, 0)
-    var pieces = (List[Line](), List[Line]())
+    # each is a layer of its own, unless the offset is zero. The seams' band
+    # is half the stroke's width, either side.
+    var outer = polygon.grow
+    var inner = polygon.grow - t
+    var steps = List[_OutlineStep]()
+    var loops = polygon.loops()
+    for loop in loops:
+        _add_loop(steps, loop, _POLYGON)
     if outer != 0.0 or t > 0.0:
-        pieces = _pieces(shape)
-    ref rim = pieces[0]
-    ref seams = pieces[1]
-    var bands = _Bands(shape)
-    if outer != 0.0 or t > 0.0:
-        # A polygon that crosses itself or has holes: its rim offset as
-        # outlines where they hold, and only its seams banded.
-        var outline_edges = List[_Edge]()
-        var outline_layers = _Layers()
-        var loops = _rim_loops(rim, shape, bands)
-        if len(loops) > 0 and _add_offset_outlines(
-            outline_edges,
-            loops,
-            outer,
-            inner if t > 0.0 else 0.0,
-            c.paint.stroke_join,
-            sf,
-            outline_layers,
-        ):
-            if t > 0.0 and len(seams) > 0:
-                outline_layers.seams = outline_layers.next()
-                _add_band(
-                    outline_edges,
-                    seams,
-                    _ends(seams),
-                    t / 2.0,
-                    sf,
-                    outline_layers.seams,
-                )
-            _sweep(
-                out,
-                outline_edges,
-                polygon.even_odd,
-                outer,
-                inner,
-                outline_layers,
-                t,
-                True,
-                m,
-            )
-            return out^
-    var rim_corners = _rim_corners(rim, shape, bands)
-    # Corners that get a whole disc in a rim band, whichever side it is on.
-    var discs = List[Point]()
-    if outer != 0.0:
-        layers.outer = layers.next()
-        _add_rim_band(
-            edges,
-            shape,
-            bands,
-            rim,
-            rim_corners,
-            abs(outer),
-            outer > 0.0,
-            c.paint.stroke_join,
-            sf,
-            layers.outer,
-        )
-    if t > 0.0 and inner != 0.0:
-        layers.inner = layers.next()
-        _add_rim_band(
-            edges,
-            shape,
-            bands,
-            rim,
-            rim_corners,
-            abs(inner),
-            inner > 0.0,
-            c.paint.stroke_join,
-            sf,
-            layers.inner,
-        )
-        for corner in rim_corners:
-            if not corner.known:
-                discs.append(corner.position)
-    if t > 0.0 and len(seams) > 0:
-        layers.seams = layers.next()
-        var ends = List[Point]()
-        for p in _ends(seams):
-            # Inside a disc of the fill's own band, a seam's adds nothing.
-            if not (inner <= -t / 2.0 and p in discs):
-                ends.append(p)
-        _add_band(edges, seams, ends, t / 2.0, sf, layers.seams)
-    _sweep(out, edges, polygon.even_odd, outer, inner, layers, t, False, m)
-    return out^
+        var rim = _simple_rim(loops)
+        if not rim:
+            var pieces = _pieces(polygon.region())
+            if t > 0.0:
+                _add_band(steps, _whole(pieces.seams), t / 2.0, sf, _SEAMS)
+            rim = _Rim(pieces.rim, pieces.bare)
+        var join = c.paint.stroke_join
+        if outer != 0.0:
+            _add_offset(steps, rim.value(), outer, join, sf, _OUTER)
+        if t > 0.0 and inner != 0.0:
+            _add_offset(steps, rim.value(), inner, join, sf, _INNER)
+    var rule = _Rule(polygon.even_odd, outer, inner, t > 0.0)
+    return _sweep(steps, rule, m)
 
 
-def _sweep(
-    mut out: Pieces,
-    mut edges: List[_Edge],
-    even_odd: Bool,
-    outer: Float64,
-    inner: Float64,
-    layers: _Layers,
-    t: Float64,
-    outlines: Bool,
-    m: Transform,
-):
-    """Cut the plane into slabs along `edges` and add each stretch of fill
-    or stroke to `out`, mapped by `m`, as `polygon_quads` describes. Each
-    layer but the polygon's is a band, or with `outlines` the polygon's
-    outline offset by `outer` or `inner` itself."""
+@fieldwise_init
+struct _Rule(ImplicitlyCopyable, Movable):
+    """What the windings of a stretch say it is."""
 
+    var even_odd: Bool
+    """Whether the polygon's own winding is read by the even-odd rule."""
+    var outer: Float64
+    var inner: Float64
+    var stroked: Bool
+
+    def classify(self, counts: Array[Int, 4]) -> Int:
+        """Whether a stretch with these windings is fill, stroke, or neither:
+        inside the polygon offset by `outer` and, if stroked, inside it offset
+        by `inner` and off the seams, or not."""
+        if not self._holds(counts, self.outer, _OUTER):
+            return _NOTHING
+        if not self.stroked:
+            return _FILL
+        if counts[_SEAMS] != 0 or not self._holds(counts, self.inner, _INNER):
+            return _STROKE
+        return _FILL
+
+    def _holds(
+        self, counts: Array[Int, 4], offset: Float64, layer: Int
+    ) -> Bool:
+        """Whether the stretch is inside the polygon offset by `offset`, whose
+        outline is `layer` unless the offset is zero."""
+        if offset != 0.0:
+            return counts[layer] > 0
+        if self.even_odd:
+            return counts[_POLYGON] % 2 != 0
+        return counts[_POLYGON] != 0
+
+
+# ===----------------------------------------------------------------------=== #
+# The sweep
+# ===----------------------------------------------------------------------=== #
+
+
+def _sweep(steps: List[_OutlineStep], rule: _Rule, m: Transform) -> Pieces:
+    """Cut the plane into slabs along `steps` and tile each stretch of fill or
+    stroke, mapped by `m`, as the module describes."""
+    var out = Pieces()
+    var edges = List[_Edge](capacity=len(steps))
+    for step in steps:
+        if not (isfinite(step.start.x) and isfinite(step.start.y)):
+            # Every point starts a step. One that is no place at all, given or
+            # overflowed, leaves nothing to draw.
+            return Pieces()
+        # A level edge crosses no slab, so it never changes a count.
+        if step.start.y != step.end.y:
+            edges.append(_Edge(step.start, step.end, step.layer))
     sort(edges, lambda (a, b): a.y0 < b.y0)
+    var stops = List[Float64](capacity=2 * len(edges))
+    for e in edges:
+        stops.append(e.y0)
+        stops.append(e.y1)
+    sort(stops)
+
     # A sweep upwards, one slab at a time. The edges spanning the slab are
     # carried from one to the next in their order across it, which changes
     # little, so sorting them stays cheap.
-    var active = List[_Edge]()
-    var middles = List[Float64]()
+    var active = List[_Active]()
     var next = 0
-    var y_lo = edges[0].y0 if len(edges) > 0 else 0.0
-    while True:
+    var stop = 0
+    while stop < len(stops):
+        var y_lo = stops[stop]
+        while stop < len(stops) and stops[stop] <= y_lo:
+            stop += 1
         var kept = 0
         for i in range(len(active)):
-            if active[i].y1 > y_lo:
+            if edges[active[i].edge].y1 > y_lo:
                 active[kept] = active[i]
                 kept += 1
-        while len(active) > kept:
-            _ = active.pop()
+        active.shrink(kept)
         while next < len(edges) and edges[next].y0 <= y_lo:
-            if edges[next].y1 > y_lo:
-                active.append(edges[next])
+            active.append(_Active(next, edges[next].x0))
             next += 1
         if len(active) == 0:
-            if next == len(edges):
-                break
-            y_lo = edges[next].y0
             continue
-
-        # The slab runs up to the next edge's start or end, or the lowest
-        # crossing within it. Edges crossing inside the slab leave some
-        # neighbours in its middle's order crossing there too, so only
-        # neighbours are searched, the slab cut down to the lowest crossing
-        # until none do.
-        var y_hi = active[0].y1
-        for e in active:
-            y_hi = min(y_hi, e.y1)
-        if next < len(edges):
-            y_hi = min(y_hi, edges[next].y0)
-        while True:
-            var y_mid = 0.5 * (y_lo + y_hi)
-            middles.clear()
-            for e in active:
-                middles.append(e.x_at(y_mid))
-            _sort_by(active, middles)
-            # Neighbours cross in the slab only if their order flips
-            # between its middle and one of its ends.
-            var lowest = y_hi
-            var below = active[0].x_at(y_lo)
-            var above = active[0].x_at(y_hi)
-            for i in range(len(active) - 1):
-                var next_below = active[i + 1].x_at(y_lo)
-                var next_above = active[i + 1].x_at(y_hi)
-                if below > next_below or above > next_above:
-                    var y = _crossing(active[i], active[i + 1])
-                    if y > y_lo and y < lowest:
-                        lowest = y
-                below = next_below
-                above = next_above
-            if lowest == y_hi:
-                break
-            y_hi = lowest
-
-        # Walk in from the left, where every count is zero. The stretch
-        # after edge `i` runs to edge `i + 1`; runs of one class merge. A
-        # stretch with no width (a band's edge along the rim's, two pieces
-        # meeting at a corner) paints nothing, so it changes no run.
-        var counts = Array[Int, 4](fill=0)
-        var run_class = _NOTHING
-        var run_start = 0
-        for i in range(len(active)):
-            counts[active[i].layer] -= active[i].sign
-            if i + 1 < len(active) and middles[i + 1] - middles[i] <= 1e-9 * (
-                1.0 + abs(middles[i])
-            ):
-                continue
-            var cls = _classify(
-                counts, even_odd, outer, inner, layers, t > 0.0, outlines
-            )
-            if cls == run_class:
-                continue
-            if run_class != _NOTHING:
-                _emit(
-                    out, run_class, active[run_start], active[i], y_lo, y_hi, m
-                )
-            run_class = cls
-            run_start = i
-        y_lo = y_hi
-
-
-@fieldwise_init
-struct _Layers(Copyable, ImplicitlyCopyable, Movable):
-    """Which count each band is wound into; 0, the polygon's own, for a band
-    not needed."""
-
-    var outer: Int
-    var inner: Int
-    var seams: Int
-
-    def __init__(out self):
-        self.outer = 0
-        self.inner = 0
-        self.seams = 0
-
-    def next(self) -> Int:
-        return max(self.outer, self.inner, self.seams) + 1
-
-
-def _classify(
-    counts: Array[Int, 4],
-    even_odd: Bool,
-    outer: Float64,
-    inner: Float64,
-    layers: _Layers,
-    stroked: Bool,
-    outlines: Bool,
-) -> Int:
-    """Whether a stretch with these winding counts is fill, stroke, or
-    neither: inside the polygon offset by `outer` and, if stroked, inside
-    it offset by `inner` and off the seams, or not. The polygon's own count
-    is read by its rule, `even_odd` or nonzero; a band's or an offset
-    outline's (`outlines`) is always nonzero."""
-    var inside = counts[0] % 2 != 0 if even_odd else counts[0] != 0
-    if not _offset_holds(inside, counts[layers.outer] != 0, outer, outlines):
-        return _NOTHING
-    if not stroked:
-        return _FILL
-    if layers.seams != 0 and counts[layers.seams] != 0:
-        return _STROKE
-    if _offset_holds(inside, counts[layers.inner] != 0, inner, outlines):
-        return _FILL
-    return _STROKE
-
-
-def _offset_holds(
-    inside: Bool, counted: Bool, offset: Float64, outlines: Bool
-) -> Bool:
-    """Whether a point is inside the polygon offset by `offset`, given
-    whether it is inside the polygon and counted in the layer of that
-    offset: its band, or with `outlines` its offset outline."""
-    if offset == 0.0:
-        return inside
-    if outlines:
-        return counted
-    if offset > 0.0:
-        return inside or counted
-    return inside and not counted
-
-
-def _emit(
-    mut out: Pieces,
-    cls: Int,
-    left: _Edge,
-    right: _Edge,
-    y_lo: Float64,
-    y_hi: Float64,
-    m: Transform,
-):
-    """The trapezoid between `left` and `right` across the slab, mapped by
-    `m`, counter-clockwise from its lower left."""
-    var a = Point(m._apply_xy(left.x_at(y_lo), y_lo))
-    var b = Point(m._apply_xy(right.x_at(y_lo), y_lo))
-    var c = Point(m._apply_xy(right.x_at(y_hi), y_hi))
-    var d = Point(m._apply_xy(left.x_at(y_hi), y_hi))
-    if cls == _FILL:
-        _append_quad(out.fill_quads, a, b, c, d)
-    else:
-        _append_quad(out.stroke_quads, a, b, c, d)
-
-
-def _add_outlines(
-    mut edges: List[_Edge],
-    polygon: PolygonPayload,
-    outer: Float64,
-    inner: Float64,
-    join: StrokeJoin,
-    sf: Float64,
-    mut layers: _Layers,
-) -> Bool:
-    """Add the edges of a polygon of one loop that doesn't meet itself, and
-    of that loop offset by `outer` and by `inner` (each where not zero), and
-    say so; or add nothing and return false where an offset outline would
-    not be the polygon offset exactly: where it folds or meets itself or
-    another loop. Then the polygon is tiled through its rim's bands
-    instead, which hold everywhere. An offset outline is the edge of the
-    band: its edges moved, met where they cross and turned by `join` where
-    they part, as `_add_rim_band` turns the band's corners. Tiling the few
-    edges of the outlines is much quicker than the many of the bands."""
-    if len(polygon.loop_ends) > 1:
-        return False
-    var loop = List[Point](capacity=len(polygon.vertices))
-    for p in polygon.vertices:
-        if len(loop) == 0 or loop[len(loop) - 1] != p:
-            loop.append(p)
-    if len(loop) > 1 and loop[0] == loop[len(loop) - 1]:
-        _ = loop.pop()
-    if len(loop) < 3:
-        return False
-    var area = _signed_area2(loop)
-    if area == 0.0:
-        return False
-    if area < 0.0:
-        loop.reverse()
-    return _add_offset_outlines(edges, [loop^], outer, inner, join, sf, layers)
-
-
-def _add_offset_outlines(
-    mut edges: List[_Edge],
-    loops: List[List[Point]],
-    outer: Float64,
-    inner: Float64,
-    join: StrokeJoin,
-    sf: Float64,
-    mut layers: _Layers,
-) -> Bool:
-    """Add the edges of `loops`, each running with the inside on its left,
-    and of every loop offset by `outer` and by `inner` (each where not
-    zero, and where the loop keeps anything moved that far), and say so;
-    or add nothing and return false where an offset outline folds, any two loops' edges touch or cross, or the offsets of
-    two loops don't lie one in the other as the loops do, such as a hole's
-    grown round all of a thin ring's shrunk outer loop."""
-    var all = loops.copy()
-    var outer_start = len(all)
-    if outer != 0.0:
-        for loop in loops:
-            var outline = _offset_loop(loop, outer, join, sf)
-            if not outline:
-                return False
-            all.append(outline.value().copy())
-    var inner_start = len(all)
-    if inner != 0.0:
-        for loop in loops:
-            var outline = _offset_loop(loop, inner, join, sf)
-            if not outline:
-                return False
-            all.append(outline.value().copy())
-    if _loops_meet(all):
-        return False
-    for start in range(len(loops), len(all), len(loops)):
-        for i in range(len(loops)):
-            for j in range(len(loops)):
-                if (
-                    i == j
-                    or len(all[start + i]) == 0
-                    or len(all[start + j]) == 0
-                ):
-                    continue
-                if _encloses(loops[j], loops[i][0]) != _encloses(
-                    all[start + j], all[start + i][0]
-                ):
-                    return False
-    for k in range(len(loops)):
-        _add_loop(edges, all[k], 0)
-    if outer != 0.0:
-        layers.outer = layers.next()
-        for k in range(outer_start, inner_start):
-            _add_loop(edges, all[k], layers.outer)
-    if inner != 0.0:
-        layers.inner = layers.next()
-        for k in range(inner_start, len(all)):
-            _add_loop(edges, all[k], layers.inner)
-    return True
-
-
-def _encloses(loop: List[Point], p: Point) -> Bool:
-    """Whether the closed `loop` goes round `p` an odd number of times."""
-    var inside = False
-    var n = len(loop)
-    for i in range(n):
-        var a = loop[i]
-        var b = loop[(i + 1) % n]
-        if (a.y > p.y) != (b.y > p.y):
-            var x = a.x + (p.y - a.y) / (b.y - a.y) * (b.x - a.x)
-            if x > p.x:
-                inside = not inside
-    return inside
-
-
-def _rim_loops(
-    rim: List[Line], shape: _Rings, bands: _Bands
-) -> List[List[Point]]:
-    """The pieces of `rim` joined end to end into closed loops, each turned
-    to run with the inside on its left; empty unless every end is where
-    exactly two pieces meet, so the rim is the edge of what it encloses."""
-    var ends = List[_End](capacity=2 * len(rim))
-    for i in range(len(rim)):
-        ends.append(_End(rim[i].start, 2 * i))
-        ends.append(_End(rim[i].end, 2 * i + 1))
-
-    def before(a: _End, b: _End) -> Bool:
-        if a.point.x != b.point.x:
-            return a.point.x < b.point.x
-        if a.point.y != b.point.y:
-            return a.point.y < b.point.y
-        return a.number < b.number
-
-    sort(ends, before)
-    # The end each end meets: the one other end at its point.
-    var partner = List[Int](length=len(ends), fill=-1)
-    var k = 0
-    while k < len(ends):
-        if (
-            k + 1 >= len(ends)
-            or ends[k + 1].point != ends[k].point
-            or (k + 2 < len(ends) and ends[k + 2].point == ends[k].point)
-            or ends[k].number // 2 == ends[k + 1].number // 2
-        ):
-            return List[List[Point]]()
-        partner[ends[k].number] = ends[k + 1].number
-        partner[ends[k + 1].number] = ends[k].number
-        k += 2
-    var loops = List[List[Point]]()
-    var used = List[Bool](length=len(rim), fill=False)
-    for first in range(len(rim)):
-        if used[first]:
-            continue
-        var loop = List[Point]()
-        # Walk from the piece's start to its end, then on through the
-        # piece meeting that end, until back at the first.
-        var piece = first
-        var leaving = 2 * first + 1
-        while not used[piece]:
-            used[piece] = True
-            var arriving = leaving ^ 1
-            loop.append(
-                rim[piece].start if arriving % 2 == 0 else rim[piece].end
-            )
-            var next = partner[leaving]
-            piece = next // 2
-            leaving = next ^ 1
-        if piece != first:
-            return List[List[Point]]()
-        # The inside is on the left of every piece or of none.
-        var a = loop[0]
-        var along = loop[1] - a
-        var probe = (
-            a
-            + along * 0.5
-            + Vector(-along.y, along.x)
-            * (1e-4 * min(1.0, along.magnitude()) / along.magnitude())
-        )
-        if not _contains_point_near(shape, bands, probe):
-            loop.reverse()
-        loops.append(loop^)
-    return loops^
-
-
-def _offset_loop(
-    loop: List[Point], d: Float64, join: StrokeJoin, sf: Float64
-) -> Optional[List[Point]]:
-    """The counter-clockwise `loop` with every edge moved `d` outwards
-    (inwards if negative), counter-clockwise too: where two moved edges
-    cross, the corner is the point they cross at, and where they part,
-    `join` turns it (`join_corner`).
-
-    A short edge beside a sharp corner, moved towards the inside of its
-    turn, can run backwards: it then has no part in the band's edge, so it
-    is left out, and the corners either side of it meet (`_meet`). A loop
-    too thin to keep anything moved that far in gives an empty outline.
-    None where that isn't the edge of the band within `d` of the loop:
-    where the corners either side of a backwards edge don't meet, or meet
-    inside the band, as where the loop narrows to less than `d` across and
-    its outline would split in two, or where the loop turns straight
-    back."""
-    var n = len(loop)
-    var side = 1.0 if d > 0.0 else -1.0
-    var distance = abs(d)
-    var directions = List[Vector](capacity=n)
-    var normals = List[Vector](capacity=n)
-    for i in range(n):
-        var e = loop[(i + 1) % n] - loop[i]
-        e /= e.magnitude()
-        directions.append(e)
-        # The right of a counter-clockwise loop is its outside.
-        normals.append(Vector(e.y, -e.x) * side)
-    var segments = circle_segments(distance * sf)
-    var tolerance = FLATTEN_TOLERANCE_PX / sf
-    # The corner each edge starts at, after the edge before it: one point
-    # where the two moved edges cross, or the join's points where they
-    # part.
-    var corners = List[List[Point]](capacity=n)
-    for i in range(n):
-        var p = loop[i]
-        var before = normals[(i + n - 1) % n]
-        var after = normals[i]
-        var incoming = directions[(i + n - 1) % n]
-        var outgoing = directions[i]
-        var turn = incoming.x * outgoing.y - incoming.y * outgoing.x
-        if turn == 0.0:
-            if incoming.dot(outgoing) < 0.0:
-                return None
-            corners.append([p + after * distance])
-            continue
-        var towards = incoming.x * before.y - incoming.y * before.x
-        if turn * towards < 0.0:
-            # Moving to the outside of the turn: the edges part. The join is
-            # worked out from the corner as `_add_rim_band` works it, so
-            # the two turn every corner through the very same points.
-            var a = (loop[(i + n - 1) % n] - p).normalize()
-            var b = (loop[(i + 1) % n] - p).normalize()
-            var na = Vector(-a.y, a.x)
-            if na.dot(b) > 0.0:
-                na = -na
-            var nb = Vector(-b.y, b.x)
-            if nb.dot(a) > 0.0:
-                nb = -nb
-            corners.append(
-                join_corner(
-                    p, na, nb, -(a + b), distance, join, tolerance, segments
-                )
-            )
-            continue
-        var bisector = before + after
-        bisector /= bisector.magnitude()
-        corners.append([p + bisector * (distance / bisector.dot(after))])
-
-    # Leave out each edge that runs backwards, its neighbours meeting
-    # where their moved lines cross, until none does. Edges are left out in
-    # the order they vanish as the offset grows from 0 to `d`, which
-    # `_vanishes_at` estimates from where each corner's first and last
-    # points are at 0 (`first_at_zero`, `last_at_zero`): left out in
-    # another order, an edge could take with it a corner that an edge
-    # vanishing sooner would have moved.
-    var nexts = List[Int](capacity=n)
-    var prevs = List[Int](capacity=n)
-    for i in range(n):
-        nexts.append((i + 1) % n)
-        prevs.append((i + n - 1) % n)
-    var first_at_zero = loop.copy()
-    var last_at_zero = loop.copy()
-    var alive = List[Bool](length=n, fill=True)
-    var count = n
-    # A version for each edge, so that an event queued before the edge's
-    # corners last changed is skipped.
-    var versions = List[Int](length=n, fill=0)
-    var events = List[_Vanish]()
-    for i in range(n):
-        var when = _vanishes_at(
-            corners[i],
-            corners[nexts[i]],
-            last_at_zero[i],
-            first_at_zero[nexts[i]],
-            directions[i],
-        )
-        if when:
-            _push(events, _Vanish(when.value(), i, 0))
-    while len(events) > 0:
-        var event = _pop(events)
-        var i = event.edge
-        if not alive[i] or event.version != versions[i]:
-            continue
-        if count <= 3:
-            # A triangle turned inside out, every edge running backwards:
-            # the loop is too thin to keep anything moved this far in. An
-            # edge still running forwards means `_vanishes_at`, which only
-            # estimates, put the edges in the wrong order.
-            for k in range(n):
-                if not alive[k]:
-                    continue
-                ref start = corners[k]
-                var way = corners[nexts[k]][0] - start[len(start) - 1]
-                if way.dot(directions[k]) > 0.0:
-                    return None
-            return List[Point]()
-        var next = nexts[i]
-        var before = prevs[i]
-        # Leaving the edge out, the way into it and the way out of it meet
-        # where they first cross.
-        var met = _meet(
-            corners[i],
-            directions[before],
-            corners[next],
-            directions[next],
-            tolerance,
-        )
-        if not met:
-            return None
-        ref meeting = met.value()
-        # Where the crossing is at 0: where the unmoved lines cross, or on a
-        # join, the join's own corner, where the join shrinks to.
-        var zero: Point
-        if meeting.on_start:
-            zero = first_at_zero[i]
-        elif meeting.on_end:
-            zero = last_at_zero[next]
-        else:
-            zero = _lines_cross(
-                loop[before], directions[before], loop[next], directions[next]
-            ).or_else(loop[next])
-        first_at_zero[next] = first_at_zero[i] if meeting.on_start else zero
-        if not meeting.on_end:
-            last_at_zero[next] = zero
-        alive[i] = False
-        count -= 1
-        nexts[before] = next
-        prevs[next] = before
-        corners[next] = meeting.points.copy()
-        for k in [before, next]:
-            versions[k] += 1
-            var when = _vanishes_at(
-                corners[k],
-                corners[nexts[k]],
-                last_at_zero[k],
-                first_at_zero[nexts[k]],
-                directions[k],
-            )
-            if when:
-                _push(events, _Vanish(when.value(), k, versions[k]))
-
-    var out = List[Point]()
-    if count == n:
-        # No edge was left out: every corner is the edge of the band.
-        for corner in corners:
-            for q in corner:
-                out.append(q)
-        return out^
-    var first = 0
-    while not alive[first]:
-        first += 1
-    var i = first
-    while True:
-        for q in corners[i]:
-            out.append(q)
-        i = nexts[i]
-        if i == first:
-            break
-    # The band's edge lies `distance` from the loop and no nearer, give or
-    # take a join's chords, which lie inside its arc by up to about
-    # `tolerance`. A corner nearer the loop is not on it: as where the loop
-    # narrows to less than `distance` across, and its outline would split
-    # in two, or where `_vanishes_at`, which only estimates, put the edges
-    # in the wrong order.
-    var rows = _EdgeRows(loop, distance)
-    if not rows.all_clear(out, loop, distance - 2.0 * tolerance):
-        return None
+        # Up to the next stop, a slab at a time, each cut down to the lowest
+        # crossing within it.
+        while y_lo < stops[stop]:
+            var y_hi = stops[stop]
+            _order_slab(edges, active, y_lo, y_hi)
+            _add_slab(out, edges, active, rule, y_lo, y_hi, m)
+            for ref a in active:
+                a.low = a.high
+            y_lo = y_hi
     return out^
 
 
 @fieldwise_init
-struct _Vanish(Copyable, ImplicitlyCopyable, Movable):
-    """When an edge of `_offset_loop`'s outline vanishes, as a fraction of
-    the offset, and the edge's version when that was worked out."""
+struct _Active(ImplicitlyCopyable, Movable):
+    """An edge spanning the slab, by its place in the sweep's edges, and its x
+    at the slab's two ends."""
 
-    var when: Float64
     var edge: Int
-    var version: Int
-
-
-def _vanishes_at(
-    start: List[Point],
-    end: List[Point],
-    start_at_zero: Point,
-    end_at_zero: Point,
-    direction: Vector,
-) -> Optional[Float64]:
-    """How far through the offset an edge from the corner `start` to the
-    corner `end` vanishes, from 0 to 1, taking its length along `direction`
-    to change evenly from its length between the corners' points at 0;
-    None where it doesn't run backwards."""
-    var moved = (end[0] - start[len(start) - 1]).dot(direction)
-    if moved >= 0.0:
-        return None
-    var unmoved = (end_at_zero - start_at_zero).dot(direction)
-    if unmoved <= 0.0:
-        return 0.0
-    return unmoved / (unmoved - moved)
-
-
-def _push(mut heap: List[_Vanish], event: _Vanish):
-    """Add `event` to `heap`, a binary heap with the soonest at its root."""
-    heap.append(event)
-    var k = len(heap) - 1
-    while k > 0:
-        var parent = (k - 1) // 2
-        if heap[parent].when <= heap[k].when:
-            break
-        heap.swap_elements(parent, k)
-        k = parent
-
-
-def _pop(mut heap: List[_Vanish]) -> _Vanish:
-    """Take the soonest event from `heap`, which isn't empty."""
-    var top = heap[0]
-    var last = heap.pop()
-    if len(heap) == 0:
-        return top
-    heap[0] = last
-    var k = 0
-    while True:
-        var child = 2 * k + 1
-        if child >= len(heap):
-            break
-        if child + 1 < len(heap) and heap[child + 1].when < heap[child].when:
-            child += 1
-        if heap[k].when <= heap[child].when:
-            break
-        heap.swap_elements(k, child)
-        k = child
-    return top
-
-
-@fieldwise_init
-struct _Met(Copyable, Movable):
-    """The corner `_meet` leaves, and whether its crossing is on the joins
-    of the corners it met, so that its points are kept."""
-
-    var points: List[Point]
-    var on_start: Bool
-    """Whether the crossing is on the start's join."""
-    var on_end: Bool
-    """Whether the crossing is on the end's join."""
-
-
-def _meet(
-    start: List[Point],
-    before: Vector,
-    end: List[Point],
-    after: Vector,
-    tolerance: Float64,
-) -> Optional[_Met]:
-    """The corner left where an edge running backwards is left out of an
-    outline. The way into the edge, along the moved line of the edge before
-    it (which runs along `before`) and then through the points of `start`,
-    the corner the edge starts at, is met with the way out of it, through
-    the points of `end`, the corner it ends at, and then along the moved
-    line of the edge after it (which runs along `after`). They meet where
-    they first cross, keeping as little of either as they can: the way
-    in's points up to the crossing, the crossing, and the way out's points
-    after it. None where they don't cross, or come within `tolerance` of
-    crossing."""
-    # Each part of a way is a point, a direction, and a range of multiples
-    # of the direction: 0 to 1 for a segment, and for a line, back from the
-    # corner's first point or on from its last. A corner of one point is
-    # where the two moved lines cross, and moves along both as the offset
-    # grows, so there the line runs both ways.
-    var inf = Float64.max
-    for a in range(-1, len(start) - 1):
-        var p = start[0] if a < 0 else start[a]
-        var u = before if a < 0 else start[a + 1] - start[a]
-        var s_low = 0.0
-        var s_high = 1.0
-        if a < 0:
-            s_low = -inf
-            s_high = inf if len(start) == 1 else 0.0
-        for b in range(len(end) - 1, -1, -1):
-            var line = b == len(end) - 1
-            var q = end[b]
-            var v = after if line else end[b + 1] - end[b]
-            var t_low = 0.0
-            var t_high = 1.0
-            if line:
-                t_low = -inf if len(end) == 1 else 0.0
-                t_high = inf
-            var across = u.x * v.y - u.y * v.x
-            if across == 0.0:
-                continue
-            var w = q - p
-            var s = (w.x * v.y - w.y * v.x) / across
-            var t = (w.x * u.y - w.y * u.x) / across
-            if s < s_low or s > s_high or t < t_low or t > t_high:
-                continue
-            var kept = List[Point]()
-            for j in range(a + 1):
-                kept.append(start[j])
-            kept.append(p + u * s)
-            for j in range(b + 1, len(end)):
-                kept.append(end[j])
-            return _Met(kept^, a >= 0, not line)
-    # A join's chords lie inside its arc, by up to `tolerance`, so the other
-    # way can pass just outside them where the arcs would cross. Then the
-    # ways meet where one's end comes within `tolerance` of the other.
-    var last = start[len(start) - 1]
-    for a in range(len(start) - 1):
-        var d2 = _segment_distance_squared(end[0], start[a], start[a + 1])
-        if d2 <= tolerance * tolerance:
-            var kept = List[Point]()
-            for j in range(a + 1):
-                kept.append(start[j])
-            for q in end:
-                kept.append(q)
-            return _Met(kept^, True, True)
-    for b in range(len(end) - 1):
-        var d2 = _segment_distance_squared(last, end[b], end[b + 1])
-        if d2 <= tolerance * tolerance:
-            var kept = start.copy()
-            for j in range(b + 1, len(end)):
-                kept.append(end[j])
-            return _Met(kept^, True, True)
-    return None
-
-
-struct _EdgeRows(Movable):
-    """A loop's edges sorted into rows across y, each edge in every row its
-    height reaches, so that the edges near a point are found by reading
-    the few rows near it."""
-
-    var low: Float64
-    var height: Float64
-    var rows: List[List[Int]]
-
-    def __init__(out self, loop: List[Point], height: Float64):
-        """Rows at least `height` high, and no more of them than edges."""
-        var n = len(loop)
-        var low = loop[0].y
-        var high = loop[0].y
-        for p in loop:
-            low = min(low, p.y)
-            high = max(high, p.y)
-        self.low = low
-        self.height = max(height, (high - low) / Float64(n))
-        var count = Int((high - low) / self.height) + 1
-        self.rows = List[List[Int]](capacity=count)
-        for _ in range(count):
-            self.rows.append(List[Int]())
-        for i in range(n):
-            var a = loop[i].y
-            var b = loop[(i + 1) % n].y
-            for k in range(self.row(min(a, b)), self.row(max(a, b)) + 1):
-                self.rows[k].append(i)
-
-    def row(self, y: Float64) -> Int:
-        """The row that holds `y`, the nearest one if it is outside them
-        all."""
-        var k = Int((y - self.low) / self.height)
-        return min(max(k, 0), len(self.rows) - 1)
-
-    def all_clear(
-        self, points: List[Point], loop: List[Point], distance: Float64
-    ) -> Bool:
-        """Whether every one of `points` lies at least `distance` from every
-        edge of `loop`."""
-        var n = len(loop)
-        var limit = distance * distance
-        for p in points:
-            for k in range(
-                self.row(p.y - distance), self.row(p.y + distance) + 1
-            ):
-                for i in self.rows[k]:
-                    var d2 = _segment_distance_squared(
-                        p, loop[i], loop[(i + 1) % n]
-                    )
-                    if d2 < limit:
-                        return False
-        return True
-
-
-def _lines_cross(p: Point, u: Vector, q: Point, v: Vector) -> Optional[Point]:
-    """Where the line through `p` along `u` crosses the one through `q`
-    along `v`; None where they run side by side."""
-    var across = u.x * v.y - u.y * v.x
-    if across == 0.0:
-        return None
-    var w = q - p
-    return p + u * ((w.x * v.y - w.y * v.x) / across)
-
-
-@fieldwise_init
-struct _Segment(Copyable, ImplicitlyCopyable, Movable):
-    """One edge of a loop, for `_loops_meet`: its ends, its lowest y, and
-    where it lies along which loop."""
-
-    var a: Point
-    var b: Point
     var low: Float64
     var high: Float64
-    var loop: Int
-    var index: Int
+
+    def __init__(out self, edge: Int, low: Float64):
+        self.edge = edge
+        self.low = low
+        self.high = low
+
+    def middle(self) -> Float64:
+        return 0.5 * (self.low + self.high)
 
 
-def _loops_meet(loops: List[List[Point]]) -> Bool:
-    """Whether any two edges of the closed `loops` that don't follow one
-    another touch or cross. Edges are taken in order of their lowest point,
-    so each is compared only with those whose height overlaps it."""
-    var segments = List[_Segment]()
-    for k in range(len(loops)):
-        ref loop = loops[k]
-        var n = len(loop)
-        for i in range(n):
-            var a = loop[i]
-            var b = loop[(i + 1) % n]
-            segments.append(_Segment(a, b, min(a.y, b.y), max(a.y, b.y), k, i))
-
-    sort(segments, lambda (s, t): s.low < t.low)
-    for x in range(len(segments)):
-        ref s = segments[x]
-        for z in range(x + 1, len(segments)):
-            ref t = segments[z]
-            if t.low > s.high:
-                break
-            if s.loop == t.loop:
-                var gap = abs(s.index - t.index)
-                if gap <= 1 or gap == len(loops[s.loop]) - 1:
-                    continue
-            if _segments_meet(s.a, s.b, t.a, t.b):
-                return True
-    return False
-
-
-def _segments_meet(a: Point, b: Point, c: Point, d: Point) -> Bool:
-    """Whether segments `a`-`b` and `c`-`d` share a point, ends included."""
-    var d1 = _orient(c, d, a)
-    var d2 = _orient(c, d, b)
-    var d3 = _orient(a, b, c)
-    var d4 = _orient(a, b, d)
-    if ((d1 > 0.0) != (d2 > 0.0) or d1 == 0.0 or d2 == 0.0) and (
-        (d3 > 0.0) != (d4 > 0.0) or d3 == 0.0 or d4 == 0.0
-    ):
-        # Opposite sides both ways, or one on the other's line: they meet
-        # unless all four lie on one line apart.
-        if d1 == 0.0 and d2 == 0.0 and d3 == 0.0 and d4 == 0.0:
-            return max(min(a.x, b.x), min(c.x, d.x)) <= min(
-                max(a.x, b.x), max(c.x, d.x)
-            ) and max(min(a.y, b.y), min(c.y, d.y)) <= min(
-                max(a.y, b.y), max(c.y, d.y)
-            )
-        return True
-    return False
-
-
-def _orient(a: Point, b: Point, c: Point) -> Float64:
-    """Twice the signed area of the triangle `a`, `b`, `c`: positive where
-    it turns counter-clockwise."""
-    return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
-
-
-def _add_loop(mut edges: List[_Edge], points: List[Point], layer: Int):
-    """Every edge of the closed loop through `points`, level ones left out:
-    they never cross a slab, so they never change a count."""
-    var n = len(points)
-    for i in range(n):
-        var a = points[i]
-        var b = points[(i + 1) % n]
-        if a.y < b.y:
-            edges.append(_Edge(a.x, a.y, b.x, b.y, 1, layer))
-        elif a.y > b.y:
-            edges.append(_Edge(b.x, b.y, a.x, a.y, -1, layer))
-
-
-def _ends(lines: List[Line]) -> List[Point]:
-    """Every end of `lines`, once."""
-    var ends = List[Point]()
-    for l in lines:
-        for p in [l.start, l.end]:
-            if p not in ends:
-                ends.append(p)
-    return ends^
-
-
-def _add_band(
-    mut edges: List[_Edge],
-    lines: List[Line],
-    ends: List[Point],
-    d: Float64,
-    sf: Float64,
-    layer: Int,
+def _order_slab(
+    edges: List[_Edge],
+    mut active: List[_Active],
+    y_lo: Float64,
+    mut y_hi: Float64,
 ):
-    """The pieces of the band within `d` of `lines`: a rectangle along
-    each and a disc at each of `ends`, each wound counter-clockwise so the
-    band's count is how many cover a point."""
-    var segments = circle_segments(d * sf)
-    var disc = List[Point](capacity=segments)
-    for a in ends:
-        disc.clear()
-        for k in range(segments):
-            var angle = TAU * Float64(k) / Float64(segments)
-            disc.append(Point(a.x + d * cos(angle), a.y + d * sin(angle)))
-        _add_loop(edges, disc, layer)
-    for l in lines:
-        var a = l.start
-        var b = l.end
-        var dx = b.x - a.x
-        var dy = b.y - a.y
-        var length = sqrt(dx * dx + dy * dy)
-        if length == 0.0:
-            continue
-        # The normal to the right of a → b, so the rectangle below runs
-        # counter-clockwise.
-        var nx = dy / length * d
-        var ny = -dx / length * d
-        var rectangle: List[Point] = [
-            Point(a.x + nx, a.y + ny),
-            Point(b.x + nx, b.y + ny),
-            Point(b.x - nx, b.y - ny),
-            Point(a.x - nx, a.y - ny),
-        ]
-        _add_loop(edges, rectangle, layer)
-
-
-@fieldwise_init
-struct _End(Copyable, ImplicitlyCopyable, Movable):
-    """A point and a number sorted with it."""
-
-    var point: Point
-    var number: Int
-
-
-@fieldwise_init
-struct _Run(Copyable, ImplicitlyCopyable, Movable):
-    """The ends from `start` up to `stop` in a sorted list, all one point;
-    `number` is the first one's."""
-
-    var start: Int
-    var stop: Int
-    var number: Int
-
-
-@fieldwise_init
-struct _RimCorner(Copyable, ImplicitlyCopyable, Movable):
-    """Where two rim pieces meet, seen from the corner: `a` and `b` are the
-    unit directions along them, `inside_between` whether the polygon fills
-    the narrower wedge between them. `known` is false where the corner is
-    not two pieces meeting at an angle, and it takes a whole disc."""
-
-    var position: Point
-    var a: Vector
-    var b: Vector
-    var inside_between: Bool
-    var known: Bool
-
-
-def _rim_corners(
-    rim: List[Line], shape: _Rings, bands: _Bands
-) -> List[_RimCorner]:
-    """Every end of `rim`, with how the polygon lies about it, in the order
-    the ends first appear along `rim`. The ends are sorted to find the
-    pieces meeting at each, so a rim of many pieces costs little more than
-    sorting them."""
-    # Each piece's start then end, numbered 2 * piece and 2 * piece + 1,
-    # sorted by place and then number, so the pieces meeting at an end sit
-    # together in the rim's order.
-    var ends = List[_End](capacity=2 * len(rim))
-    for i in range(len(rim)):
-        ends.append(_End(rim[i].start, 2 * i))
-        ends.append(_End(rim[i].end, 2 * i + 1))
-
-    def before(a: _End, b: _End) -> Bool:
-        if a.point.x != b.point.x:
-            return a.point.x < b.point.x
-        if a.point.y != b.point.y:
-            return a.point.y < b.point.y
-        return a.number < b.number
-
-    sort(ends, before)
-    # The runs of equal ends, in the order each first appears.
-    var runs = List[_Run]()
-    var first = 0
-    for k in range(1, len(ends) + 1):
-        if k == len(ends) or ends[k].point != ends[first].point:
-            runs.append(_Run(first, k, ends[first].number))
-            first = k
-
-    sort(runs, lambda (a, b): a.number < b.number)
-    var corners = List[_RimCorner](capacity=len(runs))
-    for run in runs:
-        var p = ends[run.start].point
-        var directions = List[Vector]()
-        var shortest = Float64.max
-        var last_piece = -1
-        for k in range(run.start, run.stop):
-            # A piece with both ends here counts once, by its start, as a
-            # scan along the rim would find it.
-            var piece = ends[k].number // 2
-            if piece == last_piece:
-                continue
-            last_piece = piece
-            ref l = rim[piece]
-            directions.append((l.end if l.start == p else l.start) - p)
-            shortest = min(
-                shortest, directions[len(directions) - 1].magnitude()
-            )
-        var none = Vector(0.0, 0.0)
-        if len(directions) != 2 or shortest <= 0.0:
-            corners.append(_RimCorner(p, none, none, False, False))
-            continue
-        var a = directions[0].normalize()
-        var b = directions[1].normalize()
-        var between = a + b
-        if between.magnitude() < 1e-9:
-            # Straight on: the rectangles meet flush on both sides.
-            corners.append(_RimCorner(p, a, b, False, True))
-            continue
-        if (a - b).magnitude() < 1e-9:
-            # Doubled straight back, as at a flat polygon's end or a
-            # spike's tip: the join turns right round the end, on the side
-            # of whatever lies beyond it, as if the polygon filled the
-            # wedge between the pieces whenever it leaves that side empty.
-            var beyond = p - a * (shortest * 1e-4)
-            corners.append(
-                _RimCorner(
-                    p,
-                    a,
-                    b,
-                    not _contains_point_near(shape, bands, beyond),
-                    True,
-                )
-            )
-            continue
-        var probe = p + between.normalize() * (shortest * 1e-4)
-        corners.append(
-            _RimCorner(p, a, b, _contains_point_near(shape, bands, probe), True)
-        )
-    return corners^
-
-
-def _add_rim_band(
-    mut edges: List[_Edge],
-    shape: _Rings,
-    bands: _Bands,
-    rim: List[Line],
-    corners: List[_RimCorner],
-    d: Float64,
-    outside: Bool,
-    join: StrokeJoin,
-    sf: Float64,
-    layer: Int,
-):
-    """The band within `d` of the rim, exact on one side of it (outside
-    the polygon if `outside`, else inside), its corners turned by `join`,
-    and nowhere else that matters: along each piece the half of its
-    rectangle on that side, and at each corner nothing, the join's wedge,
-    or (where unknown) a whole disc."""
-    var ends = List[Point]()
-    for corner in corners:
-        if not corner.known:
-            ends.append(corner.position)
-    # Whole discs where a corner is unknown.
-    _add_band(edges, List[Line](), ends, d, sf, layer)
-    # Along each piece, the half of its rectangle on the side.
-    for l in rim:
-        var along = l.end - l.start
-        var length = along.magnitude()
-        if length == 0.0:
-            continue
-        var n = Vector(along.y, -along.x) * (d / length)
-        var middle = l.start + along * 0.5
-        var probe = middle + n * (1e-4 * min(length, d) / d)
-        if _contains_point_near(shape, bands, probe) == outside:
-            n = -n
-        var half: List[Point] = [l.start, l.end, l.end + n, l.start + n]
-        if _signed_area2(half) < 0.0:
-            half.reverse()
-        _add_loop(edges, half, layer)
-    var segments = circle_segments(d * sf)
-    var tolerance = FLATTEN_TOLERANCE_PX / sf
-    for corner in corners:
-        if not corner.known:
-            continue
-        var between = corner.a + corner.b
-        # The side fills the narrower wedge: covered by the rectangles.
-        if between.magnitude() < 1e-9 or corner.inside_between != outside:
-            continue
-        # Normals turned away from the other piece, into the wider wedge.
-        var na = Vector(-corner.a.y, corner.a.x)
-        if na.dot(corner.b) > 0.0:
-            na = -na
-        var nb = Vector(-corner.b.y, corner.b.x)
-        if nb.dot(corner.a) > 0.0:
-            nb = -nb
-        if (corner.a - corner.b).magnitude() < 1e-9:
-            # Doubled back, the pieces lie on top of each other: their
-            # normals point either side of them.
-            nb = -na
-        # The wedge between the two half rectangles, closed by the join:
-        # the stroke turning round the corner, away from both pieces.
-        var p = corner.position
-        var edge = join_corner(
-            p, na, nb, -between, d, join, tolerance, segments
-        )
-        var piece = List[Point](capacity=len(edge) + 3)
-        piece.append(p)
-        if len(edge) == 1:
-            piece.append(p + na * d)
-            piece.append(edge[0])
-            piece.append(p + nb * d)
-        else:
-            for q in edge:
-                piece.append(q)
-        # Wound counter-clockwise, like every band piece.
-        if _signed_area2(piece) < 0.0:
-            piece.reverse()
-        _add_loop(edges, piece, layer)
-
-
-def _signed_area2(points: List[Point]) -> Float64:
-    var n = len(points)
-    var sum = 0.0
-    for i in range(n):
-        var a = points[i]
-        var b = points[(i + 1) % n]
-        sum += a.x * b.y - b.x * a.y
-    return sum
+    """Put `active` in order across the slab from `y_lo`, and bring `y_hi` down
+    to the lowest crossing in it. Edges crossing inside the slab leave some
+    neighbours in its middle's order crossing there too, so only neighbours
+    are searched, the slab cut down until none do."""
+    while True:
+        for ref a in active:
+            a.high = edges[a.edge].x_at(y_hi)
+        # Insertion: neighbouring slabs mostly agree.
+        for i in range(1, len(active)):
+            var a = active[i]
+            var j = i
+            while j > 0 and active[j - 1].middle() > a.middle():
+                active[j] = active[j - 1]
+                j -= 1
+            if j != i:
+                active[j] = a
+        # Neighbours cross in the slab only if their order flips between its
+        # middle and one of its ends.
+        var lowest = y_hi
+        for i in range(len(active) - 1):
+            ref a = active[i]
+            ref b = active[i + 1]
+            if a.low > b.low or a.high > b.high:
+                var y = _crossing(edges[a.edge], edges[b.edge])
+                if y > y_lo and y < lowest:
+                    lowest = y
+        if lowest == y_hi:
+            return
+        y_hi = lowest
 
 
 def _crossing(p: _Edge, q: _Edge) -> Float64:
@@ -1385,25 +327,442 @@ def _crossing(p: _Edge, q: _Edge) -> Float64:
     return nan[DType.float64]()
 
 
-def _sort_by(mut edges: List[_Edge], mut keys: List[Float64]):
-    """Sort `edges` by `keys`, in step. Insertion: a slab holds few edges,
-    and neighbouring slabs mostly agree."""
-    for i in range(1, len(keys)):
-        var key = keys[i]
-        var edge = edges[i]
-        var j = i
-        while j > 0 and keys[j - 1] > key:
-            keys[j] = keys[j - 1]
-            edges[j] = edges[j - 1]
-            j -= 1
-        keys[j] = key
-        edges[j] = edge
-
-
-def _append_quad(
-    mut corners: List[Point], a: Point, b: Point, c: Point, d: Point
+def _add_slab(
+    mut out: Pieces,
+    edges: List[_Edge],
+    active: List[_Active],
+    rule: _Rule,
+    y_lo: Float64,
+    y_hi: Float64,
+    m: Transform,
 ):
-    corners.append(a)
-    corners.append(b)
-    corners.append(c)
-    corners.append(d)
+    """Tile the slab from `y_lo` to `y_hi`. Walk in from the left, where every
+    count is zero. The stretch after an edge runs to the next one, and runs of
+    one class merge. A stretch with no width (two layers' edges along one line,
+    two pieces meeting at a corner) paints nothing, so it changes no run."""
+    var counts = Array[Int, 4](fill=0)
+    var run_class = _NOTHING
+    var run_start = 0
+    for i in range(len(active)):
+        ref edge = edges[active[i].edge]
+        counts[edge.layer] -= edge.sign
+        if i + 1 < len(active):
+            var here = active[i].middle()
+            if active[i + 1].middle() - here <= 1e-9 * (1.0 + abs(here)):
+                continue
+        var cls = rule.classify(counts)
+        if cls == run_class:
+            continue
+        if run_class != _NOTHING:
+            ref left = edges[active[run_start].edge]
+            ref quads = (
+                out.fill_quads if run_class == _FILL else out.stroke_quads
+            )
+            # Counter-clockwise from its lower left.
+            quads.append(m._apply_xy(left.x_at(y_lo), y_lo))
+            quads.append(m._apply_xy(edge.x_at(y_lo), y_lo))
+            quads.append(m._apply_xy(edge.x_at(y_hi), y_hi))
+            quads.append(m._apply_xy(left.x_at(y_hi), y_hi))
+        run_class = cls
+        run_start = i
+
+
+# ===----------------------------------------------------------------------=== #
+# The outlines
+# ===----------------------------------------------------------------------=== #
+
+
+struct _Rim(Movable):
+    """The pieces of a polygon's rim, each with the inside on its left, and
+    which follows which round its corners."""
+
+    var pieces: List[Line]
+    var after_outside: List[Int]
+    """For each piece, the one that leaves its end with nothing but outside
+    between them, or -1."""
+    var after_inside: List[Int]
+    """The one that leaves its end with nothing but inside between them, or
+    -1: the same piece, but where the polygon touches itself at a point."""
+
+    def __init__(out self, var loop: List[Line]):
+        """The rim that is the closed `loop`, which doesn't meet itself."""
+        self.pieces = loop^
+        var n = len(self.pieces)
+        self.after_outside = List[Int](capacity=n)
+        for i in range(n):
+            self.after_outside.append((i + 1) % n)
+        self.after_inside = self.after_outside.copy()
+
+    def __init__(out self, rim: List[Line], bare: List[Line]):
+        """The rim of any polygon, from its `rim` pieces and `bare` lines."""
+        var all = rim.copy()
+        for line in bare:
+            # Its outline runs along it and back.
+            all.append(line)
+            all.append(Line(line.end, line.start))
+        # A piece that repeats another, as where two loops share an edge, adds
+        # nothing.
+        sort(all, _comes_before)
+        self.pieces = List[Line](capacity=len(all))
+        for piece in all:
+            var n = len(self.pieces)
+            if n == 0 or self.pieces[n - 1] != piece:
+                self.pieces.append(piece)
+        self.after_outside = List[Int](length=len(self.pieces), fill=-1)
+        self.after_inside = List[Int](length=len(self.pieces), fill=-1)
+
+        var rays = List[_Ray](capacity=2 * len(self.pieces))
+        for i in range(len(self.pieces)):
+            var piece = self.pieces[i]
+            rays.append(_Ray(piece.start, piece.end - piece.start, i, True))
+            rays.append(_Ray(piece.end, piece.start - piece.end, i, False))
+        sort(rays, _Ray.comes_before)
+        var first = 0
+        for k in range(1, len(rays) + 1):
+            if k < len(rays) and rays[k].corner == rays[first].corner:
+                continue
+            # Counter-clockwise round the corner, the inside comes after each
+            # piece leaving it, and the outside after each one arriving.
+            for i in range(first, k):
+                ref ray = rays[i]
+                ref next = rays[i + 1 if i + 1 < k else first]
+                if ray.leaves and not next.leaves:
+                    self.after_inside[next.piece] = ray.piece
+                elif next.leaves and not ray.leaves:
+                    self.after_outside[ray.piece] = next.piece
+            first = k
+
+
+@fieldwise_init
+struct _Ray(ImplicitlyCopyable, Movable):
+    """A rim piece as seen from the corner at one of its ends."""
+
+    var corner: Point
+    var angle: Float64
+    var piece: Int
+    var leaves: Bool
+    """Whether the piece starts at the corner, rather than ending there."""
+
+    def __init__(
+        out self, corner: Point, towards: Vector, piece: Int, leaves: Bool
+    ):
+        self.corner = corner
+        self.angle = atan2(towards.y, towards.x)
+        self.piece = piece
+        self.leaves = leaves
+
+    @staticmethod
+    def comes_before(a: Self, b: Self) -> Bool:
+        """Whether `a` is sorted before `b`: by corner, and then
+        counter-clockwise round it. Of a bare line's two sides the one that
+        leaves comes first, so that the inside between them has no width."""
+        if a.corner != b.corner:
+            return _is_before(a.corner, b.corner)
+        if a.angle != b.angle:
+            return a.angle < b.angle
+        return a.leaves and not b.leaves
+
+
+def _is_before(a: Point, b: Point) -> Bool:
+    return a.x < b.x or (a.x == b.x and a.y < b.y)
+
+
+def _comes_before(a: Line, b: Line) -> Bool:
+    if a.start != b.start:
+        return _is_before(a.start, b.start)
+    return _is_before(a.end, b.end)
+
+
+def _simple_rim(loops: List[List[Point]]) -> Optional[_Rim]:
+    """The rim of a polygon of one loop that doesn't meet itself, which is that
+    loop, without cutting its edges; or none for any other."""
+    if len(loops) != 1:
+        return None
+    var points = List[Point](capacity=len(loops[0]))
+    for p in loops[0]:
+        if len(points) == 0 or points[len(points) - 1] != p:
+            points.append(p)
+    if len(points) > 1 and points[0] == points[len(points) - 1]:
+        _ = points.pop()
+    if len(points) < 3:
+        return None
+    if _signed_area2(points) < 0.0:
+        points.reverse()
+    var n = len(points)
+    var edges = List[Line](capacity=n)
+    for i in range(n):
+        edges.append(Line(points[i], points[(i + 1) % n]))
+    if _meets_itself(edges):
+        return None
+    return _Rim(edges^)
+
+
+def _meets_itself(loop: List[Line]) -> Bool:
+    """Whether two edges of the closed `loop` touch or cross, but for each
+    meeting the next at their corner."""
+    var n = len(loop)
+    var lo = loop[0].start
+    var hi = lo
+    for i in range(n):
+        var d = loop[i].end - loop[i].start
+        var next = loop[(i + 1) % n].end - loop[(i + 1) % n].start
+        if d.cross(next) == 0.0 and d.dot(next) < 0.0:
+            # It turns straight back along itself.
+            return True
+        var p = loop[i].start
+        lo = Point(min(lo.x, p.x), min(lo.y, p.y))
+        hi = Point(max(hi.x, p.x), max(hi.y, p.y))
+    # Edges are taken in order along the longer side of the box round them, so
+    # each is compared only with those it could reach.
+    var wide = hi.x - lo.x > hi.y - lo.y
+    var spans = List[_Span](capacity=n)
+    for i in range(n):
+        var a = loop[i].start.x if wide else loop[i].start.y
+        var b = loop[i].end.x if wide else loop[i].end.y
+        spans.append(_Span(min(a, b), max(a, b), i))
+    sort(spans, lambda (a, b): a.low < b.low)
+    for k in range(n):
+        for j in range(k + 1, n):
+            if spans[j].low > spans[k].high:
+                break
+            var gap = abs(spans[k].edge - spans[j].edge)
+            if gap == 1 or gap == n - 1:
+                continue
+            if loop[spans[k].edge].intersects(loop[spans[j].edge]):
+                return True
+    return False
+
+
+@fieldwise_init
+struct _Span(ImplicitlyCopyable, Movable):
+    """How far an edge reaches along one axis."""
+
+    var low: Float64
+    var high: Float64
+    var edge: Int
+
+
+def _add_offset(
+    mut steps: List[_OutlineStep],
+    rim: _Rim,
+    d: Float64,
+    join: StrokeJoin,
+    sf: Float64,
+    layer: Int,
+):
+    """Add the outline of the polygon with `rim` moved out by `d`, or in if it
+    is negative, its corners turned by `join`: `layer`'s winding is above zero
+    exactly inside it, as the module describes."""
+    var side = 1.0 if d > 0.0 else -1.0
+    var distance = abs(d)
+    var segments = circle_segments(distance * sf)
+    var tolerance = FLATTEN_TOLERANCE_PX / sf
+    var n = len(rim.pieces)
+    ref after = rim.after_outside if d > 0.0 else rim.after_inside
+    var before = List[Int](length=n, fill=-1)
+    var directions = List[Vector](capacity=n)
+    var normals = List[Vector](capacity=n)
+    var lengths = List[Float64](capacity=n)
+    for i in range(n):
+        var direction = rim.pieces[i].end - rim.pieces[i].start
+        var length = direction.magnitude()
+        direction /= length
+        directions.append(direction)
+        # The outside is on the piece's right.
+        normals.append(Vector(direction.y, -direction.x) * side)
+        lengths.append(length)
+        if after[i] >= 0:
+            before[after[i]] = i
+
+    # The corner at the end of each piece: how far along the piece the moved
+    # ones meet for each unit moved, or -1 where they part or none follows.
+    var slants = List[Float64](capacity=n)
+    for i in range(n):
+        var j = after[i]
+        if j < 0:
+            slants.append(-1.0)
+            continue
+        var turn = directions[i].cross(directions[j])
+        var along = directions[i].dot(directions[j])
+        # Straight back, as round the end of a bare line, they part outside.
+        var straight_back = turn == 0.0 and along < 0.0
+        if turn * side > 0.0 or (straight_back and d > 0.0):
+            slants.append(-1.0)
+        elif straight_back:
+            slants.append(Float64.max)
+        elif along > 0.0:
+            # The tangent of half the turn, worked out whichever way doesn't
+            # take one number from another close to it.
+            slants.append(abs(turn) / (1.0 + along))
+        else:
+            slants.append((1.0 - along) / abs(turn))
+
+    # Each strip's far side, from its start to its end.
+    var strips = List[_Strip](capacity=n)
+    for i in range(n):
+        var piece = rim.pieces[i]
+        var normal = normals[i]
+        var strip = _Strip(
+            piece.start + normal * distance, piece.end + normal * distance
+        )
+        var last = before[i]
+        var next = after[i]
+        var at_start = slants[last] if last >= 0 else -1.0
+        var at_end = slants[i]
+        var total = max(at_start, 0.0) + max(at_end, 0.0)
+        var height = distance
+        if total * distance > lengths[i]:
+            height = lengths[i] / total
+        # The lines to where the pieces meet cut the strip while they reach no
+        # further along it than the next piece is long.
+        var cut_start = at_start >= 0.0 and at_start * height <= lengths[last]
+        var cut_end = at_end >= 0.0 and at_end * height <= lengths[next]
+        if height < distance:
+            # They cross before the far side: all of it is cut away, or where
+            # only one can cut, nothing.
+            if cut_start and cut_end:
+                var tip = (
+                    piece.start
+                    + directions[i] * (at_start * height)
+                    + normal * height
+                )
+                strip = _Strip(tip, tip)
+                strip.start_cut = True
+                strip.end_cut = True
+        else:
+            if cut_start:
+                strip.start = _meeting(
+                    piece.start, normals[last], normal, distance
+                )
+                strip.start_cut = True
+            if cut_end:
+                strip.end = _meeting(piece.end, normal, normals[next], distance)
+                strip.end_cut = True
+        strips.append(strip)
+
+    for i in range(n):
+        var p = rim.pieces[i].end
+        var j = after[i]
+        if j < 0:
+            steps.append(_OutlineStep(strips[i].end, p, layer))
+        elif slants[i] < 0.0:
+            var corner = join_corner(
+                p,
+                normals[i],
+                normals[j],
+                directions[i],
+                distance,
+                join,
+                tolerance,
+                segments,
+            )
+            strips[i].end = corner[0]
+            strips[j].start = corner[len(corner) - 1]
+            for k in range(len(corner) - 1):
+                steps.append(_OutlineStep(corner[k], corner[k + 1], layer))
+        elif strips[i].end_cut and strips[j].start_cut:
+            # Both sides lie along the one line from the corner.
+            if strips[i].end != strips[j].start:
+                steps.append(
+                    _OutlineStep(strips[i].end, strips[j].start, layer)
+                )
+        else:
+            steps.append(_OutlineStep(strips[i].end, p, layer))
+            steps.append(_OutlineStep(p, strips[j].start, layer))
+    for i in range(n):
+        if before[i] < 0:
+            var start = rim.pieces[i].start
+            steps.append(_OutlineStep(start, strips[i].start, layer))
+        if strips[i].start != strips[i].end:
+            steps.append(_OutlineStep(strips[i].start, strips[i].end, layer))
+
+
+struct _Strip(ImplicitlyCopyable, Movable):
+    """The far side of the strip between a piece of the rim and where it is
+    moved to, and whether the strip is cut at each end by the line from the
+    corner there to where the pieces either side of it meet."""
+
+    var start: Point
+    var end: Point
+    var start_cut: Bool
+    var end_cut: Bool
+
+    def __init__(out self, start: Point, end: Point):
+        self.start = start
+        self.end = end
+        self.start_cut = False
+        self.end_cut = False
+
+
+def _meeting(p: Point, a: Vector, b: Vector, distance: Float64) -> Point:
+    """Where the pieces either side of the corner `p`, with unit normals `a`
+    and `b`, meet once moved `distance` along them."""
+    return p + (a + b) * (distance / (1.0 + a.dot(b)))
+
+
+def _whole(seams: List[Line]) -> List[Line]:
+    """`seams` with each run of pieces along one edge made one again, so an
+    edge that many others cross is one line to band rather than many."""
+    var whole = List[Line]()
+    for seam in seams:
+        var n = len(whole)
+        if n > 0 and whole[n - 1].end == seam.start:
+            var a = whole[n - 1].end - whole[n - 1].start
+            var b = seam.end - seam.start
+            var length = a.magnitude() * b.magnitude()
+            if abs(a.cross(b)) <= 1e-9 * length and a.dot(b) > 0.0:
+                whole[n - 1] = Line(whole[n - 1].start, seam.end)
+                continue
+        whole.append(seam)
+    return whole^
+
+
+def _add_band(
+    mut steps: List[_OutlineStep],
+    lines: List[Line],
+    d: Float64,
+    sf: Float64,
+    layer: Int,
+):
+    """Add the outlines of what lies within `d` of `lines`: a rectangle along
+    each and a disc at each end, each wound counter-clockwise so `layer`'s
+    winding is how many cover a point."""
+    var ends = List[Point](capacity=2 * len(lines))
+    for line in lines:
+        ends.append(line.start)
+        ends.append(line.end)
+        var along = line.end - line.start
+        var n = Vector(along.y, -along.x) * (d / along.magnitude())
+        _add_loop(
+            steps,
+            [line.start + n, line.end + n, line.end - n, line.start - n],
+            layer,
+        )
+    sort(ends, _is_before)
+    var segments = circle_segments(d * sf)
+    var disc = List[Point](capacity=segments)
+    for i in range(len(ends)):
+        if i > 0 and ends[i] == ends[i - 1]:
+            continue
+        disc.clear()
+        for k in range(segments):
+            var angle = TAU * Float64(k) / Float64(segments)
+            disc.append(ends[i] + Vector(cos(angle), sin(angle)) * d)
+        _add_loop(steps, disc, layer)
+
+
+def _add_loop(mut steps: List[_OutlineStep], points: List[Point], layer: Int):
+    """Add every step of the closed loop through `points`."""
+    var n = len(points)
+    for i in range(n):
+        steps.append(_OutlineStep(points[i], points[(i + 1) % n], layer))
+
+
+def _signed_area2(points: List[Point]) -> Float64:
+    var n = len(points)
+    var sum = 0.0
+    for i in range(n):
+        var a = points[i]
+        var b = points[(i + 1) % n]
+        sum += a.x * b.y - b.x * a.y
+    return sum
