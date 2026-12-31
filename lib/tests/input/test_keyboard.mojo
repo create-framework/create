@@ -45,6 +45,59 @@ def test_key_from_name() raises -> None:
     assert_false(Key.from_name(""))
 
 
+def test_less_common_keys_have_names() raises -> None:
+    # Each name with SDL's scancode for it.
+    var keys: List[Tuple[String, Int]] = [
+        ("PRINT_SCREEN", 70),
+        ("SCROLL_LOCK", 71),
+        ("PAUSE", 72),
+        ("NUM_LOCK", 83),
+        ("NUMPAD_DIVIDE", 84),
+        ("NUMPAD_MULTIPLY", 85),
+        ("NUMPAD_MINUS", 86),
+        ("NUMPAD_PLUS", 87),
+        ("NUMPAD_ENTER", 88),
+        ("NUMPAD_ONE", 89),
+        ("NUMPAD_TWO", 90),
+        ("NUMPAD_THREE", 91),
+        ("NUMPAD_FOUR", 92),
+        ("NUMPAD_FIVE", 93),
+        ("NUMPAD_SIX", 94),
+        ("NUMPAD_SEVEN", 95),
+        ("NUMPAD_EIGHT", 96),
+        ("NUMPAD_NINE", 97),
+        ("NUMPAD_ZERO", 98),
+        ("NUMPAD_PERIOD", 99),
+        ("NON_US_BACKSLASH", 100),
+        ("MENU", 101),
+        ("NUMPAD_EQUALS", 103),
+        ("F13", 104),
+        ("F14", 105),
+        ("F15", 106),
+        ("F16", 107),
+        ("F17", 108),
+        ("F18", 109),
+        ("F19", 110),
+        ("F20", 111),
+        ("F21", 112),
+        ("F22", 113),
+        ("F23", 114),
+        ("F24", 115),
+    ]
+    for entry in keys:
+        assert_equal(Key.from_name(entry[0]).value(), Key(entry[1]))
+        assert_equal(String(Key(entry[1])), "Key." + entry[0])
+
+
+def test_numpad_keys_are_apart_from_the_main_keyboard() raises -> None:
+    var input = Input()
+    input._keyboard._held.set(Key.NUMPAD_ENTER)
+    assert_true(input.is_pressed(Key.NUMPAD_ENTER))
+    assert_false(input.is_pressed(Key.ENTER))
+    assert_equal(Key.from_name("8").value(), Key.EIGHT)
+    assert_equal(Key.from_name("numpad_eight").value(), Key.NUMPAD_EIGHT)
+
+
 def test_no_keys_down_initially() raises -> None:
     var input = Input()
     assert_equal(input.is_pressed(Key(65)), False)

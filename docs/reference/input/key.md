@@ -73,6 +73,23 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 - `F10 = Key(Int(67))`
 - `F11 = Key(Int(68))`
 - `F12 = Key(Int(69))`
+- `F13 = Key(Int(104))`
+- `F14 = Key(Int(105))`
+- `F15 = Key(Int(106))`
+- `F16 = Key(Int(107))`
+- `F17 = Key(Int(108))`
+- `F18 = Key(Int(109))`
+- `F19 = Key(Int(110))`
+- `F20 = Key(Int(111))`
+- `F21 = Key(Int(112))`
+- `F22 = Key(Int(113))`
+- `F23 = Key(Int(114))`
+- `F24 = Key(Int(115))`
+- `PRINT_SCREEN = Key(Int(70))`
+- `SCROLL_LOCK = Key(Int(71))`
+- `PAUSE = Key(Int(72))`
+- `NUM_LOCK = Key(Int(83))`
+- `MENU = Key(Int(101))`
 - `A = Key(Int(4))`
 - `B = Key(Int(5))`
 - `C = Key(Int(6))`
@@ -120,6 +137,24 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 - `COMMA = Key(Int(54))`
 - `PERIOD = Key(Int(55))`
 - `SLASH = Key(Int(56))`
+- `NON_US_BACKSLASH = Key(Int(100))`
+- `NUMPAD_ONE = Key(Int(89))`
+- `NUMPAD_TWO = Key(Int(90))`
+- `NUMPAD_THREE = Key(Int(91))`
+- `NUMPAD_FOUR = Key(Int(92))`
+- `NUMPAD_FIVE = Key(Int(93))`
+- `NUMPAD_SIX = Key(Int(94))`
+- `NUMPAD_SEVEN = Key(Int(95))`
+- `NUMPAD_EIGHT = Key(Int(96))`
+- `NUMPAD_NINE = Key(Int(97))`
+- `NUMPAD_ZERO = Key(Int(98))`
+- `NUMPAD_DIVIDE = Key(Int(84))`
+- `NUMPAD_MULTIPLY = Key(Int(85))`
+- `NUMPAD_MINUS = Key(Int(86))`
+- `NUMPAD_PLUS = Key(Int(87))`
+- `NUMPAD_ENTER = Key(Int(88))`
+- `NUMPAD_PERIOD = Key(Int(99))`
+- `NUMPAD_EQUALS = Key(Int(103))`
 
 ## Fields
 

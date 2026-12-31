@@ -59,6 +59,28 @@ Because a `Key` is a place on the keyboard, it never tells you which character t
 type. With [text input enabled](typing.md#enabling-text-input), read characters from
 `app.input.typed_text`. It includes the effects of Shift, the keyboard layout, and the input method.
 
+One key has no place on a US keyboard: `Key.NON_US_BACKSLASH` is the extra key between the left
+Shift and `Z` on most European keyboards.
+
+## The numeric keypad
+
+The keypad's keys have names of their own, starting with `NUMPAD_`: `Key.NUMPAD_EIGHT` is the
+keypad's 8, and `Key.EIGHT` the one above the letters. They are the same keys whether Num Lock is on
+or off, so a game can use them to move in eight directions:
+
+```mojo
+# In `update`: walk up on the keypad's 8, and up and to the right on its 9.
+var step = 200 * app.time.delta
+if app.input.is_pressed(Key.NUMPAD_EIGHT):
+    self.position = self.position + Vector(0, step)
+if app.input.is_pressed(Key.NUMPAD_NINE):
+    self.position = self.position + Vector(step, step)
+```
+
+`Key.NUMPAD_ENTER` is likewise a different key from `Key.ENTER`, so check both if either should do.
+To read a number the player types, on the keypad or the main row, use [`typed_text`](typing.md)
+instead.
+
 ## Modifier keys
 
 `Key.CTRL`, `Key.SHIFT`, `Key.ALT`, and `Key.SUPER` match the key on either side of the keyboard, so
@@ -71,10 +93,10 @@ Windows key on a PC and Command on a Mac.)
 ## Key bindings
 
 `Key.from_name(name)` turns a name into a key. The names are those of the constants, in upper or
-lower case, such as `"a"`, `"up"`, `"page_up"`, or `"left_ctrl"`, and a single character names the
-key that types it on a US keyboard, such as `"/"` or `"7"`. This lets a program keep its controls in
-a settings file the player can edit. A name that isn't a key gives `None`, so a mistyped setting can
-fall back to a default:
+lower case, such as `"a"`, `"up"`, `"page_up"`, `"left_ctrl"`, or `"numpad_eight"`, and a single
+character names the key that types it on a US keyboard, such as `"/"` or `"7"`. This lets a program
+keep its controls in a settings file the player can edit. A name that isn't a key gives `None`, so a
+mistyped setting can fall back to a default:
 
 ```mojo
 # In `__init__`: the jump key, read from a settings file, Space if it isn't a key.
