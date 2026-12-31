@@ -112,6 +112,10 @@ within a list, turn the result back into an `Int`:
 var item = self.items[Int(clamp(self.selected, 0, len(self.items) - 1))]
 ```
 
+A value of NaN, which a calculation with no answer gives, such as zero divided by zero, comes out of
+`clamp` as NaN. If the value could be NaN, check it with [`is_nan`](#maths-functions) before turning
+the result into an `Int`.
+
 ## `smoothstep`
 
 `smoothstep(edge0, edge1, x)` is like `inverse_lerp`, giving 0 at `edge0` and 1 at `edge1`, with two
