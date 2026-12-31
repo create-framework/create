@@ -75,8 +75,8 @@ struct ShadowPart(Copyable, ImplicitlyCopyable, Movable):
     An image drawn far larger than the surface has a silhouette as large, so
     only the part near the surface is blurred: what can reach it (`needed`),
     and half a surface more on every side (`around`), so that an image moving
-    a little each frame isn't blurred again for each one. An image of an
-    ordinary size is kept whole.
+    a little each frame isn't blurred again for each one. A silhouette no
+    larger than that is kept whole, wherever the image is.
     """
 
     var width: Int
@@ -94,13 +94,20 @@ struct ShadowPart(Copyable, ImplicitlyCopyable, Movable):
 
     @staticmethod
     def around(r: UprightRect, surface: PixelBox, blur: Int) -> Self:
-        """The part to blur and cache: `needed` with its margin."""
-        return Self._within(
-            r,
-            blur_source_box(surface, blur).grown(
-                surface.width() // 2, surface.height() // 2
-            ),
+        """The part to blur and cache: `needed` with its margin, or the whole
+        silhouette when its mask is no larger than that part's can be."""
+        var window = blur_source_box(surface, blur).grown(
+            surface.width() // 2, surface.height() // 2
         )
+        var whole = PixelBox(0, 0, r.width, r.height)
+        # Compared as blurred, since the blur's reach can be most of the mask
+        # of a long, thin image.
+        var reach = blur_reach(Float64(blur) / 2.0)
+        var mask = whole.grown(reach, reach)
+        var largest = window.grown(reach, reach)
+        if mask.width() * mask.height() <= largest.width() * largest.height():
+            return Self(r.width, r.height, whole)
+        return Self._within(r, window)
 
     @staticmethod
     def _within(r: UprightRect, window: PixelBox) -> Self:
@@ -118,18 +125,6 @@ struct ShadowPart(Copyable, ImplicitlyCopyable, Movable):
             and self.height == needed.height
             and self.box.contains(needed.box)
         )
-
-
-struct ImageShadow(Movable):
-    """An upright image's blurred silhouette, as `CpuReplay` caches it."""
-
-    var mask: BlurredMask
-    var part: ShadowPart
-    """What of the silhouette `mask` holds."""
-
-    def __init__(out self, var mask: BlurredMask, part: ShadowPart):
-        self.mask = mask^
-        self.part = part
 
 
 struct PlacedMask(Movable):

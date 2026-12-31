@@ -945,9 +945,9 @@ def test_a_blurred_image_shadow_softens_past_its_silhouette() raises -> None:
     assert_true(mem.pixel(94, 50).red > 0, "the blur stops at the edge")
     assert_true(mem.pixel(94, 50).red < 128)
     # Once the frame is cached, a repeat blurs nothing new.
-    assert_equal(len(backend.cpu.shadow_masks), 1)
+    assert_equal(backend.cpu.shadow_masks.count, 1)
     _blurred_image_frame(backend, mem, image)
-    assert_equal(len(backend.cpu.shadow_masks), 1)
+    assert_equal(backend.cpu.shadow_masks.count, 1)
 
 
 def test_a_huge_images_shadow_follows_it() raises -> None:
@@ -981,10 +981,11 @@ def test_a_huge_images_shadow_follows_it() raises -> None:
             assert_equal(mem.pixel(column - 16, 50).red, 255)
             if column + 16 < _W:
                 assert_equal(mem.pixel(column + 16, 50).red, 0)
-    assert_equal(len(backend.cpu.shadow_masks), 1)
-    for ref entry in backend.cpu.shadow_masks.items():
-        assert_true(entry.value[].mask.width < 400)
-        assert_true(entry.value[].mask.height < 400)
+    assert_true(backend.cpu.shadow_masks.count <= 2)
+    for ref entry in backend.cpu.shadow_masks.shadows.items():
+        for ref shadow in entry.value:
+            assert_true(shadow.mask[].width < 400)
+            assert_true(shadow.mask[].height < 400)
 
 
 def test_image_shadows_past_the_cache_limit_all_draw() raises -> None:
@@ -1016,7 +1017,9 @@ def test_image_shadows_past_the_cache_limit_all_draw() raises -> None:
         assert_true(
             mem.pixel(px, py).green > 128, String("shadow ", i, " is missing")
         )
-    assert_true(len(backend.cpu.shadow_masks) < count, "the cache didn't empty")
+    assert_true(
+        backend.cpu.shadow_masks.count < count, "the cache didn't empty"
+    )
 
 
 def test_a_blurred_shadow_turns_with_its_image() raises -> None:
@@ -1050,7 +1053,7 @@ def test_a_blurred_shadow_turns_with_its_image() raises -> None:
     assert_true(mem.pixel(90, 39).red > 128, "the top tip is missing")
     assert_true(mem.pixel(99, 41).red < 64, "the square's corner is shaded")
     # A turned image's mask isn't cached.
-    assert_equal(len(backend.cpu.shadow_masks), 0)
+    assert_equal(backend.cpu.shadow_masks.count, 0)
 
 
 def test_a_blurred_text_shadow_is_softer_than_a_hard_one() raises -> None:

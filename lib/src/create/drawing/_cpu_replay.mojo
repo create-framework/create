@@ -40,13 +40,13 @@ from ._lower import (
 from ._pieces import Pieces, fill_pieces
 from ._pixel_box import PixelBox
 from ._blur import (
-    SHADOW_MASK_LIMIT,
-    ImageShadow,
+    BlurredMask,
     PlacedMask,
     ShadowPart,
     blur_image_alpha,
     shadow_mask_key,
 )
+from ._shadow_cache import CachedShadow, ShadowCache
 from ._raster import (
     FillPaint,
     _InsetShade,
@@ -654,7 +654,7 @@ struct _Prepared(Movable):
     var shadow: Optional[PlacedMask]
     """A blurred outer shadow built for this frame alone: a turned image's,
     or a lowered shape's."""
-    var cached_shadow: Optional[ArcPointer[ImageShadow]]
+    var cached_shadow: Optional[CachedShadow[ArcPointer[BlurredMask]]]
     """An upright image's blurred outer shadow: a share of the mask in
     `CpuReplay.shadow_masks`, kept if the cache is emptied."""
     var inset_layer: Optional[PlacedSurface]
@@ -941,17 +941,15 @@ struct CpuReplay(Movable):
     var scratches: List[_Scratch]
     """A tiled replay's working memory, one for each of the pool's
     threads, kept between replays."""
-    var shadow_masks: Dict[Int, ArcPointer[ImageShadow]]
-    """Blurred image silhouettes, keyed by `shadow_mask_key`: an image's
-    shadow is blurred once per image, device size, and blur, not per frame.
-    One far larger than the surface is blurred again when it has moved past
-    the part that was kept (`ShadowPart`)."""
+    var shadow_masks: ShadowCache[ArcPointer[BlurredMask]]
+    """Upright images' blurred silhouettes, kept between replays, each of
+    which is a frame to the cache."""
 
     def __init__(out self):
         self.antialiasing = Antialiasing.OFF
         self.scratch = _Scratch()
         self.scratches = List[_Scratch]()
-        self.shadow_masks = Dict[Int, ArcPointer[ImageShadow]]()
+        self.shadow_masks = ShadowCache[ArcPointer[BlurredMask]]()
 
     def replay[
         o: Origin[mut=True]
@@ -1202,6 +1200,7 @@ struct CpuReplay(Movable):
         replay's only step that changes `self` or `res`, so every window of
         the frame can then be drawn from it in any order."""
         self.antialiasing = antialiasing
+        self.shadow_masks.begin_frame()
         var scratch = self.scratch^
         self.scratch = _Scratch()
         var rows = self._clip_rows(res, scratch, clips, s, scale, pre)
@@ -1436,27 +1435,23 @@ struct CpuReplay(Movable):
             if needed.box.is_empty():
                 return
             var key = shadow_mask_key(image.image, r.width, r.height, blur)
-            var cached = self.shadow_masks.get(key)
-            if not cached or not cached.value()[].part.serves(needed):
-                if len(self.shadow_masks) >= SHADOW_MASK_LIMIT:
-                    self.shadow_masks.clear()
+            p.cached_shadow = self.shadow_masks.find(key, needed)
+            if not p.cached_shadow:
                 var part = ShadowPart.around(r, surface, blur)
-                self.shadow_masks[key] = ArcPointer(
-                    ImageShadow(
-                        blur_image_alpha(
-                            img.pixels[].unsafe_ptr(),
-                            img.width,
-                            img.height,
-                            part,
-                            Float64(blur) / 2.0,
-                        ),
+                var made = ArcPointer(
+                    blur_image_alpha(
+                        img.pixels[].unsafe_ptr(),
+                        img.width,
+                        img.height,
                         part,
+                        Float64(blur) / 2.0,
                     )
                 )
-            p.cached_shadow = self.shadow_masks[key]
-            ref shadow = p.cached_shadow.value()[]
-            var top = r.y + shadow.part.box.y0 - shadow.mask.pad
-            p.reach((top, top + shadow.mask.height))
+                _ = self.shadow_masks.add(key, part, made)
+                p.cached_shadow = self.shadow_masks.find(key, needed)
+            ref shadow = p.cached_shadow.value()
+            var top = r.y + shadow.part.box.y0 - shadow.mask[].pad
+            p.reach((top, top + shadow.mask[].height))
         except:
             pass  # unreachable: both keys were just checked
 
@@ -2361,8 +2356,8 @@ struct CpuReplay(Movable):
             var r = upright_rect(
                 m, image.center.x, image.center.y, image.w, image.h
             )
-            ref shadow = prepared.cached_shadow.value()[]
-            ref mask = shadow.mask
+            ref shadow = prepared.cached_shadow.value()
+            ref mask = shadow.mask[]
             blit_alpha(
                 s,
                 mask.pixels.unsafe_ptr(),
