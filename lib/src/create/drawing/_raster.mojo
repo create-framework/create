@@ -59,9 +59,9 @@ def blend[
     read-back, so the common case costs no more than a raw store;
     `Color.over` owns the mixing. Any other mode goes through `_blend_lanes`.
 
-    `clipped=False` skips the clip test, for a per-pixel loop that has
-    checked once that `s` has no clip: the test alone cost an image blit
-    ~15%.
+    `clipped=False` skips the clip test, for a per-pixel loop that walks
+    only what the clip keeps (`_row_runs`), or has checked once that `s` has
+    no clip: the test alone cost an image blit ~15%.
 
     A pixel outside the surface's window of rows (`Surface._within_rows`)
     is left as it is. `windowed=False` skips that test, for a per-pixel
@@ -125,6 +125,38 @@ def _kept(c: Color, cover: Int) -> Color:
     if cover >= 255:
         return c
     return Color(c.red, c.green, c.blue, UInt8(Int(c.alpha) * cover // 255))
+
+
+@always_inline
+def _row_runs[o: Origin[mut=True]](s: Surface[o], row: Int) -> Tuple[Int, Int]:
+    """The indices, `first` to `end` exclusive, of the runs of `row` that the
+    surface's clip keeps, for `_row_run`; a surface with no clip keeps one run,
+    the whole row."""
+    if not s._clip:
+        return (0, 1)
+    ref starts = s._clip.value()[].starts
+    return (starts[row], starts[row + 1])
+
+
+@always_inline
+def _row_run[
+    o: Origin[mut=True]
+](s: Surface[o], k: Int, col_lo: Int, col_hi: Int) -> Tuple[Int, Int, Int]:
+    """Run `k` of those `_row_runs` gives, cut to columns `[col_lo, col_hi)`:
+    its first column, the one past its last, and how much of its pixels the
+    clip keeps, 255 for all. The last is no more than the first when nothing
+    of it is left.
+
+    A blit walks a row through these, so it tests the clip once a run rather
+    than once a pixel, and composites four pixels at a time inside each."""
+    if not s._clip:
+        return (col_lo, col_hi, 255)
+    ref rows = s._clip.value()[]
+    return (
+        max(col_lo, rows.spans[2 * k]),
+        min(col_hi, rows.spans[2 * k + 1]),
+        rows.covers[k],
+    )
 
 
 @always_inline
@@ -1169,7 +1201,7 @@ def _shaded_texels(
     tint: Color,
     recolored: Bool,
 ) -> SIMD[DType.uint16, 16]:
-    """Four texels as `_blit_image_mapped` paints a pixel wholly inside the
+    """Four texels as `blit_image_mapped` paints a pixel wholly inside the
     image, as lanes: in the silhouette's colour (`_silhouette`), or
     multiplied by the tint (`_tinted`), each bit for bit."""
     var texels = bytes.cast[DType.uint32]()
@@ -1307,34 +1339,8 @@ def _footprints(source: Int, device: Int) -> List[Int]:
     return spans^
 
 
-def blit_image[
-    o: Origin[mut=True], so: Origin
-](
-    s: Surface[o],
-    src: Pointer[UInt8, so],
-    sw: Int,
-    sh: Int,
-    x0: Int,
-    y0: Int,
-    dw: Int,
-    dh: Int,
-    silhouette: Optional[Color] = None,
-    tint: Color = Color.WHITE,
-):
-    """Blit the `sw` x `sh` RGBA buffer at `src` into the device rect at
-    `(x0, y0)` sized `dw` x `dh`; see `_blit_image`."""
-    if s._clip:
-        _blit_image[clipped=True](
-            s, src, sw, sh, x0, y0, dw, dh, silhouette, tint
-        )
-    else:
-        _blit_image[clipped=False](
-            s, src, sw, sh, x0, y0, dw, dh, silhouette, tint
-        )
-
-
 struct _TexelPaint(Copyable, ImplicitlyCopyable, Movable):
-    """How `_blit_image` paints a texel: tinted (`_tinted`), or as the
+    """How `blit_image` paints a texel: tinted (`_tinted`), or as the
     image's silhouette in `silhouette`'s colour (`_silhouette`), composited
     by `mode`; four texels at a time through `_composite_lanes`, or one at a
     time through `blend`, with the same result."""
@@ -1376,15 +1382,19 @@ struct _TexelPaint(Copyable, ImplicitlyCopyable, Movable):
     @always_inline
     def composite[
         o: Origin[mut=True]
-    ](self, s: Surface[o], off: Int, bytes: SIMD[DType.uint8, 16]):
+    ](self, s: Surface[o], off: Int, bytes: SIMD[DType.uint8, 16], cover: Int):
         """Paint four RGBA texels into the four pixels at byte offset
-        `off`, with no clip to test."""
+        `off`, of each of which a clip keeps `cover` (`_row_run`)."""
         # Every byte but the alphas set, so OR-ing it into four texels
         # leaves all 255 only if all four are opaque.
         var colors_set = SIMD[DType.uint8, 16](255)
         comptime for k in range(3, 16, 4):
             colors_set[k] = 0
-        if self.copies and (bytes | colors_set).reduce_and() == 255:
+        if (
+            self.copies
+            and cover == 255
+            and (bytes | colors_set).reduce_and() == 255
+        ):
             s.px.unsafe_store[width=16](offset=off, val=bytes)
             return
         var a = _alphas(bytes)
@@ -1404,30 +1414,27 @@ struct _TexelPaint(Copyable, ImplicitlyCopyable, Movable):
                 rgb = (rgb * self.tint_lanes + 127) // 255
             if self.faded:
                 a = a * UInt16(self.tint.alpha) // 255
+        if cover < 255:
+            a = a * UInt16(cover) // 255
         _composite_lanes(s.px, off, rgb, a, self.mode)
 
     @always_inline
     def composite_one[
-        o: Origin[mut=True], //, clipped: Bool
-    ](self, s: Surface[o], off: Int, bytes: SIMD[DType.uint8, 4]):
-        """Paint one RGBA texel into the pixel at byte offset `off`,
-        through `blend`: under a clip, or at the end of a row."""
+        o: Origin[mut=True]
+    ](self, s: Surface[o], off: Int, bytes: SIMD[DType.uint8, 4], cover: Int):
+        """Paint one RGBA texel into the pixel at byte offset `off`, of
+        which a clip keeps `cover`, through `blend`: at the end of a run."""
         var texel = Color(bytes[0], bytes[1], bytes[2], bytes[3])
         if texel.alpha == 0:
             return
-        blend[clipped=clipped, windowed=False](
-            s,
-            off,
-            _silhouette(
-                self.silhouette, texel.alpha
-            ) if self.silhouetted else _tinted(
-                texel, self.tint, self.recolored
-            ),
-        )
+        var c = _silhouette(
+            self.silhouette, texel.alpha
+        ) if self.silhouetted else _tinted(texel, self.tint, self.recolored)
+        blend[clipped=False, windowed=False](s, off, _kept(c, cover))
 
 
-def _blit_image[
-    o: Origin[mut=True], so: Origin, //, clipped: Bool
+def blit_image[
+    o: Origin[mut=True], so: Origin
 ](
     s: Surface[o],
     src: Pointer[UInt8, so],
@@ -1437,8 +1444,8 @@ def _blit_image[
     y0: Int,
     dw: Int,
     dh: Int,
-    silhouette: Optional[Color],
-    tint: Color,
+    silhouette: Optional[Color] = None,
+    tint: Color = Color.WHITE,
 ):
     """Blit the `sw` x `sh` RGBA buffer at `src` into the device rect at
     `(x0, y0)` sized `dw` x `dh`, every texel multiplied by `tint` (the
@@ -1470,8 +1477,11 @@ def _blit_image[
     `(col * sw) mod dw` and advances by `sw` each column, folding a `dw` back
     out (and bumping `src_col`) whenever it would overflow), so `src_col`
     equals `col * sw // dw` at every step without dividing there. One
-    division seeds `src_col`/`err` at `col_lo`, since the clipped loop may not
-    start at column 0.
+    division seeds `src_col`/`err` at the start of each run, which need not be
+    column 0.
+
+    On a clipped surface, each row is walked a run of the clip at a time
+    (`_row_run`), and each run is composited as an unclipped row is.
     """
     var W = s.width
     var sp = src
@@ -1506,34 +1516,39 @@ def _blit_image[
             y_hi = row_spans[unsafe_offset=row * 2 + 1]
         elif not one_to_one:
             src_row_off = (row * sh // dh) * sw * 4
-        var src_col = col_lo * sw // dw
-        var err = (col_lo * sw) % dw
         # Each pixel's texel, then the pixels composited four at a time
-        # (`_TexelPaint.composite`), the row's last few, and every pixel
-        # under a clip, one at a time. A 1:1 row reads its texels
-        # straight; an enlarged one walks the nearest-neighbour columns; a
-        # shrunk one averages each footprint. Each has a loop of its own,
-        # so none tests the others' cases per pixel.
-        var col = col_lo
-        if one_to_one:
-            comptime if not clipped:
-                while col + 4 <= col_hi:
+        # (`_TexelPaint.composite`), and a run's last few one at a time. A
+        # 1:1 row reads its texels straight; an enlarged one walks the
+        # nearest-neighbour columns; a shrunk one averages each footprint.
+        # Each has a loop of its own, so none tests the others' cases per
+        # pixel.
+        var runs = _row_runs(s, y0 + row)
+        for k in range(runs[0], runs[1]):
+            var run = _row_run(s, k, x0 + col_lo, x0 + col_hi)
+            var col = run[0] - x0
+            var end = run[1] - x0
+            var cover = run[2]
+            if col >= end:
+                continue
+            if one_to_one:
+                while col + 4 <= end:
                     paint.composite(
                         s,
                         dst_row_off + (x0 + col) * 4,
                         sp.unsafe_load[width=16](offset=src_row_off + col * 4),
+                        cover,
                     )
                     col += 4
-            while col < col_hi:
-                paint.composite_one[clipped](
-                    s,
-                    dst_row_off + (x0 + col) * 4,
-                    sp.unsafe_load[width=4](offset=src_row_off + col * 4),
-                )
-                col += 1
-        elif minified:
-            comptime if not clipped:
-                while col + 4 <= col_hi:
+                while col < end:
+                    paint.composite_one(
+                        s,
+                        dst_row_off + (x0 + col) * 4,
+                        sp.unsafe_load[width=4](offset=src_row_off + col * 4),
+                        cover,
+                    )
+                    col += 1
+            elif minified:
+                while col + 4 <= end:
                     var texels = Array[SIMD[DType.uint8, 4], 4](fill=0)
                     comptime for k in range(4):
                         texels[k] = _averaged(
@@ -1550,25 +1565,28 @@ def _blit_image[
                         texels[0]
                         .join(texels[1])
                         .join(texels[2].join(texels[3])),
+                        cover,
                     )
                     col += 4
-            while col < col_hi:
-                paint.composite_one[clipped](
-                    s,
-                    dst_row_off + (x0 + col) * 4,
-                    _averaged(
-                        sp,
-                        sw,
-                        column_spans[unsafe_offset=col * 2],
-                        column_spans[unsafe_offset=col * 2 + 1],
-                        y_lo,
-                        y_hi,
-                    ),
-                )
-                col += 1
-        else:
-            comptime if not clipped:
-                while col + 4 <= col_hi:
+                while col < end:
+                    paint.composite_one(
+                        s,
+                        dst_row_off + (x0 + col) * 4,
+                        _averaged(
+                            sp,
+                            sw,
+                            column_spans[unsafe_offset=col * 2],
+                            column_spans[unsafe_offset=col * 2 + 1],
+                            y_lo,
+                            y_hi,
+                        ),
+                        cover,
+                    )
+                    col += 1
+            else:
+                var src_col = col * sw // dw
+                var err = (col * sw) % dw
+                while col + 4 <= end:
                     var texels = Array[SIMD[DType.uint8, 4], 4](fill=0)
                     comptime for k in range(4):
                         texels[k] = sp.unsafe_load[width=4](
@@ -1584,19 +1602,23 @@ def _blit_image[
                         texels[0]
                         .join(texels[1])
                         .join(texels[2].join(texels[3])),
+                        cover,
                     )
                     col += 4
-            while col < col_hi:
-                paint.composite_one[clipped](
-                    s,
-                    dst_row_off + (x0 + col) * 4,
-                    sp.unsafe_load[width=4](offset=src_row_off + src_col * 4),
-                )
-                err += sw
-                while err >= dw:
-                    err -= dw
-                    src_col += 1
-                col += 1
+                while col < end:
+                    paint.composite_one(
+                        s,
+                        dst_row_off + (x0 + col) * 4,
+                        sp.unsafe_load[width=4](
+                            offset=src_row_off + src_col * 4
+                        ),
+                        cover,
+                    )
+                    err += sw
+                    while err >= dw:
+                        err -= dw
+                        src_col += 1
+                    col += 1
 
 
 @always_inline
@@ -1625,32 +1647,8 @@ def blit_image_mapped[
     grid: Int = 1,
 ):
     """Blit the `sw` x `sh` RGBA buffer at `src` through `mapping`, rotated,
-    sheared, or mirrored as it says, its edges antialiased on a `grid` x
-    `grid` sample grid per pixel; see `_blit_image_mapped`."""
-    if s._clip:
-        _blit_image_mapped[clipped=True](
-            s, src, sw, sh, mapping, silhouette, tint, grid
-        )
-    else:
-        _blit_image_mapped[clipped=False](
-            s, src, sw, sh, mapping, silhouette, tint, grid
-        )
-
-
-def _blit_image_mapped[
-    o: Origin[mut=True], so: Origin, //, clipped: Bool
-](
-    s: Surface[o],
-    src: Pointer[UInt8, so],
-    sw: Int,
-    sh: Int,
-    mapping: ImageMapping,
-    silhouette: Optional[Color],
-    tint: Color,
-    grid: Int,
-):
-    """`_blit_image` for a destination that is not an upright rect: every
-    device pixel in `mapping`'s bounds takes the texel its centre lands on,
+    sheared, or mirrored as it says: `blit_image` for a destination that is
+    not an upright rect. Every device pixel in `mapping`'s bounds takes the texel its centre lands on,
     nearest-neighbour, or, where the image is drawn smaller than its size,
     the average of the texels its footprint covers, as the upright blit
     samples. The footprint averaged is the box `reach_u` by `reach_v` around
@@ -1668,8 +1666,8 @@ def _blit_image_mapped[
     a pixel's square maps to a parallelogram reaching `reach_u` texels
     either side of its centre along `u`, `reach_v` along `v`.
 
-    On a surface with no clip, four pixels at a time are composited
-    through `_composite_lanes`.
+    Four pixels at a time are composited through `_composite_lanes`, inside
+    each run of a clip.
     """
     var W = s.width
     var silhouetted = Bool(silhouette)
@@ -1700,7 +1698,7 @@ def _blit_image_mapped[
     def shade_at(u: Float64, v: Float64) {imm} -> Color:
         """The colour the pixel whose centre lands on `(u, v)` composites,
         transparent where it paints nothing."""
-        var cover = 255
+        var inked = 255
         if grid == 1 or not (
             u - reach_u >= 0.0
             and u + reach_u < fw
@@ -1717,8 +1715,8 @@ def _blit_image_mapped[
                     var sv = v + mapping.v_dx * ox + mapping.v_dy * oy
                     if su >= 0.0 and su < fw and sv >= 0.0 and sv < fh:
                         inside += 1
-            cover = inside * 255 // samples
-        if cover == 0:
+            inked = inside * 255 // samples
+        if inked == 0:
             return Color.TRANSPARENT
         var texel: Color
         if minified:
@@ -1741,9 +1739,9 @@ def _blit_image_mapped[
         if texel.alpha == 0:
             return Color.TRANSPARENT
         if silhouetted:
-            return _silhouette(t, _faded(texel.alpha, UInt8(cover)))
+            return _silhouette(t, _faded(texel.alpha, UInt8(inked)))
         var faded = tint
-        faded.alpha = _faded(tint.alpha, UInt8(cover))
+        faded.alpha = _faded(tint.alpha, UInt8(inked))
         return _tinted(texel, faded, recolored)
 
     var dst = s.px
@@ -1756,12 +1754,21 @@ def _blit_image_mapped[
         var v = mapping.v + mapping.v_dx * px + mapping.v_dy * py
         var dst_row_off = row * W * 4
         var col = col_lo
-        comptime if not clipped:
+        var runs = _row_runs(s, row)
+        for k in range(runs[0], runs[1]):
+            var run = _row_run(s, k, col_lo, col_hi)
+            var cover = run[2]
+            # Stepped over the pixels the clip drops too, so each pixel
+            # samples where it would with no clip.
+            while col < run[0]:
+                u += mapping.u_dx
+                v += mapping.v_dx
+                col += 1
             # Four pixels at a time, composited through `_composite_lanes`,
             # each as `blend` composites it. The texel coordinates step as
             # the loop below steps them, one column at a time, so each
             # pixel samples where it would there.
-            while col + 4 <= col_hi:
+            while col + 4 <= run[1]:
                 var us = SIMD[DType.float64, 4](u)
                 var vs = SIMD[DType.float64, 4](v)
                 comptime for k in range(1, 4):
@@ -1811,6 +1818,8 @@ def _blit_image_mapped[
                             shade_at(us[3], vs[3]),
                         )
                     var a = _alpha_of(lanes)
+                    if cover < 255:
+                        a = a * UInt16(cover) // 255
                     if a.reduce_max() != 0:
                         _composite_lanes(
                             dst,
@@ -1822,15 +1831,25 @@ def _blit_image_mapped[
                 u = us[3] + mapping.u_dx
                 v = vs[3] + mapping.v_dx
                 col += 4
-        while col < col_hi:
-            var shade = shade_at(u, v)
-            if shade.alpha != 0:
-                blend[clipped=clipped, windowed=False](
-                    s, dst_row_off + col * 4, shade
-                )
-            u += mapping.u_dx
-            v += mapping.v_dx
-            col += 1
+            while col < run[1]:
+                var shade = shade_at(u, v)
+                if shade.alpha != 0:
+                    blend[clipped=False, windowed=False](
+                        s, dst_row_off + col * 4, _kept(shade, cover)
+                    )
+                u += mapping.u_dx
+                v += mapping.v_dx
+                col += 1
+
+
+@always_inline
+def _mask_at[
+    so: Origin
+](src: Pointer[UInt8, so], width: Int, height: Int, x: Int, y: Int) -> Float64:
+    """The mask's coverage at texel `(x, y)`, zero off it."""
+    if x < 0 or y < 0 or x >= width or y >= height:
+        return 0.0
+    return Float64(src[unsafe_offset=y * width + x])
 
 
 def blit_alpha_mapped[
@@ -1844,36 +1863,8 @@ def blit_alpha_mapped[
     c: Color,
 ):
     """Composite the `width` x `height` 8-bit coverage mask at `src` through
-    `mapping` in `c`: a glyph turned with its text; see
-    `_blit_alpha_mapped`."""
-    if s._clip:
-        _blit_alpha_mapped[clipped=True](s, src, width, height, mapping, c)
-    else:
-        _blit_alpha_mapped[clipped=False](s, src, width, height, mapping, c)
-
-
-@always_inline
-def _mask_at[
-    so: Origin
-](src: Pointer[UInt8, so], width: Int, height: Int, x: Int, y: Int) -> Float64:
-    """The mask's coverage at texel `(x, y)`, zero off it."""
-    if x < 0 or y < 0 or x >= width or y >= height:
-        return 0.0
-    return Float64(src[unsafe_offset=y * width + x])
-
-
-def _blit_alpha_mapped[
-    o: Origin[mut=True], so: Origin, //, clipped: Bool
-](
-    s: Surface[o],
-    src: Pointer[UInt8, so],
-    width: Int,
-    height: Int,
-    mapping: ImageMapping,
-    c: Color,
-):
-    """`_blit_alpha` for a mask that is not upright on the device: each
-    pixel in `mapping`'s bounds reads the mask bilinearly at the texel
+    `mapping` in `c`, a glyph turned with its text: `blit_alpha` for a mask
+    that is not upright on the device. Each pixel in `mapping`'s bounds reads the mask bilinearly at the texel
     coordinate of its centre, zero outside the mask, as the GPU atlas's
     linear filter does, so a turned glyph stays as smooth as an upright
     one, and its edge needs no antialiasing of its own.
@@ -1881,8 +1872,8 @@ def _blit_alpha_mapped[
     Texel `i`'s centre is at `i + 0.5`, hence the half texel taken off
     before interpolating.
 
-    On a surface with no clip, four pixels at a time are composited
-    through `_composite_lanes`.
+    Four pixels at a time are composited through `_composite_lanes`, inside
+    each run of a clip.
     """
     var W = s.width
     var ca = Float64(c.alpha)
@@ -1927,12 +1918,21 @@ def _blit_alpha_mapped[
         var v = mapping.v + mapping.v_dx * px + mapping.v_dy * py - 0.5
         var dst_row_off = row * W * 4
         var col = col_lo
-        comptime if not clipped:
+        var runs = _row_runs(s, row)
+        for k in range(runs[0], runs[1]):
+            var run = _row_run(s, k, col_lo, col_hi)
+            var cover = run[2]
+            # Stepped over the pixels the clip drops too, so each pixel
+            # samples where it would with no clip.
+            while col < run[0]:
+                u += mapping.u_dx
+                v += mapping.v_dx
+                col += 1
             # Four pixels at a time, composited through `_composite_lanes`,
             # each as `blend` composites it. The texel coordinates step as
             # the loop below steps them, one column at a time, so each
             # pixel reads the mask where it would there.
-            while col + 4 <= col_hi:
+            while col + 4 <= run[1]:
                 var us = SIMD[DType.float64, 4](u)
                 var vs = SIMD[DType.float64, 4](v)
                 comptime for k in range(1, 4):
@@ -1971,6 +1971,8 @@ def _blit_alpha_mapped[
                         SIMD[DType.int64, 4](255),
                     )
                     a = inside.select(a, SIMD[DType.int64, 4](0))
+                    if cover < 255:
+                        a = a * Int64(cover) // 255
                     if a.reduce_max() != 0:
                         _composite_lanes(
                             dst,
@@ -1982,17 +1984,17 @@ def _blit_alpha_mapped[
                 u = us[3] + mapping.u_dx
                 v = vs[3] + mapping.v_dx
                 col += 4
-        while col < col_hi:
-            var a = alpha_at(u, v)
-            if a > 0:
-                blend[clipped=clipped, windowed=False](
-                    s,
-                    dst_row_off + col * 4,
-                    Color(c.red, c.green, c.blue, UInt8(a)),
-                )
-            u += mapping.u_dx
-            v += mapping.v_dx
-            col += 1
+            while col < run[1]:
+                var a = alpha_at(u, v)
+                if a > 0:
+                    blend[clipped=False, windowed=False](
+                        s,
+                        dst_row_off + col * 4,
+                        _kept(Color(c.red, c.green, c.blue, UInt8(a)), cover),
+                    )
+                u += mapping.u_dx
+                v += mapping.v_dx
+                col += 1
 
 
 def blit_glyph[
@@ -2004,25 +2006,6 @@ def blit_glyph[
 
 def blit_alpha[
     o: Origin[mut=True], so: Origin
-](
-    s: Surface[o],
-    src: Pointer[UInt8, so],
-    width: Int,
-    height: Int,
-    x0: Int,
-    y0: Int,
-    c: Color,
-):
-    """Composite the `width` x `height` 8-bit coverage mask at `src` at
-    `(x0, y0)` in `c`; see `_blit_alpha`."""
-    if s._clip:
-        _blit_alpha[clipped=True](s, src, width, height, x0, y0, c)
-    else:
-        _blit_alpha[clipped=False](s, src, width, height, x0, y0, c)
-
-
-def _blit_alpha[
-    o: Origin[mut=True], so: Origin, //, clipped: Bool
 ](
     s: Surface[o],
     src: Pointer[UInt8, so],
@@ -2058,29 +2041,37 @@ def _blit_alpha[
     for row in range(row_lo, row_hi):
         var dst_row_off = (y0 + row) * W * 4
         var src_row_off = row * width
-        var col_mid = col_lo
-        # Four pixels at a time, with no clip to test pixel by pixel:
-        # `_composite_lanes` mixes each as `blend` would.
-        comptime if not clipped:
-            while col_mid + 4 <= col_hi:
+        # Four pixels at a time: `_composite_lanes` mixes each as `blend`
+        # would.
+        var runs = _row_runs(s, y0 + row)
+        for k in range(runs[0], runs[1]):
+            var run = _row_run(s, k, x0 + col_lo, x0 + col_hi)
+            var col = run[0] - x0
+            var end = run[1] - x0
+            var cover = run[2]
+            while col + 4 <= end:
                 var cov = gp.unsafe_load[width=4](
-                    offset=src_row_off + col_mid
+                    offset=src_row_off + col
                 ).cast[DType.uint16]()
                 if cov.reduce_or() != 0:
+                    var a = cov * UInt16(ca) // 255
+                    if cover < 255:
+                        a = a * UInt16(cover) // 255
                     _composite_lanes(
                         s.px,
-                        dst_row_off + (x0 + col_mid) * 4,
+                        dst_row_off + (x0 + col) * 4,
                         rgb,
-                        _spread(cov * UInt16(ca) // 255),
+                        _spread(a),
                         s._blend_mode,
                     )
-                col_mid += 4
-        for col in range(col_mid, col_hi):
-            var cov = Int(gp[unsafe_offset=src_row_off + col])
-            if cov == 0:
-                continue
-            blend[clipped=clipped, windowed=False](
-                s,
-                dst_row_off + (x0 + col) * 4,
-                Color(c.red, c.green, c.blue, UInt8(cov * ca // 255)),
-            )
+                col += 4
+            while col < end:
+                var cov = Int(gp[unsafe_offset=src_row_off + col])
+                if cov != 0:
+                    var faded = Color(
+                        c.red, c.green, c.blue, UInt8(cov * ca // 255)
+                    )
+                    blend[clipped=False, windowed=False](
+                        s, dst_row_off + (x0 + col) * 4, _kept(faded, cover)
+                    )
+                col += 1

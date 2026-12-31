@@ -1,5 +1,6 @@
 from std.math import abs, max, min
 from std.testing import TestSuite, assert_equal, assert_true
+from create.math import PI
 from create.math.point import Point
 from create.math.vector import Vector
 from create.math.transform import Transform
@@ -923,18 +924,24 @@ def test_a_turned_glyph_keeps_to_the_window() raises -> None:
     _assert_window(whole, part, 8, 12)
 
 
-def _whole_clip(width: Int, height: Int) -> _ClipRows:
-    """A clip that keeps every pixel whole, so a blit takes its clipped,
-    one-pixel-at-a-time path and paints what it would unclipped."""
-    var runs = List[Int]()
-    for row in range(height):
-        runs.extend([row, 0, width, 0])
-    return _ClipRows(runs, width, height, invert=False)
+def _clip_in_runs(width: Int, height: Int, run: Int, cover: Int) -> _ClipRows:
+    """A clip that keeps `cover` of every pixel, each row cut into runs `run`
+    pixels long. A blit paints a run of fewer than four pixels one at a time,
+    so runs of 1 are what a run of any other length must match."""
+    var clip = _ClipRows(height)
+    clip.starts.clear()
+    for _ in range(height):
+        clip.starts.append(len(clip.covers))
+        for x in range(0, width, run):
+            clip.spans.extend([x, min(x + run, width)])
+            clip.covers.append(cover)
+    clip.starts.append(len(clip.covers))
+    return clip^
 
 
 def test_turned_blits_four_at_a_time_match_one_at_a_time() raises -> None:
     # Unclipped, a turned image or glyph composites four pixels at a time;
-    # through a clip that keeps everything, one at a time. Both paint the
+    # through a clip in runs of one pixel, one at a time. Both paint the
     # same pixels, over opaque, translucent, and transparent ones, in every
     # mode, for an image drawn larger and smaller than its size, tinted, as
     # a silhouette, and with its edge antialiased.
@@ -949,7 +956,7 @@ def test_turned_blits_four_at_a_time_match_one_at_a_time() raises -> None:
         glyph.pixels[i] = UInt8(i * 37 % 256)
     var width = 24
     var height = 20
-    var clip = _whole_clip(width, height)
+    var clip = _clip_in_runs(width, height, run=1, cover=255)
     var turn = Transform(translation=Vector(12.0, 10.0)) @ Transform(
         rotation=0.5
     )
@@ -1021,6 +1028,120 @@ def test_turned_blits_four_at_a_time_match_one_at_a_time() raises -> None:
             c,
         )
         _assert_same(got, want, String("glyph ", mode))
+    _ = clip^
+
+
+def test_blits_through_a_clip_match_one_pixel_at_a_time() raises -> None:
+    # Each blit through a clip that keeps all of a pixel or a part of it, in
+    # runs of 1, 7, and 24 pixels: the image at its size, enlarged, shrunk, and
+    # turned, and a mask upright and turned. A run is painted four pixels at a
+    # time, and must give what one at a time does, in every mode.
+    var bytes = List[UInt8]()
+    for i in range(9 * 7):
+        bytes.extend(
+            [
+                UInt8(i * 41 % 256),
+                UInt8(i * 97 % 256),
+                UInt8(i * 13 % 256),
+                UInt8(255 if i % 3 else i * 29 % 256),
+            ]
+        )
+    var image = Image.from_rgba(9, 7, bytes)
+    var src = image._pixels[].unsafe_ptr()
+    var glyph = _glyph(9, 7, 0)
+    for i in range(9 * 7):
+        glyph.pixels[i] = UInt8(i * 37 % 256)
+    var width = 24
+    var height = 20
+    var turn = Transform(translation=Vector(12.0, 10.0)) @ Transform(
+        rotation=0.5
+    )
+
+    def paint(kind: Int, s: Surface[_]) {imm}:
+        var tint = Color(255, 200, 90, 220)
+        if kind == 0:
+            blit_image(s, src, 9, 7, 5, 4, 9, 7)
+        elif kind == 1:
+            blit_image(s, src, 9, 7, -3, 2, 25, 15, tint=tint)
+        elif kind == 2:
+            blit_image(s, src, 9, 7, 6, 5, 7, 5, silhouette=tint)
+        elif kind == 3:
+            var at = image_mapping(turn, 0.0, 0.0, 18.0, 14.0, 9, 7)
+            blit_image_mapped(s, src, 9, 7, at, grid=4)
+        elif kind == 4:
+            blit_alpha(s, glyph.pixels.unsafe_ptr(), 9, 7, 5, 4, tint)
+        else:
+            var at = mask_mapping(turn, -4, -3, 9, 7)
+            blit_alpha_mapped(s, glyph.pixels.unsafe_ptr(), 9, 7, at, tint)
+
+    for cover in [255, 90]:
+        var single = _clip_in_runs(width, height, run=1, cover=cover)
+        for run in [7, 24]:
+            var clip = _clip_in_runs(width, height, run=run, cover=cover)
+            for mode in _modes():
+                for kind in range(6):
+                    var got = _mixed_under(width, height)
+                    var want = _mixed_under(width, height)
+                    paint(
+                        kind,
+                        got.surface()
+                        ._with_blend_mode(mode)
+                        ._with_clip(
+                            Pointer(to=clip).unsafe_origin_cast[
+                                MutUntrackedOrigin
+                            ]()
+                        ),
+                    )
+                    paint(
+                        kind,
+                        want.surface()
+                        ._with_blend_mode(mode)
+                        ._with_clip(
+                            Pointer(to=single).unsafe_origin_cast[
+                                MutUntrackedOrigin
+                            ]()
+                        ),
+                    )
+                    _assert_same(
+                        got,
+                        want,
+                        String("blit ", kind, " ", mode, " cover ", cover),
+                    )
+            _ = clip^
+        _ = single^
+
+
+def test_a_blit_leaves_what_its_clip_drops() raises -> None:
+    # Two runs a row, with a gap of 6 pixels between them that no blit paints.
+    var clip = _ClipRows(8)
+    clip.starts.clear()
+    for _ in range(8):
+        clip.starts.append(len(clip.covers))
+        clip.spans.extend([2, 7, 13, 18])
+        clip.covers.extend([255, 255])
+    clip.starts.append(len(clip.covers))
+    var bytes = List[UInt8](length=20 * 8 * 4, fill=255)
+    for turned in [False, True]:
+        var got = MemorySurface(20, 8)
+        var s = got.surface()._with_clip(
+            Pointer(to=clip).unsafe_origin_cast[MutUntrackedOrigin]()
+        )
+        if turned:
+            var half = Transform(translation=Vector(10.0, 4.0)) @ Transform(
+                rotation=PI
+            )
+            var at = image_mapping(half, 0.0, 0.0, 20.0, 8.0, 20, 8)
+            blit_image_mapped(s, bytes.unsafe_ptr(), 20, 8, at)
+        else:
+            blit_image(s, bytes.unsafe_ptr(), 20, 8, 0, 0, 20, 8)
+        for y in range(8):
+            for x in range(20):
+                var kept = (x >= 2 and x < 7) or (x >= 13 and x < 18)
+                assert_equal(
+                    got.pixel(x, y),
+                    Color.WHITE if kept else Color.TRANSPARENT,
+                    String("pixel (", x, ", ", y, "), turned ", turned),
+                )
     _ = clip^
 
 
