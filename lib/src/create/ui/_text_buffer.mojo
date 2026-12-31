@@ -8,7 +8,19 @@ from create.input.keyboard_event import KeyboardEvent
 from create.drawing._text import _is_variation_selector
 
 from create.app import App
-from ._navigation import _presses
+from ._navigation import _next_press, _presses
+
+
+@fieldwise_init
+struct _Step(Copyable, ImplicitlyCopyable, Movable):
+    """A key that steps the number in a `NumberField`, met in the frame's
+    typing."""
+
+    var by: Int
+    """1 for up, -1 for down."""
+    var events_from: Int
+    """The first of the frame's keyboard events after the key's own press and
+    text."""
 
 
 struct _TextBuffer(Copyable, Movable):
@@ -49,7 +61,8 @@ struct _TextBuffer(Copyable, Movable):
     character typed over the same one."""
     var steps: Bool
     """Whether the keys of `Action.UI_UP` and `UI_DOWN` step a number, as in
-    a `NumberField`, so that they neither type nor edit."""
+    a `NumberField`, so that they neither type nor edit, and `update` stops
+    at each for the step to be taken."""
     var _caret: Int
     """Byte offset of the caret into `text`. Read through `_clamp`, because
     `text` can be reassigned under it."""
@@ -79,27 +92,32 @@ struct _TextBuffer(Copyable, Movable):
 
     # ------------------------------------------------------------- update
 
-    def update(mut self, mut app: App, *, events_from: Int = 0):
+    def update(
+        mut self, mut app: App, *, events_from: Int = 0
+    ) -> Optional[_Step]:
         """Apply one frame's typing, in the order it was typed, from the
         event counted `events_from`. Takes the whole `App` for its clipboard,
-        which copy, cut, and paste use."""
+        which copy, cut, and paste use.
+
+        When it `steps`, stop at the first key that steps the number and
+        return the step, for the caller to take before it goes on from the
+        step's `events_from`; `None` once every event is applied."""
         # Copied, since copy and cut write to the app it lives on.
         var events = app.input.keyboard_events().copy()
-        # Whether the last key to go down steps the number: the text that
-        # follows is its own, so isn't typed.
-        var stepping = False
         for i in range(events_from, len(events)):
             ref event = events[i]
             if event.is_text():
-                if not stepping:
-                    self.insert(event.text)
+                self.insert(event.text)
             elif event.is_press() or event.is_repeat():
-                stepping = self.steps and (
-                    _presses(app, Action.UI_UP, event)
-                    or _presses(app, Action.UI_DOWN, event)
-                )
-                if not stepping:
-                    self._apply(event, app)
+                if self.steps:
+                    var up = _presses(app, Action.UI_UP, event)
+                    if up or _presses(app, Action.UI_DOWN, event):
+                        return _Step(
+                            by=1 if up else -1,
+                            events_from=_next_press(app, i + 1),
+                        )
+                self._apply(event, app)
+        return None
 
     def _apply(mut self, event: KeyboardEvent, mut app: App):
         comptime macos = CompilationTarget.is_macos()

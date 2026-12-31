@@ -246,6 +246,9 @@ struct UI(Drawable, Movable):
     `App._new_claimant()`; 0 until its first `update`."""
     var _frame: Int
     """The frame it was last updated in."""
+    var _drawing_request: Optional[ArcPointer[Int]]
+    """The run's `Time._drawing_request`, through which `draw` asks for a
+    frame; `None` until its first `update`."""
     var _tip_node: Optional[Int]
     """The node the pointer last rested on that has a tooltip."""
     var _tip_since: Float64
@@ -278,6 +281,7 @@ struct UI(Drawable, Movable):
         self._back = False
         self._claimant = 0
         self._frame = -1
+        self._drawing_request = None
         self._pointed_at = False
         self._key_used = False
         self._nodes = []
@@ -1231,7 +1235,8 @@ struct UI(Drawable, Movable):
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         """Update every widget, a parent before what is inside it, in the
         shared look: only the topmost widget under the pointer reacts to it.
-        Call it before drawing the tree, in the same transform."""
+        Call it before drawing the tree, in the same transform: it also finds
+        each widget its place, and one it hasn't placed yet isn't drawn."""
         # The location crosses in a slot: passed as a local's address,
         # it crashed the stop that names the program's line.
         var location = Slot(call_location())
@@ -1255,6 +1260,7 @@ struct UI(Drawable, Movable):
         self._canvas_color_scheme = canvas.color_scheme()
         var frame = app.time.frame_count()
         self._frame = frame
+        self._drawing_request = app.time._drawing_request
         self._lay_out(canvas)
         # another tree holding the mouse: this one leaves it alone
         var topmost = Optional[Int](None)
@@ -1791,15 +1797,15 @@ struct UI(Drawable, Movable):
         """Draw the node at `index`, then what is inside it, in drawing
         order; what is inside a scroll area only in its window. A hidden
         node is left out, with what is inside it, and so is one shown or
-        added since the last layout, which has no place yet: the canvas then
-        asks for the frame that lays it out, which an on-demand loop would
+        added since the last layout, which has no place yet: `draw` then asks
+        for the frame that lays it out, which an on-demand loop would
         otherwise run only for the next event."""
         if not self._nodes[index].shown():
             return
         if self._laid_out(index):
             _draw_widget(self._widgets[index], canvas)
         else:
-            canvas._state.wants_frame = True
+            self._ask_for_layout()
         if not self._nodes[index].placed:
             return
         var node = self._describe(index)
@@ -1810,6 +1816,15 @@ struct UI(Drawable, Movable):
         else:
             for child in self._nodes[index].children:
                 self._draw_from(child, canvas)
+
+    def _ask_for_layout(self):
+        """Ask for a frame after the one it was last updated in, for its next
+        `update` to lay it out. Drawn in a later frame without an `update`, it
+        asks for nothing: the program may never update it again, and an
+        on-demand loop would run without waiting."""
+        if self._drawing_request:
+            ref request = self._drawing_request.value()[]
+            request = max(request, self._frame)
 
     def _laid_out(self, index: Int) -> Bool:
         """Whether the widget at `index` is where the last layout placed it:

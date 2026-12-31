@@ -50,6 +50,10 @@ A widget's `rect` is a `Rectangle`, positioned by its centre like every shape in
 is drawn. And since it works out the widget's look as well, a button shows that it is hovered from
 the very frame the pointer reaches it.
 
+**A `UI` draws only the widgets its `update` has placed.** One that was never updated draws nothing,
+even when its widgets have a `rect` of their own, so call `ui.update` before the first
+`canvas.draw(ui)`, in `__init__` as well.
+
 **Asking a widget what happened** uses the words the mouse and keyboard use (see
 [Input](../interaction/input.md)). The answers come from the widget's most recent `update`.
 `is_pressed()` asks whether it is held, and `is_hovered()` whether the pointer is over it.
@@ -534,9 +538,10 @@ canvas.draw(self.ui)
 after `ui.update`, often after `canvas.draw(self.ui)` as well, such as showing a message for a
 button just clicked, so what it does shows from the next frame. The `UI` asks for that frame, so it
 shows at once. It asks too when it is drawn with a widget shown, added, or replaced since its
-`update`, which the next frame finds a place for. A change made after drawing for any other reason,
-such as a file finishing loading, shows from the next frame, which an on-demand loop runs only for
-the next event: call `app.time.request_frame()` after making it.
+`update`, which the next frame finds a place for, whichever canvas it is drawn onto. A change made
+after drawing for any other reason, such as a file finishing loading, shows from the next frame,
+which an on-demand loop runs only for the next event: call `app.time.request_frame()` after making
+it.
 
 ## One UI for widgets that belong together
 

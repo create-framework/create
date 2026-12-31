@@ -439,7 +439,7 @@ def test_a_widget_drawn_before_its_layout_asks_for_a_frame() raises -> None:
             app._count_frame()
             state = step(driver, app, state^)
             # only the frame with the change asks: the next one lays it out
-            assert_equal(app.time._frame_requested, change > 0 and frame == 0)
+            assert_equal(app.time._asks_for_frame(), change > 0 and frame == 0)
         _ = driver^
         _ = host^
 

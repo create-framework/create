@@ -455,7 +455,7 @@ ui.set_style(button=Style())  # the buttons' defaults again
 def update(mut self, mut app: App, mut canvas: Canvas) raises
 ```
 
-Update every widget, a parent before what is inside it, in the shared look: only the topmost widget under the pointer reacts to it. Call it before drawing the tree, in the same transform.
+Update every widget, a parent before what is inside it, in the shared look: only the topmost widget under the pointer reacts to it. Call it before drawing the tree, in the same transform: it also finds each widget its place, and one it hasn't placed yet isn't drawn.
 
 ### `wants_mouse`
 

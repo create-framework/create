@@ -18,7 +18,7 @@ def _type(mut field: _TextBuffer, var events: List[Event]) raises:
 def _type(mut field: _TextBuffer, var events: List[Event], mut app: App) raises:
     """Fold `events` as one frame of `app` and feed it to `field`."""
     _ = apply_events(events, Viewport(), app)
-    field.update(app)
+    _ = field.update(app)
 
 
 comptime _MACOS = CompilationTarget.is_macos()
@@ -121,7 +121,7 @@ def test_held_backspace_keeps_deleting() raises -> None:
     for _ in range(2):
         var events: List[Event] = [KeyDown(Key.BACKSPACE.value)]
         _ = apply_events(events, Viewport(), app)
-        field.update(app)
+        _ = field.update(app)
     assert_equal(field.text, "a")
 
 

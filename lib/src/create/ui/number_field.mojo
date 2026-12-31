@@ -207,38 +207,54 @@ struct NumberField(
             at=at,
         )
         var focused = self._field.is_focused()
+        # each key that steps it counts from what was typed before it, and
+        # what was typed after it goes in after the new number
+        var stepped = False
+        while self._field._step:
+            var step = self._field._step.value()
+            self._step_by(step.by)
+            self._field._type(app, step.events_from)
+            stepped = True
         # what was typed counts on Enter, or as focus leaves
         if self._field.just_submitted() or (self._was_focused and not focused):
             self._take_typed()
         self._was_focused = focused
         if enabled:
-            var by = 0.0
+            var by = 0
             if self._minus.just_clicked():
                 by = -1
             elif self._plus.just_clicked():
                 by = 1
             elif focus.push.x != 0:
                 by = 1 if focus.push.x > 0 else -1
-            elif focused and not focus.arrived:
+            elif focused and not focus.arrived and not stepped:
+                # a mouse button bound to step it, which isn't among the keys
                 if _keys(app, Action.UI_UP).typed:
                     by = 1
                 elif _keys(app, Action.UI_DOWN).typed:
                     by = -1
             if by != 0:
-                self._take_typed()  # a step counts from what was typed
-                self.value = _kept(
-                    self.value + by * self.step,
-                    self.minimum,
-                    self.maximum,
-                    self.decimals,
-                )
-                self._show_value()
+                self._step_by(by)
+                stepped = True
         # the field shows the value, unless it is being typed into
         if not focused:
             var shown = _shown(self.value, self.decimals)
             if self._field.text() != shown:
                 self._show_value()
+        if stepped:
+            self._field._follow_caret(app, canvas)  # its text changed since
         self._changed = self.value != before
+
+    def _step_by(mut self, by: Int):
+        """Step the value `by` steps, counting from what was typed so far."""
+        self._take_typed()
+        self.value = _kept(
+            self.value + Float64(by) * self.step,
+            self.minimum,
+            self.maximum,
+            self.decimals,
+        )
+        self._show_value()
 
     def _take_typed(mut self):
         """Make what was typed the value, kept within the range and rounded;
