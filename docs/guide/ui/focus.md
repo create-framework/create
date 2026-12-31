@@ -57,11 +57,15 @@ What acts on the focused widget:
 | Checkbox | Enter or Space ticks or unticks it; the arrows move focus on | South ticks or unticks it |
 | Slider | Left and right step it, Home and End jump to its ends; up and down move focus on | Left and right step it; up and down move focus on |
 | Switch | Enter or Space turns it over; the arrows move focus on | South turns it over |
-| Choice group | Up and down move the choice; left and right move focus on | Up and down move the choice; left and right move focus on |
+| Choice group | Up and down move the choice; left and right move focus on | Left and right move the choice; up and down move focus on |
 | Tabs | Left and right move the selection; up and down move focus on | Left and right move the selection; up and down move focus on |
 | Text field | Typing and the editing keys, the arrows included (see [Typing](../interaction/typing.md#text-fields)); Enter submits | The d-pad moves focus on |
-| Number field | As a text field, and up and down step it | Up and down step it; left and right move focus on |
+| Number field | As a text field, and up and down step it | Left and right step it; up and down move focus on |
 | Dropdown | Enter or Space opens it; while open, up and down move the mark, Enter or Space chooses, Escape closes it, Tab closes it and moves on | South opens it; while open, up and down move the mark, south chooses, east closes it |
+
+**On a gamepad, left and right change a widget, and up and down move past it.** So a player goes
+down a column of settings without changing any of them, a choice group and a number field included.
+A widget turned on its side is the exception: a slider standing upright takes up and down.
 
 **An open dropdown takes every key itself.** While its list is open, the arrows and the gamepad's
 push move the mark in it rather than focus, and Escape or the east button close the list rather than

@@ -7,7 +7,7 @@ from std.utils import Variant
 from create._native import at, hand_over, layout_of, take
 from create.app import App, Cursor
 from create.geometry import Align, Circle, Rectangle
-from create.math import OptionalNumber, Point
+from create.math import OptionalNumber, Point, Vector
 from create.drawing import Canvas
 from .clickable import Clickable
 from .button import Button
@@ -237,6 +237,9 @@ struct _Node(Movable):
     var unselected: Bool
     """Whether it is a page of `Tabs` whose tab isn't selected, as of the
     last layout: hidden, with what is inside it, whatever `visible` says."""
+    var placed: Bool
+    """Whether the last layout placed it: not when it was hidden then, or has
+    been added since. It isn't drawn until a layout has."""
 
     def shown(self) -> Bool:
         """Whether it and what is inside it are shown, apart from what it
@@ -282,12 +285,12 @@ struct _Description(Copyable, Movable):
     var focusable: Bool
     """Whether it can take focus: a widget that reacts, while enabled."""
     var takes_typing: Bool
-    var adjusts_x: Bool
-    """Whether the left and right arrows and a gamepad's push change it, as
-    they step a slider, rather than move focus away."""
-    var adjusts_y: Bool
-    """Whether the up and down arrows and a gamepad's push change it,
-    rather than move focus away."""
+    var arrow_axis: Vector
+    """The arrow that steps it: that one and the opposite one change it, as
+    left and right step a slider, rather than move focus away.
+    `Vector.ZERO` when none does."""
+    var push_axis: Vector
+    """As `arrow_axis`, for a gamepad's push."""
     var ring: Optional[Rectangle]
     """The shape its focus ring goes round, when it is a rectangle."""
     var ring_circle: Optional[Circle]
@@ -327,8 +330,8 @@ struct _Description(Copyable, Movable):
         self.room = 0
         self.focusable = False
         self.takes_typing = False
-        self.adjusts_x = False
-        self.adjusts_y = False
+        self.arrow_axis = Vector.ZERO
+        self.push_axis = Vector.ZERO
         self.ring = None
         self.ring_circle = None
         self.held = False
@@ -422,8 +425,8 @@ def _describe_kind(widget: _Widget) -> _Description:
         var described = _Description(_WIDGET, group.rect, True)
         described.cursor = _hand_over(group)
         described.focusable = group.enabled
-        described.adjusts_x = group._axis().x != 0
-        described.adjusts_y = group._axis().y != 0
+        described.arrow_axis = group._axis()
+        described.push_axis = group._push_axis()
         described.ring_circle = group._ring()
         described.held = group.is_pressed()
         return described^
@@ -434,8 +437,8 @@ def _describe_kind(widget: _Widget) -> _Description:
         described.cursor = _hand_over(tabs)
         described.focusable = tabs.enabled
         described.hit_shapes = tabs._hit_shapes()
-        described.adjusts_x = tabs._axis().x != 0
-        described.adjusts_y = tabs._axis().y != 0
+        described.arrow_axis = tabs._axis()
+        described.push_axis = tabs._axis()
         described.ring = tabs._ring()
         described.held = tabs.is_pressed()
         return described^
@@ -444,8 +447,8 @@ def _describe_kind(widget: _Widget) -> _Description:
         var described = _Description(_WIDGET, slider.rect, True)
         described.cursor = _hand_over(slider)
         described.focusable = slider.enabled
-        described.adjusts_x = slider._axis().x != 0
-        described.adjusts_y = slider._axis().y != 0
+        described.arrow_axis = slider._axis()
+        described.push_axis = slider._axis()
         described.ring = slider._ring()
         described.held = slider.is_pressed()
         return described^
@@ -466,7 +469,9 @@ def _describe_kind(widget: _Widget) -> _Description:
         described.focusable = number.enabled
         described.takes_typing = True
         described.hit_shapes = number._hit_shapes()
-        described.adjusts_y = True
+        # it takes every arrow, as a text field does; a gamepad's up and
+        # down move focus on past it
+        described.push_axis = Vector.RIGHT
         described.held = number.is_pressed()
         return described^
     if widget.isa[Dropdown]():

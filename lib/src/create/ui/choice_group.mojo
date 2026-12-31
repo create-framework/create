@@ -61,11 +61,11 @@ struct ChoiceGroup(
         self.start_level(self.difficulty.selected)
     ```
 
-    A click on an option chooses it. In a `UI`, the up and down arrows and
-    a gamepad's push move the choice while it has focus. Each option takes
-    an equal share of its rectangle's height, the first at the top. A
-    `Dropdown` suits a longer list, and a column of `Checkbox`es suits
-    choosing several.
+    A click on an option chooses it. In a `UI`, the up and down arrows, or
+    left and right on a gamepad, move the choice while it has focus. Each
+    option takes an equal share of its rectangle's height, the first at the
+    top. A `Dropdown` suits a longer list, and a column of `Checkbox`es
+    suits choosing several.
 
     Each part is a shape drawn in a style of its own: `circle` is each
     option's circle, an outline unless its style fills it;
@@ -207,8 +207,11 @@ struct ChoiceGroup(
             self.selected = under
         if enabled and self.options:
             # down moves the choice to the option below, up to the one
-            # above, turned with its rect
-            var by = _step_along(self._axis(), app, focus)
+            # above, turned with its rect; a gamepad does so with right and
+            # left
+            var by = _step_along(
+                self._axis(), app, focus, push_axis=self._push_axis()
+            )
             if by != 0:
                 var last = len(self.options) - 1
                 if self.selected < 0 or self.selected > last:
@@ -257,6 +260,13 @@ struct ChoiceGroup(
         """The arrow that moves the choice to the next option: down, turned
         with its rect."""
         return _arrow_axis(self.rect, Vector.DOWN)
+
+    def _push_axis(self) -> Vector:
+        """The push on a gamepad that moves the choice to the next option:
+        right, so that up and down move focus on past the group; or, when its
+        rect is turned so its options run across, the way they run."""
+        var axis = self._axis()
+        return axis if axis.x != 0 else Vector.RIGHT
 
     def _option_height(self) -> Float64:
         """How tall each option is: an equal share of its height."""

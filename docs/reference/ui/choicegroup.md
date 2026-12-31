@@ -19,11 +19,11 @@ if self.difficulty.just_changed():
     self.start_level(self.difficulty.selected)
 ```
 
-A click on an option chooses it. In a `UI`, the up and down arrows and
-a gamepad's push move the choice while it has focus. Each option takes
-an equal share of its rectangle's height, the first at the top. A
-`Dropdown` suits a longer list, and a column of `Checkbox`es suits
-choosing several.
+A click on an option chooses it. In a `UI`, the up and down arrows, or
+left and right on a gamepad, move the choice while it has focus. Each
+option takes an equal share of its rectangle's height, the first at the
+top. A `Dropdown` suits a longer list, and a column of `Checkbox`es
+suits choosing several.
 
 Each part is a shape drawn in a style of its own: `circle` is each
 option's circle, an outline unless its style fills it;

@@ -138,19 +138,21 @@ also hidden while its tab isn't selected: `_select_pages` sets its `unselected` 
 `_Node.shown()` says whether a node is neither, and every walk of the tree leaves a hidden node out
 along with what is inside it: `_drawing_order`, which hit-testing, focus, and drawing go by, and
 layout, where a hidden node takes no slot. `update` still updates a hidden node, as a disabled one,
-so it lets go of the mouse and reports no click while hidden. `ui.remove` takes a node and what is
-inside it off their parent, swaps each widget for a `Space` so it lets go of what it held, and frees
-its place in `_nodes` for the next node added. Each node counts its `generation`, how many nodes had
-its place before it, and a `WidgetHandle` carries the one it was made for, so `_index_of`, which
-every handle goes through, stops the program when a handle outlives its widget rather than reaching
-the node that took its place. A handle also carries its `UI`'s identity, the address of the heap
-cell `_identity`, which stays put when the `UI` is moved, so a handle used on another `UI` stops the
-program too. What `ui.add` takes is checked when the program is compiled: the widget must be a kind
-`_Widget` holds, and a parent a panel, column, row, or scroll area (`_holds_widgets`). `_check_tree`
-asserts that the links agree, at every layout and around every removal: walking down from the roots
-reaches each node in use exactly once, each child names its parent, a root has none, and a removed
-node is free and linked to nothing. Its message names the first link that disagrees (`_tree_fault`),
-worked out only when the assert fails.
+so it lets go of the mouse and reports no click while hidden. A node shown or added after `update`
+has no place until the next layout, so drawing leaves it out until then (`_Node.placed`).
+`ui.remove` takes a node and what is inside it off their parent, swaps each widget for a `Space` so
+it lets go of what it held, and frees its place in `_nodes` for the next node added. Each node
+counts its `generation`, how many nodes had its place before it, and a `WidgetHandle` carries the
+one it was made for, so `_index_of`, which every handle goes through, stops the program when a
+handle outlives its widget rather than reaching the node that took its place. A handle also carries
+its `UI`'s `_identity`, a number from a process-wide counter that no other `UI` ever has, so a
+handle used on another `UI` stops the program too, even once the `UI` that made it is dropped. What
+`ui.add` takes is checked when the program is compiled: the widget must be a kind `_Widget` holds,
+and a parent a panel, column, row, or scroll area (`_holds_widgets`). `_check_tree` asserts that the
+links agree, at every layout and around every removal: walking down from the roots reaches each node
+in use exactly once, each child names its parent, a root has none, and a removed node is free and
+linked to nothing. Its message names the first link that disagrees (`_tree_fault`), worked out only
+when the assert fails.
 
 `Slider.step` is a public field. An invalid step stops the program when the slider is updated. Both
 `Slider.update` and `UI.update` pass the program's call location to the check.
@@ -224,6 +226,10 @@ difference is always the program's. A root the tree sizes is left alone, since i
 its own and it keeps the size it prefers. `ui.place` clears `laid`, so it wins over a rect set in
 the same frame.
 
+A widget the program assigns through its handle with no rect of its own, `ui[play] = Button("Go")`,
+reads back `_UNSIZED`, which no layout leaves a widget with: `_take_moves` passes it over, so it is
+placed as the old one was, and drawing leaves it out until then (`_laid_out`).
+
 **A turned column, row, panel, or scroll area lays out as if upright.** Placing shares out and
 aligns against `_upright(rect)`, as for an upright one, then turns each child's slot with `_turned`,
 so nested containers turn together and measuring never sees a turn.
@@ -272,12 +278,13 @@ the widgets are updated, `_place_tooltip` works out this frame's `_tip`: the too
 with a tooltip of its own, so a label or a progress bar shows its own, but no further than the
 topmost node that takes the pointer, which shows its own or the nearest node round it that has one;
 once the pointer has rested on it for `_TOOLTIP_DELAY` by the real clock and no press has hidden it,
-or else the focused node's while its focus shows. It measures the text and places the box below the
-node in the node's own frame, turned with it, or above it where that sticks out of the canvas less
-(`_sticks_out`), then moves it back inside the canvas from side to side. `draw` draws it last, over
-the focus ring, its text turned with the box. It never takes part in hit-testing. While `_tooltips`
-is off, `set_tooltips_enabled(False)`, `_place_tooltip` leaves `_tip` empty and forgets `_tip_node`,
-so switched on again a tooltip waits for the pointer to rest.
+or else the focused node's while its focus shows. None shows while a popup is open (`_popup_owner`).
+It measures the text and places the box below the node in the node's own frame, turned with it, or
+above it where that sticks out of the canvas less (`_sticks_out`), then moves it back inside the
+canvas from side to side. `draw` draws it last, over the focus ring, its text turned with the box.
+It never takes part in hit-testing. While `_tooltips` is off, `set_tooltips_enabled(False)`,
+`_place_tooltip` leaves `_tip` empty and forgets `_tip_node`, so switched on again a tooltip waits
+for the pointer to rest.
 
 **What is timed wakes an on-demand loop.** In `FrameMode.ON_DEMAND` the loop runs a frame only for
 an event or a request, and three things in `ui` change with time alone, by the real clock. Each asks
@@ -306,20 +313,21 @@ The `UI` keeps one focused node and how focus got there: `_focus_visible` (from 
 gamepad, or `ui.focus`, so a ring shows) and `_focus_from_gamepad`. `_navigate` moves it before any
 widget acts, along for Tab and towards an arrow or a gamepad's push. An arrow moves focus only while
 keys act on it, and not when the focused widget takes the arrow itself (`_takes_arrow`: every arrow
-for a text field's caret, and the arrows along an axis a widget adjusts, `adjusts_x` or `adjusts_y`,
-as a slider takes left and right). A gamepad's push is kept from moving focus the same way
-(`_adjusts`). `_arrow_moved` keeps an arrow that moved focus from also stepping the widget it lands
-on, and a push that moved focus is cleared from `_pad_move` for the same reason. A push the focused
-widget takes itself makes focus a click gave visible, so the widget steps by it. `_focus_for` tells
-each node what focus means for it as a `_Focus`: whether keys act on it (focus visible, not from a
-gamepad, and the keyboard not held by another `UI`), whether Enter, Space, or the south button
-activated it, and which way a gamepad pushed on it (`push`), for it to step along the axis it
-adjusts. A widget that `captures_keys`, such as a dropdown with its list open, takes every arrow and
-push and has keys act on it however it got focus; Escape and the east button then reach it as
-`back`, through `_back`, rather than clearing focus. A `TextField` on its own keeps its own focus;
-in a tree, it takes the tree's. What its `focus` method asked for is kept as `_focus_request` until
-its next update, and `_navigate` first acts on it (`_take_focus_requests`), so `ui[field].focus()`
-works as `ui.focus(field)` does.
+for a text field's caret, and the arrows along the axis that steps a widget, its `arrow_axis`, as a
+slider takes left and right). A gamepad's push is kept from moving focus the same way
+(`_takes_push`, by the widget's `push_axis`). `_arrow_moved` keeps an arrow that moved focus from
+also stepping the widget it lands on (a number field, whose arrows act even on focus from a click,
+reads it as `arrived`), and a push that moved focus is cleared from `_pad_move` for the same reason.
+A push the focused widget takes itself makes focus a click gave visible, so the widget steps by it.
+`_focus_for` tells each node what focus means for it as a `_Focus`: whether keys act on it (focus
+visible, not from a gamepad, and the keyboard not held by another `UI`), whether Enter, Space, or
+the south button activated it, and which way a gamepad pushed on it (`push`), for it to step along
+the axis it adjusts. A widget that `captures_keys`, such as a dropdown with its list open, takes
+every arrow and push and has keys act on it however it got focus; Escape and the east button then
+reach it as `back`, through `_back`, rather than clearing focus. A `TextField` on its own keeps its
+own focus; in a tree, it takes the tree's. What its `focus` method asked for is kept as
+`_focus_request` until its next update, and `_navigate` first acts on it (`_take_focus_requests`),
+so `ui[field].focus()` works as `ui.focus(field)` does.
 
 **Navigation reads the built-in `UI_` actions,** never keys or buttons by name, so a program that
 rebinds `Action.UI_ACCEPT` or `Action.UI_UP` moves every widget's focus with its own controls.
@@ -334,9 +342,11 @@ quit, don't act on it too.
 **The arrows follow a turned widget.** A widget that steps with the arrows has its own forward
 direction, right for a slider or tabs and down for a choice group or a dropdown's open list;
 `_arrow_axis` turns it with the widget's rect and rounds it to the nearest arrow, and `_step_along`
-reads that arrow and the gamepad's push along it. `_describe` sets `adjusts_x` or `adjusts_y` from
-the same axis, so the arrows across it still move focus. A text field's and a number field's keys
-follow their text instead, since Left and Right move the caret.
+reads that arrow and the gamepad's push along it. `_describe` gives the same axis as `arrow_axis`
+and `push_axis`, so the arrows and pushes across it still move focus. A choice group's and a number
+field's `push_axis` is right instead, so a gamepad's up and down go past them in a column without
+changing them; a choice group turned so its options run across keeps its own axis. A text field's
+and a number field's keys follow their text instead, since Left and Right move the caret.
 
 **Several `UI`s take turns at the keyboard and mouse** through an opaque claim on each device
 (`input`'s `_Claim`). A `UI` gets a claimant number from `Input._new_claimant()` on its first

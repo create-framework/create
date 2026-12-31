@@ -61,10 +61,10 @@ struct NumberField(
     to `decimals` places. Text that isn't a number puts the value back as
     it was, and a field nothing was typed into keeps the value, one the
     program set meanwhile included. The − and + buttons step the value by
-    `step`, and so do the up and down arrows while the field has focus, and
-    a gamepad's push in a `UI`. `is_hovered()`, `just_pressed()`,
-    `is_pressed()`, and `just_clicked()` answer for the field and both
-    buttons together.
+    `step`, from the number typed so far, and so do the up and down arrows
+    while the field has focus, and a gamepad's push left or right in a `UI`.
+    `is_hovered()`, `just_pressed()`, `is_pressed()`, and `just_clicked()`
+    answer for the field and both buttons together.
 
     Its parts: `container` and `text_style` are the field's, as a text
     field's are, and `buttons` is the style of both buttons, as a button's
@@ -215,13 +215,15 @@ struct NumberField(
                 by = -1
             elif self._plus.just_clicked():
                 by = 1
-            elif focused and _keys(app, Action.UI_UP).typed:
-                by = 1
-            elif focused and _keys(app, Action.UI_DOWN).typed:
-                by = -1
-            elif focus.push.y != 0:
-                by = 1 if focus.push.y > 0 else -1
+            elif focus.push.x != 0:
+                by = 1 if focus.push.x > 0 else -1
+            elif focused and not focus.arrived:
+                if _keys(app, Action.UI_UP).typed:
+                    by = 1
+                elif _keys(app, Action.UI_DOWN).typed:
+                    by = -1
             if by != 0:
+                self._take_typed()  # a step counts from what was typed
                 self.value = _kept(
                     self.value + by * self.step,
                     self.minimum,

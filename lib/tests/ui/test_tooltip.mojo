@@ -3,7 +3,7 @@ shown for focus from the keyboard, and drawn over everything."""
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
-from _input import next_frame, point_at, press, release
+from _input import next_frame, point_at, press, press_key, release
 
 comptime _BUTTON = Rectangle((0, 0), 120, 40)
 
@@ -238,6 +238,35 @@ def test_a_widget_in_a_removed_ones_place_waits_for_its_own() raises -> None:
     assert_false(Bool(ui._tip))  # the pointer has only just come to it
     _frame(ui, app, 1.3)
     assert_equal(ui._tip.value().text, "The new one")
+
+
+def test_none_shows_over_a_dropdowns_open_list() raises -> None:
+    var ui = UI()
+    var column = ui.add(Column())
+    var size = ui.add(Dropdown(["Small", "Large"]), column)
+    ui.set_tooltip(size, String("How big"))
+    ui.focus(size)
+    var app = App()
+    point_at(app, (180, 140))
+    _frame(ui, app, 0.0)
+    assert_true(Bool(ui._tip))
+    var canvas = Canvas(400, 300)
+    next_frame(app)
+    press_key(app, Key.ENTER)
+    ui.update(app, canvas)
+    app.input._key_up(Key.ENTER)
+    assert_true(ui[size].is_open())
+    assert_false(Bool(ui._tip))
+    point_at(app, ui.get(size).rect.position)  # resting on it, neither
+    _frame(ui, app, 1.0)
+    _frame(ui, app, 2.0)
+    assert_true(ui[size].is_open())
+    assert_false(Bool(ui._tip))
+    next_frame(app)
+    press_key(app, Key.ESCAPE)
+    ui.update(app, canvas)
+    assert_false(ui[size].is_open())
+    assert_true(Bool(ui._tip))  # back once it closes
 
 
 def main() raises:

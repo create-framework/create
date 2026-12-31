@@ -22,10 +22,10 @@ Enter, or when the field loses focus: kept within the range and rounded
 to `decimals` places. Text that isn't a number puts the value back as
 it was, and a field nothing was typed into keeps the value, one the
 program set meanwhile included. The − and + buttons step the value by
-`step`, and so do the up and down arrows while the field has focus, and
-a gamepad's push in a `UI`. `is_hovered()`, `just_pressed()`,
-`is_pressed()`, and `just_clicked()` answer for the field and both
-buttons together.
+`step`, from the number typed so far, and so do the up and down arrows
+while the field has focus, and a gamepad's push left or right in a `UI`.
+`is_hovered()`, `just_pressed()`, `is_pressed()`, and `just_clicked()`
+answer for the field and both buttons together.
 
 Its parts: `container` and `text_style` are the field's, as a text
 field's are, and `buttons` is the style of both buttons, as a button's

@@ -169,7 +169,7 @@ Whether the tree shows the widget `handle` names, apart from what it is inside: 
 def set_visible[W: Copyable](mut self, handle: WidgetHandle[W], visible: Bool)
 ```
 
-Show the widget `handle` names, and everything inside it, or hide them: a hidden part of the tree isn't drawn, takes no room in a column or row, reacts to nothing, takes no focus, and lets go of focus it has. Its widgets keep their fields, so showing it again brings it back as it was.
+Show the widget `handle` names, and everything inside it, or hide them: a hidden part of the tree isn't drawn, takes no room in a column or row, reacts to nothing, takes no focus, and lets go of focus it has. Its widgets keep their fields, so showing it again brings it back as it was, from the tree's next `update`, which makes room for it.
 
 `set_visible` takes a condition; for a fixed choice, `show` and
 `hide` read better. A page of `Tabs` shows only while its tab is
@@ -187,7 +187,7 @@ self.ui.set_visible(self.advanced_settings, ticked)
 def show[W: Copyable](mut self, handle: WidgetHandle[W])
 ```
 
-Show the widget `handle` names, and everything inside it, again, as it was when it was hidden. Widgets are shown unless hidden; see `set_visible`.
+Show the widget `handle` names, and everything inside it, again, as it was when it was hidden, from the tree's next `update`. Widgets are shown unless hidden; see `set_visible`.
 
 ### `hide`
 

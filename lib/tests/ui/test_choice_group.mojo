@@ -81,7 +81,7 @@ def test_a_gamepad_push_moves_the_choice() raises -> None:
     var group = _in_a_ui(ui, app)
     var canvas = Canvas(400, 300)
     next_frame(app)
-    press_pad(app, Gamepad.DPAD_UP)
+    press_pad(app, Gamepad.DPAD_LEFT)
     ui.update(app, canvas)
     assert_equal(ui[group].selected, 0)
     assert_true(ui[group].just_changed())
@@ -143,6 +143,46 @@ def test_a_click_on_a_group_with_no_options_chooses_none() raises -> None:
     _click(group, app, (0, 0), (0, 0))
     assert_equal(group.selected, 0)
     assert_false(group.just_changed())
+
+
+def test_a_gamepad_goes_past_it_in_a_column() raises -> None:
+    var ui = UI()
+    var column = ui.add(Column())
+    var above = ui.add(Button("Above"), column)
+    var group = ui.add(ChoiceGroup(["A", "B", "C"], selected=1), column)
+    var below = ui.add(Button("Below"), column)
+    var app = App()
+    point_at(app, (300, 300))
+    connect_pad(app)
+    var canvas = Canvas(400, 300)
+    ui.focus(above)
+    for _ in range(2):
+        next_frame(app)
+        press_pad(app, Gamepad.DPAD_DOWN)
+        ui.update(app, canvas)
+    assert_true(ui.is_focused(below))
+    assert_equal(ui[group].selected, 1)  # passed, not changed
+
+
+def test_a_gamepad_moves_a_turned_groups_choice_along_it() raises -> None:
+    # Turned a quarter clockwise, its first option is at the right.
+    var ui = UI()
+    var group = ui.add(
+        ChoiceGroup(
+            ["A", "B", "C"],
+            Rectangle((0, 0), 200, 120, rotation=-PI / 2),
+            selected=1,
+        )
+    )
+    var app = App()
+    point_at(app, (300, 300))
+    connect_pad(app)
+    var canvas = Canvas(400, 300)
+    ui.focus(group)
+    next_frame(app)
+    press_pad(app, Gamepad.DPAD_LEFT)
+    ui.update(app, canvas)
+    assert_equal(ui[group].selected, 2)
 
 
 def main() raises:
