@@ -226,10 +226,23 @@ keeps them behind a shared pointer, read with getters (`style.corner_radius()`) 
 `style.with(...)`. Copying a style then costs a reference count rather than a branch for each of its
 26 parts, and the widgets' constructors, which copy several styles, compile about twice as fast.
 
-**Stop on NaN where Create keeps the value.** A setting, a `Tween`'s duration, `Noise`'s parameters,
-and an asset's size are kept beyond the call, so a NaN there would spoil every later frame without
-saying where it came from. Render calls don't check their numbers for NaN, since a test on every
-point would slow every frame, and a NaN position or size draws nothing.
+**NaN never becomes a value that looks right.** A NaN opacity drawn as 1, or a NaN speed played at
+the fastest allowed, hides the calculation that went wrong. What to do with a NaN depends on where
+it arrives:
+
+- **A setting Create keeps stops the program.** A `Tween`'s duration, `Noise`'s parameters, and an
+  asset's size are kept beyond the call, so a NaN there would spoil every later frame without saying
+  where it came from.
+- **A maths function gives NaN back,** as `clamp` does, so that the program can find it with
+  `is_nan`.
+- **A position or size in a render call draws nothing.** Render calls don't check their numbers for
+  NaN, since a test on every point would slow every frame.
+- **Data stored as whole numbers, and an amount used once, take it as 0:** a colour's channel, an
+  audio sample, or the radius of `Image.blur`. A byte can't hold NaN, and 0 is black, silence, or no
+  effect.
+
+Mojo's `std.math.clamp` gives its upper bound for NaN, so check for NaN before calling it, or write
+the comparison so that NaN fails it: `if not value >= 0:`.
 
 ### Runtime diagnostics
 
