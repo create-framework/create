@@ -131,6 +131,8 @@ struct NumberField(
         self.buttons = buttons
         self.enabled = enabled
         self._field = TextField(_shown(self.value, self.decimals))
+        # a letter or digit bound to step it isn't typed as well
+        self._field._buffer.steps = True
         self._minus = Button("−", style=Button.TONAL)
         self._plus = Button("+", style=Button.TONAL)
         self._was_focused = False

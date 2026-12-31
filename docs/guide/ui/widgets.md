@@ -533,9 +533,10 @@ canvas.draw(self.ui)
 **A widget clicked or changed asks for the next frame too.** The program acts on a click or a change
 after `ui.update`, often after `canvas.draw(self.ui)` as well, such as showing a message for a
 button just clicked, so what it does shows from the next frame. The `UI` asks for that frame, so it
-shows at once. A change made after drawing for any other reason, such as a file finishing loading,
-shows from the next frame, which an on-demand loop runs only for the next event: call
-`app.time.request_frame()` after making it.
+shows at once. It asks too when it is drawn with a widget shown, added, or replaced since its
+`update`, which the next frame finds a place for. A change made after drawing for any other reason,
+such as a file finishing loading, shows from the next frame, which an on-demand loop runs only for
+the next event: call `app.time.request_frame()` after making it.
 
 ## One UI for widgets that belong together
 

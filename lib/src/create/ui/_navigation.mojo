@@ -4,6 +4,7 @@ built-in `UI_` actions that move it, and the geometry it moves by."""
 from create.app import App
 from create.input import Action
 from create.input._reading import _Reading
+from create.input.keyboard_event import KeyboardEvent
 from create.geometry import Rectangle
 from create.math import Point, Vector
 
@@ -39,6 +40,10 @@ struct _Focus(Copyable, ImplicitlyCopyable, Movable):
     """Whether an arrow moved focus onto it this frame, for a widget that
     reads the keyboard whether or not `keys` is set, such as a text field or
     a number field, to leave that key alone."""
+    var events_from: Int
+    """When it `arrived`, the first of the frame's keyboard events that is
+    its to read: those before came before focus did, or are the arrow's own
+    press and text."""
 
     @staticmethod
     def standalone() -> Self:
@@ -50,6 +55,7 @@ struct _Focus(Copyable, ImplicitlyCopyable, Movable):
             push=Vector.ZERO,
             back=False,
             arrived=False,
+            events_from=0,
         )
 
 
@@ -187,6 +193,35 @@ def _arrow_push(app: App) -> Vector:
         left=_keys(app, Action.UI_LEFT).typed,
         right=_keys(app, Action.UI_RIGHT).typed,
     )
+
+
+def _presses(app: App, action: Action, event: KeyboardEvent) -> Bool:
+    """Whether `event` is a key of the built-in `action` going down or
+    repeating, by every player's bindings of it, as `_keys` reads them."""
+    for ref actions in app.input._actions:
+        if actions._pressed_by(action, event):
+            return True
+    return False
+
+
+def _after_arrow(app: App, arrow: Vector) -> Int:
+    """Where the frame's keyboard events go on after the key that typed
+    `arrow` and the text it typed: the next key to go down. After them all
+    when no key typed it, such as a mouse button bound to the action."""
+    var action = Action.UI_RIGHT
+    if arrow == Vector.UP:
+        action = Action.UI_UP
+    elif arrow == Vector.DOWN:
+        action = Action.UI_DOWN
+    elif arrow == Vector.LEFT:
+        action = Action.UI_LEFT
+    ref events = app.input.keyboard_events()
+    var typed = False
+    for i in range(len(events)):
+        if typed and (events[i].is_press() or events[i].is_repeat()):
+            return i
+        typed = typed or _presses(app, action, events[i])
+    return len(events)
 
 
 def _arrow_axis(rect: Rectangle, forward: Vector) -> Vector:

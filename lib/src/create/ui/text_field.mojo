@@ -272,10 +272,9 @@ struct TextField(
         if self._focused:
             var before = self._buffer.text
             var caret = self._buffer.before_caret()
-            if not focus.arrived:
-                # the key that moved focus here isn't for the caret, nor is a
-                # letter bound to do so for the text
-                self._buffer.update(app)
+            # the key that moved focus here isn't for the caret, nor is a
+            # letter bound to do so for the text; what was typed after it is
+            self._buffer.update(app, events_from=focus.events_from)
             if (
                 self._buffer.text != before
                 or self._buffer.before_caret() != caret

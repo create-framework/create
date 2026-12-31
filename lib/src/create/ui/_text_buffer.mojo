@@ -2,11 +2,13 @@
 
 from std.sys.info import CompilationTarget
 
+from create.input.action import Action
 from create.input.key import Key
 from create.input.keyboard_event import KeyboardEvent
 from create.drawing._text import _is_variation_selector
 
 from create.app import App
+from ._navigation import _presses
 
 
 struct _TextBuffer(Copyable, Movable):
@@ -45,6 +47,9 @@ struct _TextBuffer(Copyable, Movable):
     """Whether anything was typed, pasted, or deleted since a `TextField`'s
     text was last set, even an edit that left `text` as it was, such as a
     character typed over the same one."""
+    var steps: Bool
+    """Whether the keys of `Action.UI_UP` and `UI_DOWN` step a number, as in
+    a `NumberField`, so that they neither type nor edit."""
     var _caret: Int
     """Byte offset of the caret into `text`. Read through `_clamp`, because
     `text` can be reassigned under it."""
@@ -66,6 +71,7 @@ struct _TextBuffer(Copyable, Movable):
         self.text = text
         self.max_length = max_length
         self.edited = False
+        self.steps = False
         self._caret = text.byte_length()
         self._anchor = self._caret
         self.scroll = 0
@@ -73,16 +79,27 @@ struct _TextBuffer(Copyable, Movable):
 
     # ------------------------------------------------------------- update
 
-    def update(mut self, mut app: App):
-        """Apply one frame's typing, in the order it was typed. Takes the
-        whole `App` for its clipboard, which copy, cut, and paste use."""
+    def update(mut self, mut app: App, *, events_from: Int = 0):
+        """Apply one frame's typing, in the order it was typed, from the
+        event counted `events_from`. Takes the whole `App` for its clipboard,
+        which copy, cut, and paste use."""
         # Copied, since copy and cut write to the app it lives on.
         var events = app.input.keyboard_events().copy()
-        for event in events:
+        # Whether the last key to go down steps the number: the text that
+        # follows is its own, so isn't typed.
+        var stepping = False
+        for i in range(events_from, len(events)):
+            ref event = events[i]
             if event.is_text():
-                self.insert(event.text)
+                if not stepping:
+                    self.insert(event.text)
             elif event.is_press() or event.is_repeat():
-                self._apply(event, app)
+                stepping = self.steps and (
+                    _presses(app, Action.UI_UP, event)
+                    or _presses(app, Action.UI_DOWN, event)
+                )
+                if not stepping:
+                    self._apply(event, app)
 
     def _apply(mut self, event: KeyboardEvent, mut app: App):
         comptime macos = CompilationTarget.is_macos()

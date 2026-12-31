@@ -11,9 +11,13 @@ from create.math import Point
 from ._frame import _turned, _upright
 
 
-comptime _UNSIZED = Rectangle(Point(0.0, 0.0), 0.0, 0.0)
+comptime _UNSIZED = Rectangle(Point(0.0, 0.0), -1e-300, -1e-300)
 """A rectangle with no size: the default of every widget's `rect`, which a
-`UI` replaces with the size the widget prefers, or the slot it is given."""
+`UI` replaces with the size the widget prefers, or the slot it is given.
+
+Its sides are a hair below 0, which draws as 0 but which no layout gives: an
+empty column is 0 by 0. So a widget whose rect equals it is one no layout has
+placed, such as a new one the program put in another's place."""
 
 
 def _sized(rect: Rectangle) -> Bool:

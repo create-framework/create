@@ -529,5 +529,44 @@ def test_a_push_after_a_click_steps_a_slider_and_shows_its_ring() raises:
     assert_false(panel.ui.wants_keyboard(panel.app))  # the keys stay the game's
 
 
+def test_what_is_typed_after_the_arrow_onto_a_field_is_kept() raises -> None:
+    # In one frame: a 1 before the arrow, and a 7 after it.
+    var ui = UI()
+    var ok = ui.add(Button("OK", Rectangle((0, 60), 80, 40)))
+    var name = ui.add(TextField("", Rectangle((0, 0), 160, 40)))
+    var count = ui.add(NumberField(5, 0, 100, Rectangle((0, -60), 216, 40)))
+    var app = App()
+    point_at(app, (190, 95))
+    app.input.bind(Action.UI_DOWN, Key.S)
+    var canvas = Canvas(400, 200)
+    for key in [Key.DOWN, Key.S]:
+        ui[name].set_text("")
+        ui.focus(ok)
+        next_frame(app)
+        press_key(app, Key.ONE)
+        app.input._type_text("1")
+        press_key(app, key)
+        if key == Key.S:
+            app.input._type_text("s")
+        press_key(app, Key.SEVEN)
+        app.input._type_text("7")
+        ui.update(app, canvas)
+        assert_true(ui.is_focused(name))
+        assert_equal(ui[name].text(), "7")
+        for held in [Key.ONE, key, Key.SEVEN]:
+            app.input._key_up(held)
+    # onto a number field, which the arrow doesn't step either
+    ui.hide(name)
+    ui.focus(ok)
+    next_frame(app)
+    press_key(app, Key.DOWN)
+    press_key(app, Key.SEVEN)
+    app.input._type_text("7")
+    ui.update(app, canvas)
+    assert_true(ui.is_focused(count))
+    assert_equal(ui[count]._field.text(), "57")
+    assert_equal(ui[count].value, 5.0)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
