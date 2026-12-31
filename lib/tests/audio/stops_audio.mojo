@@ -113,6 +113,23 @@ def main():
                 audio.set_speed(audio.loop(sound), speed)
         except:
             pass
+    elif which.startswith("nan-volume"):
+        try:
+            var audio = Audio()
+            var sound = Sound.from_samples(samples)
+            var volume = nan[DType.float64]()
+            if which == "nan-volume-play":
+                _ = audio.play(sound, volume=volume)
+            elif which == "nan-volume-loop":
+                _ = audio.loop(sound, volume=volume)
+            elif which == "nan-volume-synth":
+                _ = audio.play(Synth(Oscillator.sine(440)), volume=volume)
+            elif which == "nan-volume-set-playback":
+                audio.set_volume(audio.loop(sound), volume)
+            else:
+                audio.set_volume(volume)
+        except:
+            pass
     elif which == "spectrum-bands":
         try:
             var audio = Audio()

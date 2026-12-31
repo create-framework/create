@@ -129,7 +129,8 @@ the old values. They also take `at=`, a time on the audio clock to start at, to 
 - **Volume.** `0.0` and below are silent, `1.0` plays as recorded, and anything higher amplifies.
   Read the overall volume with `audio.volume()` and change it with `audio.set_volume(v)`. It scales
   every playback's own volume, so two settings of `0.5` give a quarter of the recorded volume. A
-  change applies at once, including to playbacks already playing.
+  change applies at once, including to playbacks already playing. The program stops if a volume is
+  NaN.
 - **Speed** plays a sound faster and higher, or slower and lower, as a record sped up or slowed
   down: `2.0` is twice as fast and an octave up. It is kept between `0.01` and `100.0`, and the
   program stops if it is NaN.

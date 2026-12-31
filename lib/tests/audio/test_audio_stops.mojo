@@ -247,6 +247,34 @@ def test_a_nan_speed() raises:
     )
 
 
+def test_a_nan_volume() raises:
+    assert_stops(
+        "stops_audio.mojo",
+        "nan-volume-play",
+        "Audio.play: volume must be a number, got nan",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "nan-volume-loop",
+        "Audio.loop: volume must be a number, got nan",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "nan-volume-synth",
+        "Audio.play: volume must be a number, got nan",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "nan-volume-set-playback",
+        "Audio.set_volume: volume must be a number, got nan",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "nan-volume-set",
+        "Audio.set_volume: volume must be a number, got nan",
+    )
+
+
 def test_analysis() raises:
     assert_stops(
         "stops_audio.mojo",
