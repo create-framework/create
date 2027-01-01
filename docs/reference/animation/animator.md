@@ -18,13 +18,14 @@ stops every animator with it; an animator built with `clock=Clock.REAL`
 runs on real time instead, as a pause menu's own animation must.
 
 Constructed stopped on frame 0: nothing advances until `play`, `loop`,
-or `set_animation`. Two kinds of call drive it:
+`ping_pong`, or `set_animation`. Two kinds of call drive it:
 
 - **Commands**, for something that just happened (a key, a hit): `play`
   runs the animation once and holds the last frame, `loop` wraps forever,
-  and both always start from frame 0, with or without a new animation, as
-  `Tween.play` and `Audio.play` always start. `pause` freezes where it is
-  and `resume` continues from there; `stop` rewinds.
+  `ping_pong` runs forwards and backwards forever, and all three always
+  start from frame 0, with or without a new animation, as `Tween.play`
+  and `Audio.play` always start. `pause` freezes where it is and `resume`
+  continues from there; `stop` rewinds.
 - **`set_animation`** selects the animation for the current state.
   Call it every frame. Setting the same animation keeps its place, at
   another rate too, and a `play` under way or a `pause` is left alone.
@@ -38,7 +39,7 @@ self.animator.set_animation(self.run if moving else self.idle)
 A copy keeps the original's timing: both show the same frame until a
 command is given to one of them.
 
-Implements `Copyable`, `Deinitable`, `Movable`, `Writable`.
+Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
 ## Constructors
 
@@ -60,7 +61,7 @@ guard against when rendering.
 def animation(self) -> Animation
 ```
 
-The animation being played, sharing its frames. Switch it with `set_animation`, `play`, or `loop`.
+The animation being played, sharing its frames. Switch it with `set_animation`, `play`, `loop`, or `ping_pong`.
 
 ### `clock`
 
@@ -77,6 +78,26 @@ def frame_index(self) -> Int
 ```
 
 The frame showing, counted from 0.
+
+### `frame`
+
+```mojo
+def frame(self) -> Image
+```
+
+The frame showing, as an image: `animation().frame(frame_index())`. Cheap: an `Image` copy shares its pixels.
+
+### `progress`
+
+```mojo
+def progress(self) -> Float64
+```
+
+How far through the animation, from 0 to 1, moving smoothly between frames.
+
+A `play` reaches 1 as it finishes, and a `loop` starts again from 0
+each time round. While ping-ponging it reaches 1 as the last frame
+appears, then runs back down to 0 as the first one does.
 
 ### `set_animation`
 
@@ -134,6 +155,20 @@ def loop(mut self, var animation: Animation)
 
 Switch to `animation` and loop it from frame 0: restarting it if it is the one already held. Call `set_animation` to keep a running loop's place.
 
+### `ping_pong`
+
+```mojo
+def ping_pong(mut self)
+```
+
+Play from frame 0 to the last frame, back to frame 0, and so on forever, showing each end once every time it gets there.
+
+```mojo
+def ping_pong(mut self, var animation: Animation)
+```
+
+Switch to `animation` and run it forwards and backwards from frame 0: restarting it if it is the one already held.
+
 ### `pause`
 
 ```mojo
@@ -166,10 +201,18 @@ def is_playing(self) -> Bool
 
 True while the playhead is advancing: false when stopped, paused, or finished.
 
+### `is_paused`
+
+```mojo
+def is_paused(self) -> Bool
+```
+
+True while `pause` holds the animator, until `resume`, `stop`, or another start.
+
 ### `is_finished`
 
 ```mojo
 def is_finished(self) -> Bool
 ```
 
-True once a `play` has shown its last frame for a frame's length. Never true for `loop`.
+True once a `play` has shown its last frame for a frame's length. Never true for `loop` or `ping_pong`.

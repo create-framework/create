@@ -53,6 +53,12 @@ def _blue(s: Image, x: Int, y: Int) -> Int:
     )
 
 
+def test_duration_is_every_frame_once() raises -> None:
+    var anim = Animation.from_sheet(_sheet(2, 2, 3), 3, 3, fps=8)
+    assert_equal(anim.duration(), 0.5)
+    assert_equal(anim.with(fps=16).duration(), 0.25)
+
+
 def test_from_sheet_cuts_every_cell() raises -> None:
     var anim = Animation.from_sheet(_sheet(2, 2, 3), 3, 3)
     assert_equal(anim.frame_count(), 4)

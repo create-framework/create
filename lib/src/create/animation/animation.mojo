@@ -104,6 +104,10 @@ struct Animation(Copyable, ImplicitlyCopyable, Movable):
         """Seconds each frame is held."""
         return 1.0 / self._fps
 
+    def duration(self) -> Float64:
+        """Seconds to show every frame once."""
+        return Float64(self.frame_count()) / self._fps
+
     @staticmethod
     @always_inline
     def from_sheet(

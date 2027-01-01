@@ -1,4 +1,6 @@
 from .animation import Animation
+from create.image.image import Image
+from create.math.util import wrap
 from create.time.clock import Clock
 
 comptime _FRAME_SLACK = 1e-6
@@ -6,7 +8,7 @@ comptime _FRAME_SLACK = 1e-6
 take floating-point rounding, counts as being on it."""
 
 
-struct Animator(Copyable, Movable, Writable):
+struct Animator(Copyable, ImplicitlyCopyable, Movable, Writable):
     """The playhead over one `Animation`.
 
     An animation is the artwork and never moves; an animator is the frame a
@@ -21,13 +23,14 @@ struct Animator(Copyable, Movable, Writable):
     runs on real time instead, as a pause menu's own animation must.
 
     Constructed stopped on frame 0: nothing advances until `play`, `loop`,
-    or `set_animation`. Two kinds of call drive it:
+    `ping_pong`, or `set_animation`. Two kinds of call drive it:
 
     - **Commands**, for something that just happened (a key, a hit): `play`
       runs the animation once and holds the last frame, `loop` wraps forever,
-      and both always start from frame 0, with or without a new animation, as
-      `Tween.play` and `Audio.play` always start. `pause` freezes where it is
-      and `resume` continues from there; `stop` rewinds.
+      `ping_pong` runs forwards and backwards forever, and all three always
+      start from frame 0, with or without a new animation, as `Tween.play`
+      and `Audio.play` always start. `pause` freezes where it is and `resume`
+      continues from there; `stop` rewinds.
     - **`set_animation`** selects the animation for the current state.
       Call it every frame. Setting the same animation keeps its place, at
       another rate too, and a `play` under way or a `pause` is left alone.
@@ -50,6 +53,7 @@ struct Animator(Copyable, Movable, Writable):
     the place of one that is paused or finished."""
     var _paused: Bool
     var _looping: Bool
+    var _ping_pong: Bool
     var _start: Float64
     """The clock's time at frame 0 of the current run, while it runs."""
     var _held: Float64
@@ -69,12 +73,13 @@ struct Animator(Copyable, Movable, Writable):
         self._started = False
         self._paused = False
         self._looping = False
+        self._ping_pong = False
         self._start = 0.0
         self._held = 0.0
 
     def animation(self) -> Animation:
         """The animation being played, sharing its frames. Switch it with
-        `set_animation`, `play`, or `loop`."""
+        `set_animation`, `play`, `loop`, or `ping_pong`."""
         return self._animation
 
     def clock(self) -> Clock:
@@ -86,15 +91,59 @@ struct Animator(Copyable, Movable, Writable):
     def frame_index(self) -> Int:
         """The frame showing, counted from 0."""
         var count = self._animation.frame_count()
-        var passed = self._frames_passed()
+        var passed = Int(self._frames_passed())
+        if self._ping_pong:
+            # Out and back is one cycle, showing each end once.
+            var last = count - 1
+            var step = passed % max(2 * last, 1)
+            return step if step <= last else 2 * last - step
         if self._looping:
             return passed % count
         return min(passed, count - 1)
 
+    def frame(self) -> Image:
+        """The frame showing, as an image: `animation().frame(frame_index())`.
+        Cheap: an `Image` copy shares its pixels."""
+        return self._animation._frames[][self.frame_index()]
+
+    def progress(self) -> Float64:
+        """How far through the animation, from 0 to 1, moving smoothly
+        between frames.
+
+        A `play` reaches 1 as it finishes, and a `loop` starts again from 0
+        each time round. While ping-ponging it reaches 1 as the last frame
+        appears, then runs back down to 0 as the first one does.
+        """
+        var count = Float64(self._animation.frame_count())
+        var passed = self._frames_passed()
+        if self._ping_pong:
+            if count == 1:
+                return 0.0
+            var cycle = wrap(passed / (count - 1), 2.0)
+            return cycle if cycle <= 1.0 else 2.0 - cycle
+        if self._looping:
+            return wrap(passed / count, 1.0)
+        return min(passed / count, 1.0)
+
     def write_to[W: Writer](self, mut writer: W):
         # The animation is a shared asset, not printable, so only the
-        # playhead shows.
-        writer.write("Animator(frame_index=", self.frame_index(), ")")
+        # playhead shows, and of it the public state only: the loop and
+        # direction flags have no reader.
+        writer.write(
+            "Animator(frame_index=",
+            self.frame_index(),
+            ", progress=",
+            self.progress(),
+            ", clock=",
+            self._clock,
+            ", playing=",
+            self.is_playing(),
+            ", paused=",
+            self._paused,
+            ", finished=",
+            self.is_finished(),
+            ")",
+        )
 
     def set_animation(mut self, var animation: Animation):
         """Show `animation`, looping: the call to make every frame from the
@@ -138,6 +187,7 @@ struct Animator(Copyable, Movable, Writable):
         self._started = True
         self._paused = False
         self._looping = False
+        self._ping_pong = False
 
     def play(mut self, var animation: Animation):
         """Switch to `animation` and play it once from frame 0: restarting
@@ -156,6 +206,18 @@ struct Animator(Copyable, Movable, Writable):
         loop's place."""
         self._animation = animation^
         self.loop()
+
+    def ping_pong(mut self):
+        """Play from frame 0 to the last frame, back to frame 0, and so on
+        forever, showing each end once every time it gets there."""
+        self.loop()
+        self._ping_pong = True
+
+    def ping_pong(mut self, var animation: Animation):
+        """Switch to `animation` and run it forwards and backwards from
+        frame 0: restarting it if it is the one already held."""
+        self._animation = animation^
+        self.ping_pong()
 
     def pause(mut self):
         """Freeze on the current frame. `resume` continues from here."""
@@ -181,13 +243,18 @@ struct Animator(Copyable, Movable, Writable):
         or finished."""
         return self._started and not self._paused and not self.is_finished()
 
+    def is_paused(self) -> Bool:
+        """True while `pause` holds the animator, until `resume`, `stop`, or
+        another start."""
+        return self._paused
+
     def is_finished(self) -> Bool:
         """True once a `play` has shown its last frame for a frame's length.
-        Never true for `loop`."""
+        Never true for `loop` or `ping_pong`."""
         return (
             self._started
             and not self._looping
-            and self._frames_passed() >= self._animation.frame_count()
+            and self._frames_passed() >= Float64(self._animation.frame_count())
         )
 
     def _seconds(self) -> Float64:
@@ -199,10 +266,13 @@ struct Animator(Copyable, Movable, Writable):
             return self._held
         return self._clock._now() - self._start
 
-    def _frames_passed(self) -> Int:
-        """Whole frame durations since frame 0, without wrapping."""
+    def _frames_passed(self) -> Float64:
+        """Frame durations since frame 0, without wrapping: a whole number
+        within `_FRAME_SLACK` of a frame's start."""
+        var passed = self._seconds() * self._animation._fps
+        var nearest = round(passed)
+        if abs(passed - nearest) <= _FRAME_SLACK:
+            passed = nearest
         # Never below 0: a clock restarted by a new run is behind an
         # animator started in the last one.
-        return max(
-            Int(self._seconds() * self._animation._fps + _FRAME_SLACK), 0
-        )
+        return max(passed, 0.0)

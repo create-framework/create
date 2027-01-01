@@ -17,15 +17,18 @@ def exercise() raises:
         walk.frame(1).width(),
         fast.fps(),
         fast.frame_duration(),
+        fast.duration(),
     )
     var animator = Animator(walk)
     animator.loop()
     animator.pause()
     animator.resume()
+    animator.ping_pong()
     animator.play(fast)
     animator.set_animation(walk)
     print(animator.frame_index(), animator.is_playing(), animator.is_finished())
     print(animator.animation().frame_count(), animator)
+    print(animator.frame().width(), animator.progress(), animator.is_paused())
     animator.stop()
 
     var fade = Tween(0.0, 1.0, 0.4, Easing.OUT_CUBIC)
