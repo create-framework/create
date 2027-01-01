@@ -115,6 +115,38 @@ def test_a_line_there_and_back_is_bare() raises -> None:
     assert_equal(len(pieces.bare), 2)
 
 
+def test_a_line_into_a_hole_and_back_is_bare() raises -> None:
+    # The outer square's own winding is alike on both sides of the line, and
+    # the hole takes it away from both.
+    var outer: List[Point] = [
+        Point(-10, -10),
+        Point(10, -10),
+        Point(10, 0),
+        Point(0, 0),
+        Point(10, 0),
+        Point(10, 10),
+        Point(-10, 10),
+    ]
+    for even_odd in [True, False]:
+        var loops: List[List[Point]] = [outer.copy(), _square(5.0, True)]
+        var pieces = _pieces(_Rings(loops, even_odd=even_odd))
+        assert_equal(len(pieces.bare), 2)
+        for piece in pieces.bare:
+            assert_equal(piece.length(), 5.0)
+
+
+def test_loops_that_cancel_inside_themselves_are_no_piece() raises -> None:
+    # A pentagram winds twice round its middle, so it is inside on both sides
+    # of the pentagon there, but it is the other loop that cancels it.
+    var reversed = _pentagram()
+    reversed.reverse()
+    var loops: List[List[Point]] = [_pentagram(), reversed^]
+    var pieces = _pieces(_Rings(loops, even_odd=False))
+    assert_equal(len(pieces.rim), 0)
+    assert_equal(len(pieces.seams), 0)
+    assert_equal(len(pieces.bare), 0)
+
+
 def test_pieces_meeting_in_one_place_share_their_ends() raises -> None:
     # Three lines through one point, which each two of them find for
     # themselves, rounded differently: every end is still two pieces' or more.

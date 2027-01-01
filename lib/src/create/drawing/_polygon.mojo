@@ -49,8 +49,8 @@ strips. Nothing has to be found out about how the outline folds.
 Where the moved pieces meet instead, both strips are cut along the line from the
 corner to where they meet, and share that side. The part cut off a strip is
 nearer to the other piece than to its own, so it is in the other strip, as long
-as the other piece reaches that far along. Where it doesn't, the strips are left
-whole, and the outline goes back to the corner between them. Where the lines at
+as the other piece reaches that far along (`_reach`). Where it doesn't, the
+strip is left whole, and the outline goes back to the corner. Where the lines at
 a piece's two ends cross before its strip's far side, as along a tight inside
 curve, the strip is the triangle they make with it.
 """
@@ -59,7 +59,8 @@ from std.math import atan2, cos, isfinite, max, min, nan, sin, sqrt
 from create.math import TAU
 
 from create.geometry import Line
-from create.geometry._rings import _pieces
+from create.geometry._collider import _segment_distance_squared
+from create.geometry._rings import _TOUCHING, _pieces
 from create.math.transform import Transform
 from create.math.point import Point
 from create.math.vector import Vector
@@ -67,7 +68,7 @@ from create.math.vector import Vector
 from ._command import PolygonPayload, RenderCommand
 from ._pieces import Pieces
 from ._curve import FLATTEN_TOLERANCE_PX, circle_segments
-from ._join import join_corner
+from ._join import join_corner, mitred_corner
 from .stroke_join import StrokeJoin
 from ._transform import stroke_thickness_px, pixel_scale
 
@@ -735,19 +736,19 @@ def _simple_rim(loops: List[List[Point]]) -> Optional[_Rim]:
 
 def _meets_itself(loop: List[Line]) -> Bool:
     """Whether two edges of the closed `loop` touch or cross, but for each
-    meeting the next at their corner."""
+    meeting the next at their corner. Edges that only rounding keeps apart
+    touch, as they do for `_pieces`, so that a loop is drawn the same however
+    it is turned."""
     var n = len(loop)
     var lo = loop[0].start
     var hi = lo
     for i in range(n):
-        var d = loop[i].end - loop[i].start
-        var next = loop[(i + 1) % n].end - loop[(i + 1) % n].start
-        if d.cross(next) == 0.0 and d.dot(next) < 0.0:
-            # It turns straight back along itself.
-            return True
         var p = loop[i].start
         lo = Point(min(lo.x, p.x), min(lo.y, p.y))
         hi = Point(max(hi.x, p.x), max(hi.y, p.y))
+    var near = _TOUCHING * max(
+        max(abs(lo.x), abs(hi.x)), max(abs(lo.y), abs(hi.y))
+    )
     # Edges are taken in order along the longer side of the box round them, so
     # each is compared only with those it could reach.
     var wide = hi.x - lo.x > hi.y - lo.y
@@ -759,14 +760,46 @@ def _meets_itself(loop: List[Line]) -> Bool:
     sort(spans, lambda (a, b): a.low < b.low)
     for k in range(n):
         for j in range(k + 1, n):
-            if spans[j].low > spans[k].high:
+            if spans[j].low > spans[k].high + near:
                 break
-            var gap = abs(spans[k].edge - spans[j].edge)
-            if gap == 1 or gap == n - 1:
-                continue
-            if loop[spans[k].edge].intersects(loop[spans[j].edge]):
+            var a = spans[k].edge
+            var b = spans[j].edge
+            if (b + 1) % n == a:
+                swap(a, b)
+            if (a + 1) % n == b:
+                # They share a corner, and touch elsewhere only if the loop
+                # turns straight back there: then one's far end is on the
+                # other.
+                if _is_near(loop[a].start, loop[b], near) or _is_near(
+                    loop[b].end, loop[a], near
+                ):
+                    return True
+            elif _touch(loop[a], loop[b], near):
                 return True
     return False
+
+
+def _touch(a: Line, b: Line, near: Float64) -> Bool:
+    """Whether `a` and `b` cross, or an end of one is within `near` of the
+    other."""
+    if (
+        max(a.start.x, a.end.x) + near < min(b.start.x, b.end.x)
+        or max(b.start.x, b.end.x) + near < min(a.start.x, a.end.x)
+        or max(a.start.y, a.end.y) + near < min(b.start.y, b.end.y)
+        or max(b.start.y, b.end.y) + near < min(a.start.y, a.end.y)
+    ):
+        return False
+    return (
+        a.intersects(b)
+        or _is_near(a.start, b, near)
+        or _is_near(a.end, b, near)
+        or _is_near(b.start, a, near)
+        or _is_near(b.end, a, near)
+    )
+
+
+def _is_near(p: Point, line: Line, near: Float64) -> Bool:
+    return _segment_distance_squared(p, line.start, line.end) <= near * near
 
 
 @fieldwise_init
@@ -813,6 +846,7 @@ def _add_offset(
     # The corner at the end of each piece: how far along the piece the moved
     # ones meet for each unit moved, or -1 where they part or none follows.
     var slants = List[Float64](capacity=n)
+    var bevelled = False
     for i in range(n):
         var j = after[i]
         if j < 0:
@@ -824,6 +858,15 @@ def _add_offset(
         var straight_back = turn == 0.0 and along < 0.0
         if turn * side > 0.0 or (straight_back and d > 0.0):
             slants.append(-1.0)
+            if join != StrokeJoin.ROUND and not bevelled:
+                bevelled = not mitred_corner(
+                    rim.pieces[i].end,
+                    normals[i],
+                    normals[j],
+                    distance,
+                    join,
+                    tolerance,
+                )
         elif straight_back:
             slants.append(Float64.max)
         elif along > 0.0:
@@ -849,10 +892,26 @@ def _add_offset(
         var height = distance
         if total * distance > lengths[i]:
             height = lengths[i] / total
-        # The lines to where the pieces meet cut the strip while they reach no
-        # further along it than the next piece is long.
-        var cut_start = at_start >= 0.0 and at_start * height <= lengths[last]
-        var cut_end = at_end >= 0.0 and at_end * height <= lengths[next]
+        # The lines to where the pieces meet cut the strip while the next piece
+        # is long enough for its own strip to hold what they cut off.
+        var cut_start = at_start >= 0.0 and lengths[last] >= (
+            _reach(
+                directions[last],
+                directions[i],
+                at_start * height,
+                distance,
+                bevelled,
+            )
+        )
+        var cut_end = at_end >= 0.0 and lengths[next] >= (
+            _reach(
+                directions[i],
+                directions[next],
+                at_end * height,
+                distance,
+                bevelled,
+            )
+        )
         if height < distance:
             # They cross before the far side: all of it is cut away, or where
             # only one can cut, nothing.
@@ -911,6 +970,31 @@ def _add_offset(
             steps.append(_OutlineStep(start, strips[i].start, layer))
         if strips[i].start != strips[i].end:
             steps.append(_OutlineStep(strips[i].start, strips[i].end, layer))
+
+
+def _reach(
+    before: Vector,
+    after: Vector,
+    meeting: Float64,
+    distance: Float64,
+    bevelled: Bool,
+) -> Float64:
+    """How long a piece must be for the strip of the one it meets at a corner
+    to be cut there, where the pieces run along `before` and `after` and
+    their moved ones, or the lines cutting the strip, meet `meeting` along.
+
+    What is cut off past the end of a piece that long is nearer to that end
+    than to the strip's own piece, and so in a strip or a wedge further round,
+    as long as every wedge holds all there is within the distance of its
+    corner. A bevelled one doesn't, so once the rim has any, the piece has to
+    reach along all that is cut off: to the strip's own corner, or after a turn
+    of more than a right angle, to where the lines meet, straight out to the
+    strip's far side."""
+    if not bevelled:
+        return meeting
+    return distance * abs(before.cross(after)) + meeting * max(
+        -before.dot(after), 0.0
+    )
 
 
 struct _Strip(ImplicitlyCopyable, Movable):

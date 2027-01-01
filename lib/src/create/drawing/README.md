@@ -609,8 +609,9 @@ long rows fill faster.
 
 **The rim, the seams, and bare lines.** `_pieces`, in the geometry package, cuts the edges at every
 crossing into the **rim** (outside along one side), the **seams** (inside on both), and **bare**
-lines, where a loop is flat or doubles back along a spike. Three things keep the pieces' ends
-meeting exactly, so that the rim always closes:
+lines, which a loop runs along there and back with the outside on both sides, as along a spike, out
+of the shape or into a hole. Three things keep the pieces' ends meeting exactly, so that the rim
+always closes:
 
 - A crossing is found along the lower-indexed of its two edges, so both are cut at the same point.
 - Cuts within rounding of each other or of a corner are made the same point (`_join_cuts`), since
@@ -644,16 +645,22 @@ is why it holds:
 
 Where two moved pieces meet rather than part, both strips are cut along the line from the corner to
 where they meet, and share that side. The part a strip loses is nearer to the other piece, so it is
-in the other strip, provided the other piece is long enough to reach there. If it isn't, both strips
-stay whole and the outline goes back to the corner between them. Where the lines at a piece's two
-ends cross before reaching `d`, the strip is a triangle and its moved piece vanishes: along an
+in the other strip, provided the other piece is long enough to reach there. If it isn't, the strip
+stays whole and the outline goes back to the corner. How long is long enough (`_reach`) depends on
+the join. What is cut off past the other piece's end is nearer to that end, so a round or mitred
+wedge further along holds it, and the other piece need only reach to where the two meet. A bevelled
+wedge may not hold it, so once any corner is bevelled, the other piece has to reach along all that
+is cut off. That leaves more strips whole, so a curve tighter than the offset takes longer to tile
+in a polygon with a bevelled corner: up to about four times as long. Where the lines at a piece's
+two ends cross before reaching `d`, the strip is a triangle and its moved piece vanishes: along an
 inside curve tighter than the offset, the outline is then a few short steps rather than many long
 ones that all cross.
 
 Which piece follows which round a corner is told by what lies between them, so where a polygon
 touches itself at a point, each empty wedge and each filled one gets a corner of its own (`_Rim`). A
 polygon of one loop that doesn't meet itself is its own rim (`_simple_rim`), and its edges needn't
-be cut, which is most polygons and saves most of the time.
+be cut, which is most polygons and saves most of the time. Edges within rounding of each other count
+as meeting there too, so that a loop that runs along itself is cut however it is turned.
 
 The time goes on the slabs times the edges spanning each. Cutting the edges reads, for every edge,
 only the ones near it, sorted into bands across y by `_Bands`, so a polygon of many short edges
