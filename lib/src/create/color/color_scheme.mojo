@@ -341,7 +341,12 @@ struct ColorScheme(Copyable, ImplicitlyCopyable, Movable, Writable):
         """The colour this scheme gives `role`: `scheme[ColorRole.PRIMARY]`
         is `scheme.primary`. A role none of the scheme's colours is named
         after, such as `ColorRole(99)`, gets `on_surface`, the colour of
-        ordinary text."""
+        ordinary text. A role given an alpha, such as
+        `ColorRole.PRIMARY.with(alpha=128)`, is the colour with that alpha."""
+        if role._alpha:
+            var color = self[ColorRole(role.value)]
+            color.alpha = role._alpha.value()
+            return color
         if role == ColorRole.PRIMARY:
             return self.primary
         elif role == ColorRole.ON_PRIMARY:

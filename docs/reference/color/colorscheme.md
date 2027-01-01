@@ -166,4 +166,4 @@ var warning = ColorScheme.from_seed(  # the same, with a yellow error
 def __getitem__(self, role: ColorRole) -> Color
 ```
 
-The colour this scheme gives `role`: `scheme[ColorRole.PRIMARY]` is `scheme.primary`. A role none of the scheme's colours is named after, such as `ColorRole(99)`, gets `on_surface`, the colour of ordinary text.
+The colour this scheme gives `role`: `scheme[ColorRole.PRIMARY]` is `scheme.primary`. A role none of the scheme's colours is named after, such as `ColorRole(99)`, gets `on_surface`, the colour of ordinary text. A role given an alpha, such as `ColorRole.PRIMARY.with(alpha=128)`, is the colour with that alpha.

@@ -24,6 +24,10 @@ colour; on a widget styled with it, from the `UI`'s scheme. There is a role for 
 `ColorScheme`'s colours, named as its field is, in capitals:
 `ColorRole.SURFACE_CONTAINER` is `scheme.surface_container`.
 
+A role can be translucent, whichever colour the scheme gives it:
+`ColorRole.PRIMARY.with(alpha=128)`, or `with_opacity(0.5)`, as for a
+`Color`.
+
 Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
 ## Constants
@@ -70,6 +74,34 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 @staticmethod
 def __init__(out self, value: Int)
 ```
+
+## Methods
+
+### `with`
+
+```mojo
+def with(self, *, alpha: OptionalNumber = None) -> Self
+```
+
+This role with its colour's alpha changed, from 0 (invisible) to 255 (opaque): `ColorRole.PRIMARY.with(alpha=128)` is the scheme's primary colour, half transparent.
+
+The alpha is rounded to a whole number and kept from 0 to 255. It is
+not a fraction: `with_opacity(0.5)` takes one from 0 to 1, and
+`with(alpha=0.5)` doesn't compile.
+
+```mojo
+def with(self, *, alpha: FloatLiteral) -> Self
+```
+
+This role with the alpha written out, such as `with(alpha=128.0)`. One between 0 and 1 doesn't compile, since it would be invisible: use `with_opacity(0.5)`.
+
+### `with_opacity`
+
+```mojo
+def with_opacity(self, opacity: Number) -> Self
+```
+
+This role with its colour's alpha set from a fraction: 0 is invisible, 1 opaque. An `opacity` outside them gives the nearer of the two, and NaN gives 0.
 
 ## Special methods
 

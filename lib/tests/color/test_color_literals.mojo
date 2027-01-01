@@ -12,6 +12,7 @@ def test_a_mistake_written_out_is_refused() raises -> None:
     var cases: List[Tuple[String, String]] = [
         ("Color.RED.with(alpha=0.5)", FRACTION),
         ("Color32.RED.with(alpha=0.5)", FRACTION),
+        ("ColorRole.PRIMARY.with(alpha=0.5)", FRACTION),
     ]
     var programs = List[String]()
     for case_ in cases:

@@ -187,6 +187,15 @@ The style calls take a role too, wherever they take a colour: `canvas.fill(Color
 set in `__init__`, whichever of the two calls comes first there, and a dark mode switched on in
 `update`, which every later frame starts in.
 
+**A role can be translucent,** whichever colour the scheme gives it: `with(alpha=...)` and
+`with_opacity(...)` work on a role as they do on a [colour](colours.md#named-colours).
+
+```mojo
+# In `update`: a panel that lets what is behind it show through.
+canvas.fill(ColorRole.SURFACE_CONTAINER.with_opacity(0.8))
+canvas.rectangle((0, 0), 300, 200)
+```
+
 ## Tint, opacity, and blend modes
 
 These three settings apply to everything a render call draws, images included, but never to

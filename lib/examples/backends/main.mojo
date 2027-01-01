@@ -84,7 +84,7 @@ struct Backends(Program):
         # Translucent fills under a translucent stroke: where a fill blended
         # twice under its own stroke would show.
         with canvas.style(
-            stroke=canvas.color_scheme()[OUTLINE].with(alpha=0x99),
+            stroke=OUTLINE.with(alpha=0x99),
             stroke_thickness=6,
         ):
             canvas.fill(Color.CYAN.with(alpha=0x99))

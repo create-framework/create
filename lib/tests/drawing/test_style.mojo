@@ -316,6 +316,19 @@ def test_a_role_is_a_colour_of_the_scheme_it_is_applied_in() raises -> None:
     assert_equal(_r(s).fill_color, ColorScheme.light().primary)
 
 
+def test_a_role_keeps_its_alpha_when_the_scheme_changes() raises -> None:
+    var resolved = Style(fill=ColorRole.PRIMARY.with(alpha=100))._resolved(
+        ColorScheme.light()
+    )
+    assert_equal(
+        resolved.fill_color, ColorScheme.light().primary.with(alpha=100)
+    )
+    resolved._resolve_roles(ColorScheme.dark())
+    assert_equal(
+        resolved.fill_color, ColorScheme.dark().primary.with(alpha=100)
+    )
+
+
 def test_a_style_prints_a_role_by_its_name() raises -> None:
     assert_equal(
         String(Style(fill=ColorRole.SURFACE_CONTAINER)),

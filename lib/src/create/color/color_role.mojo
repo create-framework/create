@@ -1,5 +1,10 @@
 """`ColorRole`, a colour named by what it is for in a `ColorScheme`."""
 
+from create.math.number import Number
+from create.math.optional_number import OptionalNumber
+
+from .color import _rounded, _whole_alpha
+
 
 struct ColorRole(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """A colour named by what it is for, such as `ColorRole.PRIMARY`, rather
@@ -22,9 +27,15 @@ struct ColorRole(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     colour; on a widget styled with it, from the `UI`'s scheme. There is a role for each of
     `ColorScheme`'s colours, named as its field is, in capitals:
     `ColorRole.SURFACE_CONTAINER` is `scheme.surface_container`.
+
+    A role can be translucent, whichever colour the scheme gives it:
+    `ColorRole.PRIMARY.with(alpha=128)`, or `with_opacity(0.5)`, as for a
+    `Color`.
     """
 
     var value: Int
+    var _alpha: Optional[UInt8]
+    """The alpha the colour gets, or `None` for the scheme's own."""
 
     comptime PRIMARY = ColorRole(0)
     comptime ON_PRIMARY = ColorRole(1)
@@ -60,14 +71,49 @@ struct ColorRole(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
     def __init__(out self, value: Int):
         self.value = value
+        self._alpha = None
+
+    def `with`(self, *, alpha: OptionalNumber = None) -> Self:
+        """This role with its colour's alpha changed, from 0 (invisible) to
+        255 (opaque): `ColorRole.PRIMARY.with(alpha=128)` is the scheme's
+        primary colour, half transparent.
+
+        The alpha is rounded to a whole number and kept from 0 to 255. It is
+        not a fraction: `with_opacity(0.5)` takes one from 0 to 1, and
+        `with(alpha=0.5)` doesn't compile.
+        """
+        var changed = self
+        if alpha:
+            changed._alpha = _rounded(alpha.value())
+        return changed
+
+    @always_inline
+    def `with`(self, *, alpha: FloatLiteral) -> Self:
+        """This role with the alpha written out, such as `with(alpha=128.0)`.
+        One between 0 and 1 doesn't compile, since it would be invisible: use
+        `with_opacity(0.5)`."""
+        var changed = self
+        changed._alpha = _whole_alpha(alpha)
+        return changed
+
+    def with_opacity(self, opacity: Number) -> Self:
+        """This role with its colour's alpha set from a fraction: 0 is
+        invisible, 1 opaque. An `opacity` outside them gives the nearer of the
+        two, and NaN gives 0."""
+        return self.`with`(alpha=OptionalNumber(Float64(opacity) * 255))
 
     def __eq__(self, other: ColorRole) -> Bool:
-        return self.value == other.value
+        return self.value == other.value and self._alpha == other._alpha
 
     def __ne__(self, other: ColorRole) -> Bool:
-        return self.value != other.value
+        return not self == other
 
     def write_to[W: Writer](self, mut writer: W):
+        self._write_name(writer)
+        if self._alpha:
+            writer.write(".with(alpha=", self._alpha.value(), ")")
+
+    def _write_name[W: Writer](self, mut writer: W):
         if self.value == 0:
             writer.write("ColorRole.PRIMARY")
         elif self.value == 1:

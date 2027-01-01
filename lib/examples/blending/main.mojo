@@ -81,7 +81,7 @@ struct Blending(Program):
                 )
 
         # A plain panel behind the label, so it reads over any bar.
-        canvas.fill(canvas.color_scheme().background.with(alpha=180))
+        canvas.fill(ColorRole.BACKGROUND.with(alpha=180))
         canvas.rectangle((0, canvas.bottom() + 60), 360, 100)
 
         canvas.font_size(28)

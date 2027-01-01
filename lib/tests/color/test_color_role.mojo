@@ -118,6 +118,21 @@ def test_a_role_with_no_colour_gets_on_surface() raises -> None:
     assert_equal(scheme[ColorRole(99)], scheme.on_surface)
 
 
+def test_a_role_takes_an_alpha() raises -> None:
+    var faint = ColorRole.PRIMARY.with(alpha=40)
+    for scheme in [ColorScheme.light(), ColorScheme.dark()]:
+        assert_equal(scheme[faint], scheme.primary.with(alpha=40))
+        assert_equal(
+            scheme[ColorRole.ON_SURFACE.with_opacity(0.5)],
+            scheme.on_surface.with(alpha=128),
+        )
+    assert_equal(ColorRole.PRIMARY.with(alpha=40.0), faint)
+    assert_equal(faint.with(), faint)
+    assert_true(faint != ColorRole.PRIMARY)
+    assert_true(faint != ColorRole.SECONDARY.with(alpha=40))
+    assert_equal(String(faint), "ColorRole.PRIMARY.with(alpha=40)")
+
+
 def test_a_role_prints_its_name() raises -> None:
     assert_equal(String(ColorRole.PRIMARY), "ColorRole.PRIMARY")
     assert_equal(String(ColorRole.ON_BACKGROUND), "ColorRole.ON_BACKGROUND")
