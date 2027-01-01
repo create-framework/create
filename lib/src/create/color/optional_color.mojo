@@ -1,6 +1,9 @@
 """`OptionalColor`, the type of `Style`'s colour keywords."""
 
 from std.collections import Optional
+from std.reflection import call_location
+
+from create._stop import _stop
 
 from .color import Color
 from .color_role import ColorRole
@@ -24,7 +27,8 @@ struct OptionalColor(
 
     Read it as you would an `Optional`: it is true when a colour or a role
     was given. `resolve(scheme)` is the colour, with a role looked up in
-    `scheme`; `role()` is the role, if one was given.
+    `scheme`; `color()` and `role()` are the colour and the role, if that one
+    was given.
     """
 
     var _color: Optional[Color]
@@ -60,13 +64,32 @@ struct OptionalColor(
     def __ne__(self, other: OptionalColor) -> Bool:
         return not self == other
 
+    def color(self) -> Optional[Color]:
+        """The colour given, or `None` when a role, or nothing, was."""
+        return self._color
+
     def role(self) -> Optional[ColorRole]:
         """The role given, or `None` when a colour, or nothing, was."""
         return self._role
 
+    @always_inline
     def resolve(self, scheme: ColorScheme) -> Color:
         """The colour: the one given, or `scheme`'s colour for the role
-        given. Only call it when one of them was given."""
+        given. Stops the program when neither was: check first, or give a
+        default with `or_else`."""
+        if not self:
+            _stop(
+                "OptionalColor.resolve",
+                (
+                    "needs a colour or a role: none was given, so use"
+                    " or_else(default, scheme)"
+                ),
+                call_location(),
+            )
+        return self._resolve(scheme)
+
+    def _resolve(self, scheme: ColorScheme) -> Color:
+        """`resolve`, for a colour or a role known to have been given."""
         if self._role:
             return scheme[self._role.value()]
         return self._color.value()
@@ -75,7 +98,7 @@ struct OptionalColor(
         """The colour, with a role looked up in `scheme`, or `default` when
         neither was given."""
         if self:
-            return self.resolve(scheme)
+            return self._resolve(scheme)
         return default
 
     def write_to[W: Writer](self, mut writer: W):

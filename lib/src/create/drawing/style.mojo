@@ -839,7 +839,7 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
     def set_fill_color(mut self, color: OptionalColor, colors: ColorScheme):
         """Set the fill colour to `color`, a role taken from `colors` and
         kept. Only call it when a colour or a role was given."""
-        self.fill_color = color.resolve(colors)
+        self.fill_color = color._resolve(colors)
         self.fill_role = color.role()
 
     def set_fill_source(mut self, source: StyleFill):
@@ -850,22 +850,22 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
 
     def set_stroke_color(mut self, color: OptionalColor, colors: ColorScheme):
         """Set the stroke colour, as `set_fill_color` sets the fill's."""
-        self.stroke_color = color.resolve(colors)
+        self.stroke_color = color._resolve(colors)
         self.stroke_role = color.role()
 
     def set_text_color(mut self, color: OptionalColor, colors: ColorScheme):
         """Set the text colour, as `set_fill_color` sets the fill's."""
-        self.text_color = color.resolve(colors)
+        self.text_color = color._resolve(colors)
         self.text_role = color.role()
 
     def set_tint(mut self, color: OptionalColor, colors: ColorScheme):
         """Set the tint, as `set_fill_color` sets the fill colour."""
-        self.tint = color.resolve(colors)
+        self.tint = color._resolve(colors)
         self.tint_role = color.role()
 
     def set_shadow_color(mut self, color: OptionalColor, colors: ColorScheme):
         """Set the shadow colour, as `set_fill_color` sets the fill's."""
-        self.shadow_color = color.resolve(colors)
+        self.shadow_color = color._resolve(colors)
         self.shadow_role = color.role()
 
     def _resolve_roles(mut self, colors: ColorScheme):

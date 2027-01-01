@@ -12,6 +12,9 @@ def main() raises:
         print(BlendMode(5))
     elif which == "blend-mode-negative":
         print(BlendMode(-1))
+    elif which == "no-color":
+        var nothing: OptionalColor = None
+        print(nothing.resolve(ColorScheme.light()))
     elif which == "color-role":
         print(ColorRole(31))
     elif which == "color-role-negative":

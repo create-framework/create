@@ -32,5 +32,13 @@ def test_a_color_role_needs_a_number_of_a_role() raises:
     )
 
 
+def test_resolve_needs_a_colour_or_a_role() raises:
+    assert_stops(
+        "stops_color.mojo",
+        "no-color",
+        "OptionalColor.resolve: needs a colour or a role: none was given",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
