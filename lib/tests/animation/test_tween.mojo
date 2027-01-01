@@ -394,6 +394,84 @@ def test_tween_does_not_pause_once_finished() raises -> None:
     assert_false(t.is_paused())
 
 
+# --- Tween: just_finished -----------------------------------------------------
+
+
+def test_tween_just_finished_for_one_frame() raises -> None:
+    var t = Tween(1.0, delay=0.5)
+    for _ in range(2):
+        t.play()
+        _advance(1.25)
+        assert_false(t.just_finished())
+        _advance(0.25)
+        assert_true(t.just_finished())
+        _advance(0.25)
+        assert_true(t.is_finished())
+        assert_false(t.just_finished())
+
+
+def test_tween_just_finished_only_once_while_time_is_paused() raises -> None:
+    var t = Tween(1.0)
+    t.play()
+    _advance(1.0)
+    assert_true(t.just_finished())
+    for _ in range(2):
+        _advance_real_only(0.1)
+        assert_false(t.just_finished())
+
+
+def test_tween_loop_and_ping_pong_never_just_finished() raises -> None:
+    var t = Tween(1.0)
+    var u = Tween(1.0)
+    t.loop()
+    u.ping_pong()
+    for _ in range(5):
+        _advance(0.5)
+        assert_false(t.just_finished())
+        assert_false(u.just_finished())
+
+
+def test_tween_just_finished_when_cut_short() raises -> None:
+    var t = Tween(1.0)
+    t.play()
+    _advance(0.5)
+    # Time stands still, so only the frame tells this one from the last.
+    _advance_real_only(0.1)
+    t.set_duration(0.25)
+    assert_true(t.is_finished())
+    assert_true(t.just_finished())
+    _advance_real_only(0.1)
+    assert_false(t.just_finished())
+    _advance(0.5)
+    assert_false(t.just_finished())
+
+
+def test_tween_just_finished_with_its_duration_set_every_frame() raises -> None:
+    var t = Tween(1.0)
+    t.play()
+    var times = 0
+    for _ in range(8):
+        _advance(0.25)
+        t.set_duration(1.0)
+        if t.just_finished():
+            times += 1
+            assert_true(t.just_finished())
+    assert_equal(times, 1)
+
+
+def test_tween_just_finished_when_cut_short_while_paused() raises -> None:
+    var t = Tween(1.0)
+    t.play()
+    _advance(0.5)
+    t.pause()
+    t.set_duration(0.25)
+    assert_true(t.just_finished())
+    _advance(0.1)
+    assert_false(t.just_finished())
+    t.resume()
+    assert_false(t.just_finished())
+
+
 # --- Tween: the clock ----------------------------------------------------------
 
 

@@ -438,6 +438,47 @@ def test_is_paused_until_resumed_stopped_or_started() raises -> None:
     assert_false(a.is_paused())
 
 
+def test_just_finished_for_one_frame() raises -> None:
+    var a = Animator(_animation(2, fps=10.0))
+    for _ in range(2):
+        a.play()
+        assert_false(a.just_finished())
+        _advance(0.1)
+        assert_false(a.just_finished())
+        _advance(0.1)
+        assert_true(a.just_finished())
+        # Asking again in the same frame gives the same answer.
+        assert_true(a.just_finished())
+        a.set_animation(a.animation())
+        assert_true(a.just_finished())
+        _advance(0.1)
+        assert_true(a.is_finished())
+        assert_false(a.just_finished())
+
+
+def test_just_finished_after_a_pause() raises -> None:
+    var a = Animator(_animation(2, fps=10.0), clock=Clock.REAL)
+    a.play()
+    _advance(0.15)
+    a.pause()
+    _advance(1.0)
+    assert_false(a.just_finished())
+    a.resume()
+    assert_false(a.just_finished())
+    _advance(0.1)
+    assert_true(a.just_finished())
+    _advance(0.1)
+    assert_false(a.just_finished())
+
+
+def test_a_loop_never_just_finished() raises -> None:
+    var a = Animator(_animation(2, fps=10.0))
+    a.loop()
+    for _ in range(5):
+        _advance(0.1)
+        assert_false(a.just_finished())
+
+
 def test_writes_the_playhead() raises -> None:
     var a = Animator(_animation(4, fps=10.0))
     a.loop()

@@ -4,6 +4,7 @@ from create.math.easing import Easing, ease
 from create.math.number import Number
 from create.math.util import lerp, wrap
 from create.time.clock import Clock
+from create.time._run_clock import _clock_frame
 from create._stop import _stop
 from std.reflection import SourceLocation, call_location
 
@@ -93,6 +94,10 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
     var _held: Float64
     """Seconds into the run where `pause` froze it: below 0 when paused
     while waiting, by the seconds of delay still to wait."""
+    var _cut_short: Int
+    """The run clock's frame in which `set_duration` last found or left the
+    run just finished, or -1: it moves the run's start, which
+    `just_finished` otherwise reads."""
 
     @always_inline
     def __init__(
@@ -169,6 +174,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         self._ping_pong = False
         self._began = 0.0
         self._held = 0.0
+        self._cut_short = -1
 
     def duration(self) -> Float64:
         """Seconds for a full run, start to end."""
@@ -179,15 +185,24 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         """Take `seconds` for a full run from now on. A run under way keeps
         the seconds it has already run, so its `progress` jumps to match: half
         a second into a one-second run is halfway, and becomes a quarter of
-        the way at two seconds. A finished run stays finished, however long
-        `seconds` is. `seconds` must be more than 0, or the program stops."""
+        the way at two seconds. A run already longer than `seconds` finishes
+        at once, and a finished run stays finished, however long `seconds`
+        is. `seconds` must be more than 0, or the program stops."""
         _check_duration("Tween.set_duration", Float64(seconds), call_location())
-        if self.is_finished():
+        self._set_duration(Float64(seconds))
+
+    def _set_duration(mut self, seconds: Float64):
+        """`set_duration`, with its argument checked."""
+        var was_finished = self.is_finished()
+        var just_finished = self.just_finished()
+        self._duration = seconds
+        if was_finished or self.is_finished():
             # Put the start too far back for any duration to reach past now.
             # A paused run reads `_held` instead.
             self._began = -Float64.max_finite
             self._held = Float64.max_finite
-        self._duration = Float64(seconds)
+            if just_finished or not was_finished:
+                self._cut_short = _clock_frame()
 
     def delay(self) -> Float64:
         """Seconds each run waits, holding `start`, before it moves."""
@@ -319,6 +334,18 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
             and not self._looping
             and self._seconds() >= self._duration
         )
+
+    def just_finished(self) -> Bool:
+        """True in the frame a `play` reached `end` in, and false after it:
+        the time to do something once, such as start the next tween. Never
+        true for `loop` or `ping_pong`."""
+        if not self.is_finished():
+            return False
+        if self._cut_short == _clock_frame():
+            return True
+        if self._paused:
+            return False  # finished by `set_duration` in an earlier frame
+        return self._clock._previous() - self._began < self._duration
 
     def write_to[W: Writer](self, mut writer: W):
         # The public state only: the loop and direction flags have no reader.

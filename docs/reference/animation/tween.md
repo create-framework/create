@@ -115,7 +115,7 @@ Seconds for a full run, start to end.
 def set_duration(mut self, seconds: Number)
 ```
 
-Take `seconds` for a full run from now on. A run under way keeps the seconds it has already run, so its `progress` jumps to match: half a second into a one-second run is halfway, and becomes a quarter of the way at two seconds. A finished run stays finished, however long `seconds` is. `seconds` must be more than 0, or the program stops.
+Take `seconds` for a full run from now on. A run under way keeps the seconds it has already run, so its `progress` jumps to match: half a second into a one-second run is halfway, and becomes a quarter of the way at two seconds. A run already longer than `seconds` finishes at once, and a finished run stays finished, however long `seconds` is. `seconds` must be more than 0, or the program stops.
 
 ### `delay`
 
@@ -266,3 +266,11 @@ def is_finished(self) -> Bool
 ```
 
 True once a `play` reached `end`. Never true for `loop` or `ping_pong`, which have no end to reach.
+
+### `just_finished`
+
+```mojo
+def just_finished(self) -> Bool
+```
+
+True in the frame a `play` reached `end` in, and false after it: the time to do something once, such as start the next tween. Never true for `loop` or `ping_pong`.

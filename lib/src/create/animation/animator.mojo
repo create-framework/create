@@ -257,6 +257,16 @@ struct Animator(Copyable, ImplicitlyCopyable, Movable, Writable):
             and self._frames_passed() >= Float64(self._animation.frame_count())
         )
 
+    def just_finished(self) -> Bool:
+        """True in the frame a `play` finished in, and false after it: the
+        time to do something once, such as start the next animation. Never
+        true for `loop` or `ping_pong`."""
+        if not self.is_finished():
+            return False
+        # A finished animator is never paused, so it runs on the clock.
+        var before = self._clock._previous() - self._start
+        return self._frames_in(before) < Float64(self._animation.frame_count())
+
     def _seconds(self) -> Float64:
         """Seconds into the animation: frozen while paused, zero while
         stopped."""
@@ -267,9 +277,13 @@ struct Animator(Copyable, ImplicitlyCopyable, Movable, Writable):
         return self._clock._now() - self._start
 
     def _frames_passed(self) -> Float64:
-        """Frame durations since frame 0, without wrapping: a whole number
-        within `_FRAME_SLACK` of a frame's start."""
-        var passed = self._seconds() * self._animation._fps
+        """Frame durations since frame 0, without wrapping."""
+        return self._frames_in(self._seconds())
+
+    def _frames_in(self, seconds: Float64) -> Float64:
+        """Frame durations in `seconds`: a whole number within `_FRAME_SLACK`
+        of a frame's start."""
+        var passed = seconds * self._animation._fps
         var nearest = round(passed)
         if abs(passed - nearest) <= _FRAME_SLACK:
             passed = nearest

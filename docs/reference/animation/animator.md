@@ -216,3 +216,11 @@ def is_finished(self) -> Bool
 ```
 
 True once a `play` has shown its last frame for a frame's length. Never true for `loop` or `ping_pong`.
+
+### `just_finished`
+
+```mojo
+def just_finished(self) -> Bool
+```
+
+True in the frame a `play` finished in, and false after it: the time to do something once, such as start the next animation. Never true for `loop` or `ping_pong`.

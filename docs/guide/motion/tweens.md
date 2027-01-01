@@ -51,13 +51,15 @@ Reading a tween back:
   progress bar should show.
 - `is_playing()` is whether it is moving right now, and `is_finished()` whether a `play` has reached
   its end. A looping tween never finishes.
+- `just_finished()` is true only in the frame a `play` reaches its end in, so it is where to do
+  something once, such as starting the next tween.
 - `has_started()` is whether it has left its start: true from then on while it plays, while it is
   paused, and once it finishes, and false while it is stopped or waiting out a delay.
 - `is_waiting()` is whether it is waiting out a delay before it moves (below).
 - `is_paused()` is whether `pause()` is holding it.
 - `duration()` is how many seconds a run takes. `set_duration(seconds)` changes it, even while the
-  tween runs: the seconds already run stay the same, so its progress jumps to match. A run that has
-  finished stays finished.
+  tween runs: the seconds already run stay the same, so its progress jumps to match. A run already
+  longer than that finishes at once, and one that has finished stays finished.
 
 A duration that isn't more than 0 stops the program: a run has to take some time.
 

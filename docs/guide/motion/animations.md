@@ -79,6 +79,8 @@ Reading an animator back:
 - `is_playing()` is whether it is advancing, and `is_paused()` whether `pause()` is holding it.
 - `is_finished()` is whether a `play` has finished, such as when a character can start its next
   move. A `loop` or a `ping_pong` never finishes.
+- `just_finished()` is true only in the frame a `play` finishes in, so it is where to do something
+  once, such as removing an explosion that has burnt out.
 
 ## Animations and time
 
