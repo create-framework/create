@@ -130,6 +130,14 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
     var snapshot = config.detach()         # a document of its own
     ```
 
+    A document built from nothing is written out as it will be saved, wherever
+    a `JSON` is asked for:
+
+    ```mojo
+    var save: JSON = {"level": 3, "player": {"x": 120.5, "y": -40}}
+    save["inventory"] = ["sword", "rope"]
+    ```
+
     Assigning a value copies it in, so a value set under two keys is two
     values. Replacing a value leaves the old one in the document, unread,
     until `detach()` drops it: a document rewritten every frame for a long
@@ -203,6 +211,26 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
         node.flag = value
         self = JSON(_node=node^)
 
+    def __init__(out self, var *values: JSON, __list_literal__: NoneType):
+        """An array written out, such as `["sword", 3, True]`, its items of
+        any kind."""
+        self = JSON.array()
+        for value in values:
+            self._add(value)
+
+    def __init__(
+        out self,
+        var keys: List[String],
+        var values: List[JSON],
+        __dict_literal__: NoneType,
+    ):
+        """An object written out, such as `{"name": "Ada", "level": 3}`, its
+        values of any kind, objects and arrays included. Of a repeated key,
+        the last value is kept."""
+        self = JSON.object()
+        for i in range(len(keys)):
+            self._put(keys[i], values[i])
+
     def __init__(out self, *, copy: Self):
         """Another handle to the same value in the same document."""
         self._document = copy._document
@@ -221,12 +249,12 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
 
     @staticmethod
     def object() -> JSON:
-        """An empty object, to fill with `json[key] = value`."""
+        """An empty object, `{}`, to fill with `json[key] = value`."""
         return JSON(_node=_Node.scalar(_JSONKind.OBJECT))
 
     @staticmethod
     def array() -> JSON:
-        """An empty array, to fill with `append`."""
+        """An empty array, `[]`, to fill with `append`."""
         return JSON(_node=_Node.scalar(_JSONKind.ARRAY))
 
     @staticmethod
@@ -342,7 +370,12 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
     def __setitem__(self, key: String, value: JSON) raises:
         """Set `key` in an object to a copy of `value`, adding the key last
         if it is new."""
-        ref node = self._expect(_JSONKind.OBJECT, "JSON.__setitem__")
+        _ = self._expect(_JSONKind.OBJECT, "JSON.__setitem__")
+        self._put(key, value)
+
+    def _put(self, key: String, value: JSON):
+        """`__setitem__`, on what is known to be an object."""
+        ref node = self._node()
         var slot = -1
         for i in range(len(node.keys)):
             if node.keys[i] == key:
@@ -381,6 +414,10 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
     def append(self, value: JSON) raises:
         """Add a copy of `value` to the end of an array."""
         _ = self._expect(_JSONKind.ARRAY, "JSON.append")
+        self._add(value)
+
+    def _add(self, value: JSON):
+        """`append`, to what is known to be an array."""
         var child = self._graft(value)
         self._node().children.append(child)
 

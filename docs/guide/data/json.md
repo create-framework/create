@@ -48,20 +48,18 @@ config.save("config.json")
 ## Building a document
 
 A save game or a settings file has to be written before it can be loaded, so a program often builds
-a document from nothing. `JSON.object()` is an empty object and `JSON.array()` an empty array; fill
-an object by setting its fields, and an array with `append`:
+a document from nothing. Write it out as the file will hold it, with an object in `{}` and an array
+in `[]`, in a variable whose type is `JSON`:
 
 ```mojo
 # In `update`, when the player saves the game:
-var save = JSON.object()
-save["level"] = 3
-save["name"] = "Ada"
-save["sound"] = True
-save["player"] = JSON.object()  # an empty object, filled in next
-save["player"]["x"] = 120.5
-save["player"]["y"] = -40.0
-save["inventory"] = JSON.array()
-save["inventory"].append("sword")
+var save: JSON = {
+    "level": 3,
+    "name": "Ada",
+    "sound": True,
+    "player": {"x": 120.5, "y": -40.0},
+    "inventory": ["sword"],
+}
 save["inventory"].append("rope")
 save.save("save.json")
 ```
@@ -84,16 +82,20 @@ save.save("save.json")
 }
 ```
 
-- **Numbers, strings, and `True` or `False` become JSON values by themselves**, so they can be set
-  and appended as they are, a `UInt8` or a `Float32` included. `JSON.null()` is JSON's `null`, the
-  value that stands for "nothing here".
+- **Numbers, strings, and `True` or `False` become JSON values by themselves**, so they can be
+  written, set, and appended as they are, a `UInt8` or a `Float32` included. `JSON.null()` is JSON's
+  `null`, the value that stands for "nothing here".
 - **A new field is added after the others**, and fields stay in the order they were added, so the
   file reads in the order the program built it. Setting a field that already exists replaces its
   value where it is.
-- **To nest an object or array, set an empty one first and then fill it in** through the document,
-  as `player` and `inventory` are above. Since setting a value stores a copy of it, an object filled
-  in separately and set afterwards works too, but changing it after setting it doesn't change the
-  document.
+- **The variable needs its type,** `var save: JSON`, because Mojo reads `{"level": 3}` on its own as
+  a `Dict` and `["sword"]` as an `Array`. Where Create already asks for a `JSON`, write the value as
+  it is: `save["player"] = {"x": 0, "y": 0}`, or `enemies.append({"name": "bat", "hp": 3})`.
+- **To build an object or array in a loop, start from an empty one**, `{}` or `[]`, and then set its
+  fields, or `append` its items. Since setting a value stores a copy of it, changing the value
+  afterwards doesn't change the document: change it through the document instead, as
+  `save["inventory"]` is above. `JSON.object()` and `JSON.array()` are an empty object and array
+  too, for a variable without a type.
 - `JSON.parse(text)` reads JSON from a string rather than a file, and `print(save)` shows a document
   as compact JSON, on one line.
 
@@ -127,5 +129,5 @@ var save: JSON
 try:
     save = JSON.load("save.json")
 except:
-    save = JSON.object()  # the first run: no save yet
+    save = {"level": 1}  # the first run: no save yet
 ```

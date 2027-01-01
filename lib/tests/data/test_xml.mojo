@@ -432,5 +432,21 @@ def test_every_kind_of_number_is_stored() raises -> None:
     assert_equal(String(a), '<a x="200" y="0.1"/>')
 
 
+def test_attributes_can_be_given_together() raises -> None:
+    var scores = XML("scores", {"version": 2})
+    var entry = scores.append(
+        "score", {"name": "Ada", "points": 1200, "best": True}
+    )
+    entry.append("note").set_text("first")
+    scores.append(XML("score", {"name": "Grace"}))
+    assert_equal(
+        String(scores),
+        (
+            '<scores version="2"><score name="Ada" points="1200" best="true">'
+            '<note>first</note></score><score name="Grace"/></scores>'
+        ),
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

@@ -16,12 +16,8 @@ def exercise() raises:
     config["player"]["speed"] = 3.0
     for enemy in config["enemies"].values():
         enemy["hp"] = enemy["hp"].int() + 1
-    var save = JSON.object()
-    save["level"] = 3
-    save["name"] = "Ada"
+    var save: JSON = {"level": 3, "name": "Ada", "player": {"x": 120.5}}
     save["sound"] = True
-    save["player"] = JSON.object()
-    save["player"]["x"] = 120.5
     save["inventory"] = JSON.array()
     save["inventory"].append("sword")
     save["nothing"] = JSON.null()
@@ -42,8 +38,7 @@ def exercise() raises:
     for layer in map.children("layer"):
         print(layer.string("name"), layer.text())
     var scores = XML("scores")
-    var entry = scores.append("score")
-    entry.set("name", "Ada")
+    var entry = scores.append("score", {"name": "Ada"})
     entry.set("points", 1200)
     entry.set_text("first")
     print(width, len(map.find_all("layer")), map.has_child("layer"), scores)

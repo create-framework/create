@@ -30,6 +30,14 @@ var player = config["player"]          # still part of config
 var snapshot = config.detach()         # a document of its own
 ```
 
+A document built from nothing is written out as it will be saved, wherever
+a `JSON` is asked for:
+
+```mojo
+var save: JSON = {"level": 3, "player": {"x": 120.5, "y": -40}}
+save["inventory"] = ["sword", "rope"]
+```
+
 Assigning a value copies it in, so a value set under two keys is two
 values. Replacing a value leaves the old one in the document, unread,
 until `detach()` drops it: a document rewritten every frame for a long
@@ -102,6 +110,25 @@ A bool.
 
 ```mojo
 @staticmethod
+def __init__(out self, var *values: Self, *, __list_literal__: NoneType)
+```
+
+An array written out, such as `["sword", 3, True]`, its items of any kind.
+
+```mojo
+@staticmethod
+def __init__(
+    out self,
+    var keys: List[String],
+    var values: List[Self],
+    __dict_literal__: NoneType,
+)
+```
+
+An object written out, such as `{"name": "Ada", "level": 3}`, its values of any kind, objects and arrays included. Of a repeated key, the last value is kept.
+
+```mojo
+@staticmethod
 def __init__(out self, *, copy: Self)
 ```
 
@@ -114,7 +141,7 @@ Another handle to the same value in the same document.
 def object() -> Self
 ```
 
-An empty object, to fill with `json[key] = value`.
+An empty object, `{}`, to fill with `json[key] = value`.
 
 ### `array`
 
@@ -123,7 +150,7 @@ An empty object, to fill with `json[key] = value`.
 def array() -> Self
 ```
 
-An empty array, to fill with `append`.
+An empty array, `[]`, to fill with `append`.
 
 ### `null`
 

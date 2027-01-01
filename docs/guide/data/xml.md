@@ -75,14 +75,13 @@ and the line and column where reading stopped.
 ## Changing and building a document
 
 `XML(name)` is a new element with nothing in it; `append(name)` adds an element to the end of
-another's and gives it, to fill in, and `set` sets an attribute:
+another's and gives it, to fill in. Both take the element's attributes too, as names and values in
+`{}`:
 
 ```mojo
 # In `update`, when the player sets a high score:
 var scores = XML("scores")
-var entry = scores.append("score")
-entry.set("name", "Ada")
-entry.set("points", 1200)
+scores.append(XML("score", {"name": "Ada", "points": 1200}))
 scores.append("note").set_text("first try")
 scores.save("scores.xml")
 ```
@@ -97,6 +96,9 @@ scores.save("scores.xml")
 </scores>
 ```
 
+- **`append(name)` and `append(name, attributes)` give the new element**, to add to: `var entry =
+  scores.append("score", {"name": "Ada"})`, then `entry.append("date")`. To add an element with
+  nothing more to do to it, append an `XML` built on the spot, as the score is above.
 - **`set(name, value)` sets an attribute** to a string, a number, or `True` or `False`, adding it
   after the others, or replacing its value where it is. `remove_attribute(name)` removes one, and
   raises if there is none.

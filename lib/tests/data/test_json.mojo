@@ -663,5 +663,43 @@ def test_every_kind_of_number_is_stored() raises -> None:
     assert_equal(Float32(doc[1].float()), Float32(0.1))
 
 
+def test_literals_build_a_document() raises -> None:
+    var level = 3
+    var name = String("Ada")
+    var save: JSON = {
+        "level": level,
+        "name": name,
+        "sound": True,
+        "player": {"x": 120.5, "y": -40},
+        "inventory": ["sword", ["rope", 2], {}],
+        "none": [],
+        "nothing": JSON.null(),
+    }
+    assert_equal(
+        String(save),
+        '{"level":3,"name":"Ada","sound":true,"player":{"x":120.5,"y":-40},'
+        + '"inventory":["sword",["rope",2],{}],"none":[],"nothing":null}',
+    )
+    save["player"] = {"x": 1}
+    save["inventory"] = ["axe"]
+    save["inventory"].append({"kind": "bow", "arrows": 12})
+    save["player"]["x"] = 2
+    assert_equal(String(save["player"]), '{"x":2}')
+    assert_equal(
+        String(save["inventory"]), '["axe",{"kind":"bow","arrows":12}]'
+    )
+    assert_true(save.get("missing", {}).is_object())
+    var twice: JSON = {"a": 1, "b": 2, "a": 3}
+    assert_equal(String(twice), '{"a":3,"b":2}')
+
+
+def test_a_value_put_in_a_literal_is_copied() raises -> None:
+    var point: JSON = {"x": 1}
+    var doc: JSON = {"a": point, "b": [point]}
+    point["x"] = 2
+    doc["a"]["x"] = 3
+    assert_equal(String(doc), '{"a":{"x":3},"b":[{"x":1}]}')
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

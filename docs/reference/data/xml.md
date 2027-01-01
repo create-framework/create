@@ -28,9 +28,8 @@ Built from nothing, `XML(name)` is an element of its own, filled with
 
 ```mojo
 var scores = XML("scores")
-var entry = scores.append("score")
-entry.set("name", "Ada")
-entry.set("points", 1200)
+var entry = scores.append("score", {"name": "Ada", "points": 1200})
+entry.append("note").set_text("first try")
 scores.save("scores.xml")
 ```
 
@@ -55,6 +54,16 @@ An element named `name`, with no attributes or children, as a document of its ow
 
 `name` must be an XML name: a letter, `_`, or `:`, then letters,
 digits, `-`, `.`, `_`, or `:`. Any other name stops the program.
+
+```mojo
+@staticmethod
+def __init__(out self, name: String, attributes: Dict[String, TextValue])
+```
+
+An element named `name` with these attributes, in order, such as `XML("score", {"name": "Ada", "points": 1200})`.
+
+Each attribute's name must be an XML name, as `name` must; any other
+stops the program.
 
 ```mojo
 @staticmethod
@@ -233,6 +242,15 @@ Add an empty element named `name` after the element's children, and give it, to 
 
 `name` must be an XML name, as `XML(name)`'s must; any other stops
 the program.
+
+```mojo
+def append(self, name: String, attributes: Dict[String, TextValue]) -> Self
+```
+
+Add an element named `name` with these attributes after the element's children, and give it.
+
+Each name must be an XML name, as `XML(name, attributes)`'s must;
+any other stops the program.
 
 ```mojo
 def append(self, element: Self)

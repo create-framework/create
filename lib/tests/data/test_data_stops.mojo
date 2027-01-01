@@ -54,6 +54,16 @@ def test_xml_stops() raises:
     )
     assert_stops(
         "stops_data.mojo",
+        "xml-attributes",
+        'XML: name must be an XML name, got "y="',
+    )
+    assert_stops(
+        "stops_data.mojo",
+        "xml-append-attributes",
+        'XML.append: name must be an XML name, got "two words"',
+    )
+    assert_stops(
+        "stops_data.mojo",
         "xml-remove",
         "XML.remove: element must be a child of this one, got <b>",
     )

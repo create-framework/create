@@ -119,9 +119,8 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
 
     ```mojo
     var scores = XML("scores")
-    var entry = scores.append("score")
-    entry.set("name", "Ada")
-    entry.set("points", 1200)
+    var entry = scores.append("score", {"name": "Ada", "points": 1200})
+    entry.append("note").set_text("first try")
     scores.save("scores.xml")
     ```
 
@@ -152,6 +151,20 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         _check_name("XML", name, call_location())
         self._document = ArcPointer(_Document([_Node.element(name)]))
         self._index = 0
+
+    @always_inline
+    def __init__(out self, name: String, attributes: Dict[String, TextValue]):
+        """An element named `name` with these attributes, in order, such as
+        `XML("score", {"name": "Ada", "points": 1200})`.
+
+        Each attribute's name must be an XML name, as `name` must; any other
+        stops the program.
+        """
+        _check_name("XML", name, call_location())
+        _check_attributes("XML", attributes, call_location())
+        self._document = ArcPointer(_Document([_Node.element(name)]))
+        self._index = 0
+        self._set_all(attributes)
 
     def __init__(out self, *, copy: Self):
         """Another handle to the same element in the same document."""
@@ -393,6 +406,20 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         _check_name("XML.append", name, call_location())
         return self._append(_Node.element(name))
 
+    @always_inline
+    def append(self, name: String, attributes: Dict[String, TextValue]) -> XML:
+        """Add an element named `name` with these attributes after the
+        element's children, and give it.
+
+        Each name must be an XML name, as `XML(name, attributes)`'s must;
+        any other stops the program.
+        """
+        _check_name("XML.append", name, call_location())
+        _check_attributes("XML.append", attributes, call_location())
+        var element = self._append(_Node.element(name))
+        element._set_all(attributes)
+        return element
+
     def append(self, element: XML):
         """Add a copy of `element`, and everything inside it, after the
         element's children.
@@ -521,6 +548,10 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
             node.attribute_names.append(attribute)
             node.attribute_values.append(value^)
 
+    def _set_all(self, attributes: Dict[String, TextValue]):
+        for attribute in attributes.items():
+            self._set(attribute.key, String(attribute.value))
+
     def _child(self, name: String) -> Int:
         """The index of the first child element named `name`, or -1."""
         ref nodes = self._document[].nodes
@@ -570,6 +601,16 @@ def _check_name(subject: StaticString, name: String, at: SourceLocation):
             String('name must be an XML name, got "', name, '"'),
             at,
         )
+
+
+def _check_attributes(
+    subject: StaticString,
+    attributes: Dict[String, TextValue],
+    at: SourceLocation,
+):
+    """`_check_name`, for each attribute's name."""
+    for name in attributes:
+        _check_name(subject, name, at)
 
 
 def _is_name(name: String) -> Bool:

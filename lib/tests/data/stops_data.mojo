@@ -23,6 +23,10 @@ def main() raises:
         _ = XML("a").append("two words")
     elif which == "xml-set":
         XML("a").set("x=", 1)
+    elif which == "xml-attributes":
+        _ = XML("a", {"x": 1, "y=": 2})
+    elif which == "xml-append-attributes":
+        _ = XML("a").append("b", {"two words": 1})
     elif which == "xml-remove":
         var a = XML("a")
         a.remove(XML("b"))
