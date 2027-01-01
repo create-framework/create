@@ -60,6 +60,21 @@ character, as the same note sounds different on a flute and a trumpet:
 | `Oscillator.white_noise()` | Random | A hiss, like wind or a snare drum |
 | `Oscillator.pink_noise()` | Random, weaker in the highs | A deeper rush, like rain or the sea |
 
+**To play a note by name, use `note_frequency`.** `note_frequency("C4")` is the frequency of middle
+C, about 261.63 Hz. A name is a letter from A to G, `#` for a sharp or `b` for a flat if the note
+has one, and its octave, which starts at C: `"F#3"`, `"Bb5"`. Any other name raises an error.
+
+Notes also have numbers, the ones MIDI instruments use, which count **semitones**, the smallest
+steps on a piano: middle C is 60, and the A above it 69. So a tune or a chord is easy to write as
+steps from its first note, and a step of 12 is an octave:
+
+```mojo
+# In `__init__`: a major chord, its second and third notes 4 and 7 semitones
+# above the first.
+for step in [0, 4, 7]:
+    _ = self.audio.play(Oscillator.sine(note_frequency(60 + step)), volume=0.2)
+```
+
 Noise repeats nothing, so it has no frequency. Each oscillator also takes an `amplitude`, how far
 its wave swings, `1.0` unless given: `Oscillator.square(220, amplitude=0.5)` is half as loud.
 `oscillator.with(frequency=330)` is a copy at another frequency.
@@ -202,12 +217,12 @@ time on that clock, rather than at once:
 ```mojo
 # In `update`, with `audio: Audio`, `next_beat: Float64` and `step: Int`
 # fields, and `next_beat` set to `audio.time()` when the melody starts:
-var notes: List[Float64] = [261.63, 329.63, 392.0, 523.25]
+var notes: List[String] = ["C4", "E4", "G4", "C5"]
 # Schedule every beat in the next tenth of a second.
 while self.next_beat < self.audio.time() + 0.1:
     _ = self.audio.play(
         Synth(
-            Oscillator.triangle(notes[self.step % 4]),
+            Oscillator.triangle(note_frequency(notes[self.step % 4])),
             envelope=Envelope(decay=0.2, sustain=0),
         ),
         at=self.next_beat,

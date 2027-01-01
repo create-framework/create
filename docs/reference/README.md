@@ -80,6 +80,7 @@ Fonts: `Font` and `FontWeight`, with Noto Sans built in.
 Sound: `Sound` (the asset), `Audio` (the playback device), `Playback` (one playback), `Microphone` (the recording device), and the parts a sound is synthesised from: `Synth` and its `Oscillator`, `Envelope`, and `Filter`.
 
 - **Types:** [`Sound`](audio/sound.md), [`Audio`](audio/audio.md), [`Playback`](audio/playback.md), [`Oscillator`](audio/oscillator.md), [`Synth`](audio/synth.md), [`Envelope`](audio/envelope.md), [`Filter`](audio/filter.md), [`Microphone`](audio/microphone.md)
+- **Functions:** [`note_frequency`](audio/note_frequency.md)
 
 ## [`create.data`](data/README.md)
 

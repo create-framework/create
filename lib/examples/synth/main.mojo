@@ -12,9 +12,9 @@ comptime NOTE = Color.BLUE
 comptime BEAT = Color.MAGENTA
 comptime KEY = ColorRole.SURFACE_CONTAINER_HIGH
 comptime HINT = ColorRole.ON_SURFACE_VARIANT
-comptime MIDDLE_C = 261.63
-"""The scale's first note, in hertz."""
-comptime LOW_C = 65.41
+comptime MIDDLE_C = 60
+"""The scale's first note, as a note number, which counts semitones."""
+comptime LOW_C = 36
 """The bass line's first note, two octaves below middle C."""
 comptime BEAT_SECONDS = 0.25
 """The time from one bass note to the next: 240 a minute."""
@@ -51,12 +51,11 @@ struct Synthesiser(Program):
         )
         var filter = Filter.low_pass(clamp(cutoff, 100, 12000), resonance=3)
 
-        # A major scale's steps from its first note, in semitones: each is
-        # 2 to the power of a twelfth higher than the one below.
+        # A major scale's steps from its first note, in semitones.
         var scale: List[Int] = [0, 2, 4, 5, 7, 9, 11, 12]
         for i in range(len(self.keys)):
             if app.input.just_pressed(self.keys[i]):
-                var pitch = MIDDLE_C * pow(2.0, Float64(scale[i]) / 12.0)
+                var pitch = note_frequency(MIDDLE_C + scale[i])
                 self.notes[i] = self.audio.play(
                     Synth(
                         Oscillator.sawtooth(pitch),
@@ -84,9 +83,7 @@ struct Synthesiser(Program):
             var semitones = bass_line[self.step % len(bass_line)]
             _ = self.audio.play(
                 Synth(
-                    Oscillator.square(
-                        LOW_C * pow(2.0, Float64(semitones) / 12.0)
-                    ),
+                    Oscillator.square(note_frequency(LOW_C + semitones)),
                     Filter.low_pass(600),
                     Envelope(attack=0.005, decay=0.2, sustain=0),
                 ),

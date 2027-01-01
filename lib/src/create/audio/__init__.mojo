@@ -6,6 +6,7 @@ from .sound import Sound
 from .audio import Audio
 from .playback import Playback
 from .oscillator import Oscillator
+from .note_frequency import note_frequency
 from .synth import Synth
 from .envelope import Envelope
 from .filter import Filter

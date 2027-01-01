@@ -20,9 +20,9 @@ comptime STEP_SECONDS = 0.15
 comptime LOOKAHEAD = 0.1
 """How far ahead of the audio clock the loop's notes are scheduled, in
 seconds: more than a frame, so none is scheduled late."""
-comptime ROOT = 110.0
-"""The loop's lowest note, in hertz: the A two octaves below the one
-orchestras tune to."""
+comptime ROOT = 45
+"""The loop's lowest note, as a note number, which counts semitones: the A
+two octaves below the one orchestras tune to."""
 
 
 struct Visualiser(Program):
@@ -57,9 +57,7 @@ struct Visualiser(Program):
             if self.step % 2 == 0:
                 _ = self.audio.play(
                     Synth(
-                        Oscillator.sawtooth(
-                            ROOT * pow(2.0, Float64(semitones) / 12.0)
-                        ),
+                        Oscillator.sawtooth(note_frequency(ROOT + semitones)),
                         Filter.low_pass(800, resonance=3),
                         Envelope(attack=0.005, decay=0.25, sustain=0),
                     ),
@@ -69,9 +67,7 @@ struct Visualiser(Program):
             semitones = melody[self.step % len(melody)]
             _ = self.audio.play(
                 Synth(
-                    Oscillator.square(
-                        ROOT * pow(2.0, Float64(semitones) / 12.0)
-                    ),
+                    Oscillator.square(note_frequency(ROOT + semitones)),
                     Filter.low_pass(3000),
                     Envelope(attack=0.01, decay=0.12, sustain=0),
                 ),

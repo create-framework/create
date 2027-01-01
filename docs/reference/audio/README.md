@@ -14,3 +14,9 @@ Sound: `Sound` (the asset), `Audio` (the playback device), `Playback` (one playb
 | [`Envelope`](envelope.md) | How a synth's volume rises and falls over a note, in four stages. |
 | [`Filter`](filter.md) | What a synth lets through of its oscillator's sound, by pitch. |
 | [`Microphone`](microphone.md) | The computer's microphone, listened to: how loud it is, and how strong each pitch in it is, for visuals that react to a voice, a clap, or music in the room. |
+
+## Functions
+
+| Function | Description |
+|---|---|
+| [`note_frequency`](note_frequency.md) | The frequency, in hertz, of the note with a MIDI `number`, which counts semitones. |
