@@ -79,15 +79,15 @@ A `Synth` is a sound built from three parts, which the sound passes through in t
 # In `__init__`:
 var bass = Synth(
     Oscillator.sawtooth(55),
-    Envelope(attack=0.01, decay=0.2, sustain=0.5, release=0.3),
     Filter.low_pass(400),
+    Envelope(attack=0.01, decay=0.2, sustain=0.5, release=0.3),
 )
 ```
 
 An oscillator on its own converts to a synth with no filter and a short fade in and out, so
 `Oscillator.sine(440)` works wherever a `Synth` is taken. A synth's parts are fields, so
-`bass.filter = Filter.low_pass(800)` changes one. A synth is a value: changing it changes nothing
-already playing.
+`bass.filter = Filter.low_pass(800)` changes one, and `bass.with(filter=Filter.low_pass(800))` is a
+copy with another. A synth is a value: changing it changes nothing already playing.
 
 ## Making a sound
 
@@ -98,7 +98,10 @@ made once in `__init__`:
 ```mojo
 # In `__init__`, building the `jump` field:
 var jump = Sound.synthesize(
-    Synth(Oscillator.square(220), Envelope(attack=0.01, decay=0.1, sustain=0, release=0.1)),
+    Synth(
+        Oscillator.square(220),
+        envelope=Envelope(attack=0.01, decay=0.1, sustain=0, release=0.1),
+    ),
     duration=0.2,
 )
 
@@ -127,7 +130,7 @@ needs no release, like a plucked string.
 ```mojo
 # In `update`, with `audio: Audio` and `note: Playback` fields:
 if app.input.just_pressed(Key.SPACE):
-    self.note = self.audio.play(Synth(Oscillator.sawtooth(110), Envelope(release=0.5)))
+    self.note = self.audio.play(Synth(Oscillator.sawtooth(110), envelope=Envelope(release=0.5)))
 if app.input.just_released(Key.SPACE):
     self.audio.release(self.note)
 ```
@@ -203,7 +206,10 @@ var notes: List[Float64] = [261.63, 329.63, 392.0, 523.25]
 # Schedule every beat in the next tenth of a second.
 while self.next_beat < self.audio.time() + 0.1:
     _ = self.audio.play(
-        Synth(Oscillator.triangle(notes[self.step % 4]), Envelope(decay=0.2, sustain=0)),
+        Synth(
+            Oscillator.triangle(notes[self.step % 4]),
+            envelope=Envelope(decay=0.2, sustain=0),
+        ),
         at=self.next_beat,
     )
     self.next_beat += 0.5  # 120 beats a minute

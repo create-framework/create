@@ -47,7 +47,7 @@ def test_a_synth_plays_until_stopped() raises -> None:
 def test_a_released_synth_fades_out_and_turns_stale() raises -> None:
     var audio = Audio()
     var note = audio.play(
-        Synth(Oscillator.sawtooth(220), Envelope(release=0.1))
+        Synth(Oscillator.sawtooth(220), envelope=Envelope(release=0.1))
     )
     sleep(0.1)
     audio.release(note)
@@ -58,7 +58,9 @@ def test_a_released_synth_fades_out_and_turns_stale() raises -> None:
 def test_a_synth_without_sustain_ends_by_itself() raises -> None:
     var audio = Audio()
     var pluck = audio.play(
-        Synth(Oscillator.triangle(330), Envelope(decay=0.05, sustain=0))
+        Synth(
+            Oscillator.triangle(330), envelope=Envelope(decay=0.05, sustain=0)
+        )
     )
     assert_true(_wait_until_stale(audio, pluck))
 

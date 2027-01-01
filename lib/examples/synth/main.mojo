@@ -60,10 +60,10 @@ struct Synthesiser(Program):
                 self.notes[i] = self.audio.play(
                     Synth(
                         Oscillator.sawtooth(pitch),
+                        filter,
                         Envelope(
                             attack=0.02, decay=0.3, sustain=0.6, release=0.4
                         ),
-                        filter,
                     ),
                     volume=0.2,
                 )
@@ -87,8 +87,8 @@ struct Synthesiser(Program):
                     Oscillator.square(
                         LOW_C * pow(2.0, Float64(semitones) / 12.0)
                     ),
-                    Envelope(attack=0.005, decay=0.2, sustain=0),
                     Filter.low_pass(600),
+                    Envelope(attack=0.005, decay=0.2, sustain=0),
                 ),
                 volume=0.3,
                 at=self.next_beat,

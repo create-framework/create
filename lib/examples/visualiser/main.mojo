@@ -60,8 +60,8 @@ struct Visualiser(Program):
                         Oscillator.sawtooth(
                             ROOT * pow(2.0, Float64(semitones) / 12.0)
                         ),
-                        Envelope(attack=0.005, decay=0.25, sustain=0),
                         Filter.low_pass(800, resonance=3),
+                        Envelope(attack=0.005, decay=0.25, sustain=0),
                     ),
                     volume=0.4,
                     at=self.next_step,
@@ -72,8 +72,8 @@ struct Visualiser(Program):
                     Oscillator.square(
                         ROOT * pow(2.0, Float64(semitones) / 12.0)
                     ),
-                    Envelope(attack=0.01, decay=0.12, sustain=0),
                     Filter.low_pass(3000),
+                    Envelope(attack=0.01, decay=0.12, sustain=0),
                 ),
                 volume=0.12,
                 at=self.next_step,
@@ -81,8 +81,8 @@ struct Visualiser(Program):
             _ = self.audio.play(
                 Synth(
                     Oscillator.white_noise(),
-                    Envelope(attack=0.001, decay=0.04, sustain=0),
                     Filter.high_pass(7000),
+                    Envelope(attack=0.001, decay=0.04, sustain=0),
                 ),
                 volume=0.15,
                 at=self.next_step,

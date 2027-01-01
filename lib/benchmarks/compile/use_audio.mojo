@@ -17,8 +17,8 @@ def exercise() raises:
     print(beep.frame_count(), beep.sample(10), Playback.NONE == Playback.NONE)
     var synth = Synth(
         Oscillator.sawtooth(110),
-        Envelope(attack=0.01, decay=0.1, sustain=0.5, release=0.2),
         Filter.low_pass(800, resonance=2),
+        Envelope(attack=0.01, decay=0.1, sustain=0.5, release=0.2),
     )
     var jump = Sound.synthesize(synth, duration=0.1)
     var hiss = Sound.synthesize(Oscillator.white_noise(0.5), duration=0.05)

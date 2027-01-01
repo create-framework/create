@@ -60,14 +60,14 @@ def _raw(oscillator: Oscillator, duration: Float64) -> List[Float64]:
     """The oscillator's samples with no fade in or out."""
     return _samples(
         Sound.synthesize(
-            Synth(oscillator, Envelope(attack=0, release=0)), duration
+            Synth(oscillator, envelope=Envelope(attack=0, release=0)), duration
         )
     )
 
 
 def test_synthesize_lasts_the_duration() raises:
     var sound = Sound.synthesize(
-        Synth(Oscillator.sine(440), Envelope(attack=0, release=0)),
+        Synth(Oscillator.sine(440), envelope=Envelope(attack=0, release=0)),
         duration=0.5,
     )
     assert_equal(sound.frame_count(), _RATE // 2)
@@ -80,7 +80,7 @@ def test_synthesize_lasts_the_duration() raises:
     assert_equal(sound.channels(), 1)
     assert_equal(sound.sample_rate(), _RATE)
     var other = Sound.synthesize(
-        Synth(Oscillator.sine(440), Envelope(attack=0, release=0)),
+        Synth(Oscillator.sine(440), envelope=Envelope(attack=0, release=0)),
         duration=0.25,
         sample_rate=22050,
     )
@@ -162,7 +162,9 @@ def _levels(envelope: Envelope, duration: Float64) -> List[Float64]:
     """The envelope's level, sample by sample: a 1 Hz square wave is 1 for its
     first half second, so each sample is the envelope's level."""
     return _samples(
-        Sound.synthesize(Synth(Oscillator.square(1), envelope), duration)
+        Sound.synthesize(
+            Synth(Oscillator.square(1), envelope=envelope), duration
+        )
     )
 
 
@@ -222,7 +224,7 @@ def _filtered_rms(wave: Oscillator, filter: Filter) -> Float64:
     """The RMS of `wave` through `filter`, once the filter has settled."""
     var samples = _samples(
         Sound.synthesize(
-            Synth(wave, Envelope(attack=0, release=0), filter), duration=0.3
+            Synth(wave, filter, Envelope(attack=0, release=0)), duration=0.3
         )
     )
     var settled = List[Float64]()
@@ -336,10 +338,28 @@ def test_an_oscillator_converts_to_a_synth() raises:
         String(synth),
         (
             "Synth(oscillator=Oscillator.sine(440.0, amplitude=1.0),"
-            " envelope=Envelope(attack=0.005, decay=0.0, sustain=1.0,"
-            " release=0.005), filter=Filter.NONE)"
+            " filter=Filter.NONE, envelope=Envelope(attack=0.005, decay=0.0,"
+            " sustain=1.0, release=0.005))"
         ),
     )
+
+
+def test_synth_with_keeps_the_parts_left_out() raises:
+    var synth = Synth(
+        Oscillator.sawtooth(55), Filter.low_pass(400), Envelope(release=0.3)
+    )
+    assert_true(synth.with() == synth)
+    var brighter = synth.with(filter=Filter.low_pass(1200))
+    assert_equal(brighter.filter.cutoff(), 1200.0)
+    assert_true(brighter.oscillator == synth.oscillator)
+    assert_true(brighter.envelope == synth.envelope)
+    var other = synth.with(
+        oscillator=Oscillator.sine(110), envelope=Envelope(attack=1)
+    )
+    assert_equal(other.oscillator.frequency(), 110.0)
+    assert_equal(other.envelope.attack(), 1.0)
+    assert_true(other.filter == synth.filter)
+    assert_equal(synth.filter.cutoff(), 400.0)  # unchanged
 
 
 def test_with_changes_one_part() raises:
