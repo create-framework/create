@@ -20,7 +20,7 @@ from create.text import FontWeight
 from create.drawing import StrokeAlign, StrokeCap, StrokeDash, Style
 from create.geometry import Align
 from create.drawing.style import _ResolvedStyle
-from create.color.color_scheme import ColorScheme, _readable_on
+from create.color.color_scheme import ColorScheme
 from create.color.color_role import ColorRole
 from .focus_ring import FocusRing
 from .state_layers import StateLayers
@@ -532,7 +532,7 @@ struct _Theme(Copyable, Movable):
             handle.fill_source = None
         # a hovered or dragged handle is tinted, as a button is
         if _fills(handle) and not handle.fill_source:
-            var tint = _readable_on(handle.fill_color)
+            var tint = Color.readable_on(handle.fill_color)
             if dragging:
                 handle.fill_color = _stepped(
                     handle.fill_color, tint, self.state_layers.dragged
@@ -654,7 +654,7 @@ struct _Theme(Copyable, Movable):
             var step = self._step(hovered, pressed)
             if step > 0 and _fills(track) and not track.fill_source:
                 track.fill_color = _stepped(
-                    track.fill_color, _readable_on(track.fill_color), step
+                    track.fill_color, Color.readable_on(track.fill_color), step
                 )
         return _SwitchLook(track, handle, size, _text_look(text, Align.LEFT))
 
@@ -982,7 +982,7 @@ struct _Theme(Copyable, Movable):
                 thumb.stroke_color, states.disabled_content
             )
         else:
-            var tint = _readable_on(thumb.stroke_color)
+            var tint = Color.readable_on(thumb.stroke_color)
             if dragging:
                 thumb.stroke_color = _stepped(
                     thumb.stroke_color, tint, self.state_layers.dragged
@@ -1314,4 +1314,4 @@ def _content_on(colors: ColorScheme, color: Color) -> Color:
         or color == colors.surface_raised
     ):
         return colors.on_surface
-    return _readable_on(color)
+    return Color.readable_on(color)

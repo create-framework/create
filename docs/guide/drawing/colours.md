@@ -157,12 +157,17 @@ canvas.fill(Color.RED.lerp(Color.GREEN, self.health / self.max_health))
 ## Light or dark
 
 `color.luminance()` is how bright a colour looks to the eye, from 0 (black) to 1 (white). Green
-looks much brighter than blue at the same strength, and luminance takes that into account. It
-answers questions such as whether text drawn on a colour should be black or white. The eye is more
-sensitive to differences between dark colours than between light ones, so the point where black text
-starts to read better than white is lower than you might expect, at about 0.18:
+looks much brighter than blue at the same strength, and luminance takes that into account.
+
+**`Color.readable_on(background)` picks the text colour for a background:** black or white,
+whichever reads better on it.
 
 ```mojo
-# With the `background` colour the text is drawn on:
-var text_color = Color.BLACK if background.luminance() > 0.18 else Color.WHITE
+# In `update`, with the `panel` colour the text is drawn on:
+canvas.text_color(Color.readable_on(panel))
 ```
+
+**`a.contrast(b)` says how well two colours of your own read together,** as a number from 1 (equally
+light, so text would be invisible) to 21 (black on white). Text needs at least 4.5 to read
+comfortably, and large text at least 3. These are the levels the web's accessibility guidelines ask
+for.

@@ -656,5 +656,21 @@ def test_with_takes_an_alpha_of_every_kind() raises -> None:
     assert_equal(Color32.RED.with(alpha=60.0), Color32(expected))
 
 
+def test_contrast_is_the_wcag_ratio() raises -> None:
+    assert_almost_equal(Color.BLACK.contrast(Color.WHITE), 21, atol=1e-9)
+    assert_almost_equal(Color.WHITE.contrast(Color.BLACK), 21, atol=1e-9)
+    assert_equal(Color.RED.contrast(Color.RED), 1)
+    # The lightest grey that passes on white, by WCAG's own example.
+    assert_almost_equal(Color(0x76).contrast(Color.WHITE), 4.54, atol=0.01)
+    var single: Float32 = Color32.BLACK.contrast(Color32.WHITE)
+    assert_almost_equal(Float64(single), 21, atol=1e-4)
+
+
+def test_readable_on_picks_black_or_white() raises -> None:
+    assert_equal(Color.readable_on(Color.YELLOW), Color.BLACK)
+    assert_equal(Color.readable_on(Color.BLUE), Color.WHITE)
+    assert_equal(Color32.readable_on(Color32.WHITE), Color32.BLACK)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

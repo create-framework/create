@@ -65,6 +65,20 @@ def __init__(out self, color: Color32)
 
 The same colour in this type's precision: `Color32(color)` makes a `Color32` from a `Color`, and `Color(color)` turns it back. Nothing is lost either way, since both hold the same bytes.
 
+### `readable_on`
+
+```mojo
+@staticmethod
+def readable_on(background) -> Self
+```
+
+Black or white, whichever reads better on `background`: the one with more `contrast`.
+
+```mojo
+# In `update`, with the `panel` colour the text is drawn on:
+canvas.text_color(Color.readable_on(panel))
+```
+
 ### `hex`
 
 ```mojo
@@ -139,8 +153,20 @@ def luminance(self) -> Float64
 
 WCAG relative luminance, 0.0 (black) to 1.0 (white).
 
-Answers "is this background light or dark": the usual caller picks
-black or white text against it, with 0.18 as the crossover.
+Answers "is this background light or dark", with 0.18 as the
+crossover. To pick black or white text for it, call
+`Color.readable_on(background)`.
+
+### `contrast`
+
+```mojo
+def contrast(self, other: Self) -> Float64
+```
+
+The WCAG contrast ratio of this colour and `other`, the same either way round: 1 for two colours as light as each other, up to 21 for black and white. Text needs at least 4.5 to read comfortably on a background, and large text at least 3.
+
+Alpha is left out, so composite a translucent colour first, as in
+`text.over(panel).contrast(panel)`.
 
 ### `to_hsv`
 

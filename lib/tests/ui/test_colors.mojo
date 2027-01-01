@@ -4,7 +4,6 @@ given to replace their own, schemes from a seed colour, and the colours a
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
-from create.color.color_scheme import _contrast
 from create.ui._theme import _body_text, _label_text
 from _input import point_at
 
@@ -37,7 +36,7 @@ def _pairs(c: ColorScheme) -> List[Tuple[Color, Color]]:
 def test_every_pair_of_the_built_in_schemes_reads_well() raises -> None:
     for scheme in [ColorScheme.light(), ColorScheme.dark()]:
         for pair in _pairs(scheme):
-            assert_true(_contrast(pair[0], pair[1]) >= 4.5, String(pair[0]))
+            assert_true(pair[0].contrast(pair[1]) >= 4.5, String(pair[0]))
 
 
 def test_every_pair_of_a_scheme_from_a_given_surface_reads_well() raises -> (
@@ -49,7 +48,7 @@ def test_every_pair_of_a_scheme_from_a_given_surface_reads_well() raises -> (
         ColorScheme.dark(surface=Color.hex(0x202830)),
     ]:
         for pair in _pairs(colors):
-            assert_true(_contrast(pair[0], pair[1]) >= 4.5, String(pair[0]))
+            assert_true(pair[0].contrast(pair[1]) >= 4.5, String(pair[0]))
 
 
 def test_the_surface_containers_step_away_from_the_surface() raises -> None:
@@ -65,7 +64,7 @@ def test_the_surface_containers_step_away_from_the_surface() raises -> None:
         ]
         var last = 1.0
         for step in steps:
-            var contrast = _contrast(c.surface, step)
+            var contrast = c.surface.contrast(step)
             assert_true(contrast > last)
             last = contrast
         assert_equal(c.background, c.surface)
@@ -104,11 +103,7 @@ def test_a_colour_given_changes_its_container() raises -> None:
     var default = ColorScheme.light()
     assert_true(colors.primary_container != default.primary_container)
     assert_true(
-        _contrast(
-            colors.primary_container,
-            colors.on_primary_container,
-        )
-        >= 4.5
+        colors.primary_container.contrast(colors.on_primary_container) >= 4.5
     )
 
 
@@ -182,7 +177,7 @@ def test_every_pair_of_a_seeded_scheme_reads_well() raises -> None:
             var colors = ColorScheme.from_seed(seed, dark=dark)
             for pair in _pairs(colors):
                 assert_true(
-                    _contrast(pair[0], pair[1]) >= 4.5,
+                    pair[0].contrast(pair[1]) >= 4.5,
                     String(
                         seed, " dark=", dark, ": ", pair[0], " on ", pair[1]
                     ),

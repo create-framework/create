@@ -268,8 +268,9 @@ struct ColorOf[dtype: DType](
     def luminance(self) -> Scalar[Self.dtype]:
         """WCAG relative luminance, 0.0 (black) to 1.0 (white).
 
-        Answers "is this background light or dark": the usual caller picks
-        black or white text against it, with 0.18 as the crossover.
+        Answers "is this background light or dark", with 0.18 as the
+        crossover. To pick black or white text for it, call
+        `Color.readable_on(background)`.
         """
         _refuse_color_on_gpu[Self.dtype, "Color.luminance"]()
         return _luminance(
@@ -277,6 +278,33 @@ struct ColorOf[dtype: DType](
             _linear[Self.dtype](self.green),
             _linear[Self.dtype](self.blue),
         )
+
+    def contrast(self, other: Self) -> Scalar[Self.dtype]:
+        """The WCAG contrast ratio of this colour and `other`, the same either
+        way round: 1 for two colours as light as each other, up to 21 for
+        black and white. Text needs at least 4.5 to read comfortably on a
+        background, and large text at least 3.
+
+        Alpha is left out, so composite a translucent colour first, as in
+        `text.over(panel).contrast(panel)`.
+        """
+        var own = self.luminance()
+        var others = other.luminance()
+        return (max(own, others) + 0.05) / (min(own, others) + 0.05)
+
+    @staticmethod
+    def readable_on(background: Self) -> Self:
+        """Black or white, whichever reads better on `background`: the one
+        with more `contrast`.
+
+        ```mojo
+        # In `update`, with the `panel` colour the text is drawn on:
+        canvas.text_color(Color.readable_on(panel))
+        ```
+        """
+        if Self.BLACK.contrast(background) >= Self.WHITE.contrast(background):
+            return Self.BLACK
+        return Self.WHITE
 
     def to_hsv(
         self,

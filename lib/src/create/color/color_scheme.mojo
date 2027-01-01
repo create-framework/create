@@ -534,10 +534,10 @@ struct ColorScheme(Copyable, ImplicitlyCopyable, Movable, Writable):
         `surface`. The containers step from it towards the text colour, so
         each stands out a little more from the surface, and `lowest` steps
         the other way, a little further from the text."""
-        var text = on_surface.or_else(_readable_on(surface))
+        var text = on_surface.or_else(Color.readable_on(surface))
         # black on a light surface, white on a dark one
-        var away = _readable_on(text)
-        var light = _readable_on(surface) == Color.BLACK
+        var away = Color.readable_on(text)
+        var light = Color.readable_on(surface) == Color.BLACK
         self.surface = surface
         self.on_surface = text
         self.on_surface_variant = text.lerp(surface, 0.25)
@@ -559,21 +559,6 @@ struct ColorScheme(Copyable, ImplicitlyCopyable, Movable, Writable):
         self.on_background = text
 
 
-def _contrast(a: Color, b: Color) -> Float64:
-    """The WCAG contrast ratio of two colours: 1 for the same lightness, 21
-    for black on white. Text needs at least 4.5 to read comfortably."""
-    var la = a.luminance()
-    var lb = b.luminance()
-    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
-
-
-def _readable_on(background: Color) -> Color:
-    """Black or white, whichever contrasts more with `background`."""
-    if _contrast(Color.BLACK, background) >= _contrast(Color.WHITE, background):
-        return Color.BLACK
-    return Color.WHITE
-
-
 def _partner(
     color: Optional[Color], on_color: Optional[Color], own: Color
 ) -> Optional[Color]:
@@ -593,9 +578,9 @@ def _family(
     var container = color.lerp(surface, 0.7)
     return (
         color,
-        on_color.or_else(_readable_on(color)),
+        on_color.or_else(Color.readable_on(color)),
         container,
-        _readable_on(container),
+        Color.readable_on(container),
     )
 
 
