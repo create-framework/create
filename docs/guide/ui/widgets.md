@@ -252,6 +252,9 @@ inside:
   `gap` and an `align` as a column does, and `grow` and `Space` work in it the same way. A column or
   row added inside it is one widget among the others, as tall as what is in it; add it with `grow=1`
   to fill the rest of the panel's height.
+- **A horizontal panel sets them side by side instead, as a row does**, from the left of its inside:
+  `Panel(orientation=Orientation.HORIZONTAL)` suits a toolbar. Its `align`, and `grow` and `Space`
+  in it, then work as they do in a row.
 - **A widget added with a `rect` is placed by hand.** At the top level, its `rect` is where it is.
   Inside a column, row, panel, or scroll area, its `rect` is measured from that container: its
   position is how far it is from the container's centre, as if the container were upright. So it
@@ -310,6 +313,15 @@ var buttons = ui.add(Row(), card)
 _ = ui.add(Space(), buttons, grow=1)  # pushes the buttons to the right
 var ok = ui.add(Button("OK"), buttons, width=100)
 var cancel = ui.add(Button("Cancel"), buttons, width=100)
+```
+
+A toolbar is a horizontal panel, with its buttons straight inside it:
+
+```mojo
+# In `__init__`, building the `ui` field: a toolbar.
+var toolbar = ui.add(Panel(orientation=Orientation.HORIZONTAL))
+var open = ui.add(Button("Open"), toolbar)
+var save = ui.add(Button("Save"), toolbar)
 ```
 
 Columns and rows nest, so a row of columns is a grid. The `UI` lays out again every frame, before it

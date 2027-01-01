@@ -169,9 +169,10 @@ struct UI(Drawable, Movable):
     A widget added with no `rect` of its own is sized by the tree every
     frame, to the size it prefers, unless what it is in places it: a
     `Column` stacks what is inside it, a `Row` sets it side by side, a
-    `Panel` stacks it down its inside as a column does, and a `ScrollArea`
-    stacks it the same way and shows the part that fits. A panel with no
-    size fits round what it stacks. Where widgets overlap, only the
+    `Panel` stacks it down its inside as a column does, or sets it side by
+    side as a row does with `orientation=Orientation.HORIZONTAL`, and a
+    `ScrollArea` stacks it as a column does and shows the part that fits. A
+    panel with no size fits round what is inside it. Where widgets overlap, only the
     topmost under the pointer reacts to it, and a `Panel` covers what is
     beneath it.
 

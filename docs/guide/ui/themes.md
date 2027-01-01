@@ -285,9 +285,9 @@ _ = ui.add(Label("Volume"), card)
 var volume = ui.add(Slider(0.5, 0, 1), card)
 ```
 
-A panel stacks the widgets added inside it down its inside, as a column does, short of its edges,
-and with no size of its own it fits round them (see [Laying out
-widgets](widgets.md#laying-out-widgets)).
+A panel stacks the widgets added inside it down its inside, as a column does, or sets them side by
+side with `orientation=Orientation.HORIZONTAL`, short of its edges, and with no size of its own it
+fits round them (see [Laying out widgets](widgets.md#laying-out-widgets)).
 
 ## Hovered, pressed, and disabled
 

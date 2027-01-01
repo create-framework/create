@@ -22,6 +22,7 @@ from ._node import (
 )
 from ._theme import _Theme
 from ._widgets import _Widgets
+from .orientation import Orientation
 
 
 def _lay_out_tree(
@@ -165,12 +166,14 @@ def _measure_from(
             width = node.rect.width
             height = node.rect.height
         else:
-            # fitted round what it places, stacked as in a column
+            # fitted round what it places, stacked as in a column or a row
             var placed = List[Tuple[Float64, Float64]]()
             for child in _placed_children(nodes, index):
                 placed.append(sizes[child])
             var size = _stack_size(
-                placed, node.gap.or_else(theme.spacing), True
+                placed,
+                node.gap.or_else(theme.spacing),
+                node.orientation == Orientation.VERTICAL,
             )
             width = size[0]
             height = size[1]
@@ -295,7 +298,7 @@ def _place_from(
             rect,
             node.align,
             node.gap.or_else(theme.spacing),
-            True,
+            node.orientation == Orientation.VERTICAL,
             clips,
             canvas,
             theme,

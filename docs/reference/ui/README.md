@@ -22,6 +22,7 @@ User interface: widgets, such as `Button`, `Slider`, and `TextField`, which a pr
 | [`Row`](row.md) | Widgets side by side, from the left, each as tall as the row and as wide as it prefers, or as the `width` it was added with. |
 | [`Space`](space.md) | Room left empty in a column, or a row, such as to set one group of widgets apart from the next: twice the `UI`'s `spacing` unless given an `amount`. |
 | [`ScrollArea`](scrollarea.md) | A window onto widgets stacked as a column, showing the part that fits. |
+| [`Orientation`](orientation.md) | Which way a `Panel` lays out the widgets a `UI` places in it. |
 | [`Panel`](panel.md) | A surface filling a rectangle, for widgets to sit on: a rounded card in its colours' `surface_container`, unless its `style` says otherwise. It reacts to nothing. |
 | [`Slider`](slider.md) | A handle on a track, dragged to set `value` between `minimum` and `maximum`. |
 | [`ProgressBar`](progressbar.md) | A bar filled as far as `value` has got from `minimum` to `maximum`, such as a level loading, a health bar, or a cooldown. It reacts to nothing. |

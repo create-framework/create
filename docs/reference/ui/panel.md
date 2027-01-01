@@ -21,9 +21,12 @@ drawn light.
 
 In a `UI`, it lays out what is added inside it as a `Column` does: one
 under the other from the top of its inside, `padding` short of each
-edge, `gap` apart, and across by `align`. A column or row added inside
-it is one of those widgets; give it `grow=1` to fill the panel's
-height. With no `rect` of its own, it fits round them.
+edge, `gap` apart, and across by `align`. With
+`orientation=Orientation.HORIZONTAL` it lays them out as a `Row` does
+instead, side by side from the left of its inside. A column or row added
+inside it is one of those widgets; give it `grow=1` to fill the panel's
+height, or its width when it is horizontal. With no `rect` of its own,
+it fits round them.
 
 Implements `Copyable`, `Deinitable`, `Drawable`, `Movable`, `Widget`.
 
@@ -31,9 +34,10 @@ Implements `Copyable`, `Deinitable`, `Drawable`, `Movable`, `Widget`.
 
 - `rect: Rectangle`: Where it is, and how big. A turned `rect` turns it, and in a `UI` the widgets it places turn with it.
 - `style: Style`: Its own style, over the default card.
+- `orientation: Orientation`: Which way a `UI` lays out the widgets in it: one under the other, or side by side.
 - `padding: OptionalNumber`: How far inside its edges a `UI` places the widgets in it: twice the `UI`'s `spacing` when `None`.
 - `gap: OptionalNumber`: What a `UI` leaves between each widget in it and the next: the `UI`'s `spacing` when `None`.
-- `align: Optional[Align]`: Where a `UI` sets the widgets in it across it, each as wide as it prefers: at the left, centre, or right. Each stretches across it when `None`.
+- `align: Optional[Align]`: Where a `UI` sets the widgets in it across it: at the left, centre, or right, each as wide as it prefers, or, when it is horizontal, at the top, centre, or bottom, each as tall as it prefers. Each stretches across it when `None`.
 
 ## Constructors
 
@@ -44,6 +48,7 @@ def __init__(
     rect: Rectangle = Rectangle(Point(Number(0), Number(0)), Number(-1.0E-300), Number(-1.0E-300), anchor=Align.CENTER, corner_radius=OptionalNumber(0), rotation=OptionalNumber(0)),
     *,
     style: Style = Style(fill=OptionalFill(None), fill_enabled=Optional(None), stroke=OptionalColor(None), stroke_thickness=OptionalNumber(None), stroke_enabled=Optional(None), stroke_alignment=Optional(None), stroke_cap=Optional(None), stroke_join=Optional(None), stroke_dash=Optional(None), corner_radius=OptionalNumber(None), text_color=OptionalColor(None), font=Optional(None), font_size=OptionalNumber(None), font_weight=Optional(None), italic=Optional(None), text_alignment=Optional(None), tint=OptionalColor(None), opacity=OptionalNumber(None), blend_mode=Optional(None), shadow=OptionalColor(None), shadow_offset=Optional(None), shadow_blur=OptionalNumber(None), shadow_spread=OptionalNumber(None), shadow_inset=Optional(None), shadow_follows_transform=Optional(None), shadow_enabled=Optional(None)),
+    orientation: Orientation = Orientation.VERTICAL,
     padding: OptionalNumber = None,
     gap: OptionalNumber = None,
     align: Optional[Align] = None,
