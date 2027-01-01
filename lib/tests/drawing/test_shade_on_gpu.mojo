@@ -8,6 +8,7 @@ from create._native import at, hand_over, take
 from create.drawing._command import filter_command
 from create.drawing._frame_planner import FramePlanner
 from create.drawing._gpu_shading import has_device
+from create.drawing._pool import _POOL
 from create.drawing._raster import _PlacedShader
 from create.drawing._shade import shade_rect, shade_rect_on_gpu
 from create.drawing._shader_paint import (
@@ -333,4 +334,11 @@ def test_the_planner_stops_trying_with_no_card() raises -> None:
 def main() raises:
     if not has_device():
         print("No graphics card runs Mojo here: checked the fallback only.")
-    TestSuite.discover_tests[__functions_in_module()]().run()
+    try:
+        TestSuite.discover_tests[__functions_in_module()]().run()
+    finally:
+        # `shade_rect` starts the process's pool in this program, rather than in
+        # the compiled library. `mojo run` unmaps the program's code when `main`
+        # returns, which would crash a worker still on its way back to waiting.
+        # Dropping the pool waits for each worker to end.
+        _POOL.get_or_create_ptr()[].pool = None
