@@ -521,7 +521,7 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         _write_element(writer, self._document[].nodes, self._index, 0)
 
     @always_inline
-    def save(self, path: String, indent: Int = 2) raises:
+    def save(self, path: String, *, indent: Int = 2) raises:
         """Write the element to an XML file, with the XML declaration first.
 
         An element holding only elements has each on a line of its own,

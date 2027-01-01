@@ -351,7 +351,7 @@ stops the program.
 ### `save`
 
 ```mojo
-def save(self, path: String, indent: Int = Int(2)) raises
+def save(self, path: String, *, indent: Int = Int(2)) raises
 ```
 
 Write the value to a JSON file, keys in their order.

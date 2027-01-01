@@ -23,6 +23,14 @@ def test_table_separator() raises:
     )
 
 
+def test_a_repeated_column_stops() raises:
+    assert_stops(
+        "stops_data.mojo",
+        "repeated-column",
+        'Table: columns must not repeat a name, got "a" twice',
+    )
+
+
 def test_negative_json_indent_stops() raises:
     assert_stops(
         "stops_data.mojo",

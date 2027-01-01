@@ -170,9 +170,11 @@ struct TableRow(Copyable, Movable, Writable):
             raise Error("TableRow.set: ", e)
 
     def set(mut self, column: Int, value: TextValue) raises:
-        """Set the cell in column `column`, from 0, as the named form."""
+        """Set the cell in column `column`, from 0, as the named form. Any
+        cell that can be read by index can be set by it, including one past
+        the table's columns in a row longer than the header."""
         try:
-            self._set(self._header[].checked(column), String(value))
+            self._set(self._checked_index(column), String(value))
         except e:
             raise Error("TableRow.set: ", e)
 

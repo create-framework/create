@@ -52,9 +52,10 @@ table.save("scores.csv")
 
 - **Loading:** `Table.load(path)` reads a file, `Table.parse(text)` reads a string, and
   `Table(columns)` builds an empty table with the given column names. The first line of a file names
-  the columns, unless you pass `header=False`. Cells are separated by tabs in a `.tsv` or `.tab`
-  file and by commas otherwise, unless `separator=` names another separator. The program stops if
-  the separator is longer or shorter than one byte.
+  the columns, unless you pass `header=False`. Two columns can't share a name, so a file that
+  repeats one raises an error, though any number may have no name at all. Cells are separated by
+  tabs in a `.tsv` or `.tab` file and by commas otherwise, unless `separator=` names another
+  separator. The program stops if the separator is longer or shorter than one byte.
 - **Changing rows:** `table.row(i)` and `for ref row in table.rows()` give the rows themselves, not
   copies, so setting a cell through them changes the table: `row.set("score", 150)`. `set` takes a
   string, a number, or `True` or `False`.

@@ -543,7 +543,7 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
         return self._document[].nodes[self._index]
 
     @always_inline
-    def save(self, path: String, indent: Int = 2) raises:
+    def save(self, path: String, *, indent: Int = 2) raises:
         """Write the value to a JSON file, keys in their order.
 
         Indented `indent` spaces a level, one item per line; 0 writes it

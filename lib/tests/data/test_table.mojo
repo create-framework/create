@@ -690,5 +690,37 @@ def test_cells_reads_a_whole_row() raises -> None:
     assert_equal(other.format(), "x,y,z\n1,2,")
 
 
+def test_a_repeated_column_name_raises() raises -> None:
+    var path = _scratch("repeated.csv")
+    with open(path, "w") as f:
+        f.write("\nhp,name,hp\n1,a,2\n")
+    with assert_raises(
+        contains=String('Table.load: repeated column name "hp": ', path, ":2")
+    ):
+        _ = Table.load(path)
+    with assert_raises(
+        contains='Table.parse: repeated column name "a": <input>:1'
+    ):
+        _ = Table.parse("a,b,a\n")
+    assert_equal(Table.load(path, header=False).row_count(), 2)
+    # Columns without a name, as spreadsheets save empty ones.
+    var blank = Table.parse("a,,\n1,2,3\n")
+    assert_equal(blank.row(0).int(2), 3)
+
+
+def test_a_cell_that_can_be_read_by_index_can_be_set() raises -> None:
+    var t = Table.parse("a,b\n1,2,extra\n3\n")
+    t.row(0).set(2, "more")
+    assert_equal(t.row(0).string(2), "more")
+    for column in [2, 3]:
+        with assert_raises(contains="TableRow.string: column index must be"):
+            _ = t.row(1).string(column)
+        with assert_raises(contains="TableRow.set: column index must be"):
+            t.row(1).set(column, 1)
+    var bare = Table.parse("1\n2,3\n", header=False)
+    bare.row(0).set(1, 5)
+    assert_equal(bare.row(0).int(1), 5)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

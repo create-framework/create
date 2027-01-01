@@ -15,6 +15,8 @@ def main() raises:
         Table(["a"]).save("unused.csv", separator="::")
     elif which == "indent":
         JSON.object().save("unused.json", indent=-1)
+    elif which == "repeated-column":
+        _ = Table(["a", "b", "a"])
     elif which == "table-format":
         _ = Table(["a"]).format(separator="")
     elif which == "json-format":

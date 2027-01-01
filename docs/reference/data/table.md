@@ -27,7 +27,7 @@ Implements `Copyable`, `Deinitable`, `Movable`, `Writable`.
 def __init__(out self, var columns: List[String])
 ```
 
-An empty table with these column names, to fill with `add_row`.
+An empty table with these column names, to fill with `add_row`. The program stops if a name other than an empty one repeats.
 
 ### `load`
 
@@ -35,6 +35,7 @@ An empty table with these column names, to fill with `add_row`.
 @staticmethod
 def load(
     path: String,
+    *,
     header: Bool = True,
     separator: Optional[String] = None,
 ) raises -> Self
@@ -47,6 +48,10 @@ otherwise, unless `separator` names one. Quoted fields may hold
 separators, newlines, and doubled quotes, as RFC 4180 has it. The
 program stops if the separator is longer or shorter than one byte.
 
+Raises if two columns have the same name, since a name could only
+ever reach the first. Columns with an empty name may repeat, as
+spreadsheets often save them, and are reached by index.
+
 A relative `path` is resolved against the directory of the calling
 source file, not the working directory, as `Image.load`'s is.
 
@@ -54,10 +59,10 @@ source file, not the working directory, as `Image.load`'s is.
 
 ```mojo
 @staticmethod
-def parse(text: String, header: Bool = True, separator: String = ",") raises -> Self
+def parse(text: String, *, header: Bool = True, separator: String = ",") raises -> Self
 ```
 
-Parse CSV or TSV text already in memory. The program stops if `separator` is longer or shorter than one byte.
+Parse CSV or TSV text already in memory. Raises for a repeated column name, as `load` does. The program stops if `separator` is longer or shorter than one byte.
 
 ## Methods
 
@@ -212,7 +217,7 @@ The indices of every row whose cell in column `column`, from 0, holds `value`, i
 ### `sort`
 
 ```mojo
-def sort(mut self, column: String, descending: Bool = False) raises
+def sort(mut self, column: String, *, descending: Bool = False) raises
 ```
 
 Order the rows by the named column, smallest first.
@@ -222,7 +227,7 @@ By number when every cell in the column is one, so `"10"` follows
 `nan` cell counts as a number, and goes last either way.
 
 ```mojo
-def sort(mut self, column: Int, descending: Bool = False) raises
+def sort(mut self, column: Int, *, descending: Bool = False) raises
 ```
 
 Order the rows by column `column`, from 0, as the named form.
@@ -230,7 +235,7 @@ Order the rows by column `column`, from 0, as the named form.
 ### `save`
 
 ```mojo
-def save(self, path: String, separator: Optional[String] = None) raises
+def save(self, path: String, *, separator: Optional[String] = None) raises
 ```
 
 Write the table as CSV or TSV, the header line first.

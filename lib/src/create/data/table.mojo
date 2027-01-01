@@ -7,6 +7,7 @@ from create._stop import _stop
 
 from ._header import _Header
 from ._record import _write_record
+from ._text import _place
 from .table_row import TableRow
 from .text_value import TextValue
 
@@ -90,8 +91,18 @@ struct Table(Copyable, Movable, Writable):
                 )
             )
 
+    @always_inline
     def __init__(out self, var columns: List[String]):
-        """An empty table with these column names, to fill with `add_row`."""
+        """An empty table with these column names, to fill with `add_row`.
+        The program stops if a name other than an empty one repeats."""
+        if case .some(repeated) = _repeated_name(columns):
+            _stop(
+                "Table",
+                String(
+                    'columns must not repeat a name, got "', repeated, '" twice'
+                ),
+                call_location(),
+            )
         self._header = ArcPointer(_Header(columns^, True, ""))
         self._rows = []
 
@@ -99,6 +110,7 @@ struct Table(Copyable, Movable, Writable):
     @always_inline
     def load(
         path: String,
+        *,
         header: Bool = True,
         separator: Optional[String] = None,
     ) raises -> Table:
@@ -108,6 +120,10 @@ struct Table(Copyable, Movable, Writable):
         otherwise, unless `separator` names one. Quoted fields may hold
         separators, newlines, and doubled quotes, as RFC 4180 has it. The
         program stops if the separator is longer or shorter than one byte.
+
+        Raises if two columns have the same name, since a name could only
+        ever reach the first. Columns with an empty name may repeat, as
+        spreadsheets often save them, and are reached by index.
 
         A relative `path` is resolved against the directory of the calling
         source file, not the working directory, as `Image.load`'s is.
@@ -140,8 +156,11 @@ struct Table(Copyable, Movable, Writable):
     @staticmethod
     def _load(path: String, header: Bool, separator: String) raises -> Table:
         """`load`, from a path already resolved: the library's half."""
+        var records = _parse_delimited(_read_text_file(path), separator, path)
+        if header:
+            _check_header(records, path)
         return Table(
-            _records=_parse_delimited(_read_text_file(path), separator, path),
+            _records=records^,
             _has_header=header,
             _source=path,
         )
@@ -149,10 +168,11 @@ struct Table(Copyable, Movable, Writable):
     @staticmethod
     @always_inline
     def parse(
-        text: String, header: Bool = True, separator: String = ","
+        text: String, *, header: Bool = True, separator: String = ","
     ) raises -> Table:
-        """Parse CSV or TSV text already in memory. The program stops if
-        `separator` is longer or shorter than one byte."""
+        """Parse CSV or TSV text already in memory. Raises for a repeated
+        column name, as `load` does. The program stops if `separator` is
+        longer or shorter than one byte."""
         _check_separator("Table.parse", separator, call_location())
         var table = Slot(Optional[Table]())
         var error = Slot(String())
@@ -176,8 +196,11 @@ struct Table(Copyable, Movable, Writable):
         text: String, header: Bool, separator: String
     ) raises -> Table:
         """`parse`, without the call's subject: the library's half."""
+        var records = _parse_delimited(text, separator, "<input>")
+        if header:
+            _check_header(records, "<input>")
         return Table(
-            _records=_parse_delimited(text, separator, "<input>"),
+            _records=records^,
             _has_header=header,
             _source="<input>",
         )
@@ -369,7 +392,7 @@ struct Table(Copyable, Movable, Writable):
         except e:
             raise Error("Table.find_row_indices: ", e)
 
-    def sort(mut self, column: String, descending: Bool = False) raises:
+    def sort(mut self, column: String, *, descending: Bool = False) raises:
         """Order the rows by the named column, smallest first.
 
         By number when every cell in the column is one, so `"10"` follows
@@ -381,7 +404,7 @@ struct Table(Copyable, Movable, Writable):
         except e:
             raise Error("Table.sort: ", e)
 
-    def sort(mut self, column: Int, descending: Bool = False) raises:
+    def sort(mut self, column: Int, *, descending: Bool = False) raises:
         """Order the rows by column `column`, from 0, as the named form."""
         try:
             self._sort(self._header[].checked(column), descending)
@@ -431,7 +454,7 @@ struct Table(Copyable, Movable, Writable):
                 k = source
 
     @always_inline
-    def save(self, path: String, separator: Optional[String] = None) raises:
+    def save(self, path: String, *, separator: Optional[String] = None) raises:
         """Write the table as CSV or TSV, the header line first.
 
         The separator follows `load`'s rule, including its one-byte limit. A
@@ -495,6 +518,31 @@ struct Table(Copyable, Movable, Writable):
         self._header = ArcPointer(header^)
         for ref row in self._rows:
             row._header = self._header
+
+
+def _check_header(records: List[_Record], source: String) raises:
+    """Raise if the first record, the header, repeats a column name."""
+    if len(records) == 0:
+        return
+    if case .some(repeated) = _repeated_name(records[0].cells):
+        raise Error(
+            'repeated column name "',
+            repeated,
+            '"',
+            _place(source, records[0].line),
+        )
+
+
+def _repeated_name(names: List[String]) -> Optional[String]:
+    """The first name that an earlier column has too, if any. Empty names
+    don't count: they name nothing."""
+    for i in range(len(names)):
+        if not names[i]:
+            continue
+        for j in range(i):
+            if names[j] == names[i]:
+                return names[i]
+    return None
 
 
 def _stable_order[

@@ -318,7 +318,7 @@ Remove a child element. `element` must be one of this element's children, from `
 ### `save`
 
 ```mojo
-def save(self, path: String, indent: Int = Int(2)) raises
+def save(self, path: String, *, indent: Int = Int(2)) raises
 ```
 
 Write the element to an XML file, with the XML declaration first.
