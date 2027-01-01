@@ -84,16 +84,22 @@ def test_missing_and_malformed_values_raise_naming_them() raises -> None:
         _ = map.string("depth")
     with assert_raises(
         contains=(
-            'XML.int: attribute "version" must hold a whole number, got "1.10"'
+            'XML.int: attribute "version" of <map> must hold a whole number,'
+            ' got "1.10"'
         )
     ):
         _ = map.int("version")
     with assert_raises(
-        contains='XML.bool: attribute "width" must hold true or false, got "20"'
+        contains=(
+            'XML.bool: attribute "width" of <map> must hold true or false, got'
+            ' "20"'
+        )
     ):
         _ = map.bool("width")
     with assert_raises(
-        contains='XML.float: attribute "x" must hold a number, got "left"'
+        contains=(
+            'XML.float: attribute "x" of <a> must hold a number, got "left"'
+        )
     ):
         _ = XML.parse('<a x="left"/>').float("x")
     with assert_raises(contains='XML.child: no child element "data"'):
@@ -377,8 +383,46 @@ def test_a_whole_float_reads_as_an_int() raises -> None:
     a.set("x", 1200.0)
     assert_equal(a.int("x"), 1200)
     a.set("x", 1200.5)
-    with assert_raises(contains='attribute "x" must hold a whole number'):
+    with assert_raises(
+        contains='attribute "x" of <a> must hold a whole number'
+    ):
         _ = a.int("x")
+
+
+def _int_error(element: XML) -> String:
+    try:
+        return String(element.int("x"))
+    except e:
+        return String(e)
+
+
+def test_a_bad_value_names_its_element_and_place() raises -> None:
+    var path = _scratch("places.xml")
+    with open(path, "w") as f:
+        f.write(
+            "<?xml version='1.0'?>\n<map>\n  <!--\n--><a x='1'/>"
+            "<a\n  x='left'/>\n  <b/>\n</map>\n"
+        )
+    var map = XML.load(path)
+    var second = map.children("a")[1]
+    var expected = (
+        'XML.int: attribute "x" of <a> must hold a whole number, got "left"'
+    )
+    assert_equal(_int_error(second), String(expected, ": ", path, ":4:14"))
+    assert_equal(
+        _int_error(second.detach()), String(expected, ": ", path, ":4:14")
+    )
+    assert_equal(
+        _int_error(map.child("b")),
+        String('XML.int: no attribute "x" of <b>: ', path, ":6:3"),
+    )
+    with assert_raises(
+        contains=String('no child element "c" in <map>: ', path, ":2:1")
+    ):
+        _ = map.child("c")
+    var built = XML("built")
+    built.append(second)  # a copy, which is in no file
+    assert_equal(_int_error(built.child("a")), expected)
 
 
 def main() raises:

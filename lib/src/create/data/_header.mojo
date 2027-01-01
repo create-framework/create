@@ -1,5 +1,7 @@
 """`_Header`: a table's column names, shared by a `Table` and its rows."""
 
+from ._text import _place
+
 
 @fieldwise_init
 struct _Header(Copyable, Movable):
@@ -7,21 +9,27 @@ struct _Header(Copyable, Movable):
 
     `named` is False for a table loaded with `header=False`: its columns are
     reached by index only, and `names` holds one empty string per column.
+    `source` is the file the table was loaded from, `<input>` for one parsed
+    from text, or empty for one the program built.
     """
 
     var names: List[String]
     var named: Bool
+    var source: String
 
     def index(self, column: String) raises -> Int:
         """The index of the named column; raises if there is none."""
         if not self.named:
             raise Error(
-                'cannot find column "', column, '" in a table without a header'
+                'cannot find column "',
+                column,
+                '" in a table without a header',
+                _place(self.source),
             )
         for i in range(len(self.names)):
             if self.names[i] == column:
                 return i
-        raise Error('no column "' + column + '"')
+        raise Error('no column "', column, '"', _place(self.source))
 
     def checked(self, column: Int) raises -> Int:
         """`column` itself if the header has it; raises otherwise."""

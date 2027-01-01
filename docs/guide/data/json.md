@@ -100,7 +100,14 @@ save.save("save.json")
 ## Missing values
 
 A file written by an older version of the program, or edited by hand, may lack a field the program
-expects. Reading a field that isn't there raises an error, so check first, or give a default:
+expects. Reading a field that isn't there raises an error, and so does reading a value as a type it
+isn't. The error says where the value is in the document, and names the file:
+
+```text
+JSON.int: expected a number at ["enemies"][1]["hp"], got a string: /home/me/game/level.json
+```
+
+So check first, or give a default:
 
 - **`"name" in doc`** is whether an object has a field of that name.
 - **`doc.get(name, default)`** is the field's value, or `default` when there is none:

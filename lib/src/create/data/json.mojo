@@ -6,7 +6,7 @@ from create._native import Slot, address, check, entry, layout_of
 from create._path import _caller_relative, _read_text_file, _write_text_file
 from create._stop import _stop
 
-from ._text import _fits_int, _is_whole
+from ._text import _fits_int, _is_whole, _place
 
 
 comptime _ReadJSON = def(Int, Int, Int, Int) thin abi("C") -> Bool
@@ -89,13 +89,18 @@ struct _Document(Movable):
 
     One list rather than values nested in values, so a document is few
     allocations and a `JSON` can point at any value in it by index: a
-    value's children are indices into this list.
+    value's children are indices into this list. The document's outermost
+    value is always node 0.
     """
 
     var nodes: List[_Node]
+    var source: String
+    """The file the document was loaded from, `<input>` for one parsed from
+    text, or empty for one the program built."""
 
-    def __init__(out self, var nodes: List[_Node]):
+    def __init__(out self, var nodes: List[_Node], var source: String = ""):
         self.nodes = nodes^
+        self.source = source^
 
 
 struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
@@ -130,6 +135,10 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
     until `detach()` drops it: a document rewritten every frame for a long
     run stays small with `doc = doc.detach()` now and then. Prints as
     compact JSON text.
+
+    Reading a value that is missing or of another kind raises an error that
+    says where in the document it is, such as `["enemies"][1]["hp"]`, and
+    names the file.
     """
 
     var _document: ArcPointer[_Document]
@@ -184,7 +193,10 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
         values an edit replaced are left behind."""
         var nodes = List[_Node]()
         _ = _extract(self._document[].nodes, self._index, nodes)
-        return JSON(_document=ArcPointer(_Document(nodes^)), _index=0)
+        # A value from inside the document has another path in its own, which
+        # wouldn't lead to it in the file.
+        var source = self._document[].source if self._index == 0 else String()
+        return JSON(_document=ArcPointer(_Document(nodes^, source^)), _index=0)
 
     @staticmethod
     def object() -> JSON:
@@ -296,12 +308,14 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
         for i in range(len(node.keys)):
             if node.keys[i] == key:
                 return self._at(node.children[i])
-        raise Error('JSON.__getitem__: no key "', key, '"')
+        raise Error(
+            'JSON.__getitem__: no key "', key, '"', self._at_path(), self._in()
+        )
 
     def __getitem__(self, index: Int) raises -> JSON:
         """Item `index` of an array, from 0; raises if out of range."""
         ref node = self._expect(_JSONKind.ARRAY, "JSON.__getitem__")
-        _check_array_index("JSON.__getitem__", index, len(node.children))
+        self._check_index("JSON.__getitem__", index, len(node.children))
         return self._at(node.children[index])
 
     def __setitem__(self, key: String, value: JSON) raises:
@@ -325,7 +339,7 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
     def __setitem__(self, index: Int, value: JSON) raises:
         """Set item `index` of an array to a copy of `value`."""
         ref node = self._expect(_JSONKind.ARRAY, "JSON.__setitem__")
-        _check_array_index("JSON.__setitem__", index, len(node.children))
+        self._check_index("JSON.__setitem__", index, len(node.children))
         if self._is_node(value, node.children[index]):
             return  # the write-back of a nested assignment
         var child = self._graft(value)
@@ -357,12 +371,14 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
                 _ = node.keys.pop(i)
                 _ = node.children.pop(i)
                 return
-        raise Error('JSON.remove: no key "', key, '"')
+        raise Error(
+            'JSON.remove: no key "', key, '"', self._at_path(), self._in()
+        )
 
     def remove(self, index: Int) raises:
         """Remove item `index` from an array; later items move up by one."""
         ref node = self._expect(_JSONKind.ARRAY, "JSON.remove")
-        _check_array_index("JSON.remove", index, len(node.children))
+        self._check_index("JSON.remove", index, len(node.children))
         _ = node.children.pop(index)
 
     def keys(self) raises -> List[String]:
@@ -377,8 +393,11 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
         ref node = self._node()
         if node.kind != _JSONKind.ARRAY and node.kind != _JSONKind.OBJECT:
             raise Error(
-                "JSON.values: expected an array or an object, got ",
+                "JSON.values: expected an array or an object",
+                self._at_path(),
+                ", got ",
                 node.kind.name(),
+                self._in(),
             )
         var values = List[JSON](capacity=len(node.children))
         for child in node.children:
@@ -413,9 +432,21 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
             return node.integer
         var number = node.number
         if not _is_whole(number):
-            raise Error("JSON.int: expected a whole number, got ", number)
+            raise Error(
+                "JSON.int: expected a whole number",
+                self._at_path(),
+                ", got ",
+                number,
+                self._in(),
+            )
         if not _fits_int(number):
-            raise Error("JSON.int: the number must fit in an Int, got ", number)
+            raise Error(
+                "JSON.int: the number",
+                self._at_path(),
+                " must fit in an Int, got ",
+                number,
+                self._in(),
+            )
         return Int(number)
 
     def string(self) raises -> String:
@@ -465,10 +496,11 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
 
     def _save(self, path: String, indent: Int) raises:
         """`save`, to a path already resolved."""
-        var bad = _non_finite_path(self._document[].nodes, self._index)
-        if bad:
+        ref nodes = self._document[].nodes
+        if case .some(bad) = _non_finite(nodes, self._index):
+            var at = _path_to(nodes, self._index, bad)
             raise Error(
-                bad.value() if bad.value() != "" else "the value",
+                at if at else "the value",
                 " must be a finite number: ",
                 path,
             )
@@ -510,21 +542,37 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
                 subject,
                 ": expected ",
                 kind.name(),
+                self._at_path(),
                 ", got ",
                 node.kind.name(),
+                self._in(),
             )
         return node
 
+    def _check_index(
+        self, subject: StaticString, index: Int, count: Int
+    ) raises:
+        if index < 0 or index >= count:
+            raise Error(
+                subject,
+                ": array index",
+                self._at_path(),
+                " must be 0 or more and less than ",
+                count,
+                ", got ",
+                index,
+                self._in(),
+            )
 
-def _check_array_index(subject: StaticString, index: Int, count: Int) raises:
-    if index < 0 or index >= count:
-        raise Error(
-            subject,
-            ": array index must be 0 or more and less than ",
-            count,
-            ", got ",
-            index,
-        )
+    def _at_path(self) -> String:
+        """Where the value is in its document, for an error message: ` at
+        ["enemies"][1]`, or nothing for the document itself."""
+        var path = _path_to(self._document[].nodes, 0, self._index)
+        return String(" at ", path) if path else String()
+
+    def _in(self) -> String:
+        """The file the document was loaded from, to end an error message."""
+        return _place(self._document[].source)
 
 
 comptime _MAX_DEPTH = 512
@@ -926,7 +974,7 @@ def _parse(text: String, source: String) raises -> JSON:
         raise parser.fail("unexpected text after the value")
     var nodes = List[_Node]()
     swap(nodes, parser.nodes)
-    return JSON(_document=ArcPointer(_Document(nodes^)), _index=root)
+    return JSON(_document=ArcPointer(_Document(nodes^, source)), _index=root)
 
 
 def _write_value[
@@ -998,30 +1046,56 @@ def _write_break[W: Writer](mut writer: W, indent: Int, depth: Int):
         writer.write("\n", " " * (indent * depth))
 
 
-def _non_finite_path(nodes: List[_Node], index: Int) -> Optional[String]:
-    """The path to the first infinite or NaN number under `index`, if any,
-    `""` for `index` itself.
+def _non_finite(nodes: List[_Node], index: Int) -> Optional[Int]:
+    """The index of the first infinite or NaN number under `index`, if any.
 
     A worklist rather than recursion, as in `_extract`. Children go on in
     reverse, so they come off in order and the first such number is found.
     """
-    var indices: List[Int] = [index]
-    var paths: List[String] = [""]
-    while len(indices) > 0:
-        var at = indices.pop()
-        var path = paths.pop()
+    var pending: List[Int] = [index]
+    while len(pending) > 0:
+        var at = pending.pop()
         ref node = nodes[at]
         if node.kind == _JSONKind.NUMBER:
             if not node.integral and (isnan(node.number) or isinf(node.number)):
-                return path
+                return at
             continue
         for i in reversed(range(len(node.children))):
-            indices.append(node.children[i])
-            if node.kind == _JSONKind.OBJECT:
-                paths.append(path + '["' + node.keys[i] + '"]')
-            else:
-                paths.append(path + "[" + String(i) + "]")
+            pending.append(node.children[i])
     return None
+
+
+def _path_to(nodes: List[_Node], root: Int, index: Int) -> String:
+    """How a program reaches `index` from `root`, such as `["enemies"][1]`;
+    empty for `root` itself, and for a value no longer under it.
+
+    A node doesn't keep its parent, so this searches for it at each step up:
+    only an error asks for a path, and every other edit is spared keeping
+    parents right.
+    """
+    var steps = List[String]()
+    var at = index
+    while at != root:
+        var step = Optional[String]()
+        for parent in range(len(nodes)):
+            ref node = nodes[parent]
+            for i in range(len(node.children)):
+                if node.children[i] == at:
+                    if node.kind == _JSONKind.OBJECT:
+                        step = String('["', node.keys[i], '"]')
+                    else:
+                        step = String("[", i, "]")
+                    break
+            if step:
+                at = parent
+                break
+        if not step:
+            return ""
+        steps.append(step.take())
+    var path = String()
+    for i in reversed(range(len(steps))):
+        path += steps[i]
+    return path^
 
 
 def _write_string[W: Writer](mut writer: W, text: String):

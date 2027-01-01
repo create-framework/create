@@ -3,7 +3,7 @@
 from std.memory import ArcPointer
 
 from ._header import _Header, _check_column_index
-from ._text import _bool_text, _text_bool, _text_float, _text_int
+from ._text import _bool_text, _place, _text_bool, _text_float, _text_int
 
 
 struct TableRow(Copyable, Movable):
@@ -11,7 +11,9 @@ struct TableRow(Copyable, Movable):
 
     Cells are kept as the text the file held and parsed on read, so a row
     loads and saves without losing anything. A row shorter than the table
-    reads its missing cells as empty.
+    reads its missing cells as empty. A cell that can't be read as the type
+    asked for raises an error naming its column, and the file and line its row
+    was loaded from.
 
     ```mojo
     for ref row in scores.rows():
@@ -22,12 +24,20 @@ struct TableRow(Copyable, Movable):
 
     var _cells: List[String]
     var _header: ArcPointer[_Header]
+    var _line: Int
+    """The line the row starts on in the header's `source`, or 0 for a row
+    the program added."""
 
     def __init__(
-        out self, *, var _cells: List[String], _header: ArcPointer[_Header]
+        out self,
+        *,
+        var _cells: List[String],
+        _header: ArcPointer[_Header],
+        _line: Int = 0,
     ):
         self._cells = _cells^
         self._header = _header
+        self._line = _line
 
     def string(self, column: String) raises -> String:
         """The cell in the named column, as written."""
@@ -141,10 +151,30 @@ struct TableRow(Copyable, Movable):
         return _check_column_index(column, count)
 
     def _float(self, index: Int, column: String) raises -> Float64:
-        return _text_float(self._cell(index), String('column "', column, '"'))
+        try:
+            return _text_float(self._cell(index))
+        except e:
+            raise self._misfit(column, e)
 
     def _int(self, index: Int, column: String) raises -> Int:
-        return _text_int(self._cell(index), String('column "', column, '"'))
+        try:
+            return _text_int(self._cell(index))
+        except e:
+            raise self._misfit(column, e)
 
     def _bool(self, index: Int, column: String) raises -> Bool:
-        return _text_bool(self._cell(index), String('column "', column, '"'))
+        try:
+            return _text_bool(self._cell(index))
+        except e:
+            raise self._misfit(column, e)
+
+    def _misfit(self, column: String, rule: Error) -> Error:
+        """The error for a cell that breaks `rule`, naming its column and
+        the line the row was loaded from."""
+        return Error(
+            'column "',
+            column,
+            '" ',
+            rule,
+            _place(self._header[].source, self._line),
+        )

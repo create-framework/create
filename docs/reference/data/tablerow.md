@@ -8,7 +8,9 @@ One row of a `Table`, its cells reached by column name or index.
 
 Cells are kept as the text the file held and parsed on read, so a row
 loads and saves without losing anything. A row shorter than the table
-reads its missing cells as empty.
+reads its missing cells as empty. A cell that can't be read as the type
+asked for raises an error naming its column, and the file and line its row
+was loaded from.
 
 ```mojo
 for ref row in scores.rows():

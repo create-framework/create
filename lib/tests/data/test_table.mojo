@@ -96,8 +96,8 @@ def test_empty_fields_are_kept() raises -> None:
 def test_trailing_separator_is_an_empty_last_field() raises -> None:
     var records = _parse_delimited("a,b,\n,x\n", ",", "<test>")
     assert_equal(len(records), 2)
-    assert_equal(records[0], ["a", "b", ""])
-    assert_equal(records[1], ["", "x"])
+    assert_equal(records[0].cells, ["a", "b", ""])
+    assert_equal(records[1].cells, ["", "x"])
 
 
 def test_quote_inside_an_unquoted_field_is_literal() raises -> None:
@@ -558,6 +558,37 @@ def test_a_whole_float_reads_as_an_int() raises -> None:
         row.set("x", String(big))
         with assert_raises(contains="must hold a number that fits in an Int"):
             _ = row.int("x")
+
+
+def test_a_bad_cell_names_its_file_and_line() raises -> None:
+    var path = _scratch("bad_cell.csv")
+    with open(path, "w") as f:
+        f.write('name,hp\nbat,3\n\n"two\nlines",4\nslime,many\n')
+    var t = Table.load(path)
+    t.sort("name", descending=True)  # the line goes with its row
+    with assert_raises(
+        contains=String(
+            'TableRow.int: column "hp" must hold a whole number, got "many": ',
+            path,
+            ":6",
+        )
+    ):
+        for ref row in t.rows():
+            _ = row.int("hp")
+    with assert_raises(contains=String('no column "speed": ', path)):
+        _ = t.row(0).int("speed")
+    var parsed = Table.parse("1\nx\n", header=False)
+    with assert_raises(contains='must hold a number, got "x": <input>:2'):
+        _ = parsed.row(1).float(0)
+    parsed.add_row(["y"])
+    try:
+        _ = parsed.row(2).float(0)
+        raise Error("no error")
+    except e:
+        assert_equal(
+            String(e),
+            'TableRow.float: column "0" must hold a number, got "y": <input>',
+        )
 
 
 def main() raises:

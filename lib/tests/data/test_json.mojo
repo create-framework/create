@@ -104,7 +104,10 @@ def test_values_of_an_array_and_an_object() raises -> None:
     assert_equal(len(values), 3)
     assert_equal(values[0].float(), 2.5)
     with assert_raises(
-        contains="JSON.values: expected an array or an object, got a string"
+        contains=(
+            'JSON.values: expected an array or an object at ["title"], got a'
+            " string"
+        )
     ):
         _ = config["title"].values()
 
@@ -116,7 +119,9 @@ def test_items_pair_an_objects_keys_with_its_values() raises -> None:
         keys.append(key)
         assert_equal(String(value), String(config["player"][key]))
     assert_equal(keys, config["player"].keys())
-    with assert_raises(contains="JSON.items: expected an object, got an array"):
+    with assert_raises(
+        contains='JSON.items: expected an object at ["enemies"], got an array'
+    ):
         _ = config["enemies"].items()
 
 
@@ -200,15 +205,19 @@ def test_wrong_kind_and_missing_raise_naming_them() raises -> None:
         _ = config["score"]
     with assert_raises(
         contains=(
-            "JSON.__getitem__: array index must be 0 or more and less than 2,"
-            " got 2"
+            'JSON.__getitem__: array index at ["enemies"] must be 0 or more'
+            " and less than 2, got 2"
         )
     ):
         _ = config["enemies"][2]
-    with assert_raises(contains="JSON.float: expected a number, got a string"):
+    with assert_raises(
+        contains='JSON.float: expected a number at ["title"], got a string'
+    ):
         _ = config["title"].float()
     with assert_raises(
-        contains="JSON.__getitem__: expected an object, got an array"
+        contains=(
+            'JSON.__getitem__: expected an object at ["enemies"], got an array'
+        )
     ):
         _ = config["enemies"]["x"]
     with assert_raises(
@@ -426,7 +435,9 @@ def test_get_falls_back_to_the_default() raises -> None:
     assert_equal(config.get("volume", 1.0).float(), 0.8)
     assert_equal(config.get("music", 0.5).float(), 0.5)
     assert_equal(config.get("lives", 3).int(), 3)
-    with assert_raises(contains="JSON.get: expected an object, got an array"):
+    with assert_raises(
+        contains='JSON.get: expected an object at ["enemies"], got an array'
+    ):
         _ = config["enemies"].get("x", 1)
 
 
@@ -441,7 +452,8 @@ def test_remove() raises -> None:
         config.remove("debug")
     with assert_raises(
         contains=(
-            "JSON.remove: array index must be 0 or more and less than 1, got 1"
+            'JSON.remove: array index at ["enemies"] must be 0 or more and'
+            " less than 1, got 1"
         )
     ):
         config["enemies"].remove(1)
@@ -450,13 +462,15 @@ def test_remove() raises -> None:
 def test_edits_check_the_kind_and_range() raises -> None:
     var config = JSON.load(FIXTURES + "config.json")
     with assert_raises(
-        contains="JSON.__setitem__: expected an object, got an array"
+        contains=(
+            'JSON.__setitem__: expected an object at ["enemies"], got an array'
+        )
     ):
         config["enemies"]["x"] = 1
     with assert_raises(
         contains=(
-            "JSON.__setitem__: array index must be 0 or more and less than 2,"
-            " got 5"
+            'JSON.__setitem__: array index at ["enemies"] must be 0 or more'
+            " and less than 2, got 5"
         )
     ):
         config["enemies"][5] = 1
@@ -594,6 +608,48 @@ def test_large_floats_print_as_text_that_reads_back_equal() raises -> None:
                 var x = Float64(odd * five // 2 + side) * 2.0**doublings
                 assert_equal(JSON.parse(String(JSON(x))).float(), x)
                 assert_equal(JSON.parse(String(JSON(-x))).float(), -x)
+
+
+def _int_error(value: JSON) -> String:
+    try:
+        return String(value.int())
+    except e:
+        return String(e)
+
+
+def test_a_bad_value_names_its_path_and_file() raises -> None:
+    var config = JSON.load(FIXTURES + "config.json")
+    var file = source_path(FIXTURES + "config.json")
+    var enemies = config["enemies"]
+    assert_equal(
+        _int_error(enemies[1]["name"]),
+        'JSON.int: expected a number at ["enemies"][1]["name"], got a string: '
+        + file,
+    )
+    enemies[1]["hp"] = 1.5
+    enemies.remove(0)  # the path is the value's place now
+    assert_equal(
+        _int_error(enemies[0]["hp"]),
+        'JSON.int: expected a whole number at ["enemies"][0]["hp"], got 1.5: '
+        + file,
+    )
+    with assert_raises(
+        contains=String('no key "speed" at ["enemies"][0]: ', file)
+    ):
+        _ = enemies[0]["speed"]
+    var removed = enemies[0]["name"]
+    enemies.remove(0)
+    assert_equal(
+        _int_error(removed),
+        "JSON.int: expected a number, got a string: " + file,
+    )
+    assert_equal(
+        _int_error(config["player"].detach()["speed"]),
+        'JSON.int: expected a whole number at ["speed"], got 2.5',
+    )
+    assert_equal(
+        _int_error(JSON("x")), "JSON.int: expected a number, got a string"
+    )
 
 
 def main() raises:

@@ -55,7 +55,8 @@ for layer in map.children("layer"):  # the child elements named layer
 ## Missing values
 
 A file may lack an attribute or an element the program expects. Reading an attribute that isn't
-there raises an error, and so does `child` when there is no such element, so check first:
+there raises an error, and so does `child` when there is no such element. The error names the
+element it looked in, and the file, line, and column where that element starts. So check first:
 
 - **`element.has_attribute(name)`** is whether the element has an attribute of that name, and
   **`element.has_child(name)`** whether it has a child element of that name.

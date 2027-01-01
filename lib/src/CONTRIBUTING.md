@@ -328,7 +328,8 @@ Some examples:
 | A corrupt PNG | `Image.load: cannot decode the PNG (corrupt data): /home/me/game/hero.png` |
 | A missing sound | `Sound.load: cannot open the file (no such file or directory): /home/me/game/boom.wav` |
 | A JSON syntax error | `JSON.load: expected "," after a value: /home/me/game/level.json:3:14` |
-| A cell that isn't a number | `TableRow.float: column "hp" must hold a number, got "abc"` |
+| A cell that isn't a number | `TableRow.float: column "hp" must hold a number, got "abc": /home/me/game/enemies.csv:7` |
+| A JSON value of another kind | `JSON.int: expected a number at ["enemies"][1]["hp"], got a string: /home/me/game/level.json` |
 
 ### Stopping the program
 

@@ -36,6 +36,10 @@ until `detach()` drops it: a document rewritten every frame for a long
 run stays small with `doc = doc.detach()` now and then. Prints as
 compact JSON text.
 
+Reading a value that is missing or of another kind raises an error that
+says where in the document it is, such as `["enemies"][1]["hp"]`, and
+names the file.
+
 Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Sized`, `Writable`.
 
 ## Constructors

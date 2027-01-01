@@ -29,6 +29,16 @@ the program passes it to the library, which refuses a value laid out differently
 from its own."""
 
 
+@fieldwise_init
+struct _Record(Copyable, Movable):
+    """One line of a delimited file, split into cells."""
+
+    var cells: List[String]
+    var line: Int
+    """The line the record starts on: one with a line break inside quotes
+    takes up several."""
+
+
 struct Table(Copyable, Movable):
     """Rows of text cells read from CSV or TSV, like Processing's `Table`.
 
@@ -47,30 +57,38 @@ struct Table(Copyable, Movable):
     var _rows: List[TableRow]
 
     def __init__(
-        out self, *, var _records: List[List[String]], _has_header: Bool
+        out self,
+        *,
+        var _records: List[_Record],
+        _has_header: Bool,
+        var _source: String,
     ):
         var records = _records^
         var header = _has_header
         var names: List[String]
         var start = 0
         if header and len(records) > 0:
-            names = records[0].copy()
+            names = records[0].cells.copy()
             start = 1
         else:
             var width = 0
             for record in records:
-                width = max(width, len(record))
+                width = max(width, len(record.cells))
             names = List[String](length=width, fill="")
-        self._header = ArcPointer(_Header(names^, header))
+        self._header = ArcPointer(_Header(names^, header, _source^))
         self._rows = List[TableRow](capacity=len(records) - start)
         for i in range(start, len(records)):
             self._rows.append(
-                TableRow(_cells=records[i].copy(), _header=self._header)
+                TableRow(
+                    _cells=records[i].cells.copy(),
+                    _header=self._header,
+                    _line=records[i].line,
+                )
             )
 
     def __init__(out self, var columns: List[String]):
         """An empty table with these column names, to fill with `add_row`."""
-        self._header = ArcPointer(_Header(columns^, True))
+        self._header = ArcPointer(_Header(columns^, True, ""))
         self._rows = []
 
     @staticmethod
@@ -121,6 +139,7 @@ struct Table(Copyable, Movable):
         return Table(
             _records=_parse_delimited(_read_text_file(path), separator, path),
             _has_header=header,
+            _source=path,
         )
 
     @staticmethod
@@ -156,6 +175,7 @@ struct Table(Copyable, Movable):
         return Table(
             _records=_parse_delimited(text, separator, "<input>"),
             _has_header=header,
+            _source="<input>",
         )
 
     def row_count(self) -> Int:
@@ -548,7 +568,7 @@ def _is_tsv(path: String) -> Bool:
 
 def _parse_delimited(
     text: String, separator: String, source: String
-) raises -> List[List[String]]:
+) raises -> List[_Record]:
     """Split delimited text into records of fields.
 
     Blank lines are skipped. A field opening with a quote runs to the
@@ -567,13 +587,16 @@ def _parse_delimited(
     if n >= 3 and bytes[0] == 0xEF and bytes[1] == 0xBB and bytes[2] == 0xBF:
         i = 3
 
-    var records = List[List[String]]()
+    var records = List[_Record]()
     var record = List[String]()
     var field = List[UInt8]()
     var line = 1
     var line_start = i
+    var record_line = line
 
     while i < n:
+        if len(record) == 0 and len(field) == 0:
+            record_line = line
         var at_field_start = len(field) == 0
         var c = bytes[i]
         if c == QUOTE and at_field_start:
@@ -637,7 +660,7 @@ def _parse_delimited(
                 record.append(String(unsafe_from_utf8=field))
                 field.clear()
             if len(record) > 0:
-                records.append(record^)
+                records.append(_Record(record^, record_line))
                 record = List[String]()
             i += 1
             if c == RETURN and i < n and bytes[i] == NEWLINE:
@@ -651,5 +674,5 @@ def _parse_delimited(
     if len(field) > 0:
         record.append(String(unsafe_from_utf8=field))
     if len(record) > 0:
-        records.append(record^)
+        records.append(_Record(record^, record_line))
     return records^

@@ -7,7 +7,7 @@ from create._native import Slot, address, check, entry, layout_of
 from create._path import _caller_relative, _read_text_file, _write_text_file
 from create._stop import _stop
 
-from ._text import _bool_text, _text_bool, _text_float, _text_int
+from ._text import _bool_text, _place, _text_bool, _text_float, _text_int
 from .json import _append_utf8
 
 
@@ -38,7 +38,8 @@ struct _Node(Copyable, Movable):
     A text node has an empty `name`, which no element has, and its text in
     `text`. An element keeps its attributes as two lists of the same length,
     in the order the document has them, and its children, elements and text
-    mixed, in theirs.
+    mixed, in theirs. `line` and `column` are where its tag starts in the
+    document's `source`, or 0 for an element the program added.
     """
 
     var name: String
@@ -46,14 +47,16 @@ struct _Node(Copyable, Movable):
     var attribute_names: List[String]
     var attribute_values: List[String]
     var children: List[Int]
+    var line: Int
+    var column: Int
 
     @staticmethod
-    def element(name: String) -> _Node:
-        return _Node(name, "", [], [], [])
+    def element(name: String, line: Int = 0, column: Int = 0) -> _Node:
+        return _Node(name, "", [], [], [], line, column)
 
     @staticmethod
     def text_node(text: String) -> _Node:
-        return _Node("", text, [], [], [])
+        return _Node("", text, [], [], [], 0, 0)
 
     def is_text(self) -> Bool:
         return self.name.byte_length() == 0
@@ -80,9 +83,13 @@ struct _Document(Movable):
     """
 
     var nodes: List[_Node]
+    var source: String
+    """The file the document was loaded from, `<input>` for one parsed from
+    text, or empty for one the program built."""
 
-    def __init__(out self, var nodes: List[_Node]):
+    def __init__(out self, var nodes: List[_Node], var source: String = ""):
         self.nodes = nodes^
+        self.source = source^
 
 
 struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
@@ -120,6 +127,10 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
     Names are read and written as the file has them, a namespace's prefix
     included, such as `svg:path` or `xlink:href`. Prints as compact XML text,
     with `�` for a character XML has no way to write.
+
+    Reading an attribute or child element that is missing, or an attribute
+    that can't be read as the type asked for, raises an error naming the
+    element, and the file, line, and column it starts at.
     """
 
     var _document: ArcPointer[_Document]
@@ -152,7 +163,8 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         values an edit replaced are left behind."""
         var nodes = List[_Node]()
         _ = _extract(self._document[].nodes, self._index, nodes)
-        return XML(_document=ArcPointer(_Document(nodes^)), _index=0)
+        var source = self._document[].source
+        return XML(_document=ArcPointer(_Document(nodes^, source^)), _index=0)
 
     @staticmethod
     @always_inline
@@ -235,9 +247,11 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
     def float(self, attribute: String) raises -> Float64:
         """The named attribute's value, parsed as a number."""
         try:
-            return _text_float(
-                self._attribute(attribute), _attribute_what(attribute)
-            )
+            var text = self._attribute(attribute)
+            try:
+                return _text_float(text)
+            except rule:
+                raise self._misfit(attribute, rule)
         except e:
             raise Error("XML.float: ", e)
 
@@ -246,9 +260,11 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         written as a float, such as `3.0` or `3e2`, is whole too, and one
         with a fraction, such as `1.5`, raises."""
         try:
-            return _text_int(
-                self._attribute(attribute), _attribute_what(attribute)
-            )
+            var text = self._attribute(attribute)
+            try:
+                return _text_int(text)
+            except rule:
+                raise self._misfit(attribute, rule)
         except e:
             raise Error("XML.int: ", e)
 
@@ -256,9 +272,11 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         """The named attribute's value, parsed as `true` or `1`, or `false`
         or `0`, in any case."""
         try:
-            return _text_bool(
-                self._attribute(attribute), _attribute_what(attribute)
-            )
+            var text = self._attribute(attribute)
+            try:
+                return _text_bool(text)
+            except rule:
+                raise self._misfit(attribute, rule)
         except e:
             raise Error("XML.bool: ", e)
 
@@ -295,7 +313,7 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         ref node = self._node()
         var i = node.attribute(attribute)
         if i < 0:
-            raise Error('XML.remove_attribute: no attribute "', attribute, '"')
+            raise Error("XML.remove_attribute: ", self._missing(attribute))
         _ = node.attribute_names.pop(i)
         _ = node.attribute_values.pop(i)
 
@@ -307,7 +325,14 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         """The first child element named `name`; raises if there is none."""
         var index = self._child(name)
         if index < 0:
-            raise Error('XML.child: no child element "', name, '"')
+            raise Error(
+                'XML.child: no child element "',
+                name,
+                '" in <',
+                self.name(),
+                ">",
+                self._place(),
+            )
         return self._at(index)
 
     def children(self) -> List[XML]:
@@ -480,8 +505,25 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         ref node = self._node()
         var i = node.attribute(attribute)
         if i < 0:
-            raise Error('no attribute "', attribute, '"')
+            raise self._missing(attribute)
         return node.attribute_values[i]
+
+    def _missing(self, attribute: String) -> Error:
+        return Error(
+            "no ", _attribute_of(attribute, self.name()), self._place()
+        )
+
+    def _misfit(self, attribute: String, rule: Error) -> Error:
+        """The error for an attribute whose value breaks `rule`."""
+        return Error(
+            _attribute_of(attribute, self.name()), " ", rule, self._place()
+        )
+
+    def _place(self) -> String:
+        """Where the element starts in the file it was loaded from, to end
+        an error message."""
+        ref node = self._node()
+        return _place(self._document[].source, node.line, node.column)
 
     def _set(self, attribute: String, var value: String):
         ref node = self._node()
@@ -521,12 +563,14 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         for ref node in subtree:
             for ref child in node.children:
                 child += offset
+            node.line = 0  # its place was in the file it was copied from
+            node.column = 0
         nodes.extend(subtree^)
         return offset
 
 
-def _attribute_what(attribute: String) -> String:
-    return String('attribute "', attribute, '"')
+def _attribute_of(attribute: String, element: String) -> String:
+    return String('attribute "', attribute, '" of <', element, ">")
 
 
 @always_inline
@@ -596,12 +640,19 @@ struct _Parser:
     var position: Int
     var source: String
     var nodes: List[_Node]
+    var line: Int
+    """The line `marked` is on, which starts at `line_start`."""
+    var line_start: Int
+    var marked: Int
 
     def __init__(out self, text: String, source: String):
         self.bytes = List[UInt8](text.as_bytes())
         self.position = 0
         self.source = source
         self.nodes = []
+        self.line = 1
+        self.line_start = 0
+        self.marked = 0
         if (
             len(self.bytes) >= 3
             and self.bytes[0] == 0xEF
@@ -738,8 +789,15 @@ struct _Parser:
     def start_tag(mut self) raises -> Tuple[Int, Bool]:
         """Parse a start tag, or an empty element's tag, from its `<`;
         return the element's index and whether it was empty, `<name/>`."""
+        # Counted on from the last tag, so each byte is looked at once.
+        while self.marked < self.position:
+            if self.bytes[self.marked] == UInt8(ord("\n")):
+                self.line += 1
+                self.line_start = self.marked + 1
+            self.marked += 1
+        var column = self.position - self.line_start + 1
         self.position += 1  # <
-        var node = _Node.element(self.name())
+        var node = _Node.element(self.name(), self.line, column)
         while True:
             var spaced = self.skip_whitespace()
             if self.at_end():
@@ -989,7 +1047,7 @@ def _parse(text: String, source: String) raises -> XML:
     var root = parser.document()
     var nodes = List[_Node]()
     swap(nodes, parser.nodes)
-    return XML(_document=ArcPointer(_Document(nodes^)), _index=root)
+    return XML(_document=ArcPointer(_Document(nodes^, source)), _index=root)
 
 
 def _extract(nodes: List[_Node], index: Int, mut out: List[_Node]) -> Int:
@@ -1122,12 +1180,7 @@ def _forbidden_place(nodes: List[_Node], index: Int) -> Optional[String]:
         ref node = nodes[pending.pop()]
         for i in range(len(node.attribute_names)):
             if _holds_forbidden(node.attribute_values[i]):
-                return String(
-                    _attribute_what(node.attribute_names[i]),
-                    " of <",
-                    node.name,
-                    ">",
-                )
+                return _attribute_of(node.attribute_names[i], node.name)
         for child in node.children:
             if _holds_forbidden(nodes[child].text):
                 return String("the text of <", node.name, ">")

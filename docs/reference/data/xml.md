@@ -38,6 +38,10 @@ Names are read and written as the file has them, a namespace's prefix
 included, such as `svg:path` or `xlink:href`. Prints as compact XML text,
 with `�` for a character XML has no way to write.
 
+Reading an attribute or child element that is missing, or an attribute
+that can't be read as the type asked for, raises an error naming the
+element, and the file, line, and column it starts at.
+
 Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
 ## Constructors

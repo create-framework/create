@@ -64,7 +64,7 @@ table.save("scores.csv")
   and `row.bool` read a cell, by its column's name or its position, and convert the text each time.
   `row.int` reads a whole number however it is written, so `120`, `120.0`, and `1.2e2` are all 120.
   Reading a cell as a type it can't be, such as `"Ada"` as a number, raises an error naming the
-  column and the cell.
+  column, the cell, and the file and line the row was loaded from.
 - **`sort(column, descending=)`** sorts the rows by one column, and keeps rows with equal values in
   the order they were in. It sorts by number only when every cell in the column is a number, so a
   single blank cell makes it sort the whole column alphabetically, as text. A `nan` cell counts as a
