@@ -31,7 +31,9 @@ def test_letterbox_clips_a_shape_rendered_past_the_design_edge() raises -> None:
     # The rect covers every framebuffer pixel, so a bar pixel reading the
     # letterbox colour proves _render_letterbox clips rather than merely fills
     # an otherwise-empty margin.
-    var m = run_headless[OverflowingRect](100, 50, 1, window_size=(100, 100))
+    var m = run_headless[OverflowingRect](
+        width=100, height=50, frames=1, window_size=(100, 100)
+    )
     assert_equal(m.pixel(50, 5), Color.BLACK)
     assert_equal(m.pixel(50, 95), Color.BLACK)
     assert_equal(m.pixel(50, 50), Color.GREEN)
@@ -54,12 +56,12 @@ struct RedBarsFromInit(Program):
 def test_a_letterbox_colour_set_in_init_lasts() raises -> None:
     # 100x50 design in a 100x100 buffer: 25-row bars top and bottom.
     var first = run_headless[RedBarsFromInit](
-        100, 50, 1, window_size=(100, 100)
+        width=100, height=50, frames=1, window_size=(100, 100)
     )
     assert_equal(first.pixel(50, 5), Color.RED)
     assert_equal(first.pixel(50, 50), Color.GREEN)
     var later = run_headless[RedBarsFromInit](
-        100, 50, 3, window_size=(100, 100)
+        width=100, height=50, frames=3, window_size=(100, 100)
     )
     assert_equal(later.pixel(50, 5), Color.RED)
     assert_equal(later.pixel(50, 95), Color.RED)
@@ -80,7 +82,9 @@ struct BarsChangedLate(Program):
 
 
 def test_a_letterbox_colour_set_mid_frame_paints_that_frame() raises -> None:
-    var m = run_headless[BarsChangedLate](100, 50, 1, window_size=(100, 100))
+    var m = run_headless[BarsChangedLate](
+        width=100, height=50, frames=1, window_size=(100, 100)
+    )
     assert_equal(m.pixel(50, 5), Color.BLUE)
 
 
@@ -104,7 +108,7 @@ def test_sized_image_overload_resamples_nearest_neighbour() raises -> None:
     # Blown up 4x to an 8x8 destination, each source pixel becomes a sharp 4x4
     # block — nearest-neighbour, so the boundary between blocks is exact
     # rather than blended.
-    var m = run_headless[ScaledImage](100, 100)
+    var m = run_headless[ScaledImage](width=100, height=100)
     assert_equal(m.pixel(46, 46), Color.RED)
     assert_equal(m.pixel(49, 49), Color.RED)
     assert_equal(m.pixel(50, 49), Color.WHITE)

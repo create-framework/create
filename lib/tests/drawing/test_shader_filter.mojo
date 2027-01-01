@@ -204,10 +204,10 @@ struct Shifted(Program):
 
 def test_a_filter_reads_across_the_tiles() raises -> None:
     var plain = run_headless[Stripes](
-        _WIDE, _TALL, antialiasing=Antialiasing.OFF
+        width=_WIDE, height=_TALL, antialiasing=Antialiasing.OFF
     )
     var shifted = run_headless[Shifted](
-        _WIDE, _TALL, antialiasing=Antialiasing.OFF
+        width=_WIDE, height=_TALL, antialiasing=Antialiasing.OFF
     )
     for y in range(_TALL - 1):
         for x in [0, 640, _WIDE - 1]:

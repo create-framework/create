@@ -31,7 +31,7 @@ struct IdentityCameraRect(Program):
 def test_identity_camera_matches_no_camera() raises -> None:
     # Default Camera() is identity, so this must match plain-rect rendering
     # exactly — a regression guard on the new base @ camera @ user pipeline.
-    var m = run_headless[IdentityCameraRect](100, 100)
+    var m = run_headless[IdentityCameraRect](width=100, height=100)
     assert_equal(m.pixel(50, 50), Color.RED)
     assert_equal(m.pixel(41, 41), Color.RED)
     assert_equal(m.pixel(58, 58), Color.RED)
@@ -55,7 +55,7 @@ struct PannedCameraRect(Program):
 def test_camera_position_pans_world_content() raises -> None:
     # A rect rendered at world (0, 0) with the camera centred on world (20, 0)
     # lands 20 units left of screen centre, i.e. at pixel (30, 50).
-    var m = run_headless[PannedCameraRect](100, 100)
+    var m = run_headless[PannedCameraRect](width=100, height=100)
     assert_equal(m.pixel(30, 50), Color.RED)
     assert_equal(m.pixel(50, 50), Color.BLACK)
 
@@ -78,7 +78,7 @@ def test_camera_zoom_scales_world_content() raises -> None:
     # A 20x20 rect at 2x zoom covers 40x40 screen pixels, so a point 15px from
     # centre (inside the zoomed footprint, outside the unzoomed one) is now
     # covered.
-    var m = run_headless[ZoomedCameraRect](100, 100)
+    var m = run_headless[ZoomedCameraRect](width=100, height=100)
     assert_equal(m.pixel(65, 50), Color.RED)
 
 
@@ -100,7 +100,7 @@ struct OverlayIgnoresCamera(Program):
 def test_overlay_ignores_the_active_camera() raises -> None:
     # Despite the camera panning 50 world units, the overlaid rect still
     # lands centred on screen — overlay renders in screen space regardless.
-    var m = run_headless[OverlayIgnoresCamera](100, 100)
+    var m = run_headless[OverlayIgnoresCamera](width=100, height=100)
     assert_equal(m.pixel(50, 50), Color.RED)
     assert_equal(m.pixel(0, 50), Color.BLACK)
 
@@ -123,7 +123,7 @@ struct OverlayRestoresCamera(Program):
 
 
 def test_overlay_restores_the_camera_on_exit() raises -> None:
-    var m = run_headless[OverlayRestoresCamera](100, 100)
+    var m = run_headless[OverlayRestoresCamera](width=100, height=100)
     assert_equal(m.pixel(30, 50), Color.RED)
     assert_equal(m.pixel(50, 50), Color.BLACK)
 
@@ -179,7 +179,7 @@ struct CameraSetInInit(Program):
 def test_a_camera_set_in_init_lasts_into_later_frames() raises -> None:
     # Panned 20 units right in `__init__`: the square at the origin lands 20
     # pixels left of the centre in frame 3 as in frame 1.
-    var m = run_headless[CameraSetInInit](100, 100, frames=3)
+    var m = run_headless[CameraSetInInit](width=100, height=100, frames=3)
     assert_equal(m.pixel(30, 50), Color.RED)
     assert_equal(m.pixel(50, 50), Color.BLACK)
 
@@ -203,7 +203,7 @@ struct CameraMovedMidFrame(Program):
 
 
 def test_moving_the_camera_mid_frame_moves_only_what_follows() raises -> None:
-    var m = run_headless[CameraMovedMidFrame](100, 100)
+    var m = run_headless[CameraMovedMidFrame](width=100, height=100)
     # The first square, above the centre, is where no camera puts it.
     assert_equal(m.pixel(50, 20), Color.RED)
     # The second, below, is 20 pixels left of where it would be.
@@ -231,7 +231,7 @@ struct OverlayRestoresAMovedCamera(Program):
 
 
 def test_overlay_restores_a_camera_moved_just_before_it() raises -> None:
-    var m = run_headless[OverlayRestoresAMovedCamera](100, 100)
+    var m = run_headless[OverlayRestoresAMovedCamera](width=100, height=100)
     assert_equal(m.pixel(30, 50), Color.RED)
     assert_equal(m.pixel(55, 50), Color.BLACK)
 
@@ -294,7 +294,7 @@ struct TurnedCameraRect(Program):
 def test_a_shape_under_a_turned_camera_lands_turned() raises -> None:
     # World (30, 0) under a quarter turn is screen (0, -30): below the
     # centre, which is image row 80.
-    var m = run_headless[TurnedCameraRect](100, 100)
+    var m = run_headless[TurnedCameraRect](width=100, height=100)
     assert_equal(m.pixel(50, 80), Color.RED)
     assert_equal(m.pixel(80, 50), Color.BLACK)
 

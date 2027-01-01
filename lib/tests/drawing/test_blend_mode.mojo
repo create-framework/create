@@ -179,7 +179,7 @@ struct BlendModes(Program):
 
 
 def test_the_canvas_records_the_mode_and_the_guard_restores_it() raises -> None:
-    var m = run_headless[BlendModes](100, 40)
+    var m = run_headless[BlendModes](width=100, height=40)
     assert_equal(m.pixel(10, 20), Color(255, 250, 250), "ADD")
     assert_equal(m.pixel(30, 20), Color(0, 50, 150), "SUBTRACT")
     assert_equal(m.pixel(50, 20), Color(78, 58, 39), "MULTIPLY")
@@ -201,7 +201,7 @@ struct BackgroundUnderAdd(Program):
 
 
 def test_background_ignores_the_blend_mode() raises -> None:
-    var m = run_headless[BackgroundUnderAdd](10, 10)
+    var m = run_headless[BackgroundUnderAdd](width=10, height=10)
     assert_equal(m.pixel(5, 5), _SRC)
 
 

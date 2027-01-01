@@ -105,7 +105,7 @@ struct Menu(Program):
 
 
 def exercise() raises:
-    print(run_headless[Menu](480, 360, frames=3).width())
+    print(run_headless[Menu](width=480, height=360, frames=3).width())
 
 
 def main() raises:

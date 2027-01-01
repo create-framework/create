@@ -46,7 +46,7 @@ struct Sizes[extent: Int](Program):
 
 def _check_pixels(backend: RenderBackend, zero: Image) raises:
     var negative = run_headless[Sizes[-12]](
-        128, 96, backend=backend, antialiasing=Antialiasing.OFF
+        width=128, height=96, backend=backend, antialiasing=Antialiasing.OFF
     )
     for y in range(96):
         for x in range(128):
@@ -59,7 +59,9 @@ def _check_pixels(backend: RenderBackend, zero: Image) raises:
 
 
 def test_negative_sizes_on_the_cpu() raises:
-    var zero = run_headless[Sizes[0]](128, 96, antialiasing=Antialiasing.OFF)
+    var zero = run_headless[Sizes[0]](
+        width=128, height=96, antialiasing=Antialiasing.OFF
+    )
     _check_pixels(RenderBackend.CPU, zero)
 
 
@@ -67,7 +69,10 @@ def test_negative_sizes_on_the_gpu() raises:
     var zero: Image
     try:
         zero = run_headless[Sizes[0]](
-            128, 96, backend=RenderBackend.GPU, antialiasing=Antialiasing.OFF
+            width=128,
+            height=96,
+            backend=RenderBackend.GPU,
+            antialiasing=Antialiasing.OFF,
         )
     except e:
         print("SKIP — no GPU device:", e)

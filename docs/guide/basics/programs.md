@@ -241,10 +241,10 @@ keeping it from `__init__`; see [The window's size](#the-windows-size).)
   design size, the autoscale, and the pixel density, which the loop reads before the frame starts.
   Pass them to `run` to have them from frame 1.
 
-`run_headless[P](width, height, frames=N)` runs a program without a window, as tests do. It runs N
-frames, the first included, and returns the last one as an `Image`, so `frames=1` gives the first
-frame. `run_headless[P](settings)` takes the size and the number of frames from a `RunSettings`
-instead.
+`run_headless[P](width=320, height=240, frames=N)` runs a program without a window, as tests do. It
+runs N frames, the first included, and returns the last one as an `Image`. Left out, the size is
+`run`'s and N is 1, which gives the first frame. `run_headless[P](settings)` takes them from a
+`RunSettings` instead.
 
 ## Still pictures
 

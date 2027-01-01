@@ -30,8 +30,8 @@ def test_a_frame_with_the_autoclear_off_keeps_the_last() raises -> None:
         var m: Image
         try:
             m = run_headless[InkOnce](
-                64,
-                64,
+                width=64,
+                height=64,
                 frames=4,
                 backend=RenderBackend.GPU,
                 antialiasing=level,
@@ -71,12 +71,14 @@ def test_a_read_with_the_autoclear_off_starts_from_the_last_frame() raises -> (
     None
 ):
     try:
-        _ = run_headless[InkOnce](8, 8, backend=RenderBackend.GPU)
+        _ = run_headless[InkOnce](width=8, height=8, backend=RenderBackend.GPU)
     except e:
         print("SKIP — no GPU device:", e)
         return
     # Outside the `try`: the program's own assertions must fail the test.
-    var m = run_headless[ReadsOnTop](64, 32, 3, backend=RenderBackend.GPU)
+    var m = run_headless[ReadsOnTop](
+        width=64, height=32, frames=3, backend=RenderBackend.GPU
+    )
     assert_equal(m.pixel(32, 16), Color.BLUE)
     assert_equal(m.pixel(4, 4), Color.RED)
 
@@ -110,14 +112,20 @@ struct ReadsLate(Program):
 
 def test_the_first_read_sees_the_frames_before_it() raises -> None:
     try:
-        _ = run_headless[InkOnce](8, 8, backend=RenderBackend.GPU)
+        _ = run_headless[InkOnce](width=8, height=8, backend=RenderBackend.GPU)
     except e:
         print("SKIP — no GPU device:", e)
         return
-    _ = run_headless[ReadsLate](64, 32, 3, backend=RenderBackend.GPU)
+    _ = run_headless[ReadsLate](
+        width=64, height=32, frames=3, backend=RenderBackend.GPU
+    )
     # Letterboxed, at twice the design's size.
     _ = run_headless[ReadsLate](
-        64, 32, 3, window_size=(128, 100), backend=RenderBackend.GPU
+        width=64,
+        height=32,
+        frames=3,
+        window_size=(128, 100),
+        backend=RenderBackend.GPU,
     )
 
 
@@ -149,17 +157,25 @@ struct ReadsToTheEdge(Program):
 
 def test_a_read_takes_nothing_from_the_letterbox() raises -> None:
     try:
-        _ = run_headless[InkOnce](8, 8, backend=RenderBackend.GPU)
+        _ = run_headless[InkOnce](width=8, height=8, backend=RenderBackend.GPU)
     except e:
         print("SKIP — no GPU device:", e)
         return
     # The screen ends 0.28 of a pixel into a row, or a column, that the bar
     # covers, and the last row of a read at design size lands in it.
     _ = run_headless[ReadsToTheEdge](
-        128, 72, 2, window_size=(65, 48), backend=RenderBackend.GPU
+        width=128,
+        height=72,
+        frames=2,
+        window_size=(65, 48),
+        backend=RenderBackend.GPU,
     )
     _ = run_headless[ReadsToTheEdge](
-        72, 128, 2, window_size=(48, 65), backend=RenderBackend.GPU
+        width=72,
+        height=128,
+        frames=2,
+        window_size=(48, 65),
+        backend=RenderBackend.GPU,
     )
 
 
@@ -183,12 +199,12 @@ struct ReadsAfterAntialiasing(Program):
 
 def test_a_read_starts_over_with_the_antialiasing() raises -> None:
     try:
-        _ = run_headless[InkOnce](8, 8, backend=RenderBackend.GPU)
+        _ = run_headless[InkOnce](width=8, height=8, backend=RenderBackend.GPU)
     except e:
         print("SKIP — no GPU device:", e)
         return
     var m = run_headless[ReadsAfterAntialiasing](
-        32, 32, 2, backend=RenderBackend.GPU
+        width=32, height=32, frames=2, backend=RenderBackend.GPU
     )
     assert_equal(m.pixel(16, 16), Color.TRANSPARENT, "the frame itself")
 

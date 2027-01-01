@@ -198,4 +198,4 @@ def trim(*, outlined: Bool) -> Rectangle:
 
 
 def main() raises:
-    _ = run_headless[Generator](SIZE, SIZE, frames=len(variants()))
+    _ = run_headless[Generator](width=SIZE, height=SIZE, frames=len(variants()))

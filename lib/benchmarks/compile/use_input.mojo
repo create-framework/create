@@ -83,7 +83,7 @@ struct Controls(Program):
 
 
 def exercise() raises:
-    print(run_headless[Controls](160, 120, frames=3).width())
+    print(run_headless[Controls](width=160, height=120, frames=3).width())
 
 
 def main() raises:

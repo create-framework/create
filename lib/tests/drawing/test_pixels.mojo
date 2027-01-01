@@ -179,8 +179,12 @@ struct ReadsToTheEdge(Program):
 def test_a_read_takes_nothing_from_the_letterbox() raises -> None:
     # The screen ends 0.28 of a pixel into a row, or a column, that the bar
     # covers, and the last row of a read at design size lands in it.
-    _ = run_headless[ReadsToTheEdge](128, 72, 2, window_size=(65, 48))
-    _ = run_headless[ReadsToTheEdge](72, 128, 2, window_size=(48, 65))
+    _ = run_headless[ReadsToTheEdge](
+        width=128, height=72, frames=2, window_size=(65, 48)
+    )
+    _ = run_headless[ReadsToTheEdge](
+        width=72, height=128, frames=2, window_size=(48, 65)
+    )
 
 
 def test_with_the_autoclear_on_reads_start_clear() raises -> None:
@@ -274,7 +278,7 @@ def test_the_gpu_backend_reads_and_draws_back_the_same() raises -> None:
     var m: Image
     try:
         m = run_headless[DrawsASnapshotBack](
-            200, 100, frames=3, backend=RenderBackend.GPU
+            width=200, height=100, frames=3, backend=RenderBackend.GPU
         )
     except e:
         print("SKIP — no GPU device:", e)

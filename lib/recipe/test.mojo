@@ -20,7 +20,7 @@ def _windowed_entry_point() raises:
 
 
 def main() raises:
-    var image = run_headless[Smoke](320, 240)
+    var image = run_headless[Smoke](width=320, height=240)
     var clear = ColorScheme.light().background
     if image.pixel(5, 5) != clear:
         raise Error("the frame was not cleared")

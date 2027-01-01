@@ -40,7 +40,7 @@ struct Background(Program):
 
 
 def test_background_fills_every_pixel() raises -> None:
-    var m = run_headless[Background](16, 16)
+    var m = run_headless[Background](width=16, height=16)
     var want = Color(10, 20, 30)
     for y in range(16):
         for x in range(16):
@@ -65,7 +65,7 @@ struct CentredRect(Program):
 def test_rect_is_centre_positioned() raises -> None:
     # A 20x20 rect at the origin covers pixels [40, 60) on both axes. If shapes
     # were top-left anchored like Processing's, it would sit in the corner.
-    var m = run_headless[CentredRect](100, 100)
+    var m = run_headless[CentredRect](width=100, height=100)
     assert_equal(m.pixel(50, 50), Color.RED)
     assert_equal(m.pixel(41, 41), Color.RED)
     assert_equal(m.pixel(58, 58), Color.RED)
@@ -92,7 +92,7 @@ def test_positive_y_renders_above_centre() raises -> None:
     # The load-bearing orientation test: world y grows upward, so +30 must land
     # in *lower*-numbered rows. Row 20 is 30 pixels above centre, row 80 is 30
     # below it — a y-down mapping would swap the two assertions.
-    var m = run_headless[HighRect](100, 100)
+    var m = run_headless[HighRect](width=100, height=100)
     assert_equal(m.pixel(50, 20), Color.GREEN)
     assert_equal(m.pixel(50, 80), Color.BLACK)
 
@@ -111,7 +111,7 @@ struct CentredCircle(Program):
 
 
 def test_circle_is_centred_and_radial() raises -> None:
-    var m = run_headless[CentredCircle](100, 100)
+    var m = run_headless[CentredCircle](width=100, height=100)
     assert_equal(m.pixel(50, 50), Color.CYAN)
     # Well inside the radius on each axis — y up means both rows are in.
     assert_equal(m.pixel(68, 50), Color.CYAN)
@@ -139,7 +139,7 @@ struct UprightTriangle(Program):
 
 
 def test_triangle_fills_its_interior_only() raises -> None:
-    var m = run_headless[UprightTriangle](100, 100)
+    var m = run_headless[UprightTriangle](width=100, height=100)
     # Centroid, and a point low in the wide part of the triangle.
     assert_equal(m.pixel(50, 50), Color.MAGENTA)
     assert_equal(m.pixel(35, 70), Color.MAGENTA)
@@ -164,7 +164,7 @@ struct AlphaOverRed(Program):
 
 
 def test_alpha_composites_source_over() raises -> None:
-    var m = run_headless[AlphaOverRed](64, 64)
+    var m = run_headless[AlphaOverRed](width=64, height=64)
     assert_equal(m.pixel(32, 32), Color(0, 0, 255, 128).over(Color.RED))
     assert_equal(m.pixel(2, 2), Color.RED)
 
@@ -184,7 +184,9 @@ struct ThickLine(Program):
 def test_stroke_thickness_scales_to_pixels() raises -> None:
     # 50x50 design in a 100x100 buffer is a 2x scale, so a 3-unit stroke is 6
     # pixels thick: rows 47..52 around the centre row.
-    var m = run_headless[ThickLine](50, 50, 1, window_size=(100, 100))
+    var m = run_headless[ThickLine](
+        width=50, height=50, frames=1, window_size=(100, 100)
+    )
     for row in range(47, 53):
         assert_equal(m.pixel(50, row), Color.WHITE, "pixel 50," + String(row))
     assert_equal(m.pixel(50, 46), Color.BLACK)
@@ -214,7 +216,9 @@ struct ExtendNoBars(Program):
 def test_fit_paints_letterbox_bars() raises -> None:
     # A 100x50 design in a 100x100 buffer scales by 1 and leaves 25 rows of bar
     # top and bottom, painted after render so they also clip the design area.
-    var m = run_headless[FitBars](100, 50, 1, window_size=(100, 100))
+    var m = run_headless[FitBars](
+        width=100, height=50, frames=1, window_size=(100, 100)
+    )
     assert_equal(m.pixel(50, 5), Color.BLACK)
     assert_equal(m.pixel(50, 95), Color.BLACK)
     assert_equal(m.pixel(50, 50), Color.BLUE)
@@ -223,7 +227,11 @@ def test_fit_paints_letterbox_bars() raises -> None:
 def test_extend_has_no_letterbox_bars() raises -> None:
     # Same shape under EXTEND: the world grows into the leftover instead.
     var m = run_headless[ExtendNoBars](
-        100, 50, 1, window_size=(100, 100), autoscale=Autoscale.EXTEND
+        width=100,
+        height=50,
+        frames=1,
+        window_size=(100, 100),
+        autoscale=Autoscale.EXTEND,
     )
     assert_equal(m.pixel(50, 5), Color.BLUE)
     assert_equal(m.pixel(50, 95), Color.BLUE)
@@ -246,7 +254,7 @@ struct RotatedRect(Program):
 def test_rotation_takes_the_inverse_mapped_path() raises -> None:
     # Rotating a square 45 degrees swaps which points are inside: the corners of
     # the axis-aligned box fall out, and the diagonal tips fall in.
-    var m = run_headless[RotatedRect](100, 100)
+    var m = run_headless[RotatedRect](width=100, height=100)
     assert_equal(m.pixel(50, 50), Color.YELLOW)
     # World (0, 13) — outside the unrotated square, inside the rotated one.
     assert_equal(m.pixel(50, 37), Color.YELLOW)
@@ -270,7 +278,7 @@ struct SharpRect(Program):
 def test_corner_radius_zero_matches_sharp_rect() raises -> None:
     # A 40x40 rect at the origin covers device pixels [30, 70) on both axes.
     # corner_radius=0 must leave every corner square, not just mostly so.
-    var m = run_headless[SharpRect](100, 100)
+    var m = run_headless[SharpRect](width=100, height=100)
     assert_equal(m.pixel(31, 31), Color.RED)
     assert_equal(m.pixel(68, 68), Color.RED)
 
@@ -291,7 +299,7 @@ struct RoundedRect(Program):
 def test_rect_corner_radius_rounds_the_corner() raises -> None:
     # Same 40x40 rect, corner_radius 10: the top-left fillet is a disc of
     # radius 10 centred on device pixel (40, 40).
-    var m = run_headless[RoundedRect](100, 100)
+    var m = run_headless[RoundedRect](width=100, height=100)
     # Right at the sharp rect's own corner — well outside the fillet disc.
     assert_equal(m.pixel(31, 31), Color.BLACK)
     # Close to the fillet's own centre — inside the disc, so still filled.
@@ -316,7 +324,7 @@ def test_rect_corner_radius_stroke_follows_the_arc() raises -> None:
     # stroke: outer ring at distance 10, inner edge at distance 8. Probing
     # along the diagonal (not an axis) is what actually exercises the arc
     # rather than a square corner's straight edges.
-    var m = run_headless[RoundedRectStroked](100, 100)
+    var m = run_headless[RoundedRectStroked](width=100, height=100)
     # Distance from (40, 40) is about 9.9 — inside the outer radius, outside
     # the inner one: on the ring.
     assert_equal(m.pixel(33, 33), Color.BLUE)
@@ -329,7 +337,7 @@ def test_rect_corner_radius_stroke_follows_the_arc() raises -> None:
 def test_rect_corner_radius_keeps_the_flat_edge() raises -> None:
     # Away from either corner, the top edge of the same rect is untouched by
     # rounding — still the sharp rect's own straight boundary at row 30/31.
-    var m = run_headless[RoundedRect](100, 100)
+    var m = run_headless[RoundedRect](width=100, height=100)
     assert_equal(m.pixel(50, 31), Color.RED)
     assert_equal(m.pixel(50, 29), Color.BLACK)
 
@@ -351,7 +359,9 @@ def test_corner_radius_scales_to_pixels() raises -> None:
     # 50x50 design in a 100x100 buffer is a 2x scale: a 20x20 world rect with
     # a 5-unit corner_radius covers the same device pixels — [30, 70) with a
     # 10-pixel fillet — as RoundedRect's own 40x40-at-1x case above.
-    var m = run_headless[ScaledRoundedRect](50, 50, 1, window_size=(100, 100))
+    var m = run_headless[ScaledRoundedRect](
+        width=50, height=50, frames=1, window_size=(100, 100)
+    )
     assert_equal(m.pixel(31, 31), Color.BLACK)
     assert_equal(m.pixel(39, 39), Color.RED)
 
@@ -375,7 +385,7 @@ def test_rect_corner_radius_under_rotation() raises -> None:
     # with corner_radius 6. World (0, 13) maps to local (9.19, 9.19) — right
     # next to the local corner vertex (10, 10) — so a fillet that size must
     # now exclude it, where the sharp rotated square included it.
-    var m = run_headless[RotatedRoundedRect](100, 100)
+    var m = run_headless[RotatedRoundedRect](width=100, height=100)
     assert_equal(m.pixel(50, 50), Color.YELLOW)
     assert_equal(m.pixel(50, 37), Color.BLACK)
     # Deep interior, far from any corner: unaffected by rounding.
@@ -401,7 +411,9 @@ struct SharpTriangle(Program):
 def test_corner_radius_zero_matches_sharp_triangle() raises -> None:
     # The right angle is at the device's (30, 70), a pixel's corner: the pixel
     # inside it, (30, 69), is painted, and corner_radius=0 leaves it square.
-    var m = run_headless[SharpTriangle](100, 100, antialiasing=Antialiasing.OFF)
+    var m = run_headless[SharpTriangle](
+        width=100, height=100, antialiasing=Antialiasing.OFF
+    )
     assert_equal(m.pixel(30, 69), Color.RED)
     assert_equal(m.pixel(30, 70), Color.BLACK)
     assert_equal(m.pixel(29, 69), Color.BLACK)
@@ -431,7 +443,7 @@ struct RoundedTriangle(Program):
 
 
 def test_triangle_corner_radius_rounds_the_corner() raises -> None:
-    var m = run_headless[RoundedTriangle](100, 100)
+    var m = run_headless[RoundedTriangle](width=100, height=100)
     # Right at the sharp triangle's own vertex — distance from the fillet
     # centre is the clamped radius times sqrt(2), about 5.86, well outside
     # the disc.
@@ -465,7 +477,7 @@ def test_triangle_corner_radius_stroke_is_centred() raises -> None:
     # — bleeding outward, past the arc, into the wedge that was cut away
     # from the original sharp corner. A rect-style inset stroke would
     # leave that whole wedge as bare background instead.
-    var m = run_headless[RoundedTriangleStroked](100, 100)
+    var m = run_headless[RoundedTriangleStroked](width=100, height=100)
     # On the arc itself, toward the old sharp vertex.
     assert_equal(m.pixel(31, 69), Color.BLUE)
     # Further out along the same direction, past the arc — in the cut-away
@@ -497,7 +509,7 @@ struct ThinRoundedTriangle(Program):
 
 
 def test_triangle_corner_radius_clamps_to_incircle() raises -> None:
-    var m = run_headless[ThinRoundedTriangle](100, 100)
+    var m = run_headless[ThinRoundedTriangle](width=100, height=100)
     # Centroid: still filled, so the clamp didn't collapse the shape.
     assert_equal(m.pixel(50, 57), Color.RED)
     # Just outside the sliver's own sharp hull, near an end tip — an
@@ -527,7 +539,7 @@ def test_triangle_corner_radius_under_rotation() raises -> None:
     # Same right triangle as RoundedTriangle, rotated 45 degrees — this
     # takes the non-uniform (local-space) branch of the rounded-triangle
     # fill, since a pure rotation still has off-diagonal matrix terms.
-    var m = run_headless[RotatedRoundedTriangle](100, 100)
+    var m = run_headless[RotatedRoundedTriangle](width=100, height=100)
     # Deep interior: unaffected by rounding or rotation.
     assert_equal(m.pixel(50, 68), Color.YELLOW)
     # Local (-20, -20) is the right-angle vertex being rounded away. Rotated
@@ -555,7 +567,7 @@ def test_image_blits_unflipped() raises -> None:
     # test_2x2.bmp: top-left red, top-right white, bottom-left blue, bottom-
     # right white. Images are not y-flipped — only their anchor is mapped — so
     # the image's top row stays on top.
-    var m = run_headless[ImageBlit](100, 100)
+    var m = run_headless[ImageBlit](width=100, height=100)
     assert_equal(m.pixel(49, 49), Color.RED)
     assert_equal(m.pixel(50, 49), Color.WHITE)
     assert_equal(m.pixel(49, 50), Color.BLUE)
@@ -580,7 +592,7 @@ def test_png_image_blits_unflipped() raises -> None:
     # test_2x2.png: top-left=red, top-right=green, bottom-left=blue,
     # bottom-right=white -- proves the decode-to-screen path for a format
     # other than BMP, sharing the already-covered raster blit.
-    var m = run_headless[PngImageBlit](100, 100)
+    var m = run_headless[PngImageBlit](width=100, height=100)
     assert_equal(m.pixel(49, 49), Color.RED)
     assert_equal(m.pixel(50, 49), Color(0, 255, 0))
     assert_equal(m.pixel(49, 50), Color.BLUE)
@@ -615,7 +627,7 @@ struct TransformedImageBlit[transform: Int](Program):
 def test_image_turns_with_the_transform() raises -> None:
     # A quarter turn counter-clockwise carries each quadrant of the image
     # (red, green / blue, white) one corner on.
-    var m = run_headless[TransformedImageBlit[_ROTATED]](100, 100)
+    var m = run_headless[TransformedImageBlit[_ROTATED]](width=100, height=100)
     assert_equal(m.pixel(45, 45), Color(0, 255, 0))
     assert_equal(m.pixel(55, 45), Color.WHITE)
     assert_equal(m.pixel(45, 55), Color.RED)
@@ -627,7 +639,7 @@ def test_image_turns_with_the_transform() raises -> None:
 
 
 def test_image_mirrors_with_the_transform() raises -> None:
-    var m = run_headless[TransformedImageBlit[_MIRRORED]](100, 100)
+    var m = run_headless[TransformedImageBlit[_MIRRORED]](width=100, height=100)
     assert_equal(m.pixel(45, 45), Color(0, 255, 0))
     assert_equal(m.pixel(55, 45), Color.RED)
     assert_equal(m.pixel(45, 55), Color.WHITE)
@@ -636,7 +648,9 @@ def test_image_mirrors_with_the_transform() raises -> None:
 
 def test_image_stretches_with_a_non_uniform_scale() raises -> None:
     # Upright, so the plain blit, but 40 wide and 10 tall.
-    var m = run_headless[TransformedImageBlit[_STRETCHED]](100, 100)
+    var m = run_headless[TransformedImageBlit[_STRETCHED]](
+        width=100, height=100
+    )
     assert_equal(m.pixel(30, 45), Color.RED)
     assert_equal(m.pixel(69, 45), Color(0, 255, 0))
     assert_equal(m.pixel(30, 54), Color.BLUE)
@@ -668,7 +682,7 @@ def test_style_does_not_survive_the_frame_boundary() raises -> None:
     # Only the last frame's buffer comes back, so red here would mean frame
     # 1's fill leaked forward. Default fill is transparent, so frame 2's
     # rectangle lets the black background show through.
-    var m = run_headless[StyleAcrossFrames](100, 100, 2)
+    var m = run_headless[StyleAcrossFrames](width=100, height=100, frames=2)
     assert_equal(m.pixel(50, 50), Color.BLACK)
 
 
@@ -689,7 +703,7 @@ struct GuardedStyle(Program):
 
 
 def test_style_guard_restores_on_scope_exit() raises -> None:
-    var m = run_headless[GuardedStyle](100, 100)
+    var m = run_headless[GuardedStyle](width=100, height=100)
     assert_equal(m.pixel(25, 50), Color.BLUE)
     assert_equal(m.pixel(75, 50), Color.RED)
 
@@ -711,7 +725,7 @@ struct KeywordStyle(Program):
 
 
 def test_style_keywords_change_only_what_they_name() raises -> None:
-    var m = run_headless[KeywordStyle](100, 100)
+    var m = run_headless[KeywordStyle](width=100, height=100)
     assert_equal(m.pixel(25, 50), Color.BLUE)
     assert_equal(m.pixel(16, 50), Color.GREEN)  # stroke kept
     assert_equal(m.pixel(75, 50), Color.RED)  # restored on exit
@@ -737,7 +751,7 @@ struct KeywordSwitches(Program):
 
 
 def test_style_keywords_switch_fill_and_stroke() raises -> None:
-    var m = run_headless[KeywordSwitches](100, 100)
+    var m = run_headless[KeywordSwitches](width=100, height=100)
     assert_equal(m.pixel(13, 50), Color.RED)  # stroke off, fill reaches edge
     assert_equal(m.pixel(80, 50), Color.BLACK)  # fill off
     assert_equal(m.pixel(73, 50), Color.GREEN)  # stroke untouched
@@ -760,7 +774,7 @@ struct AppliedStyle(Program):
 
 
 def test_style_object_changes_only_what_it_sets() raises -> None:
-    var m = run_headless[AppliedStyle](100, 100)
+    var m = run_headless[AppliedStyle](width=100, height=100)
     assert_equal(m.pixel(25, 50), Color.BLUE)
     assert_equal(m.pixel(16, 50), Color.GREEN)  # the stroke set before
     assert_equal(m.pixel(75, 50), Color.RED)  # restored on exit
@@ -785,7 +799,7 @@ struct NestedStyles(Program):
 
 
 def test_style_objects_nest() raises -> None:
-    var m = run_headless[NestedStyles](100, 100)
+    var m = run_headless[NestedStyles](width=100, height=100)
     assert_equal(m.pixel(20, 50), Color.BLUE)
     assert_equal(m.pixel(50, 50), Color.RED)
     # Back to the frame's own style: transparent fill, black stroke.
@@ -805,7 +819,7 @@ struct BareStyleCall(Program):
 
 
 def test_style_object_outside_a_with_block_holds() raises -> None:
-    var m = run_headless[BareStyleCall](100, 100)
+    var m = run_headless[BareStyleCall](width=100, height=100)
     assert_equal(m.pixel(50, 50), Color.BLUE)
 
 
@@ -834,7 +848,7 @@ struct ShadowSetters(Program):
 
 
 def test_the_shadow_setter_switches_shadows_on_and_off() raises -> None:
-    var m = run_headless[ShadowSetters](200, 100)
+    var m = run_headless[ShadowSetters](width=200, height=100)
     assert_equal(m.pixel(40, 50), Color.RED)
     assert_equal(m.pixel(55, 65), Color.BLUE)  # down-right, y up
     assert_equal(m.pixel(25, 35), Color.BLACK)
@@ -858,7 +872,7 @@ struct ShadowParts(Program):
 
 
 def test_a_shadow_part_alone_keeps_the_colour() raises -> None:
-    var m = run_headless[ShadowParts](100, 100)
+    var m = run_headless[ShadowParts](width=100, height=100)
     assert_equal(m.pixel(35, 65), Color.BLUE)  # down-left now
     assert_equal(m.pixel(65, 65), Color.BLACK)
 
@@ -886,7 +900,7 @@ struct ShadowKeywords(Program):
 
 
 def test_shadow_keywords_go_through_the_setter_and_restore() raises -> None:
-    var m = run_headless[ShadowKeywords](200, 100)
+    var m = run_headless[ShadowKeywords](width=200, height=100)
     # Blurred: shadow-tinted past the square, fading, never red.
     var near = m.pixel(37, 62)
     var far = m.pixel(47, 72)
@@ -919,7 +933,7 @@ struct ShadowFollowsTransform(Program):
 
 
 def test_a_shadow_can_follow_the_transform() raises -> None:
-    var m = run_headless[ShadowFollowsTransform](200, 100)
+    var m = run_headless[ShadowFollowsTransform](width=200, height=100)
     # Screen-fixed: down-right despite the quarter turn.
     assert_equal(m.pixel(65, 65), Color.BLUE)
     assert_equal(m.pixel(65, 35), Color.BLACK)
@@ -946,7 +960,7 @@ struct InsetKeyword(Program):
 
 
 def test_the_inset_keyword_paints_inside() raises -> None:
-    var m = run_headless[InsetKeyword](100, 100)
+    var m = run_headless[InsetKeyword](width=100, height=100)
     assert_equal(m.pixel(42, 42), Color.BLUE)  # the band, top-left
     assert_equal(m.pixel(56, 56), Color.RED)
     assert_equal(m.pixel(65, 65), Color.BLACK)  # nothing outside
@@ -968,7 +982,7 @@ struct StrokedRect(Program):
 def test_rect_stroke_renders_all_four_bands() raises -> None:
     # The border is four separate fill_pixels calls, so a single-corner
     # assertion would miss three of them.
-    var m = run_headless[StrokedRect](100, 100)
+    var m = run_headless[StrokedRect](width=100, height=100)
     assert_equal(m.pixel(50, 31), Color.BLUE)  # top band
     assert_equal(m.pixel(50, 68), Color.BLUE)  # bottom band
     assert_equal(m.pixel(31, 50), Color.BLUE)  # left band
@@ -990,7 +1004,7 @@ struct StrokedCircle(Program):
 
 
 def test_circle_stroke_renders_the_ring() raises -> None:
-    var m = run_headless[StrokedCircle](100, 100)
+    var m = run_headless[StrokedCircle](width=100, height=100)
     # Radius 20, stroke thickness 4: the ring is d in (16, 20].
     assert_equal(m.pixel(69, 50), Color.WHITE)  # just inside the outer radius
     assert_equal(m.pixel(65, 50), Color.GREEN)  # just inside the inner radius
@@ -1011,7 +1025,7 @@ struct StrokedTriangle(Program):
 
 
 def test_triangle_stroke_renders_the_edges() raises -> None:
-    var m = run_headless[StrokedTriangle](100, 100)
+    var m = run_headless[StrokedTriangle](width=100, height=100)
     # (-15, 0) sits exactly on the apex-to-base-left edge.
     assert_equal(m.pixel(35, 50), Color.WHITE)
     assert_equal(m.pixel(50, 50), Color.ORANGE)  # well inside the fill
@@ -1036,7 +1050,7 @@ struct BezierBothWays(Program):
 
 
 def test_bezier_strokes_through_both_overloads() raises -> None:
-    var m = run_headless[BezierBothWays](100, 100)
+    var m = run_headless[BezierBothWays](width=100, height=100)
     # Each curve's midpoint is 35 from the centre: rows 15 and 85.
     assert_equal(m.pixel(50, 15), Color.WHITE)
     assert_equal(m.pixel(50, 85), Color.WHITE)
@@ -1065,7 +1079,9 @@ struct ZoomedBezier(Program):
 
 
 def test_bezier_stays_smooth_under_camera_zoom() raises -> None:
-    var m = run_headless[ZoomedBezier](100, 100, antialiasing=Antialiasing.OFF)
+    var m = run_headless[ZoomedBezier](
+        width=100, height=100, antialiasing=Antialiasing.OFF
+    )
     # The stroke is 8 px wide, so a pixel centre within 4 px of the true
     # curve is inked. Flattened at world size, the chords would stray from
     # it at this zoom; flattened in device pixels they stay within a
@@ -1113,7 +1129,7 @@ struct UnstrokedBezier(Program):
 
 
 def test_an_unstroked_bezier_records_nothing() raises -> None:
-    var m = run_headless[UnstrokedBezier](100, 100)
+    var m = run_headless[UnstrokedBezier](width=100, height=100)
     assert_equal(m.pixel(50, 20), Color.BLACK)
 
 
@@ -1152,8 +1168,8 @@ struct OpenSpline(Program):
 
 
 def test_spline_passes_through_every_point() raises -> None:
-    var closed = run_headless[ClosedSpline](100, 100)
-    var open = run_headless[OpenSpline](100, 100)
+    var closed = run_headless[ClosedSpline](width=100, height=100)
+    var open = run_headless[OpenSpline](width=100, height=100)
     for p in _square_corners():
         var x = 50 + Int(p.x)
         var y = 50 - Int(p.y)
@@ -1165,8 +1181,8 @@ def test_spline_passes_through_every_point() raises -> None:
 
 
 def test_a_closed_spline_strokes_its_closing_curve() raises -> None:
-    var closed = run_headless[ClosedSpline](100, 100)
-    var open = run_headless[OpenSpline](100, 100)
+    var closed = run_headless[ClosedSpline](width=100, height=100)
+    var open = run_headless[OpenSpline](width=100, height=100)
     # The curve from the last corner back to the first bulges out to
     # x = -37.5 at its middle: device column 12.
     assert_equal(closed.pixel(12, 50), Color.WHITE)
@@ -1193,7 +1209,7 @@ struct UnrecordedSpline(Program):
 
 
 def test_a_spline_that_draws_nothing_records_nothing() raises -> None:
-    var m = run_headless[UnrecordedSpline](100, 100)
+    var m = run_headless[UnrecordedSpline](width=100, height=100)
     assert_equal(m.pixel(80, 20), Color.BLACK)
 
 
@@ -1217,7 +1233,7 @@ struct ArcEveryWay(Program):
 
 
 def test_arc_strokes_through_every_overload() raises -> None:
-    var m = run_headless[ArcEveryWay](100, 100)
+    var m = run_headless[ArcEveryWay](width=100, height=100)
     assert_equal(m.pixel(50, 20), Color.WHITE)
     # Radius 20 at -45°, and not at -135°.
     assert_equal(m.pixel(64, 64), Color.WHITE)
@@ -1257,8 +1273,8 @@ struct ArcGap(Program):
 
 
 def test_a_whole_turn_arc_closes() raises -> None:
-    var ring = run_headless[ArcRing](100, 100)
-    var gap = run_headless[ArcGap](100, 100)
+    var ring = run_headless[ArcRing](width=100, height=100)
+    var gap = run_headless[ArcGap](width=100, height=100)
     # Just below the start, which a flat end at angle 0 would leave bare.
     assert_equal(ring.pixel(80, 50), Color.WHITE)
     assert_equal(gap.pixel(80, 50), Color.BLACK)
@@ -1284,7 +1300,7 @@ struct UnrecordedArc(Program):
 
 
 def test_an_arc_that_draws_nothing_records_nothing() raises -> None:
-    var m = run_headless[UnrecordedArc](100, 100)
+    var m = run_headless[UnrecordedArc](width=100, height=100)
     assert_equal(m.pixel(50, 20), Color.BLACK)
 
 
@@ -1309,7 +1325,7 @@ struct SectorEveryWay(Program):
 
 
 def test_sector_fills_through_every_overload() raises -> None:
-    var m = run_headless[SectorEveryWay](100, 100)
+    var m = run_headless[SectorEveryWay](width=100, height=100)
     assert_equal(m.pixel(65, 35), Color.WHITE)
     assert_equal(m.pixel(40, 40), Color.WHITE)
     assert_equal(m.pixel(30, 70), Color.WHITE)
@@ -1356,8 +1372,8 @@ def _assert_quarter_stroke(m: Image) raises:
 
 
 def test_sector_stroke_is_inset() raises -> None:
-    var filled = run_headless[StrokedSector](100, 100)
-    var hollow = run_headless[StrokeOnlySector](100, 100)
+    var filled = run_headless[StrokedSector](width=100, height=100)
+    var hollow = run_headless[StrokeOnlySector](width=100, height=100)
     _assert_quarter_stroke(filled)
     _assert_quarter_stroke(hollow)
     assert_equal(filled.pixel(70, 30), Color.RED)
@@ -1382,7 +1398,7 @@ struct TranslucentPacMan(Program):
 
 def test_a_translucent_sector_composites_once() raises -> None:
     var m = run_headless[TranslucentPacMan](
-        100, 100, antialiasing=Antialiasing.OFF
+        width=100, height=100, antialiasing=Antialiasing.OFF
     )
     var once = m.pixel(30, 50)
     assert_true(once != Color.BLACK)
@@ -1423,7 +1439,7 @@ struct PolygonEveryWay(Program):
 
 
 def test_polygon_fills_through_every_overload() raises -> None:
-    var m = run_headless[PolygonEveryWay](100, 100)
+    var m = run_headless[PolygonEveryWay](width=100, height=100)
     # The L's foot and upright.
     assert_equal(m.pixel(30, 70), Color.WHITE)
     assert_equal(m.pixel(20, 20), Color.WHITE)
@@ -1452,7 +1468,7 @@ struct StrokedSquare(Program):
 
 
 def test_polygon_stroke_is_inset() raises -> None:
-    var m = run_headless[StrokedSquare](100, 100)
+    var m = run_headless[StrokedSquare](width=100, height=100)
     # Inside the edge at x = 80: stroke to 72, then fill.
     assert_equal(m.pixel(76, 50), Color.WHITE)
     assert_equal(m.pixel(68, 50), Color.RED)
@@ -1485,7 +1501,7 @@ struct TranslucentStar(Program):
 
 def test_a_translucent_polygon_composites_once() raises -> None:
     var m = run_headless[TranslucentStar](
-        100, 100, antialiasing=Antialiasing.OFF
+        width=100, height=100, antialiasing=Antialiasing.OFF
     )
     var once = m.pixel(50, 50)
     assert_true(once != Color.BLACK)
@@ -1517,7 +1533,7 @@ struct RotatedSectorUnderCamera(Program):
 
 
 def test_a_sector_follows_the_transform_and_camera() raises -> None:
-    var m = run_headless[RotatedSectorUnderCamera](100, 100)
+    var m = run_headless[RotatedSectorUnderCamera](width=100, height=100)
     assert_equal(m.pixel(20, 40), Color.WHITE)
     assert_equal(m.pixel(40, 40), Color.BLACK)
     assert_equal(m.pixel(20, 60), Color.BLACK)
@@ -1537,7 +1553,7 @@ struct NoFillRect(Program):
 
 
 def test_no_fill_leaves_the_rect_interior_untouched() raises -> None:
-    var m = run_headless[NoFillRect](100, 100)
+    var m = run_headless[NoFillRect](width=100, height=100)
     assert_equal(m.pixel(50, 50), Color.BLACK)  # interior stayed background
     assert_equal(m.pixel(50, 31), Color.WHITE)  # border still strokes
 
@@ -1556,7 +1572,7 @@ struct NoFillCircle(Program):
 
 
 def test_no_fill_leaves_the_circle_interior_untouched() raises -> None:
-    var m = run_headless[NoFillCircle](100, 100)
+    var m = run_headless[NoFillCircle](width=100, height=100)
     assert_equal(m.pixel(60, 50), Color.BLACK)  # interior stayed background
     assert_equal(m.pixel(69, 50), Color.WHITE)  # ring still strokes
 
@@ -1581,7 +1597,7 @@ struct FillSwitching(Program):
 
 
 def test_fill_enabled_switches_fill_and_keeps_its_color() raises -> None:
-    var m = run_headless[FillSwitching](100, 100)
+    var m = run_headless[FillSwitching](width=100, height=100)
     assert_equal(m.pixel(20, 50), Color.BLACK)
     assert_equal(m.pixel(50, 50), Color.RED)
     assert_equal(m.pixel(80, 50), Color.BLUE)
@@ -1602,7 +1618,7 @@ struct DefaultFill(Program):
 
 
 def test_enable_fill_switches_on_the_schemes_primary() raises -> None:
-    var m = run_headless[DefaultFill](100, 100)
+    var m = run_headless[DefaultFill](width=100, height=100)
     assert_equal(m.pixel(30, 50), Color.BLACK)
     assert_equal(m.pixel(70, 50), ColorScheme.light().primary)
 
@@ -1627,7 +1643,7 @@ struct StrokeSwitching(Program):
 
 def test_stroke_enabled_switches_stroke_and_keeps_its_color() raises -> None:
     # Sampled one pixel inside each rectangle's left edge, on the inset ring.
-    var m = run_headless[StrokeSwitching](100, 100)
+    var m = run_headless[StrokeSwitching](width=100, height=100)
     assert_equal(m.pixel(13, 50), Color.BLACK)
     assert_equal(m.pixel(43, 50), Color.RED)
     assert_equal(m.pixel(73, 50), Color.BLUE)
@@ -1653,7 +1669,7 @@ def test_circle_under_rotation_matches_the_axis_aligned_result() raises -> None:
     # exact same pixels as test_circle_is_centred_and_radial's axis-aligned
     # fast path. This is what makes the check a cross-path equivalence test
     # rather than a restatement of either implementation.
-    var m = run_headless[RotatedCircle](100, 100)
+    var m = run_headless[RotatedCircle](width=100, height=100)
     assert_equal(m.pixel(50, 50), Color.CYAN)
     assert_equal(m.pixel(68, 50), Color.CYAN)
     assert_equal(m.pixel(50, 32), Color.CYAN)
@@ -1700,8 +1716,12 @@ def test_quarter_turn_matches_dimension_swapped_rect() raises -> None:
     # A quarter turn fails _uniform() (m[0, 1] and m[1, 0] are non-zero) yet
     # is an exact axis-aligned result: a 20x40 rect rotated 90 degrees must
     # cover the same pixels as an unrotated 40x20 rect.
-    _assert_quarter_turn_pixels(run_headless[QuarterTurnRect](100, 100))
-    _assert_quarter_turn_pixels(run_headless[SwappedRect](100, 100))
+    _assert_quarter_turn_pixels(
+        run_headless[QuarterTurnRect](width=100, height=100)
+    )
+    _assert_quarter_turn_pixels(
+        run_headless[SwappedRect](width=100, height=100)
+    )
 
 
 struct GeometryOverloads(Program):
@@ -1747,7 +1767,7 @@ def test_geometry_overloads_dispatch_correctly() raises -> None:
     # These are one-line forwards, so the value is dispatch and argument
     # order — that rect(Rectangle((x, y), w, h)) centres on (x, y), not a
     # corner — not the raster.
-    var m = run_headless[GeometryOverloads](240, 240)
+    var m = run_headless[GeometryOverloads](width=240, height=240)
     assert_equal(m.pixel(30, 80), Color.RED)  # rect(Rectangle)
     assert_equal(m.pixel(90, 80), Color.GREEN)  # circle(Circle)
     assert_equal(m.pixel(150, 80), Color.BLUE)  # line(Line)
@@ -1810,7 +1830,7 @@ def test_to_local_and_to_screen_round_trip_through_camera_and_transform() raises
 ):
     # Asserted inline in `update` — `run_headless` hands the buffer back, not
     # the program, so there is no field the test function could read after.
-    _ = run_headless[ToWorldRoundTrip](100, 100)
+    _ = run_headless[ToWorldRoundTrip](width=100, height=100)
 
 
 struct ScaledToNothing(Program):
@@ -1848,10 +1868,12 @@ def _is_black(frame: Image) -> Bool:
 def test_nothing_drawn_under_a_transform_that_cant_be_undone_shows() raises -> (
     None
 ):
-    assert_true(_is_black(run_headless[ScaledToNothing](100, 100)))
+    assert_true(_is_black(run_headless[ScaledToNothing](width=100, height=100)))
     var gpu: Image
     try:
-        gpu = run_headless[ScaledToNothing](100, 100, backend=RenderBackend.GPU)
+        gpu = run_headless[ScaledToNothing](
+            width=100, height=100, backend=RenderBackend.GPU
+        )
     except e:
         print("SKIP — no GPU device:", e)
         return
@@ -1896,14 +1918,14 @@ def _assert_strokes_squashed_flat(frame: Image) raises:
 def test_strokes_under_a_transform_that_cant_be_undone_still_show() raises:
     _assert_strokes_squashed_flat(
         run_headless[StrokesSquashedFlat](
-            100, 100, antialiasing=Antialiasing.OFF
+            width=100, height=100, antialiasing=Antialiasing.OFF
         )
     )
     var gpu: Image
     try:
         gpu = run_headless[StrokesSquashedFlat](
-            100,
-            100,
+            width=100,
+            height=100,
             backend=RenderBackend.GPU,
             antialiasing=Antialiasing.OFF,
         )
@@ -1933,7 +1955,7 @@ def test_stroke_thickness_under_a_stretch_is_scaled_by_its_average() raises -> (
     # 3-unit stroke is 3 * sqrt(12), about 10.4, pixels thick: rows 45..54,
     # and a little of the rows either side.
     var m = run_headless[ThickLineUnderNonUniformScale](
-        50, 50, 1, window_size=(100, 100)
+        width=50, height=50, frames=1, window_size=(100, 100)
     )
     for row in range(45, 55):
         assert_equal(m.pixel(50, row), Color.WHITE, "pixel 50," + String(row))
@@ -1976,8 +1998,12 @@ struct TurnedShapes[units: Int](Program):
 
 
 def _assert_same_when_scaled(backend: RenderBackend) raises:
-    var plain = run_headless[TurnedShapes[1]](240, 240, backend=backend)
-    var scaled = run_headless[TurnedShapes[20]](240, 240, backend=backend)
+    var plain = run_headless[TurnedShapes[1]](
+        width=240, height=240, backend=backend
+    )
+    var scaled = run_headless[TurnedShapes[20]](
+        width=240, height=240, backend=backend
+    )
     var differing = 0
     for y in range(240):
         for x in range(240):
@@ -1996,7 +2022,9 @@ def _assert_same_when_scaled(backend: RenderBackend) raises:
 def test_a_scale_keeps_its_strokes_curves_and_shadows_when_turned() raises:
     _assert_same_when_scaled(RenderBackend.CPU)
     try:
-        _ = run_headless[TurnedShapes[1]](240, 240, backend=RenderBackend.GPU)
+        _ = run_headless[TurnedShapes[1]](
+            width=240, height=240, backend=RenderBackend.GPU
+        )
     except e:
         print("SKIP — no GPU device:", e)
         return
@@ -2046,7 +2074,7 @@ def test_text_renders_below_and_right_of_a_top_left_anchor() raises -> None:
     # at or past it on both axes, the same shape test_text.mojo checks
     # against TextRenderer directly, but now through Canvas's own style and
     # transform plumbing.
-    var m = run_headless[TextThroughCanvas](200, 200)
+    var m = run_headless[TextThroughCanvas](width=200, height=200)
     var box = _non_background_box(m, Color.BLACK)
     assert_true(box[2] >= 0, "nothing was rendered")
     assert_true(box[0] >= 100, "ink started left of the anchor")
@@ -2086,10 +2114,12 @@ def test_text_turns_with_the_transform() raises -> None:
     # instead of right, and its top-left anchor puts it right of the anchor
     # instead of below.
     var upright = _non_background_box(
-        run_headless[TransformedText[_UPRIGHT_TEXT]](200, 200), Color.BLACK
+        run_headless[TransformedText[_UPRIGHT_TEXT]](width=200, height=200),
+        Color.BLACK,
     )
     var turned = _non_background_box(
-        run_headless[TransformedText[_TURNED_TEXT]](200, 200), Color.BLACK
+        run_headless[TransformedText[_TURNED_TEXT]](width=200, height=200),
+        Color.BLACK,
     )
     assert_true(turned[2] >= 0, "nothing was rendered")
     assert_true(turned[0] >= 99, "ink started left of the anchor")
@@ -2103,10 +2133,12 @@ def test_text_turns_with_the_transform() raises -> None:
 
 def test_text_stretches_with_a_non_uniform_scale() raises -> None:
     var upright = _non_background_box(
-        run_headless[TransformedText[_UPRIGHT_TEXT]](200, 200), Color.BLACK
+        run_headless[TransformedText[_UPRIGHT_TEXT]](width=200, height=200),
+        Color.BLACK,
     )
     var stretched = _non_background_box(
-        run_headless[TransformedText[_STRETCHED_TEXT]](200, 200), Color.BLACK
+        run_headless[TransformedText[_STRETCHED_TEXT]](width=200, height=200),
+        Color.BLACK,
     )
     var w = upright[2] - upright[0]
     var h = upright[3] - upright[1]
@@ -2145,7 +2177,9 @@ struct MeasuredText(Program):
 def test_text_width_matches_the_rendered_ink() raises -> None:
     # Left-aligned at the buffer centre (100, 100), the ink ends within a
     # glyph's side bearing of the measured width, marked in red below it.
-    var m = run_headless[MeasuredText](200, 200, antialiasing=Antialiasing.OFF)
+    var m = run_headless[MeasuredText](
+        width=200, height=200, antialiasing=Antialiasing.OFF
+    )
     var red_x = -1
     for x in range(200):
         if m.pixel(x, 140) == Color.RED:
@@ -2173,7 +2207,7 @@ struct TransparentText(Program):
 
 
 def test_a_transparent_text_color_suppresses_text() raises -> None:
-    var m = run_headless[TransparentText](200, 200)
+    var m = run_headless[TransparentText](width=200, height=200)
     assert_equal(_non_background_box(m, Color.BLACK)[2], -1)
 
 
@@ -2197,7 +2231,7 @@ struct TextBesideShape(Program):
 def test_text_color_is_independent_of_fill() raises -> None:
     # Both in one frame: the shape keeps the fill, the glyphs take the text
     # colour, so neither setting reaches the other.
-    var m = run_headless[TextBesideShape](200, 200)
+    var m = run_headless[TextBesideShape](width=200, height=200)
     assert_equal(m.pixel(40, 100), Color.RED)  # inside the rectangle
     var ink_is_green = False
     for x in range(120, 190):
@@ -2240,9 +2274,11 @@ struct BigText(Program):
 
 def test_font_size_grows_the_text_extent() raises -> None:
     var small = _non_background_box(
-        run_headless[SmallText](200, 200), Color.BLACK
+        run_headless[SmallText](width=200, height=200), Color.BLACK
     )
-    var big = _non_background_box(run_headless[BigText](200, 200), Color.BLACK)
+    var big = _non_background_box(
+        run_headless[BigText](width=200, height=200), Color.BLACK
+    )
     assert_true(
         (big[2] - big[0]) > (small[2] - small[0]),
         "larger font_size was not wider",
@@ -2275,7 +2311,7 @@ def test_frame_quit_stops_the_loop() raises -> None:
     # update() quits on frame 2; run_headless checks canvas._quit before each
     # iteration, so frames 3-5 must never run. If they did, the buffer would
     # show frame 5's blue rather than frame 2's green.
-    var m = run_headless[QuitOnFrameTwo](50, 50, 5)
+    var m = run_headless[QuitOnFrameTwo](width=50, height=50, frames=5)
     assert_equal(m.pixel(25, 25), Color.GREEN)
 
 
@@ -2321,11 +2357,15 @@ def test_animator_blits_the_current_frame() raises -> None:
     # each time, so the overload reads the live index rather than a frame
     # captured at construction.
     assert_equal(
-        run_headless[AnimatorBlit](100, 100, frames=2).pixel(50, 50),
+        run_headless[AnimatorBlit](width=100, height=100, frames=2).pixel(
+            50, 50
+        ),
         Color(20, 0, 0),
     )
     assert_equal(
-        run_headless[AnimatorBlit](100, 100, frames=4).pixel(50, 50),
+        run_headless[AnimatorBlit](width=100, height=100, frames=4).pixel(
+            50, 50
+        ),
         Color(80, 0, 0),
     )
 
@@ -2348,7 +2388,7 @@ struct AnimatorSized(Program):
 
 def test_animator_sized_overload_scales() raises -> None:
     # A 2x2 frame rendered at 40x40 covers the centre out to +/-20 world units.
-    var m = run_headless[AnimatorSized](100, 100)
+    var m = run_headless[AnimatorSized](width=100, height=100)
     assert_equal(m.pixel(50, 50), Color.RED)
     assert_equal(m.pixel(31, 31), Color.RED)
     assert_equal(m.pixel(69, 69), Color.RED)
@@ -2390,7 +2430,7 @@ struct AnimatorEveryOverload(Program):
 
 def test_every_animator_overload_renders_at_its_anchor() raises -> None:
     # World (x, y) maps to pixel (50 + x, 50 - y) at 1:1 on a 100x100 frame.
-    var m = run_headless[AnimatorEveryOverload](100, 100)
+    var m = run_headless[AnimatorEveryOverload](width=100, height=100)
     assert_equal(m.pixel(10, 10), Color.RED)  # (a, (Float64, Float64))
     assert_equal(m.pixel(30, 10), Color.RED)  # (a, (Int, Int))
     assert_equal(m.pixel(50, 10), Color.RED)  # (a, Point)
@@ -2445,7 +2485,7 @@ struct ShadowedImageEveryOverload(Program):
 
 def test_every_image_overload_casts_its_alpha_as_a_shadow() raises -> None:
     # Anchor (x, 30) lands on pixel (50 + x, 20); the shadow ten rows below.
-    var m = run_headless[ShadowedImageEveryOverload](100, 100)
+    var m = run_headless[ShadowedImageEveryOverload](width=100, height=100)
     for x in [10, 30]:
         assert_equal(m.pixel(x - 1, 20), Color.RED)
         # Only the opaque column casts a shadow.
@@ -2523,7 +2563,9 @@ struct SaveImageTransparent(Program):
 
 
 def test_save_image_writes_the_design_size() raises -> None:
-    var m = run_headless[SaveImage](200, 100, 1, window_size=(640, 480))
+    var m = run_headless[SaveImage](
+        width=200, height=100, frames=1, window_size=(640, 480)
+    )
     # The framebuffer it was captured from is neither that size nor bar-free.
     assert_equal(m.width(), 640)
     assert_equal(m.pixel(320, 5), Color.BLACK)
@@ -2533,7 +2575,9 @@ def test_save_image_writes_the_design_size() raises -> None:
 
 
 def test_save_image_lays_out_in_design_coordinates() raises -> None:
-    _ = run_headless[SaveImage](200, 100, 1, window_size=(640, 480))
+    _ = run_headless[SaveImage](
+        width=200, height=100, frames=1, window_size=(640, 480)
+    )
     var img = _saved(_IMG_1X)
     assert_equal(img.pixel(100, 50), Color.RED)
     assert_equal(img.pixel(91, 41), Color.RED)
@@ -2542,7 +2586,9 @@ def test_save_image_lays_out_in_design_coordinates() raises -> None:
 
 
 def test_save_image_has_no_letterbox_bars() raises -> None:
-    _ = run_headless[SaveImage](200, 100, 1, window_size=(640, 480))
+    _ = run_headless[SaveImage](
+        width=200, height=100, frames=1, window_size=(640, 480)
+    )
     var img = _saved(_IMG_1X)
     # Every corner is the program's own background, not the bar colour the
     # live frame carries at the same relative position.
@@ -2553,7 +2599,9 @@ def test_save_image_has_no_letterbox_bars() raises -> None:
 
 
 def test_save_image_scales_the_whole_export() raises -> None:
-    _ = run_headless[SaveImage2x](200, 100, 1, window_size=(640, 480))
+    _ = run_headless[SaveImage2x](
+        width=200, height=100, frames=1, window_size=(640, 480)
+    )
     var img = _saved(_IMG_2X)
     assert_equal(img.width(), 400)
     assert_equal(img.height(), 200)
@@ -2565,7 +2613,9 @@ def test_save_image_scales_the_whole_export() raises -> None:
 
 
 def test_save_image_can_keep_the_background_clear() raises -> None:
-    _ = run_headless[SaveImageTransparent](200, 100, 1, window_size=(640, 480))
+    _ = run_headless[SaveImageTransparent](
+        width=200, height=100, frames=1, window_size=(640, 480)
+    )
     var img = _saved(_IMG_ALPHA)
     assert_equal(img.pixel(100, 50), Color.RED)
     # Nothing was rendered here and the clear was dropped, so the buffer's own
@@ -2596,18 +2646,24 @@ struct SaveImageRegion[scale: Float64](Program):
 
 
 def test_save_image_of_a_region_is_the_regions_size() raises -> None:
-    _ = run_headless[SaveImageRegion[1.0]](200, 100, 1, window_size=(640, 480))
+    _ = run_headless[SaveImageRegion[1.0]](
+        width=200, height=100, frames=1, window_size=(640, 480)
+    )
     var img = _saved(_IMG_REGION)
     assert_equal(img.width(), 40)
     assert_equal(img.height(), 40)
-    _ = run_headless[SaveImageRegion[2.0]](200, 100, 1, window_size=(640, 480))
+    _ = run_headless[SaveImageRegion[2.0]](
+        width=200, height=100, frames=1, window_size=(640, 480)
+    )
     img = _saved(_IMG_REGION)
     assert_equal(img.width(), 80)
     assert_equal(img.height(), 80)
 
 
 def test_save_image_of_a_region_holds_only_the_region() raises -> None:
-    _ = run_headless[SaveImageRegion[1.0]](200, 100, 1, window_size=(640, 480))
+    _ = run_headless[SaveImageRegion[1.0]](
+        width=200, height=100, frames=1, window_size=(640, 480)
+    )
     var img = _saved(_IMG_REGION)
     # The square covers the region's x in [0, 20) and y in [10, 30).
     assert_equal(img.pixel(1, 20), Color.RED)
@@ -2639,7 +2695,7 @@ struct SaveImageRegionPastEdge[transparent: Bool](Program):
 
 def test_save_image_of_a_region_is_clear_past_the_screen() raises -> None:
     _ = run_headless[SaveImageRegionPastEdge[True]](
-        200, 100, 1, window_size=(640, 480)
+        width=200, height=100, frames=1, window_size=(640, 480)
     )
     var img = _saved(_IMG_REGION)
     assert_equal(img.pixel(5, 10), Color.WHITE)
@@ -2649,7 +2705,7 @@ def test_save_image_of_a_region_is_clear_past_the_screen() raises -> None:
 
 def test_save_image_of_a_region_is_black_past_the_screen() raises -> None:
     _ = run_headless[SaveImageRegionPastEdge[False]](
-        200, 100, 1, window_size=(640, 480)
+        width=200, height=100, frames=1, window_size=(640, 480)
     )
     var img = _saved(_IMG_REGION)
     assert_equal(img.pixel(5, 10), Color.WHITE)
@@ -2677,7 +2733,9 @@ struct SaveImageMidFrame(Program):
 
 
 def test_save_image_holds_what_was_drawn_before_it() raises -> None:
-    _ = run_headless[SaveImageMidFrame](200, 100, 1, window_size=(640, 480))
+    _ = run_headless[SaveImageMidFrame](
+        width=200, height=100, frames=1, window_size=(640, 480)
+    )
     assert_equal(_saved(_IMG_BEFORE).pixel(100, 50), Color.BLACK)
     assert_equal(_saved(_IMG_AFTER).pixel(100, 50), Color.RED)
 
@@ -2707,7 +2765,9 @@ struct SaveImageAutoclearOff(Program):
 def test_save_image_with_the_autoclear_off_keeps_earlier_frames() raises -> (
     None
 ):
-    _ = run_headless[SaveImageAutoclearOff](200, 100, 3, window_size=(640, 480))
+    _ = run_headless[SaveImageAutoclearOff](
+        width=200, height=100, frames=3, window_size=(640, 480)
+    )
     var img = _saved(_IMG_KEPT)
     assert_equal(img.pixel(50, 50), Color.RED)  # frame 1's, from the window
     assert_equal(img.pixel(150, 50), Color.GREEN)  # this frame's
@@ -2739,12 +2799,12 @@ struct SaveImageFails[screenshot: Bool](Program):
 
 def test_save_image_raises_where_it_is_called() raises -> None:
     # The run reaches its last frame: the failures never reach present.
-    var m = run_headless[SaveImageFails[False]](40, 40, 3)
+    var m = run_headless[SaveImageFails[False]](width=40, height=40, frames=3)
     assert_equal(m.pixel(20, 20), Color.GREEN)
 
 
 def test_save_screenshot_raises_where_it_is_called() raises -> None:
-    var m = run_headless[SaveImageFails[True]](40, 40, 3)
+    var m = run_headless[SaveImageFails[True]](width=40, height=40, frames=3)
     assert_equal(m.pixel(20, 20), Color.GREEN)
 
 
@@ -2777,7 +2837,9 @@ struct SaveBoth(Program):
 
 
 def test_save_screenshot_writes_the_framebuffer_resolution() raises -> None:
-    _ = run_headless[SaveScreenshot](200, 100, 1, window_size=(640, 480))
+    _ = run_headless[SaveScreenshot](
+        width=200, height=100, frames=1, window_size=(640, 480)
+    )
     var shot = _saved(_SHOT)
     assert_equal(shot.width(), 640)
     assert_equal(shot.height(), 480)
@@ -2786,7 +2848,9 @@ def test_save_screenshot_writes_the_framebuffer_resolution() raises -> None:
 def test_save_screenshot_keeps_the_letterbox_bars() raises -> None:
     # The exact complement of the save_image assertion: same frame, and the
     # corner that is the program's background there is bar here.
-    _ = run_headless[SaveScreenshot](200, 100, 1, window_size=(640, 480))
+    _ = run_headless[SaveScreenshot](
+        width=200, height=100, frames=1, window_size=(640, 480)
+    )
     var shot = _saved(_SHOT)
     assert_equal(shot.pixel(320, 5), Color.BLACK)
     assert_equal(shot.pixel(320, 474), Color.BLACK)
@@ -2814,7 +2878,7 @@ struct SaveScreenshotMidFrame(Program):
 
 def test_save_screenshot_holds_what_was_drawn_before_it() raises -> None:
     _ = run_headless[SaveScreenshotMidFrame](
-        200, 100, 1, window_size=(640, 480)
+        width=200, height=100, frames=1, window_size=(640, 480)
     )
     assert_equal(_saved(_SHOT_BEFORE).pixel(320, 240), Color.BLACK)
 
@@ -2836,7 +2900,7 @@ struct SaveScreenshotBlueBars(Program):
 
 def test_save_screenshot_paints_the_bars_in_the_letterbox_colour() raises:
     _ = run_headless[SaveScreenshotBlueBars](
-        200, 100, 2, window_size=(640, 480)
+        width=200, height=100, frames=2, window_size=(640, 480)
     )
     var shot = _saved(_SHOT_BARS)
     assert_equal(shot.pixel(320, 5), Color.BLUE)
@@ -2845,7 +2909,9 @@ def test_save_screenshot_paints_the_bars_in_the_letterbox_colour() raises:
 
 
 def test_both_captures_can_be_saved_in_one_frame() raises -> None:
-    _ = run_headless[SaveBoth](200, 100, 1, window_size=(640, 480))
+    _ = run_headless[SaveBoth](
+        width=200, height=100, frames=1, window_size=(640, 480)
+    )
     var shot = _saved(_BOTH_SHOT)
     var img = _saved(_BOTH_IMG)
     assert_equal(shot.width(), 640)
@@ -3082,7 +3148,7 @@ struct GradientFills(Program):
 
 
 def test_gradient_fills_render_through_every_overload() raises -> None:
-    var m = run_headless[GradientFills](100, 100)
+    var m = run_headless[GradientFills](width=100, height=100)
     assert_true(m.pixel(25, 50) != Color.BLACK)
     assert_true(m.pixel(75, 50) != Color.BLACK)
 
@@ -3269,9 +3335,13 @@ def _assert_same_pixels(a: Image, b: Image) raises:
 
 
 def test_turned_rectangle_draws_as_the_upright_one_turned() raises -> None:
-    var expected = run_headless[TurnedRectangle[0]](100, 100)
-    _assert_same_pixels(run_headless[TurnedRectangle[1]](100, 100), expected)
-    _assert_same_pixels(run_headless[TurnedRectangle[2]](100, 100), expected)
+    var expected = run_headless[TurnedRectangle[0]](width=100, height=100)
+    _assert_same_pixels(
+        run_headless[TurnedRectangle[1]](width=100, height=100), expected
+    )
+    _assert_same_pixels(
+        run_headless[TurnedRectangle[2]](width=100, height=100), expected
+    )
     assert_equal(expected.pixel(60, 55), Color.YELLOW)
 
 
@@ -3291,7 +3361,9 @@ struct TurnedClip(Program):
 
 
 def test_turned_rectangle_clips_as_turned() raises -> None:
-    var m = run_headless[TurnedClip](100, 100, antialiasing=Antialiasing.OFF)
+    var m = run_headless[TurnedClip](
+        width=100, height=100, antialiasing=Antialiasing.OFF
+    )
     assert_equal(m.pixel(50, 25), Color.GREEN)
     assert_equal(m.pixel(50, 75), Color.GREEN)
     assert_equal(m.pixel(30, 50), Color.BLACK)
@@ -3341,7 +3413,7 @@ struct TransformCalls(Program):
 
 def test_transform_calls_compose_and_guards_restore() raises -> None:
     # Asserted inline in `update`, as `ToWorldRoundTrip` is.
-    _ = run_headless[TransformCalls](100, 100, frames=2)
+    _ = run_headless[TransformCalls](width=100, height=100, frames=2)
 
 
 comptime _BY_CALLS = 0
@@ -3383,13 +3455,16 @@ struct TurnedSquare[way: Int](Program):
 
 
 def test_transform_calls_draw_what_a_matrix_draws() raises -> None:
-    var by_matrix = run_headless[TurnedSquare[_BY_MATRIX]](100, 100)
+    var by_matrix = run_headless[TurnedSquare[_BY_MATRIX]](
+        width=100, height=100
+    )
     assert_equal(by_matrix.pixel(65, 55), Color.WHITE)  # the square's centre
     _assert_same_pixels(
-        run_headless[TurnedSquare[_BY_CALLS]](100, 100), by_matrix
+        run_headless[TurnedSquare[_BY_CALLS]](width=100, height=100), by_matrix
     )
     _assert_same_pixels(
-        run_headless[TurnedSquare[_BY_TRANSFORM]](100, 100), by_matrix
+        run_headless[TurnedSquare[_BY_TRANSFORM]](width=100, height=100),
+        by_matrix,
     )
 
 

@@ -33,19 +33,19 @@ struct OffGrid[gradient: Bool](Program):
 def test_an_edge_off_the_pixel_grid_is_partly_covered() raises -> None:
     # MEDIUM samples 4 x 4 per pixel: three of column 40's four sample
     # columns lie right of 40.25.
-    var m = run_headless[OffGrid[False]](100, 100)
+    var m = run_headless[OffGrid[False]](width=100, height=100)
     assert_equal(m.pixel(40, 50), Color(191, 0, 0, 255))
     assert_equal(m.pixel(41, 50), Color.RED)
     assert_equal(m.pixel(39, 50), Color.BLACK)
     # Without antialiasing the pixel centre (40.5) decides: all or nothing.
     var hard = run_headless[OffGrid[False]](
-        100, 100, antialiasing=Antialiasing.OFF
+        width=100, height=100, antialiasing=Antialiasing.OFF
     )
     assert_equal(hard.pixel(40, 50), Color.RED)
 
 
 def test_a_gradient_edge_is_partly_covered() raises -> None:
-    var m = run_headless[OffGrid[True]](100, 100)
+    var m = run_headless[OffGrid[True]](width=100, height=100)
     assert_equal(m.pixel(40, 50), Color(191, 0, 0, 255))
     assert_equal(m.pixel(45, 50), Color.RED)
 
@@ -79,11 +79,11 @@ struct InsetOffGrid[triangle: Bool, shadowed: Bool = True](Program):
 def test_an_inset_shadow_edge_is_partly_covered() raises -> None:
     # The shadow is clipped to the shape's inside, so its edge pixel takes
     # the shape's share of samples, as the shape's own edge does.
-    var rect = run_headless[InsetOffGrid[False]](100, 100)
+    var rect = run_headless[InsetOffGrid[False]](width=100, height=100)
     assert_equal(rect.pixel(40, 50), Color(191, 0, 0, 255))
     assert_equal(rect.pixel(41, 50), Color.RED)
     assert_equal(rect.pixel(39, 50), Color.BLACK)
-    var triangle = run_headless[InsetOffGrid[True]](100, 100)
+    var triangle = run_headless[InsetOffGrid[True]](width=100, height=100)
     assert_equal(triangle.pixel(40, 50), Color(191, 0, 0, 255))
     assert_equal(triangle.pixel(41, 50), Color.RED)
     assert_equal(triangle.pixel(39, 50), Color.BLACK)
@@ -95,17 +95,17 @@ def test_an_inset_shadow_edge_is_partly_covered() raises -> None:
             var plain: Image
             if triangle:
                 shadowed = run_headless[InsetOffGrid[True]](
-                    100, 100, antialiasing=aa
+                    width=100, height=100, antialiasing=aa
                 )
                 plain = run_headless[InsetOffGrid[True, False]](
-                    100, 100, antialiasing=aa
+                    width=100, height=100, antialiasing=aa
                 )
             else:
                 shadowed = run_headless[InsetOffGrid[False]](
-                    100, 100, antialiasing=aa
+                    width=100, height=100, antialiasing=aa
                 )
                 plain = run_headless[InsetOffGrid[False, False]](
-                    100, 100, antialiasing=aa
+                    width=100, height=100, antialiasing=aa
                 )
             for x in range(36, 44):  # the band, 4 deep from 40.25
                 assert_equal(
@@ -158,10 +158,12 @@ def test_an_inset_shadow_lets_nothing_through_at_the_edge() raises -> None:
     # Drawn after the shape over a partly covered pixel, the shadow would
     # leave some of the fill showing there: the shape's share, darkened by
     # the shadow only as much as that share.
-    _no_cyan(run_headless[WhollyShadowed[0]](100, 100), "circle ")
-    _no_cyan(run_headless[WhollyShadowed[1]](100, 100), "triangle ")
-    _no_cyan(run_headless[WhollyShadowed[2]](100, 100), "bezier ")
-    _no_cyan(run_headless[WhollyShadowed[3]](100, 100), "text ")
+    _no_cyan(run_headless[WhollyShadowed[0]](width=100, height=100), "circle ")
+    _no_cyan(
+        run_headless[WhollyShadowed[1]](width=100, height=100), "triangle "
+    )
+    _no_cyan(run_headless[WhollyShadowed[2]](width=100, height=100), "bezier ")
+    _no_cyan(run_headless[WhollyShadowed[3]](width=100, height=100), "text ")
 
 
 struct OnGrid(Program):
@@ -181,8 +183,10 @@ struct OnGrid(Program):
 
 
 def test_an_edge_on_the_pixel_grid_is_unchanged() raises -> None:
-    var soft = run_headless[OnGrid](100, 100)
-    var hard = run_headless[OnGrid](100, 100, antialiasing=Antialiasing.OFF)
+    var soft = run_headless[OnGrid](width=100, height=100)
+    var hard = run_headless[OnGrid](
+        width=100, height=100, antialiasing=Antialiasing.OFF
+    )
     for y in range(100):
         for x in range(100):
             assert_equal(soft.pixel(x, y), hard.pixel(x, y), String(x, ", ", y))
@@ -207,7 +211,7 @@ struct SameColorRing(Program):
 def test_fill_and_stroke_meet_without_a_seam() raises -> None:
     # The stroke's inner edge, near radius 27.3, crosses pixels the fill
     # shares with it: each must be fill and stroke together, whole.
-    var m = run_headless[SameColorRing](100, 100)
+    var m = run_headless[SameColorRing](width=100, height=100)
     var checked = 0
     for y in range(100):
         for x in range(100):
@@ -255,7 +259,7 @@ struct SwitchedOffLate[backend: Int](Program):
 
 
 def test_switching_off_late_covers_the_whole_frame() raises -> None:
-    var m = run_headless[SwitchedOffLate[0]](100, 100)
+    var m = run_headless[SwitchedOffLate[0]](width=100, height=100)
     assert_equal(m.pixel(40, 50), Color.RED)
 
 
@@ -263,7 +267,7 @@ def test_switching_off_late_covers_the_whole_gpu_frame() raises -> None:
     var m: Image
     try:
         m = run_headless[SwitchedOffLate[1]](
-            100, 100, backend=RenderBackend.GPU
+            width=100, height=100, backend=RenderBackend.GPU
         )
     except e:
         print("SKIP — no GPU device:", e)
@@ -292,7 +296,7 @@ struct OffFromInit(Program):
 
 
 def test_a_level_set_in_init_lasts() raises -> None:
-    var m = run_headless[OffFromInit](100, 100, 3)
+    var m = run_headless[OffFromInit](width=100, height=100, frames=3)
     assert_equal(m.pixel(40, 50), Color.RED)
 
 

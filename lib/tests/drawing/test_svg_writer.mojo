@@ -55,7 +55,7 @@ def _write[
     the 200 x 120 design."""
     makedirs(_FOLDER, exist_ok=True)
     _ = run_headless[Written[scene, transparent]](
-        200, 120, window_size=(window_width, window_height)
+        width=200, height=120, window_size=(window_width, window_height)
     )
     return XML.load(_path())
 
@@ -101,10 +101,10 @@ def _assert_reads_back[scene: _Scene](most: Int = 2) raises:
     pixel away from an edge within `most` levels, and that it holds no
     image."""
     makedirs(_FOLDER, exist_ok=True)
-    var frame = run_headless[Written[scene, False]](200, 120)
+    var frame = run_headless[Written[scene, False]](width=200, height=120)
     var file = open(_path(), "r").read()
     assert_false("<image" in file, file)
-    var read = run_headless[ReadBack](200, 120)
+    var read = run_headless[ReadBack](width=200, height=120)
     for y in range(1, 119):
         for x in range(1, 199):
             var a = frame.pixel(x, y)
@@ -208,7 +208,7 @@ struct RegionPastTheScreen(Program):
 
 def test_a_region_past_the_screen_is_cut_at_its_edge() raises -> None:
     makedirs(_FOLDER, exist_ok=True)
-    _ = run_headless[RegionPastTheScreen](200, 120)
+    _ = run_headless[RegionPastTheScreen](width=200, height=120)
     var document = XML.load(_path())
     assert_equal(document.string("viewBox"), "0 0 60 50")
     var group = document.child("g")
@@ -718,7 +718,9 @@ def test_text_in_a_bitmap_font_is_embedded_at_its_size() raises -> None:
     assert_equal(shapes[1].float("width"), 32)
     assert_equal(shapes[1].float("height"), 16)
     # Where the frame has it.
-    var frame = run_headless[Written[_bitmap_text, False]](200, 120)
+    var frame = run_headless[Written[_bitmap_text, False]](
+        width=200, height=120
+    )
     var x = shapes[1].int("x")
     var y = shapes[1].int("y")
     assert_equal(frame.pixel(x, y), Color.BLACK)
@@ -910,7 +912,9 @@ def test_a_turned_lines_blurred_shadow_is_scaled() raises -> None:
     assert_equal(shapes[1].string("stroke-width"), "16")
     # The frame's are as thick: 7 pixels from the line's middle is inside
     # it, and 10 is past it, in its shadow's blur.
-    var frame = run_headless[Written[_turned_lines_shadow, False]](200, 120)
+    var frame = run_headless[Written[_turned_lines_shadow, False]](
+        width=200, height=120
+    )
     assert_equal(frame.pixel(97, 54), Color.RED)
     var shadow = frame.pixel(95, 51)
     assert_true(shadow.red < 220, String(shadow))

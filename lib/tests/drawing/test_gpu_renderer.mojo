@@ -489,7 +489,9 @@ def _gpu_frame[
 def _cpu_frame[
     P: Program
 ](antialiasing: Antialiasing = Antialiasing.OFF) raises -> _Frame:
-    var image = run_headless[P](_SIZE, _SIZE, antialiasing=antialiasing)
+    var image = run_headless[P](
+        width=_SIZE, height=_SIZE, antialiasing=antialiasing
+    )
     var pixels = List[UInt8](capacity=_SIZE * _SIZE * 4)
     for y in range(_SIZE):
         for x in range(_SIZE):

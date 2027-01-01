@@ -26,7 +26,9 @@ struct GPURect(Program):
 def test_the_gpu_backend_paints_a_filled_rectangle() raises -> None:
     var m: Image
     try:
-        m = run_headless[GPURect](32, 32, backend=RenderBackend.GPU)
+        m = run_headless[GPURect](
+            width=32, height=32, backend=RenderBackend.GPU
+        )
     except e:
         print("SKIP — no GPU device:", e)
         return
@@ -55,7 +57,9 @@ def test_the_gpu_backend_returns_only_the_last_of_several_frames() raises -> (
 ):
     var m: Image
     try:
-        m = run_headless[GPUMover](64, 32, frames=2, backend=RenderBackend.GPU)
+        m = run_headless[GPUMover](
+            width=64, height=32, frames=2, backend=RenderBackend.GPU
+        )
     except e:
         print("SKIP — no GPU device:", e)
         return
@@ -72,7 +76,10 @@ def test_the_gpu_backend_paints_letterbox_bars() raises -> None:
     var m: Image
     try:
         m = run_headless[GPURect](
-            64, 64, window_size=(128, 64), backend=RenderBackend.GPU
+            width=64,
+            height=64,
+            window_size=(128, 64),
+            backend=RenderBackend.GPU,
         )
     except e:
         print("SKIP — no GPU device:", e)
@@ -106,7 +113,9 @@ def test_the_gpu_backend_rounds_rectangle_corners() raises -> None:
     to move the structural tolerances. This checks the corner directly."""
     var m: Image
     try:
-        m = run_headless[GPURoundedRect](100, 100, backend=RenderBackend.GPU)
+        m = run_headless[GPURoundedRect](
+            width=100, height=100, backend=RenderBackend.GPU
+        )
     except e:
         print("SKIP — no GPU device:", e)
         return
@@ -141,7 +150,7 @@ def test_the_gpu_backend_rounds_triangle_corners() raises -> None:
     var m: Image
     try:
         m = run_headless[GPURoundedTriangle](
-            100, 100, backend=RenderBackend.GPU
+            width=100, height=100, backend=RenderBackend.GPU
         )
     except e:
         print("SKIP — no GPU device:", e)
@@ -176,7 +185,9 @@ def test_the_gpu_backend_renders_text_with_fill_disabled() raises -> None:
     the fill must not hide it."""
     var m: Image
     try:
-        m = run_headless[GPUTextWithoutFill](64, 64, backend=RenderBackend.GPU)
+        m = run_headless[GPUTextWithoutFill](
+            width=64, height=64, backend=RenderBackend.GPU
+        )
     except e:
         print("SKIP — no GPU device:", e)
         return
@@ -218,10 +229,16 @@ def test_the_gpu_backend_multisamples_headless() raises -> None:
     var smooth: Image
     try:
         hard = run_headless[GPUCircle](
-            64, 64, backend=RenderBackend.GPU, antialiasing=Antialiasing.OFF
+            width=64,
+            height=64,
+            backend=RenderBackend.GPU,
+            antialiasing=Antialiasing.OFF,
         )
         smooth = run_headless[GPUCircle](
-            64, 64, backend=RenderBackend.GPU, antialiasing=Antialiasing.MEDIUM
+            width=64,
+            height=64,
+            backend=RenderBackend.GPU,
+            antialiasing=Antialiasing.MEDIUM,
         )
     except e:
         print("SKIP — no GPU device:", e)

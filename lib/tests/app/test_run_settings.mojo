@@ -338,9 +338,22 @@ def test_run_headless_takes_its_size_and_frames_from_the_settings() raises -> (
     assert_equal(frame.pixel(4, 2), Color(2, 0, 0))  # frame 1, then frame 2
 
 
-def test_run_headless_with_no_frame_limit_runs_until_quit() raises -> None:
+def test_run_headless_runs_one_frame_unless_told() raises -> None:
     var frame = run_headless[Counts](RunSettings(width=8, height=4))
+    assert_equal(frame.pixel(4, 2), Color(1, 0, 0))
+    frame = run_headless[Counts](width=8, height=4)
+    assert_equal(frame.pixel(4, 2), Color(1, 0, 0))
+
+
+def test_run_headless_ends_when_the_program_quits() raises -> None:
+    var frame = run_headless[Counts](width=8, height=4, frames=100)
     assert_equal(frame.pixel(4, 2), Color(5, 0, 0))
+
+
+def test_run_headless_defaults_to_the_size_of_run() raises -> None:
+    var frame = run_headless[Counts]()
+    assert_equal(frame.width(), 1280)
+    assert_equal(frame.height(), 720)
 
 
 def test_a_headless_run_stops_at_its_frame_limit() raises -> None:

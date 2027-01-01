@@ -122,7 +122,7 @@ struct Scene[n: Int](Program):
 
 
 def _render[n: Int]() raises -> Image:
-    return run_headless[Scene[n]](100, 100)
+    return run_headless[Scene[n]](width=100, height=100)
 
 
 def _near(got: Color, want: Color, tolerance: Int = 1) raises:
@@ -248,7 +248,7 @@ struct Saved(Program):
 
 
 def test_a_saved_image_holds_the_shader() raises -> None:
-    _ = run_headless[Saved](100, 100)
+    _ = run_headless[Saved](width=100, height=100)
     var saved = Image.load(_SAVED)
     remove(_SAVED)
     _near(saved.pixel(50, 50), Color.GREEN, tolerance=0)

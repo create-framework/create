@@ -88,7 +88,7 @@ def exercise() raises:
     )
     var release = development.with(mode=WindowMode.FULLSCREEN, frames=3)
     var headless = release.with(headless=True)
-    var frame = run_headless[Settings](160, 120, frames=3)
+    var frame = run_headless[Settings](width=160, height=120, frames=3)
     print(frame.width(), run_headless[Settings](headless).height())
     if len(argv()) > 99:  # never true: no window is opened
         run[Settings](RunSettings.from_arguments(development))

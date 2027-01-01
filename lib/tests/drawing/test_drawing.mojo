@@ -418,11 +418,11 @@ def _at(image: Image, p: Point) -> Color:
 
 
 def test_drawn_on_a_canvas() raises -> None:
-    var own = run_headless[Scene[0]](100, 100)
+    var own = run_headless[Scene[0]](width=100, height=100)
     assert_equal(_at(own, Point(-10, 10)), Color.RED)
     assert_equal(_at(own, Point(10, -10)), Color.BLACK)
     assert_equal(_at(own, Point(-30, 30)), Color.BLACK)
-    var twice = run_headless[Scene[80]](100, 100)
+    var twice = run_headless[Scene[80]](width=100, height=100)
     assert_equal(_at(twice, Point(-30, 30)), Color.RED)
     assert_equal(_at(twice, Point(10, -10)), Color.BLACK)
 
@@ -512,20 +512,20 @@ comptime _PURPLE = Color(128, 0, 128)
 
 
 def test_a_linear_gradient_across() raises -> None:
-    var image = run_headless[GradientScene[0]](100, 100)
+    var image = run_headless[GradientScene[0]](width=100, height=100)
     _close(_at(image, Point(-49, 0)), Color.RED)
     _close(_at(image, Point(0, 0)), _PURPLE)
     _close(_at(image, Point(49, 20)), Color.BLUE)
 
 
 def test_a_linear_gradient_down_through_href() raises -> None:
-    var image = run_headless[GradientScene[1]](100, 100)
+    var image = run_headless[GradientScene[1]](width=100, height=100)
     _close(_at(image, Point(0, 49)), Color.RED)
     _close(_at(image, Point(0, -49)), Color.BLUE)
 
 
 def test_a_linear_gradients_ends_pad() raises -> None:
-    var image = run_headless[GradientScene[2]](100, 100)
+    var image = run_headless[GradientScene[2]](width=100, height=100)
     _close(_at(image, Point(-40, 0)), Color.RED, 2)
     _close(_at(image, Point(-26, 0)), Color.RED, 8)
     _close(_at(image, Point(0, 0)), _PURPLE)
@@ -533,27 +533,27 @@ def test_a_linear_gradients_ends_pad() raises -> None:
 
 
 def test_a_radial_gradient() raises -> None:
-    var image = run_headless[GradientScene[3]](100, 100)
+    var image = run_headless[GradientScene[3]](width=100, height=100)
     _close(_at(image, Point(0, 0)), Color.WHITE)
     _close(_at(image, Point(25, 0)), Color(128, 128, 128))
     _close(_at(image, Point(0, -49)), Color.BLACK)
 
 
 def test_a_gradient_in_user_units() raises -> None:
-    var image = run_headless[GradientScene[4]](100, 100)
+    var image = run_headless[GradientScene[4]](width=100, height=100)
     _close(_at(image, Point(1, 0)), _PURPLE)
     _close(_at(image, Point(49, 0)), Color.BLUE)
     _close(_at(image, Point(-25, 0)), Color.BLACK, 0)
 
 
 def test_a_missing_gradient() raises -> None:
-    var image = run_headless[GradientScene[5]](100, 100)
+    var image = run_headless[GradientScene[5]](width=100, height=100)
     _close(_at(image, Point(-25, 0)), Color.BLACK, 0)
     _close(_at(image, Point(25, 0)), Color(0, 255, 0), 0)
 
 
 def test_a_stroke_takes_the_gradients_middle() raises -> None:
-    var image = run_headless[GradientScene[6]](100, 100)
+    var image = run_headless[GradientScene[6]](width=100, height=100)
     _close(_at(image, Point(-40, 0)), _PURPLE)
     _close(_at(image, Point(40, 0)), _PURPLE)
 

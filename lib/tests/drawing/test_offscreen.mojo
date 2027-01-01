@@ -251,14 +251,14 @@ def _check_badge(m: Image) raises:
 
 
 def test_a_snapshot_draws_on_a_frame_canvas() raises -> None:
-    _check_badge(run_headless[DrawsABadge](200, 100, frames=2))
+    _check_badge(run_headless[DrawsABadge](width=200, height=100, frames=2))
 
 
 def test_a_snapshot_draws_on_the_gpu_too() raises -> None:
     var m: Image
     try:
         m = run_headless[DrawsABadge](
-            200, 100, frames=2, backend=RenderBackend.GPU
+            width=200, height=100, frames=2, backend=RenderBackend.GPU
         )
     except e:
         print("SKIP — no GPU device:", e)

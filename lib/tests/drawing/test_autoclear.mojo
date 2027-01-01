@@ -64,7 +64,7 @@ struct OwnBackground(Program):
 
 
 def test_a_frame_starts_cleared_to_the_schemes_background() raises -> None:
-    var m = run_headless[RendersNothing](200, 100)
+    var m = run_headless[RendersNothing](width=200, height=100)
     assert_equal(m.pixel(100, 50), _CLEARED)
 
 
@@ -82,15 +82,15 @@ struct DarkFromInit(Program):
 
 
 def test_a_scheme_set_in_init_clears_frame_1_to_its_background() raises -> None:
-    var m = run_headless[DarkFromInit](200, 100, frames=1)
+    var m = run_headless[DarkFromInit](width=200, height=100, frames=1)
     assert_equal(m.pixel(100, 50), ColorScheme.dark().background)
-    m = run_headless[DarkFromInit](200, 100, frames=2)
+    m = run_headless[DarkFromInit](width=200, height=100, frames=2)
     assert_equal(m.pixel(100, 50), ColorScheme.dark().background)
 
 
 def test_a_scheme_given_to_run_clears_to_its_background() raises -> None:
     var m = run_headless[RendersNothing](
-        200, 100, color_scheme=ColorScheme.dark()
+        width=200, height=100, color_scheme=ColorScheme.dark()
     )
     assert_equal(m.pixel(100, 50), ColorScheme.dark().background)
 
@@ -106,25 +106,25 @@ struct BackgroundByRole(Program):
 
 
 def test_a_background_by_role_takes_the_schemes_colour() raises -> None:
-    var m = run_headless[BackgroundByRole](200, 100)
+    var m = run_headless[BackgroundByRole](width=200, height=100)
     assert_equal(m.pixel(100, 50), ColorScheme.light().primary_container)
 
 
 def test_autoclear_off_leaves_the_buffer_untouched() raises -> None:
     # Off from `__init__` on, so not even frame 1 clears.
-    var m = run_headless[NoAutoclear](200, 100)
+    var m = run_headless[NoAutoclear](width=200, height=100)
     assert_equal(m.pixel(100, 50), Color.TRANSPARENT)
 
 
 def test_autoclear_off_lets_ink_survive_later_frames() raises -> None:
     # Rendered by `__init__` only; with no clear it is still there five frames
     # on.
-    var m = run_headless[InkOnFirstFrameOnly](200, 100, frames=5)
+    var m = run_headless[InkOnFirstFrameOnly](width=200, height=100, frames=5)
     assert_equal(m.pixel(100, 50), Color.RED)
 
 
 def test_a_program_background_wins_over_the_autoclear() raises -> None:
-    var m = run_headless[OwnBackground](200, 100)
+    var m = run_headless[OwnBackground](width=200, height=100)
     assert_equal(m.pixel(100, 50), Color.BLUE)
 
 
@@ -266,7 +266,9 @@ struct Dots(Program):
 
 def test_ink_from_every_frame_accumulates() raises -> None:
     # Frames 2, 3, and 4 put dots at x = -20, 0, and 20 (pixels 80, 100, 120).
-    var m = run_headless[Dots](200, 100, 4, antialiasing=Antialiasing.OFF)
+    var m = run_headless[Dots](
+        width=200, height=100, frames=4, antialiasing=Antialiasing.OFF
+    )
     assert_equal(m.pixel(80, 50), Color.RED)
     assert_equal(m.pixel(100, 50), Color.RED)
     assert_equal(m.pixel(120, 50), Color.RED)
@@ -293,7 +295,7 @@ struct OffPartway(Program):
 
 
 def test_switching_off_partway_through_keeps_the_last_frame() raises -> None:
-    var m = run_headless[OffPartway](200, 100, 2)
+    var m = run_headless[OffPartway](width=200, height=100, frames=2)
     assert_equal(m.pixel(100, 50), Color.RED)
 
 
