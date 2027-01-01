@@ -98,8 +98,8 @@ _ = ui.add(Label("Saved", style=Style(text_color=ColorRole.ON_SURFACE_VARIANT)))
 
 ```mojo
 # In `__init__`, building the colours a `UI` is given:
-var colors = ColorScheme.from_seed(Color.hex(0xE07A2E))  # orange
-var night = ColorScheme.from_seed(Color.hex(0xE07A2E), dark=True)  # the same, dark
+var colors = ColorScheme.from_seed(Color.hex("#E07A2E"))  # orange
+var night = ColorScheme.from_seed(Color.hex("#E07A2E"), dark=True)  # the same, dark
 ```
 
 The seed's hue gives the primary colour, a greyer secondary, a tertiary turned round the colour
@@ -110,7 +110,7 @@ which is what [OKLCH](../drawing/colours.md#lightness-that-looks-even) is for. A
 grey colours.
 
 `from_seed` takes colours to replace its own too, as `light` and `dark` do, such as an error colour
-of the game's: `ColorScheme.from_seed(Color.hex(0xE07A2E), error=Color.hex(0xE0B000))`.
+of the game's: `ColorScheme.from_seed(Color.hex("#E07A2E"), error=Color.hex("#E0B000"))`.
 
 ## Sizes and states
 

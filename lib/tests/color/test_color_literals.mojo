@@ -14,6 +14,8 @@ def test_a_mistake_written_out_is_refused() raises -> None:
         ("Color32.RED.with(alpha=0.5)", FRACTION),
         ("ColorRole.PRIMARY.with(alpha=0.5)", FRACTION),
     ]
+    cases.append(('Color.hex("#12345")', "must have 3, 4, 6 or 8 hex digits"))
+    cases.append(('Color.hex("#12345g")', "must contain only hex digits"))
     var programs = List[String]()
     for case_ in cases:
         programs.append(

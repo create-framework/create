@@ -84,7 +84,7 @@ def test_boundary_min() raises -> None:
 
 
 def test_hex_channels() raises -> None:
-    var c = Color.hex(0x336699)
+    var c = Color.hex("#336699")
     assert_equal(c.red, UInt8(0x33))
     assert_equal(c.green, UInt8(0x66))
     assert_equal(c.blue, UInt8(0x99))
@@ -92,12 +92,12 @@ def test_hex_channels() raises -> None:
 
 
 def test_hex_black_and_white() raises -> None:
-    assert_equal(Color.hex(0x000000).red, UInt8(0))
-    assert_equal(Color.hex(0xFFFFFF).blue, UInt8(255))
+    assert_equal(Color.hex("#000000").red, UInt8(0))
+    assert_equal(Color.hex("#FFFFFF").blue, UInt8(255))
 
 
-def test_hex_number_builds_at_compile_time() raises -> None:
-    comptime color = Color.hex(0x336699)
+def test_hex_written_out_builds_at_compile_time() raises -> None:
+    comptime color = Color.hex("#336699")
     assert_equal(color, Color(0x33, 0x66, 0x99))
 
 
@@ -117,8 +117,14 @@ def test_hex_string_is_case_insensitive() raises -> None:
     assert_equal(Color.hex("#AbCdEf"), Color.hex("#abcdef"))
 
 
-def test_hex_string_matches_int_form() raises -> None:
-    assert_equal(Color.hex("#336699"), Color.hex(0x336699))
+def test_hex_reads_a_string_as_it_reads_one_written_out() raises -> None:
+    for code in ["#369", "#3698", "336699", "#33669980", "#00FF0080"]:
+        _ = Color.hex(String(code))
+    assert_equal(Color.hex(String("#369")), Color.hex("#369"))
+    assert_equal(Color.hex(String("#3698")), Color.hex("#3698"))
+    assert_equal(Color.hex(String("00FF0080")), Color.hex("#00FF0080"))
+    assert_equal(Color.hex("#00FF0080"), Color(0, 255, 0, 128))
+    assert_equal(Color32.hex("#33669980"), Color32(0x33, 0x66, 0x99, 0x80))
     assert_equal(Color.hex("#ffffff"), Color.WHITE)
     assert_equal(Color.hex("#000000"), Color.BLACK)
 
@@ -141,15 +147,15 @@ def test_hex_string_rejects_bad_length() raises -> None:
     with assert_raises(
         contains='Color.hex: must have 3, 4, 6 or 8 hex digits, got "#12345"'
     ):
-        _ = Color.hex("#12345")
+        _ = Color.hex(String("#12345"))
     with assert_raises(
         contains='Color.hex: must have 3, 4, 6 or 8 hex digits, got "#"'
     ):
-        _ = Color.hex("#")
+        _ = Color.hex(String("#"))
     with assert_raises(
         contains='Color.hex: must have 3, 4, 6 or 8 hex digits, got ""'
     ):
-        _ = Color.hex("")
+        _ = Color.hex(String(""))
 
 
 def test_hex_string_rejects_non_hex_digit() raises -> None:
@@ -159,14 +165,14 @@ def test_hex_string_rejects_non_hex_digit() raises -> None:
             ' got "#gggggg"'
         )
     ):
-        _ = Color.hex("#gggggg")
+        _ = Color.hex(String("#gggggg"))
     with assert_raises(
         contains=(
             'Color.hex: must contain only hex digits after the optional "#",'
             ' got "#12 456"'
         )
     ):
-        _ = Color.hex("#12 456")
+        _ = Color.hex(String("#12 456"))
 
 
 def test_hsv_primaries() raises -> None:
@@ -306,7 +312,7 @@ def test_equality() raises -> None:
 
 
 def test_equality_matches_constants() raises -> None:
-    assert_equal(Color.hex(0xFF0000), Color.RED)
+    assert_equal(Color.hex("#FF0000"), Color.RED)
     assert_equal(Color.hsv(0.0, 1.0, 1.0), Color.RED)
     assert_equal(Color.hsv(180.0, 1.0, 1.0), Color.CYAN)
 
@@ -360,7 +366,7 @@ def test_to_hsv_black_is_zero_value() raises -> None:
 
 
 def test_hsv_round_trip() raises -> None:
-    var original = Color.hex(0x336699)
+    var original = Color.hex("#336699")
     var h = original.to_hsv()
     assert_equal(Color.hsv(h[0], h[1], h[2]), original)
 

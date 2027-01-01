@@ -168,7 +168,7 @@ menu in a split-screen game. They take turns at the devices:
 ```mojo
 # In `__init__`, building two players' menus, each in its own colours:
 var left = UI(player=0)
-left.set_color_scheme(ColorScheme.from_seed(Color.hex(0xD04040)))
+left.set_color_scheme(ColorScheme.from_seed(Color.hex("#D04040")))
 var right = UI(player=1)
-right.set_color_scheme(ColorScheme.from_seed(Color.hex(0x4060D0)))
+right.set_color_scheme(ColorScheme.from_seed(Color.hex("#4060D0")))
 ```

@@ -155,9 +155,9 @@ The colours given replace those worked out, as in `light` and `dark`.
 
 ```mojo
 # In `__init__`, building the `colors` field:
-var colors = ColorScheme.from_seed(Color.hex(0xE07A2E))  # orange
+var colors = ColorScheme.from_seed(Color.hex("#E07A2E"))  # orange
 var warning = ColorScheme.from_seed(  # the same, with a yellow error
-    Color.hex(0xE07A2E), error=Color.hex(0xE0B000)
+    Color.hex("#E07A2E"), error=Color.hex("#E0B000")
 )
 ```
 

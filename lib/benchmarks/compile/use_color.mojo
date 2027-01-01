@@ -12,7 +12,7 @@ def exercise() raises:
     var faded = Color(255, 0, 0, 100)
     var gray = Color(128)
     var mixed = orange.lerp(Color.BLUE, 0.5).over(faded)
-    print(mixed, gray == Color.GRAY, Color.hex(0xFF8800), Color.hex("#336699"))
+    print(mixed, gray == Color.GRAY, Color.hex("#FF8800"), Color.hex("#336699"))
     print(Color.hsv(120, 0.5, 0.8), Color.oklch(0.7, 0.1, 200))
     print(orange.to_hsv()[0], orange.to_oklch()[1], orange.luminance())
     print(BlendMode.MULTIPLY, BlendMode.ADD == BlendMode.SCREEN)

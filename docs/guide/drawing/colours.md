@@ -68,14 +68,12 @@ can be copied straight from one of those tools:
 canvas.fill(Color.hex("#336699"))
 canvas.fill(Color.hex("#33669980"))  # two more digits are the alpha
 canvas.fill(Color.hex("#369"))  # the short form: the same as #336699
-canvas.fill(Color.hex(0x336699))  # a number written in hexadecimal works too
 ```
 
-The string forms are `#rgb`, `#rgba`, `#rrggbb`, and `#rrggbbaa`, with or without the `#`, and
-`Color.hex` raises an error for a string that isn't one of them. The number form is red, green, and
-blue only: a number above `0xFFFFFF`, such as `0x33669980`, stops the program, so write a colour
-with an alpha as a string. A number that starts with `00` can't be caught this way: `0x00FF0080` is
-the same number as `0xFF0080`, so it gives an opaque pink.
+The forms are `#rgb`, `#rgba`, `#rrggbb`, and `#rrggbbaa`, with or without the `#`. A code written
+in the program is checked as it compiles, so a mistyped one is an error there. `Color.hex` also
+reads a `String` the program has as it runs, such as one from a settings file, and then raises an
+error for one that isn't a hex code.
 
 `color.to_hex()` goes the other way: `"#336699"`, or `"#33669980"` for a colour that isn't opaque,
 such as to save a colour the player picked.

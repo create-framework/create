@@ -43,9 +43,9 @@ def test_every_pair_of_a_scheme_from_a_given_surface_reads_well() raises -> (
     None
 ):
     for colors in [
-        ColorScheme.light(surface=Color.hex(0xFFF8E7)),
+        ColorScheme.light(surface=Color.hex("#FFF8E7")),
         ColorScheme.dark(surface=Color.BLACK),
-        ColorScheme.dark(surface=Color.hex(0x202830)),
+        ColorScheme.dark(surface=Color.hex("#202830")),
     ]:
         for pair in _pairs(colors):
             assert_true(pair[0].contrast(pair[1]) >= 4.5, String(pair[0]))
@@ -74,7 +74,7 @@ def test_a_colour_given_gets_a_readable_partner() raises -> None:
     var colors = ColorScheme.light(primary=Color.ORANGE)
     assert_equal(colors.primary, Color.ORANGE)
     assert_equal(colors.on_primary, Color.BLACK)
-    var dark = ColorScheme.dark(primary=Color.hex(0x203080))
+    var dark = ColorScheme.dark(primary=Color.hex("#203080"))
     assert_equal(dark.on_primary, Color.WHITE)
 
 
@@ -136,9 +136,9 @@ def test_a_surface_given_remixes_every_container() raises -> None:
     assert_true(colors.error_container != default.error_container)
     assert_equal(colors.primary, default.primary)
     assert_equal(colors.on_primary, default.on_primary)
-    var seeded = ColorScheme.from_seed(Color.hex(0x2050E0))
+    var seeded = ColorScheme.from_seed(Color.hex("#2050E0"))
     var night = ColorScheme.from_seed(
-        Color.hex(0x2050E0), surface=Color.BLACK, on_error=Color.WHITE
+        Color.hex("#2050E0"), surface=Color.BLACK, on_error=Color.WHITE
     )
     assert_equal(night.on_primary, seeded.on_primary)
     assert_equal(night.on_error, Color.WHITE)
@@ -161,13 +161,13 @@ def test_a_ui_draws_in_the_colours_it_is_given() raises -> None:
 
 def _seeds() -> List[Color]:
     return [
-        Color.hex(0xFFD400),  # yellow
-        Color.hex(0x2050E0),  # blue
-        Color.hex(0x808080),  # grey
-        Color.hex(0xE07A2E),  # orange
-        Color.hex(0x1FA060),  # green
-        Color.hex(0xD02030),  # red
-        Color.hex(0x8040C0),  # purple
+        Color.hex("#FFD400"),  # yellow
+        Color.hex("#2050E0"),  # blue
+        Color.hex("#808080"),  # grey
+        Color.hex("#E07A2E"),  # orange
+        Color.hex("#1FA060"),  # green
+        Color.hex("#D02030"),  # red
+        Color.hex("#8040C0"),  # purple
     ]
 
 
@@ -185,20 +185,20 @@ def test_every_pair_of_a_seeded_scheme_reads_well() raises -> None:
 
 
 def test_a_seeded_primary_keeps_the_seeds_hue() raises -> None:
-    var seed = Color.hex(0x2050E0)
+    var seed = Color.hex("#2050E0")
     var primary = ColorScheme.from_seed(seed).primary.to_oklch()
     assert_true(abs(primary[2] - seed.to_oklch()[2]) < 5)
     assert_true(primary[1] > 0.08)  # a blue, not a grey
 
 
 def test_a_grey_seed_gives_grey_colours() raises -> None:
-    var colors = ColorScheme.from_seed(Color.hex(0x808080))
+    var colors = ColorScheme.from_seed(Color.hex("#808080"))
     assert_true(colors.primary.to_oklch()[1] < 0.02)
     assert_true(colors.surface.to_oklch()[1] < 0.02)
 
 
 def test_a_seeded_tertiary_is_turned_round_the_wheel() raises -> None:
-    var seed = Color.hex(0x2050E0)
+    var seed = Color.hex("#2050E0")
     var colors = ColorScheme.from_seed(seed)
     var turned = colors.tertiary.to_oklch()[2] - colors.primary.to_oklch()[2]
     if turned < 0:
@@ -207,7 +207,7 @@ def test_a_seeded_tertiary_is_turned_round_the_wheel() raises -> None:
 
 
 def test_a_seeded_scheme_takes_colours_to_replace_its_own() raises -> None:
-    var seed = Color.hex(0x2050E0)
+    var seed = Color.hex("#2050E0")
     var seeded = ColorScheme.from_seed(seed)
     var colors = ColorScheme.from_seed(seed, error=Color.ORANGE)
     assert_equal(colors.error, Color.ORANGE)

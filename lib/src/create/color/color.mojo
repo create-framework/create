@@ -1,6 +1,4 @@
 from std.math import abs, atan2, cos, isnan, max, min, pi, sin, sqrt
-from std.reflection import call_location
-from create._stop import _stop
 from create.math._not_on_gpu import refuse_on_gpu
 from create.math.number import NumberOf, _name
 from create.math.optional_number import OptionalNumberOf
@@ -85,6 +83,41 @@ def _hex_digit(byte: UInt8) -> Int:
     if c >= 65 and c <= 70:  # 'A'-'F'
         return c - 55
     return -1
+
+
+comptime _HEX_FINE = 0
+comptime _HEX_LENGTH = 1
+comptime _HEX_DIGIT = 2
+comptime _LENGTH = "must have 3, 4, 6 or 8 hex digits"
+comptime _DIGIT = 'must contain only hex digits after the optional "#"'
+
+
+def _parse_hex(code: StringSpan) -> Tuple[SIMD[DType.uint8, 4], Int]:
+    """A hex code's red, green, blue, and alpha, and what is wrong with it:
+    `_HEX_FINE`, `_HEX_LENGTH`, or `_HEX_DIGIT`."""
+    var channels = SIMD[DType.uint8, 4](0, 0, 0, 255)
+    var bytes = code.as_bytes()
+    var start = 1 if len(bytes) > 0 and bytes[0] == 35 else 0  # '#'
+    var count = len(bytes) - start
+    if count != 3 and count != 4 and count != 6 and count != 8:
+        return (channels, _HEX_LENGTH)
+    var width = 1 if count <= 4 else 2
+    for i in range(count // width):
+        var high = _hex_digit(bytes[start + i * width])
+        # The short forms double each digit.
+        var low = _hex_digit(bytes[start + i * width + width - 1])
+        if high < 0 or low < 0:
+            return (channels, _HEX_DIGIT)
+        channels[i] = UInt8(high * 16 + low)
+    return (channels, _HEX_FINE)
+
+
+def _packed(rgb: Int) -> Color:
+    """An opaque colour from `0xRRGGBB`: for the schemes' many colours, which
+    would each be read and checked as it compiles by `Color.hex`."""
+    return Color(
+        UInt8((rgb >> 16) & 0xFF), UInt8((rgb >> 8) & 0xFF), UInt8(rgb & 0xFF)
+    )
 
 
 def _mix[dtype: DType, //](a: UInt8, b: UInt8, t: Scalar[dtype]) -> UInt8:
@@ -473,91 +506,48 @@ struct ColorOf[dtype: DType](
 
     @staticmethod
     @always_inline
-    def hex(rgb: Int) -> Self:
-        """Build a color from a packed literal: `Color.hex(0x336699)`.
+    def hex(code: StringLiteral) -> Self:
+        """Build a colour from a hex code written in the program, as design
+        tools and CSS write it: `Color.hex("#336699")`.
 
-        It holds red, green, and blue only, so a number outside 0 to
-        `0xFFFFFF`, such as one with two more digits for an alpha, stops the
-        program. Write a colour with an alpha as a string,
-        `Color.hex("#33669980")`, or add it with `with(alpha=128)`.
+        Accepts `#rgb`, `#rgba`, `#rrggbb`, and `#rrggbbaa`; the leading `#`
+        is optional and case does not matter. The short forms double each
+        digit, so `"#f80"` is `"#ff8800"`. Alpha defaults to opaque.
 
-        A number whose first two of eight digits are `00` can't be told from
-        one of six digits: `0x00FF0080` is the same number as `0xFF0080`, so
-        it gives that opaque pink.
+        The code is read while the program compiles, so this can't raise, and
+        a code that isn't one of the four forms doesn't compile.
         """
-        if not (0 <= rgb <= 0xFFFFFF):
-            _stop(
-                "Color.hex",
-                String(
-                    "rgb must be from 0x000000 to 0xFFFFFF, got ",
-                    hex(rgb),
-                    "; for an alpha, use a string or with(alpha=...)",
-                ),
-                call_location(),
-            )
+        comptime parsed = _parse_hex(StringLiteral[code.value]())
+        comptime assert parsed[1] != _HEX_LENGTH, String("Color.hex: ", _LENGTH)
+        comptime assert parsed[1] != _HEX_DIGIT, String("Color.hex: ", _DIGIT)
+        comptime channels = parsed[0]
         return Self(
-            UInt8((rgb >> 16) & 0xFF),
-            UInt8((rgb >> 8) & 0xFF),
-            UInt8(rgb & 0xFF),
+            _red=channels[0],
+            _green=channels[1],
+            _blue=channels[2],
+            _alpha=channels[3],
         )
 
     @staticmethod
     def hex(code: String) raises -> Self:
-        """Build a color from a CSS hex string: `Color.hex("#336699")`.
-
-        Accepts `#rgb`, `#rgba`, `#rrggbb`, and `#rrggbbaa`; the leading `#` is
-        optional and case does not matter. The short forms double each digit,
-        as CSS does, so `"#f80"` is `"#ff8800"`. Alpha defaults to opaque.
-
-        This is the form to paste into from a design tool, and the only one
-        that carries alpha in a single token. `hex(Int)` stays the form for a
-        literal written in source, since a parse can raise and so cannot run
-        at compile time.
+        """Build a colour from a hex code known only as the program runs, such
+        as one read from a file, in the same four forms.
 
         Raises:
             If the string is not one of the four accepted lengths, or holds a
             character that is not a hex digit.
         """
-        var bytes = code.as_bytes()
-        var start = 0
-        if len(bytes) > 0 and bytes[0] == 35:  # '#'
-            start = 1
-        var count = len(bytes) - start
-        if count != 3 and count != 4 and count != 6 and count != 8:
+        var parsed = _parse_hex(code)
+        if parsed[1] != _HEX_FINE:
             raise Error(
-                'Color.hex: must have 3, 4, 6 or 8 hex digits, got "',
+                "Color.hex: ",
+                _LENGTH if parsed[1] == _HEX_LENGTH else _DIGIT,
+                ', got "',
                 code,
                 '"',
             )
-        var digits = List[Int]()
-        for i in range(start, len(bytes)):
-            var d = _hex_digit(bytes[i])
-            if d < 0:
-                raise Error(
-                    (
-                        "Color.hex: must contain only hex digits after the"
-                        ' optional "#", got "'
-                    ),
-                    code,
-                    '"',
-                )
-            digits.append(d)
-
-        if count <= 4:
-            var a = 255 if count == 3 else digits[3] * 17
-            return Self(
-                UInt8(digits[0] * 17),
-                UInt8(digits[1] * 17),
-                UInt8(digits[2] * 17),
-                UInt8(a),
-            )
-        var a = 255 if count == 6 else (digits[6] << 4) | digits[7]
-        return Self(
-            UInt8((digits[0] << 4) | digits[1]),
-            UInt8((digits[2] << 4) | digits[3]),
-            UInt8((digits[4] << 4) | digits[5]),
-            UInt8(a),
-        )
+        var channels = parsed[0]
+        return Self(channels[0], channels[1], channels[2], channels[3])
 
     def to_hex(self) -> String:
         """This colour as a hex code, which `hex` reads back: `"#336699"`, or
