@@ -26,14 +26,13 @@ or `set_animation`. Two kinds of call drive it:
   `Tween.play` and `Audio.play` always start. `pause` freezes where it is
   and `resume` continues from there; `stop` rewinds.
 - **`set_animation`** selects the animation for the current state.
-  Call it every frame. Setting the same animation keeps its place
-  while it is playing, paused, or finished.
+  Call it every frame. Setting the same animation keeps its place, at
+  another rate too, and a `play` under way or a `pause` is left alone.
 
 ```mojo
 if app.input.just_pressed(Key.SPACE):
-    self.animator.play(self.spin)
-elif not self.spinning:
-    self.animator.set_animation(self.run if moving else self.idle)
+    self.animator.play(self.spin)  # runs to its end, then run or idle
+self.animator.set_animation(self.run if moving else self.idle)
 ```
 
 A copy keeps the original's timing: both show the same frame until a
@@ -94,12 +93,18 @@ else:
     self.animator.set_animation(self.idle)
 ```
 
-Naming the animation already held, once it has been started, does
-nothing at all: a loop keeps its place, a `pause` holds, and a
-finished `play` stays on its last frame. Otherwise (another
-animation, or this one stopped) it starts `animation` looping from
-frame 0. Use `play` to start a one-shot animation when the event
-that triggers it happens.
+It never interrupts: a `play` under way runs to its end first, and a
+`pause` holds until `resume`. Calling it every frame, `animation`
+then shows from the first frame that is free to show it. To cut a
+`play` short, call `loop(animation)` or `play(animation)`.
+
+Naming the animation already held keeps its place: a loop carries
+on, and a finished `play` stays on its last frame. So does the same
+animation at another rate, `run.with(fps=speed)`: a loop carries on
+from where it is, at the new rate. Otherwise (another animation, or
+a stopped animator) it starts `animation` looping from frame 0. Use
+`play` to start a one-shot animation when the event that triggers it
+happens.
 
 ### `play`
 

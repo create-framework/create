@@ -48,15 +48,19 @@ the animator.
 
 `animation.fps()` reads the rate back. An animation never changes once made, so to play the same
 frames at another rate, make another: `walk.with(fps=24)` shares `walk`'s frames rather than copying
-them. A rate that isn't more than 0 stops the program, as an empty list of frames does.
+them. An animator keeps its place when `set_animation` gives it the same frames at another rate, so
+a walk can follow the character's speed: `animator.set_animation(walk.with(fps=speed / 10))`. A rate
+that isn't more than 0 stops the program, as an empty list of frames does.
 
 ## Playing an animation
 
 An animator starts stopped, on frame 0. There are two ways to drive it, for two kinds of situation:
 
 - **Call `set_animation(animation)` every frame to choose what should be showing.** Setting the same
-  animation keeps its place while it is playing, paused, or finished. A stopped animator or one
-  switching to a different animation starts looping from frame 0.
+  animation keeps its place, and a stopped animator or one switching to a different animation starts
+  looping from frame 0. It never interrupts: an animation started with `play` runs to its end first,
+  and a paused animator stays paused. So an attack can be played once on a key press, with
+  `set_animation` still called every frame for the walk that follows it.
 - **Commands, for something that just happened**, such as a key press or a hit: `play(animation)`
   plays once and holds the last frame; `loop(animation)` loops forever. Both always start from frame
   0, so calling them every frame keeps the animation stuck on its first frame. Without an argument
