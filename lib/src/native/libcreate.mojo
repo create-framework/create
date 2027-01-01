@@ -19,6 +19,7 @@ from create._native import DIFFERENT_VERSION, at, layout_of, stale_source
 from create.animation.animation import Animation, _ANIMATION_LAYOUT
 from create._path import _numbered_path, _read_text_file, _write_text_file
 from create.audio._analyser import _Analyser
+from create.audio._edit import _joined, _mixed
 from create.audio._feed import _Feed, _feed
 from create.audio._listener import _Listener, _listen
 from create.audio._tap import _Tap, _postmix
@@ -446,13 +447,31 @@ def create_sound_save(
 
 @export
 def create_sound_synthesize(
-    synth: Int, duration: Int, sample_rate: Int, sound: Int, layout: Int
+    synth: Int, hold: Int, sample_rate: Int, sound: Int, layout: Int
 ) abi("C") -> Bool:
     if layout != layout_of[Synth, Sound]():
         return False
     at[Optional[Sound]](sound) = Sound._synthesize(
-        at[Synth](synth), at[Float64](duration), sample_rate
+        at[Synth](synth), at[Float64](hold), sample_rate
     )
+    return True
+
+
+@export
+def create_sound_combine(
+    first: Int, second: Int, start: Int, volume: Int, sound: Int, layout: Int
+) abi("C") -> Bool:
+    if layout != layout_of[Sound]():
+        return False
+    var seconds = at[Float64](start)
+    if seconds < 0.0:
+        at[Optional[Sound]](sound) = _joined(
+            at[Sound](first), at[Sound](second)
+        )
+    else:
+        at[Optional[Sound]](sound) = _mixed(
+            at[Sound](first), at[Sound](second), seconds, at[Float64](volume)
+        )
     return True
 
 

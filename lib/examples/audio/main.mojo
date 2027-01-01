@@ -16,6 +16,8 @@ comptime LEVEL = Color.CYAN
 comptime CHIME = Color.ORANGE
 comptime HINT = ColorRole.ON_SURFACE_VARIANT
 comptime BAR_WIDTH = 360.0
+comptime FADE = 1.0
+"""How long the ambience takes to fade in and out, in seconds."""
 comptime VOLUME_STEP = 0.6
 """How far a held arrow key turns a volume, per second."""
 
@@ -49,10 +51,10 @@ struct AudioDemo(Program):
         if app.input.just_pressed(Key.L):
             if self.ambience_playback == Playback.NONE:
                 self.ambience_playback = self.audio.loop(
-                    self.ambience, volume=self.ambience_volume
+                    self.ambience, volume=self.ambience_volume, fade=FADE
                 )
             else:
-                self.audio.stop(self.ambience_playback)
+                self.audio.stop(self.ambience_playback, fade=FADE)
                 self.ambience_playback = Playback.NONE
 
         if (

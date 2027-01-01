@@ -30,12 +30,12 @@ source file, not the working directory, as `Image.load`'s is.
 
 ```mojo
 @staticmethod
-def synthesize(synth: Synth, duration: Number, sample_rate: Int = Int(44100)) -> Self
+def synthesize(synth: Synth, hold: Number, sample_rate: Int = Int(44100)) -> Self
 ```
 
-`synth` rendered into a mono sound at `sample_rate` samples a second, for a sound effect made without a file: `Sound.synthesize(Oscillator.square(220), duration=0.2)`. The note is held for `duration` seconds and then let go, so the sound lasts `duration` and the envelope's release; it ends sooner if the envelope fades out by itself first, as one with a `sustain` of 0 does. Noise differs each time it is rendered.
+`synth` rendered into a mono sound at `sample_rate` samples a second, for a sound effect made without a file: `Sound.synthesize(Oscillator.square(220), hold=0.2)`. The note is held for `hold` seconds and then let go, as `audio.play(synth, hold=...)` plays it, so the sound's `duration()` is `hold` and the envelope's release; it ends sooner if the envelope fades out by itself first, as one with a `sustain` of 0 does. Noise differs each time it is rendered.
 
-The program stops unless `duration` is finite and 0 or more, and
+The program stops unless `hold` is finite and 0 or more, and
 `sample_rate` is more than 0.
 
 ### `from_samples`
@@ -95,6 +95,51 @@ def sample(self, frame: Int, channel: Int = Int(0)) -> Float64
 ```
 
 The sample of `channel` in `frame`, from `-1.0` to `1.0`, as `from_samples` takes them. Outside the sound it is `0.0`, silence.
+
+### `crop`
+
+```mojo
+def crop(self, start: Number = 0, end: OptionalNumber = None) -> Self
+```
+
+The part of the sound from `start` to `end` seconds in, or to its end if `end` is left out, as a new sound.
+
+```mojo
+# In `__init__`: one word of a recording.
+var hello = Sound.load("speech.wav").crop(1.2, 1.9)
+```
+
+Only the part inside the sound is kept, so an `end` past its own is
+its end, and a part wholly outside it is empty. Cut in the middle of
+a wave, a sound can click. The program stops unless `start` is
+finite and 0 or more, and `end` is `start` or more.
+
+### `join`
+
+```mojo
+def join(self, other: Self) -> Self
+```
+
+This sound with `other` after it, as a new sound. Two sounds of different kinds join too: the new one has as many channels as the one with more, and the higher of their sample rates.
+
+### `mix`
+
+```mojo
+def mix(self, other: Self, at: Number = 0, volume: Number = 1) -> Self
+```
+
+This sound and `other` playing together, as a new sound, with `other` starting `at` seconds in, at `volume`.
+
+```mojo
+# In `__init__`: a drum hit with a quieter echo half a second later.
+var echoed = hit.mix(hit, at=0.5, volume=0.4)
+```
+
+The new sound lasts until both have ended. Where the two together are
+louder than a sample can hold, they are clipped, which sounds harsh:
+mix in quieter sounds to leave room. The sounds may differ in kind, as
+for `join`. The program stops unless `at` and `volume` are finite and
+0 or more.
 
 ### `save`
 

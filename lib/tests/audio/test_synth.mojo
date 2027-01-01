@@ -60,19 +60,19 @@ def _raw(oscillator: Oscillator, duration: Float64) -> List[Float64]:
     """The oscillator's samples with no fade in or out."""
     return _samples(
         Sound.synthesize(
-            Synth(oscillator, Envelope(attack=0, release=0)), duration
+            Synth(oscillator, envelope=Envelope(attack=0, release=0)), duration
         )
     )
 
 
 def test_synthesize_lasts_the_duration() raises:
     var sound = Sound.synthesize(
-        Synth(Oscillator.sine(440), Envelope(attack=0, release=0)),
-        duration=0.5,
+        Synth(Oscillator.sine(440), envelope=Envelope(attack=0, release=0)),
+        hold=0.5,
     )
     assert_equal(sound.frame_count(), _RATE // 2)
     # The default envelope adds its 5 ms release.
-    var faded = Sound.synthesize(Oscillator.sine(440), duration=0.5)
+    var faded = Sound.synthesize(Oscillator.sine(440), hold=0.5)
     assert_true(
         faded.frame_count() >= _RATE // 2 + 220
         and faded.frame_count() <= _RATE // 2 + 221
@@ -80,8 +80,8 @@ def test_synthesize_lasts_the_duration() raises:
     assert_equal(sound.channels(), 1)
     assert_equal(sound.sample_rate(), _RATE)
     var other = Sound.synthesize(
-        Synth(Oscillator.sine(440), Envelope(attack=0, release=0)),
-        duration=0.25,
+        Synth(Oscillator.sine(440), envelope=Envelope(attack=0, release=0)),
+        hold=0.25,
         sample_rate=22050,
     )
     assert_equal(other.frame_count(), 22050 // 4)
@@ -95,7 +95,7 @@ def test_each_waveform_repeats_at_its_frequency() raises:
         Oscillator.sawtooth(220),
     ]
     for wave in waves:
-        var samples = _samples(Sound.synthesize(wave, duration=1))
+        var samples = _samples(Sound.synthesize(wave, hold=1))
         var crossings = _rising_crossings(samples)
         assert_true(
             crossings >= 219 and crossings <= 221,
@@ -109,7 +109,7 @@ def test_amplitude_sets_the_peak() raises:
         Oscillator.triangle(100, amplitude=0.5),
     ]
     for wave in waves:
-        var peak = _peak(_samples(Sound.synthesize(wave, duration=0.1)))
+        var peak = _peak(_samples(Sound.synthesize(wave, hold=0.1)))
         assert_almost_equal(peak, 0.5, atol=0.01)
 
 
@@ -132,15 +132,13 @@ def test_a_sawtooth_rises_and_a_triangle_rises_then_falls() raises:
 def test_a_high_sawtooth_stays_in_range() raises:
     # PolyBLEP rounds the drop, so it never overshoots far past the amplitude.
     var peak = _peak(
-        _samples(Sound.synthesize(Oscillator.sawtooth(5000), duration=0.1))
+        _samples(Sound.synthesize(Oscillator.sawtooth(5000), hold=0.1))
     )
     assert_true(peak <= 1.0)
 
 
 def test_white_noise_averages_about_zero() raises:
-    var samples = _samples(
-        Sound.synthesize(Oscillator.white_noise(), duration=1)
-    )
+    var samples = _samples(Sound.synthesize(Oscillator.white_noise(), hold=1))
     var total = 0.0
     for s in samples:
         total += s
@@ -150,8 +148,8 @@ def test_white_noise_averages_about_zero() raises:
 
 
 def test_pink_noise_is_weaker_in_the_highs_than_white() raises:
-    var white = _samples(Sound.synthesize(Oscillator.white_noise(), duration=1))
-    var pink = _samples(Sound.synthesize(Oscillator.pink_noise(), duration=1))
+    var white = _samples(Sound.synthesize(Oscillator.white_noise(), hold=1))
+    var pink = _samples(Sound.synthesize(Oscillator.pink_noise(), hold=1))
     var white_ratio = _difference_rms(white) / _rms(white)
     var pink_ratio = _difference_rms(pink) / _rms(pink)
     assert_true(pink_ratio < white_ratio * 0.5)
@@ -162,7 +160,9 @@ def _levels(envelope: Envelope, duration: Float64) -> List[Float64]:
     """The envelope's level, sample by sample: a 1 Hz square wave is 1 for its
     first half second, so each sample is the envelope's level."""
     return _samples(
-        Sound.synthesize(Synth(Oscillator.square(1), envelope), duration)
+        Sound.synthesize(
+            Synth(Oscillator.square(1), envelope=envelope), duration
+        )
     )
 
 
@@ -222,7 +222,7 @@ def _filtered_rms(wave: Oscillator, filter: Filter) -> Float64:
     """The RMS of `wave` through `filter`, once the filter has settled."""
     var samples = _samples(
         Sound.synthesize(
-            Synth(wave, Envelope(attack=0, release=0), filter), duration=0.3
+            Synth(wave, filter, Envelope(attack=0, release=0)), hold=0.3
         )
     )
     var settled = List[Float64]()
@@ -257,7 +257,7 @@ def test_a_cutoff_past_the_highest_pitch_stays_finite() raises:
     var samples = _samples(
         Sound.synthesize(
             Synth(Oscillator.sawtooth(440), filter=Filter.low_pass(100000)),
-            duration=0.1,
+            hold=0.1,
         )
     )
     for sample in samples:
@@ -329,6 +329,64 @@ def test_a_filter_added_while_playing_starts_at_its_cutoff() raises:
     assert_equal(voice.cutoff, 3000.0)
 
 
+def _level_step(mut voice: _Voice, count: Int) -> Float64:
+    """The furthest the envelope's level moves between two of the next `count`
+    samples."""
+    var step = 0.0
+    for _ in range(count):
+        var before = voice.level
+        _ = voice.next()
+        step = max(step, abs(voice.level - before))
+    return step
+
+
+def test_a_change_of_envelope_glides_to_the_new_sustain() raises:
+    var voice = _Voice(Oscillator.sine(440), _RATE)
+    _ = _render(voice, _RATE // 10)
+    assert_equal(voice.level, 1.0)
+    voice.set_envelope(Envelope(sustain=0.25))
+    assert_true(_level_step(voice, _RATE // 10) < 0.005)
+    assert_equal(voice.level, 0.25)
+
+
+def test_a_change_of_envelope_keeps_the_place_in_its_stage() raises:
+    var voice = _Voice(
+        Synth(Oscillator.sine(440), envelope=Envelope(attack=0.2)), _RATE
+    )
+    _ = _render(voice, _RATE // 10)
+    voice.set_envelope(Envelope(attack=0.4))
+    assert_true(_level_step(voice, _RATE // 10) < 0.001)
+    assert_almost_equal(voice.level, 0.75, atol=0.01)
+    # An attack that is over at once still glides to full volume.
+    voice.set_envelope(Envelope(attack=0))
+    assert_true(_level_step(voice, _RATE // 10) < 0.005)
+    assert_equal(voice.level, 1.0)
+
+
+def test_an_envelope_changed_to_no_sustain_or_release_fades_out() raises:
+    var held = _Voice(Oscillator.sine(440), _RATE)
+    _ = _render(held, _RATE // 10)
+    held.set_envelope(Envelope(sustain=0))
+    assert_true(_level_step(held, _RATE // 10) < 0.005)
+    assert_true(held.is_finished())
+    var released = _Voice(
+        Synth(Oscillator.sine(440), envelope=Envelope(release=1)), _RATE
+    )
+    _ = _render(released, _RATE // 10)
+    released.release()
+    _ = _render(released, _RATE // 10)
+    released.set_envelope(Envelope(release=0))
+    assert_true(_level_step(released, _RATE // 10) < 0.005)
+    assert_true(released.is_finished())
+
+
+def test_an_envelope_set_before_the_first_sample_is_the_note_s() raises:
+    var voice = _Voice(Oscillator.sine(440), _RATE)
+    voice.set_envelope(Envelope(attack=0))
+    _ = voice.next()
+    assert_equal(voice.level, 1.0)
+
+
 def test_an_oscillator_converts_to_a_synth() raises:
     var synth: Synth = Oscillator.sine(440)
     assert_true(synth.oscillator == Oscillator.sine(440))
@@ -336,10 +394,28 @@ def test_an_oscillator_converts_to_a_synth() raises:
         String(synth),
         (
             "Synth(oscillator=Oscillator.sine(440.0, amplitude=1.0),"
-            " envelope=Envelope(attack=0.005, decay=0.0, sustain=1.0,"
-            " release=0.005), filter=Filter.NONE)"
+            " filter=Filter.NONE, envelope=Envelope(attack=0.005, decay=0.0,"
+            " sustain=1.0, release=0.005))"
         ),
     )
+
+
+def test_synth_with_keeps_the_parts_left_out() raises:
+    var synth = Synth(
+        Oscillator.sawtooth(55), Filter.low_pass(400), Envelope(release=0.3)
+    )
+    assert_true(synth.with() == synth)
+    var brighter = synth.with(filter=Filter.low_pass(1200))
+    assert_equal(brighter.filter.cutoff(), 1200.0)
+    assert_true(brighter.oscillator == synth.oscillator)
+    assert_true(brighter.envelope == synth.envelope)
+    var other = synth.with(
+        oscillator=Oscillator.sine(110), envelope=Envelope(attack=1)
+    )
+    assert_equal(other.oscillator.frequency(), 110.0)
+    assert_equal(other.envelope.attack(), 1.0)
+    assert_true(other.filter == synth.filter)
+    assert_equal(synth.filter.cutoff(), 400.0)  # unchanged
 
 
 def test_with_changes_one_part() raises:

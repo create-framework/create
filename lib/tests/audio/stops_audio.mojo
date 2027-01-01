@@ -33,14 +33,12 @@ def main():
         _ = Oscillator.pink_noise(-0.5)
     elif which == "oscillator-with":
         _ = Oscillator.triangle(440).with(frequency=-5)
-    elif which == "synthesize-duration":
-        _ = Sound.synthesize(Oscillator.sine(440), duration=-1)
+    elif which == "synthesize-hold":
+        _ = Sound.synthesize(Oscillator.sine(440), hold=-1)
     elif which == "synthesize-infinite":
-        _ = Sound.synthesize(
-            Oscillator.sine(440), duration=inf[DType.float64]()
-        )
+        _ = Sound.synthesize(Oscillator.sine(440), hold=inf[DType.float64]())
     elif which == "synthesize-sample-rate":
-        _ = Sound.synthesize(Oscillator.sine(440), duration=1, sample_rate=0)
+        _ = Sound.synthesize(Oscillator.sine(440), hold=1, sample_rate=0)
     elif which == "envelope-attack":
         _ = Envelope(attack=-1)
     elif which == "envelope-sustain":
@@ -78,8 +76,77 @@ def main():
                 _ = audio.frequency(sound)
             elif which == "of-a-sound-oscillator":
                 audio.set_oscillator(sound, Oscillator.sine(440))
+            elif which == "of-a-sound-read-oscillator":
+                _ = audio.oscillator(sound)
+            elif which == "of-a-sound-read-filter":
+                _ = audio.filter(sound)
+            elif which == "of-a-sound-read-envelope":
+                _ = audio.envelope(sound)
+            elif which == "of-a-sound-envelope":
+                audio.set_envelope(sound, Envelope())
             else:
                 audio.set_filter(sound, Filter.NONE)
+        except:
+            pass
+    elif which.startswith("of-a-synth"):
+        try:
+            var audio = Audio()
+            var tone = audio.play(Oscillator.sine(440))
+            if which == "of-a-synth-speed":
+                audio.set_speed(tone, 2)
+            else:
+                audio.set_position(tone, 1)
+        except:
+            pass
+    elif which.startswith("fade-"):
+        try:
+            var audio = Audio()
+            var sound = Sound.from_samples(samples)
+            if which == "fade-play":
+                _ = audio.play(sound, fade=-1)
+            elif which == "fade-loop":
+                _ = audio.loop(sound, fade=inf[DType.float64]())
+            elif which == "fade-stop":
+                audio.stop(Playback.NONE, fade=-1)
+            else:
+                audio.set_volume(Playback.NONE, 1, fade=-1)
+        except:
+            pass
+    elif which.startswith("nan-pan"):
+        try:
+            var audio = Audio()
+            var sound = Sound.from_samples(samples)
+            var pan = nan[DType.float64]()
+            if which == "nan-pan-play":
+                _ = audio.play(sound, pan=pan)
+            elif which == "nan-pan-loop":
+                _ = audio.loop(sound, pan=pan)
+            else:
+                audio.set_pan(Playback.NONE, pan)
+        except:
+            pass
+    elif which == "nan-position":
+        try:
+            var audio = Audio()
+            audio.set_position(Playback.NONE, nan[DType.float64]())
+        except:
+            pass
+    elif which == "release-at":
+        try:
+            var audio = Audio()
+            audio.release(Playback.NONE, at=inf[DType.float64]())
+        except:
+            pass
+    elif which == "play-hold":
+        try:
+            var audio = Audio()
+            _ = audio.play(Oscillator.sine(440), hold=-1)
+        except:
+            pass
+    elif which == "speed-zero":
+        try:
+            var audio = Audio()
+            _ = audio.play(Sound.from_samples(samples), speed=0)
         except:
             pass
     elif which == "play-at":
@@ -160,6 +227,16 @@ def main():
             microphone.set_smoothing(nan[DType.float64]())
         except:
             pass
+    elif which == "crop-start":
+        _ = Sound.from_samples(samples).crop(-1)
+    elif which == "crop-end":
+        _ = Sound.from_samples(samples).crop(0.5, 0.25)
+    elif which == "mix-at":
+        _ = Sound.from_samples(samples).mix(Sound.from_samples(samples), at=-1)
+    elif which == "mix-volume":
+        _ = Sound.from_samples(samples).mix(
+            Sound.from_samples(samples), volume=nan[DType.float64]()
+        )
     elif which == "save-extension":
         try:
             Sound.from_samples(samples).save("sound.aiff")

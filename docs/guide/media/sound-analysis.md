@@ -120,5 +120,38 @@ canvas.circle((0, 0), 20 + self.microphone.level() * 400)
 ```
 
 It listens from the moment it is built, whatever the frame rate. On a computer with no microphone,
-it hears silence rather than raising an error, so the program still runs. On macOS, the system asks
-the person running the program for permission to use the microphone the first time it listens.
+it hears silence rather than raising an error, so the program still runs, and
+`microphone.is_connected()` is false. On macOS, the system asks the person running the program for
+permission to use the microphone the first time it listens.
+
+### Recording
+
+`microphone.start_recording()` keeps everything heard from then on, and
+`microphone.stop_recording()` gives it back as a `Sound`, to play, cut, or save like any other (see
+[Sounds](audio.md#sounds)):
+
+```mojo
+# In `update`, with `audio: Audio` and `microphone: Microphone` fields: hold R
+# to record, and hear it when R is let go.
+if app.input.just_pressed(Key.R):
+    self.microphone.start_recording()
+if app.input.just_released(Key.R):
+    _ = self.audio.play(self.microphone.stop_recording())
+```
+
+`microphone.is_recording()` says whether a recording is being made. Starting another drops the one
+being made. Stopping when there is none gives an empty sound. A recording is mono, at 48,000 samples
+a second, and takes about 12 MB of memory a minute while it is made.
+
+## Measuring either
+
+`Audio` and `Microphone` are both a `SoundMeter`, the trait with `level`, `spectrum`, `smoothing`,
+and `set_smoothing`. So one function can draw what either hears:
+
+```mojo
+def draw_bars[M: SoundMeter](mut canvas: Canvas, mut meter: M):
+    var bands = meter.spectrum(bands=32)
+    for i in range(32):
+        var x = canvas.left() + canvas.width() * (Float64(i) + 0.5) / 32
+        canvas.rectangle((x, 0), 10, bands[i] * 200)
+```

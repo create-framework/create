@@ -9,6 +9,7 @@ voice is built.
 from std.math import exp, sin, tan
 
 from create.math import PI, Random, TAU
+from .envelope import Envelope
 from .filter import _NO_FILTER, _LOW_PASS
 from .oscillator import (
     Oscillator,
@@ -83,6 +84,11 @@ struct _Voice(Movable):
     """The envelope's level at the last sample."""
     var release_from: Float64
     """The level the release started at."""
+    var envelope_changed: Bool
+    """Whether the envelope has changed since the last sample."""
+    var offset: Float64
+    """How far the level is from the envelope's own: what was left between
+    the two when the envelope changed, fading away."""
 
     def __init__(out self, synth: Synth, sample_rate: Int):
         self.synth = synth
@@ -102,11 +108,13 @@ struct _Voice(Movable):
         self.position = 0
         self.level = 0.0
         self.release_from = 0.0
+        self.envelope_changed = False
+        self.offset = 0.0
 
     def next(mut self) -> Float64:
         """The next sample."""
         var level = self._envelope()
-        if self.stage == _FINISHED:
+        if self.is_finished():
             return 0.0
         self._glide()
         return self._filter(self._oscillate()) * level
@@ -131,6 +139,31 @@ struct _Voice(Movable):
             self.cutoff = filter._cutoff
             self.resonance = filter._resonance
         self.synth.filter = filter
+
+    def set_envelope(mut self, envelope: Envelope):
+        """Change the envelope. The note stays as far through its stage as it
+        was, and its level glides to the new envelope's."""
+        var old = self._stage_seconds()
+        self.synth.envelope = envelope
+        var new = self._stage_seconds()
+        # Before the first sample there is no level to glide from.
+        if self.stage == _ATTACK and self.position == 0:
+            return
+        self.envelope_changed = True
+        if old > 0.0:
+            self.position = Int(round(Float64(self.position) * new / old))
+
+    def _stage_seconds(self) -> Float64:
+        """How long the stage the note is in lasts; 0 for one with no end of
+        its own."""
+        ref envelope = self.synth.envelope
+        if self.stage == _ATTACK:
+            return envelope._attack
+        if self.stage == _DECAY:
+            return envelope._decay
+        if self.stage == _RELEASE:
+            return envelope._release
+        return 0.0
 
     def _glide(mut self):
         var g = self.glide
@@ -178,18 +211,37 @@ struct _Voice(Movable):
         self.stage = _RELEASE
         self.position = 0
         self.release_from = self.level
+        self.envelope_changed = False
+        self.offset = 0.0
 
     def is_finished(self) -> Bool:
         """Whether the envelope has faded out, so the voice is silent for good.
         """
-        return self.stage == _FINISHED
+        return self.stage == _FINISHED and self.offset == 0.0
 
     def _samples(self, seconds: Float64) -> Int:
         return Int(round(seconds * self.sample_rate))
 
     def _envelope(mut self) -> Float64:
-        """The envelope's level for this sample, moving it on a sample. Each
-        stage lasts a whole number of samples; one of none is skipped."""
+        """The note's level for this sample: the envelope's, moved on a
+        sample, and what is left of the glide from an envelope it had before.
+        """
+        var before = self.level
+        self._step_envelope()
+        if self.envelope_changed:
+            self.envelope_changed = False
+            self.offset = before - self.level
+        elif self.offset != 0.0:
+            self.offset *= 1.0 - self.glide
+            if abs(self.offset) < 1e-5:  # below what 16 bits can hold
+                self.offset = 0.0
+        self.level += self.offset
+        return self.level
+
+    def _step_envelope(mut self):
+        """Set `level` to the envelope's for this sample, and move it on a
+        sample. Each stage lasts a whole number of samples; one of none is
+        skipped."""
         ref envelope = self.synth.envelope
         while True:
             if self.stage == _ATTACK:
@@ -210,7 +262,7 @@ struct _Voice(Movable):
                     self._enter(_FINISHED)
                     continue
                 self.level = envelope._sustain
-                return self.level
+                return
             elif self.stage == _RELEASE:
                 var length = self._samples(envelope._release)
                 if self.position < length:
@@ -220,9 +272,8 @@ struct _Voice(Movable):
                 self._enter(_FINISHED)
             else:
                 self.level = 0.0
-                return 0.0
+                return
         self.position += 1
-        return self.level
 
     def _enter(mut self, stage: Int):
         self.stage = stage
