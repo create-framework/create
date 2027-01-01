@@ -52,9 +52,11 @@ def main() raises:
   takes each new pixel from the nearest old one, so pixel art stays crisp rather than blurring. A
   negative width or height stops the program. A width or height of 0 gives an empty image.
 - An `Image` is an asset: copying one is cheap, since copies share their pixels, and drawing one
-  costs no copy either (see [Assets and playheads](../basics/programs.md#assets-and-playheads)). An
-  image not drawn for 120 frames is dropped from the renderer's cache, so drawing a fresh image
-  every frame, such as a snapshot, doesn't make memory use keep growing.
+  costs no copy either (see [Assets and playheads](../basics/programs.md#assets-and-playheads)). The
+  renderer caches the images it draws. It drops one your program no longer holds after the first
+  frame that doesn't draw it, so drawing a fresh image every frame, such as a snapshot, doesn't make
+  memory use keep growing. It drops one your program still holds after 120 frames without drawing
+  it, and caches it again the next time you draw it.
 - **A very large image may lose detail on the graphics card.** A card holds images up to a limit of
   its own, often 16384 pixels a side. A wider or taller one is drawn at the same size and place, but
   from a copy averaged down to that limit. The CPU backend has no such limit.
