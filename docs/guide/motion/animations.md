@@ -61,7 +61,7 @@ An animator starts stopped, on frame 0. There are two ways to drive it, for two 
   plays once and holds the last frame; `loop(animation)` loops forever. Both always start from frame
   0, so calling them every frame keeps the animation stuck on its first frame. Without an argument
   they restart the animation already held. `pause()` freezes it, `resume()` continues from there,
-  and `stop()` rewinds to frame 0.
+  and `stop()` rewinds to frame 0. `resume()` does nothing to an animator that isn't paused.
 
 Read the selected animation with `animation()` and its current frame with `frame_index()`.
 `is_playing()` tells you whether it is advancing, and `is_finished()` tells you when a one-shot has

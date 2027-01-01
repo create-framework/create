@@ -98,6 +98,14 @@ def test_resume_after_finish_does_not_restart() raises -> None:
     assert_equal(a.frame_index(), 1)
 
 
+def test_resume_leaves_a_stopped_animator_stopped() raises -> None:
+    var a = Animator(_animation(4, fps=10.0))
+    a.resume()
+    _advance(0.2)
+    assert_false(a.is_playing())
+    assert_equal(a.frame_index(), 0)
+
+
 def test_setting_the_current_animation_keeps_its_place() raises -> None:
     var anim = _animation(4, fps=10.0)
     var a = Animator(anim)

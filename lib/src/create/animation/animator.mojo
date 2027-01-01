@@ -145,14 +145,12 @@ struct Animator(Copyable, Movable, Writable):
             self._paused = True
 
     def resume(mut self):
-        """Continue a paused animation without rewinding. A stopped one
-        starts from frame 0; a finished `play` stays finished."""
+        """Continue a paused animation without rewinding. Does nothing to
+        one that isn't paused: a stopped animator stays stopped, and a
+        finished `play` stays finished."""
         if self._paused:
             self._start = self._clock._now() - self._held
             self._paused = False
-        elif not self._started:
-            self._start = self._clock._now()
-            self._started = True
 
     def stop(mut self):
         """Halt and rewind to frame 0."""

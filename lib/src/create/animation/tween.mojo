@@ -262,15 +262,12 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
             self._paused = True
 
     def resume(mut self):
-        """Continue a paused tween without rewinding. A stopped one starts
-        from the beginning, delay included; a finished `play` stays
-        finished."""
+        """Continue a paused tween without rewinding. Does nothing to one
+        that isn't paused: a stopped tween stays stopped, and a finished
+        `play` stays finished."""
         if self._paused:
             self._began = self.clock._now() - self._held
             self._paused = False
-        elif not self._started:
-            self._began = self.clock._now() + self._delay
-            self._started = True
 
     def stop(mut self):
         """Halt and rewind, putting `value` back to `start`."""

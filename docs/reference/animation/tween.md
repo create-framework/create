@@ -200,7 +200,7 @@ Freeze at the current value. `resume` continues from here. Paused while waiting 
 def resume(mut self)
 ```
 
-Continue a paused tween without rewinding. A stopped one starts from the beginning, delay included; a finished `play` stays finished.
+Continue a paused tween without rewinding. Does nothing to one that isn't paused: a stopped tween stays stopped, and a finished `play` stays finished.
 
 ### `stop`
 

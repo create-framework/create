@@ -34,7 +34,7 @@ are explained in [Easing](../math/easing.md).
 | `loop()` | Runs from the start over and over, jumping back to the start each time |
 | `ping_pong()` | Runs to the end, back to the start, and so on forever |
 | `pause()` | Freezes where it is |
-| `resume()` | Continues from where it was paused |
+| `resume()` | Continues from where it was paused, and does nothing to a tween that isn't paused |
 | `stop()` | Stops and rewinds, so `value()` is the start value again |
 
 `play`, `loop`, and `ping_pong` always start from the beginning, so call them once, when the tween

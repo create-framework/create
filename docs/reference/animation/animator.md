@@ -135,7 +135,7 @@ Freeze on the current frame. `resume` continues from here.
 def resume(mut self)
 ```
 
-Continue a paused animation without rewinding. A stopped one starts from frame 0; a finished `play` stays finished.
+Continue a paused animation without rewinding. Does nothing to one that isn't paused: a stopped animator stays stopped, and a finished `play` stays finished.
 
 ### `stop`
 

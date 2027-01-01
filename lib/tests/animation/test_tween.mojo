@@ -147,6 +147,23 @@ def test_tween_resume_does_not_restart_a_finished_tween() raises -> None:
     assert_false(t.is_playing())
 
 
+def test_tween_resume_leaves_a_stopped_tween_stopped() raises -> None:
+    var t = Tween(0.0, 100.0, 1.0, delay=0.5)
+    t.resume()
+    assert_false(t.is_waiting())
+    _advance(1.0)
+    assert_equal(t.value(), 0.0)
+    # Stopped while paused, it has nothing left to resume.
+    t.play()
+    _advance(1.0)
+    t.pause()
+    t.stop()
+    t.resume()
+    _advance(1.0)
+    assert_false(t.is_playing())
+    assert_equal(t.value(), 0.0)
+
+
 def test_tween_stop_rewinds_to_start() raises -> None:
     var t = Tween(10.0, 20.0, 1.0)
     t.play()
@@ -307,15 +324,6 @@ def test_tween_paused_while_waiting_waits_the_rest() raises -> None:
     assert_false(t.has_started())
     _advance(0.2)
     assert_almost_equal(t.value(), 10.0)
-
-
-def test_tween_resume_when_stopped_waits_its_delay() raises -> None:
-    var t = Tween(0.0, 100.0, 1.0, delay=0.5)
-    t.resume()
-    _advance(0.25)
-    assert_false(t.has_started())
-    _advance(0.5)
-    assert_almost_equal(t.value(), 25.0)
 
 
 def test_tween_set_delay_applies_from_the_next_start() raises -> None:
