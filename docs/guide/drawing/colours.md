@@ -173,7 +173,8 @@ canvas.fill(Color.RED.lerp(Color.GREEN, self.health / self.max_health))
 **A fade to `TRANSPARENT` keeps its colour.** Each colour counts by how much of it shows, so
 `Color.RED.lerp(Color.TRANSPARENT, 0.5)` is red at half opacity, not a darker red.
 
-`t` is kept between 0 and 1, so a value outside that range gives the nearer of the two colours. How
+A `t` outside 0 to 1 carries on past either colour, as it does for numbers, as far as each channel's
+0 to 255 allows. To stop at the two colours, keep it in range: `a.lerp(b, clamp(t, 0, 1))`. How
 `lerp` works for numbers, and why it is so useful, is in [Interpolation](../math/interpolation.md).
 
 ## Adding and scaling light

@@ -121,9 +121,10 @@ def _packed(rgb: Int) -> Color:
 
 
 def _mix[dtype: DType, //](a: UInt8, b: UInt8, t: Scalar[dtype]) -> UInt8:
+    """The channel `t` of the way from `a` to `b`, kept from 0 to 255."""
     var fa = Scalar[dtype](Int(a))
     var fb = Scalar[dtype](Int(b))
-    return UInt8(Int(fa + (fb - fa) * t + 0.5))
+    return _rounded(fa + (fb - fa) * t)
 
 
 @always_inline
@@ -784,8 +785,10 @@ struct ColorOf[dtype: DType](
         return color
 
     def lerp(self, other: Self, t: NumberOf[Self.dtype]) -> Self:
-        """A new colour `t` of the way from this one to `other`, `t` clamped
-        to 0..1; this one is unchanged. Mixes in sRGB, like a paint program's
+        """A new colour `t` of the way from this one to `other`; this one is
+        unchanged. Not clamped, as for a number or a `Point`: `t` outside 0..1
+        carries on past either end, as far as each channel's 0 to 255 allows.
+        A `t` of NaN gives `TRANSPARENT`. Mixes in sRGB, like a paint program's
         gradient, not perceptually uniform, but what the eye expects from two
         swatches.
 
@@ -793,7 +796,7 @@ struct ColorOf[dtype: DType](
         fade to `TRANSPARENT` keeps its colour as it goes, rather than
         darkening towards the transparent colour's black."""
         _refuse_color_on_gpu[Self.dtype, "Color.lerp"]()
-        var tt = min(max(t._value, 0.0), 1.0)
+        var tt = t._value
         # How far the red, green, and blue go: `other`'s share of the mixed
         # alpha, which is `tt` itself when both have the same alpha.
         var share = tt

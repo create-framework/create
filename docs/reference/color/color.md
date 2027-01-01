@@ -311,7 +311,7 @@ The hue is `oklch`'s, in degrees as in `hsv`, and wraps.
 def lerp(self, other: Self, t: Number) -> Self
 ```
 
-A new colour `t` of the way from this one to `other`, `t` clamped to 0..1; this one is unchanged. Mixes in sRGB, like a paint program's gradient, not perceptually uniform, but what the eye expects from two swatches.
+A new colour `t` of the way from this one to `other`; this one is unchanged. Not clamped, as for a number or a `Point`: `t` outside 0..1 carries on past either end, as far as each channel's 0 to 255 allows. A `t` of NaN gives `TRANSPARENT`. Mixes in sRGB, like a paint program's gradient, not perceptually uniform, but what the eye expects from two swatches.
 
 Each colour counts by how much of it shows, as in a `Gradient`: a
 fade to `TRANSPARENT` keeps its colour as it goes, rather than

@@ -276,11 +276,19 @@ def test_lerp_ends_are_exact_when_transparent() raises -> None:
     assert_equal(clear.lerp(Color(20, 40, 60, 0), 0.5), Color(15, 30, 45, 0))
 
 
-def test_lerp_clamps_t() raises -> None:
-    var lo = Color.BLACK.lerp(Color.WHITE, -2.0)
-    assert_equal(lo.red, UInt8(0))
-    var hi = Color.BLACK.lerp(Color.WHITE, 3.0)
-    assert_equal(hi.red, UInt8(255))
+def test_lerp_carries_on_past_either_end() raises -> None:
+    var a = Color(100, 100, 100)
+    var b = Color(150, 50, 100)
+    assert_equal(a.lerp(b, 2), Color(200, 0, 100))
+    assert_equal(a.lerp(b, -1), Color(50, 150, 100))
+    # As far as a channel goes.
+    assert_equal(a.lerp(b, 100), Color(255, 0, 100))
+    assert_equal(Color.BLACK.lerp(Color.WHITE, -2), Color.BLACK)
+    assert_equal(Color.BLACK.lerp(Color.WHITE, 3), Color.WHITE)
+    # Past transparent there is nothing left to see.
+    assert_equal(Color.RED.lerp(Color.TRANSPARENT, 1.5).alpha, UInt8(0))
+    var nan = Float64(0) / Float64(0)
+    assert_equal(a.lerp(b, nan), Color.TRANSPARENT)
 
 
 def test_orange() raises -> None:
