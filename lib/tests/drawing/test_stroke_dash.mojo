@@ -668,6 +668,88 @@ def test_a_flat_polygon_is_dashed_however_it_is_turned() raises -> None:
                 assert_true(45 <= stroke <= 55, String(step, ": ", stroke))
 
 
+def _marks_along(
+    mut canvas: Canvas, start: Point, end: Point, side: Float64
+) raises -> Int:
+    """How many of 100 points from `start` to `end`, moved `side` to the left
+    of the way there, are stroke."""
+    var along = end - start
+    var left = Vector(-along.y, along.x) * (side / along.magnitude())
+    var marks = 0
+    for i in range(100):
+        var p = start + along * ((Float64(i) + 0.5) / 100) + left
+        if canvas.color_at(p) == Color.WHITE:
+            marks += 1
+    return marks
+
+
+def test_a_centred_flat_polygon_is_dashed_once() raises -> None:
+    # Dashed there and back, the dashes one way would fill the other's gaps.
+    var canvas = _canvas()
+    canvas.stroke_alignment(StrokeAlign.CENTER)
+    canvas.stroke_dash(StrokeDash(10, 10))
+    canvas.polygon((-50, 0), (50, 0))
+    assert_equal(_marks_along(canvas, Point(-50, 0), Point(50, 0), 0.5), 50)
+
+
+def test_a_spike_is_dashed_as_it_is_stroked() raises -> None:
+    # A square with a line out of its right side and back.
+    for step in range(63):
+        var m = Transform(rotation=Float64(step) * 0.1)
+        var base = m.apply(Point(0, 0))
+        var tip = m.apply(Point(50, 0))
+        var points: List[Point] = [
+            m.apply(Point(-40, -20)),
+            m.apply(Point(0, -20)),
+            base,
+            tip,
+            base,
+            m.apply(Point(0, 20)),
+            m.apply(Point(-40, 20)),
+        ]
+        for alignment in [
+            StrokeAlign.INSIDE,
+            StrokeAlign.CENTER,
+            StrokeAlign.OUTSIDE,
+        ]:
+            var canvas = _canvas()
+            canvas.stroke_alignment(alignment)
+            canvas.stroke_dash(StrokeDash(5, 5))
+            canvas.polygon(points.copy())
+            for side in [-1.0, 1.0]:
+                # Past the stroke along the square's own side.
+                var start = base + (tip - base) * 0.1
+                var marks = _marks_along(canvas, start, tip, side)
+                var message = String(alignment, " ", step, ": ", marks)
+                if alignment == StrokeAlign.INSIDE:
+                    assert_equal(marks, 0, message)
+                else:
+                    assert_true(35 <= marks <= 65, message)
+
+
+def test_a_line_into_a_hole_is_dashed() raises -> None:
+    # A square with a square hole, and a line from the middle of the hole's
+    # right side into it and back.
+    var loops = Shape(Rectangle((0, 0), 110, 110), fill_rule=FillRule.EVEN_ODD)
+    var hole = Polygon(
+        (40, -40),
+        (40, 0),
+        (-20, 0),
+        (40, 0),
+        (40, 40),
+        (-40, 40),
+        (-40, -40),
+    )
+    for alignment in [StrokeAlign.CENTER, StrokeAlign.OUTSIDE]:
+        var canvas = _canvas()
+        canvas.stroke_alignment(alignment)
+        canvas.stroke_dash(StrokeDash(5, 5))
+        canvas.draw(loops.copy().add(hole))
+        for side in [-1.0, 1.0]:
+            var marks = _marks_along(canvas, Point(34, 0), Point(-20, 0), side)
+            assert_true(35 <= marks <= 65, String(alignment, ": ", marks))
+
+
 def test_a_flat_shape_has_no_inside_to_dash() raises -> None:
     var inside = _dashed_flat(StrokeAlign.INSIDE)
     assert_false(_row_marks(inside, 0.5)[0])
