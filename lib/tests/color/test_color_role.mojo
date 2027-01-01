@@ -113,9 +113,15 @@ def test_a_raised_surface_is_lighter_than_the_surface() raises -> None:
     assert_equal(String(ColorRole.SURFACE_RAISED), "ColorRole.SURFACE_RAISED")
 
 
-def test_a_role_with_no_colour_gets_on_surface() raises -> None:
+def test_every_role_has_a_number_a_name_and_a_colour() raises -> None:
     var scheme = ColorScheme.dark()
-    assert_equal(scheme[ColorRole(99)], scheme.on_surface)
+    var names = List[String]()
+    for i in range(31):
+        var role = ColorRole(i)
+        assert_equal(role.value(), i)
+        assert_false(String(role) in names)
+        names.append(String(role))
+        _ = scheme[role]
 
 
 def test_a_role_takes_an_alpha() raises -> None:

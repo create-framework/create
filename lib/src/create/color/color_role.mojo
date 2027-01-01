@@ -1,5 +1,8 @@
 """`ColorRole`, a colour named by what it is for in a `ColorScheme`."""
 
+from std.reflection import call_location
+
+from create._stop import _stop
 from create.math.number import Number
 from create.math.optional_number import OptionalNumber
 
@@ -33,7 +36,7 @@ struct ColorRole(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     `Color`.
     """
 
-    var value: Int
+    var _value: Int
     var _alpha: Optional[UInt8]
     """The alpha the colour gets, or `None` for the scheme's own."""
 
@@ -69,9 +72,24 @@ struct ColorRole(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     comptime ON_BACKGROUND = ColorRole(29)
     comptime SURFACE_RAISED = ColorRole(30)
 
+    @always_inline
     def __init__(out self, value: Int):
-        self.value = value
+        """The role numbered `value`, from 0 to 30 in the order of the
+        constants, such as to show them all. Any other number stops the
+        program."""
+        if not (0 <= value <= 30):
+            _stop(
+                "ColorRole",
+                String("value must be from 0 to 30, got ", value),
+                call_location(),
+            )
+        self._value = value
         self._alpha = None
+
+    def value(self) -> Int:
+        """The role's number, which `ColorRole(value)` turns back into it,
+        without the alpha it was given."""
+        return self._value
 
     def `with`(self, *, alpha: OptionalNumber = None) -> Self:
         """This role with its colour's alpha changed, from 0 (invisible) to
@@ -103,7 +121,7 @@ struct ColorRole(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         return self.`with`(alpha=OptionalNumber(Float64(opacity) * 255))
 
     def __eq__(self, other: ColorRole) -> Bool:
-        return self.value == other.value and self._alpha == other._alpha
+        return self._value == other._value and self._alpha == other._alpha
 
     def __ne__(self, other: ColorRole) -> Bool:
         return not self == other
@@ -114,67 +132,65 @@ struct ColorRole(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             writer.write(".with(alpha=", self._alpha.value(), ")")
 
     def _write_name[W: Writer](self, mut writer: W):
-        if self.value == 0:
+        if self._value == 0:
             writer.write("ColorRole.PRIMARY")
-        elif self.value == 1:
+        elif self._value == 1:
             writer.write("ColorRole.ON_PRIMARY")
-        elif self.value == 2:
+        elif self._value == 2:
             writer.write("ColorRole.PRIMARY_CONTAINER")
-        elif self.value == 3:
+        elif self._value == 3:
             writer.write("ColorRole.ON_PRIMARY_CONTAINER")
-        elif self.value == 4:
+        elif self._value == 4:
             writer.write("ColorRole.SECONDARY")
-        elif self.value == 5:
+        elif self._value == 5:
             writer.write("ColorRole.ON_SECONDARY")
-        elif self.value == 6:
+        elif self._value == 6:
             writer.write("ColorRole.SECONDARY_CONTAINER")
-        elif self.value == 7:
+        elif self._value == 7:
             writer.write("ColorRole.ON_SECONDARY_CONTAINER")
-        elif self.value == 8:
+        elif self._value == 8:
             writer.write("ColorRole.TERTIARY")
-        elif self.value == 9:
+        elif self._value == 9:
             writer.write("ColorRole.ON_TERTIARY")
-        elif self.value == 10:
+        elif self._value == 10:
             writer.write("ColorRole.TERTIARY_CONTAINER")
-        elif self.value == 11:
+        elif self._value == 11:
             writer.write("ColorRole.ON_TERTIARY_CONTAINER")
-        elif self.value == 12:
+        elif self._value == 12:
             writer.write("ColorRole.ERROR")
-        elif self.value == 13:
+        elif self._value == 13:
             writer.write("ColorRole.ON_ERROR")
-        elif self.value == 14:
+        elif self._value == 14:
             writer.write("ColorRole.ERROR_CONTAINER")
-        elif self.value == 15:
+        elif self._value == 15:
             writer.write("ColorRole.ON_ERROR_CONTAINER")
-        elif self.value == 16:
+        elif self._value == 16:
             writer.write("ColorRole.SURFACE")
-        elif self.value == 17:
+        elif self._value == 17:
             writer.write("ColorRole.SURFACE_DIM")
-        elif self.value == 18:
+        elif self._value == 18:
             writer.write("ColorRole.SURFACE_BRIGHT")
-        elif self.value == 19:
+        elif self._value == 19:
             writer.write("ColorRole.ON_SURFACE")
-        elif self.value == 20:
+        elif self._value == 20:
             writer.write("ColorRole.ON_SURFACE_VARIANT")
-        elif self.value == 21:
+        elif self._value == 21:
             writer.write("ColorRole.SURFACE_CONTAINER_LOWEST")
-        elif self.value == 22:
+        elif self._value == 22:
             writer.write("ColorRole.SURFACE_CONTAINER_LOW")
-        elif self.value == 23:
+        elif self._value == 23:
             writer.write("ColorRole.SURFACE_CONTAINER")
-        elif self.value == 24:
+        elif self._value == 24:
             writer.write("ColorRole.SURFACE_CONTAINER_HIGH")
-        elif self.value == 25:
+        elif self._value == 25:
             writer.write("ColorRole.SURFACE_CONTAINER_HIGHEST")
-        elif self.value == 26:
+        elif self._value == 26:
             writer.write("ColorRole.OUTLINE")
-        elif self.value == 27:
+        elif self._value == 27:
             writer.write("ColorRole.OUTLINE_VARIANT")
-        elif self.value == 28:
+        elif self._value == 28:
             writer.write("ColorRole.BACKGROUND")
-        elif self.value == 29:
+        elif self._value == 29:
             writer.write("ColorRole.ON_BACKGROUND")
-        elif self.value == 30:
-            writer.write("ColorRole.SURFACE_RAISED")
         else:
-            writer.write("ColorRole(", self.value, ")")
+            writer.write("ColorRole.SURFACE_RAISED")

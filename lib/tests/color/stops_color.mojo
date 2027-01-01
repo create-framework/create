@@ -12,3 +12,11 @@ def main() raises:
         _ = Color.hex(0x336699FF)
     elif which == "hex-negative":
         _ = Color.hex(-1)
+    elif which == "blend-mode":
+        print(BlendMode(5))
+    elif which == "blend-mode-negative":
+        print(BlendMode(-1))
+    elif which == "color-role":
+        print(ColorRole(31))
+    elif which == "color-role-negative":
+        print(ColorRole(-1))

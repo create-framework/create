@@ -64,10 +64,6 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 - `ON_BACKGROUND = ColorRole(Int(29))`
 - `SURFACE_RAISED = ColorRole(Int(30))`
 
-## Fields
-
-- `value: Int`
-
 ## Constructors
 
 ```mojo
@@ -75,7 +71,17 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 def __init__(out self, value: Int)
 ```
 
+The role numbered `value`, from 0 to 30 in the order of the constants, such as to show them all. Any other number stops the program.
+
 ## Methods
+
+### `value`
+
+```mojo
+def value(self) -> Int
+```
+
+The role's number, which `ColorRole(value)` turns back into it, without the alpha it was given.
 
 ### `with`
 

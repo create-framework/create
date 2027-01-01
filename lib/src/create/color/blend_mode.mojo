@@ -1,4 +1,7 @@
 from std.math import max, min
+from std.reflection import call_location
+
+from create._stop import _stop
 
 
 struct BlendMode(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
@@ -36,7 +39,7 @@ struct BlendMode(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     ```
     """
 
-    var value: Int
+    var _value: Int
 
     comptime NORMAL = BlendMode(0)
     comptime ADD = BlendMode(1)
@@ -44,14 +47,28 @@ struct BlendMode(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     comptime SUBTRACT = BlendMode(3)
     comptime SCREEN = BlendMode(4)
 
+    @always_inline
     def __init__(out self, value: Int):
-        self.value = value
+        """The mode numbered `value`, from 0 to 4 in the order of the
+        constants, such as to step through them all. Any other number stops
+        the program."""
+        if not (0 <= value <= 4):
+            _stop(
+                "BlendMode",
+                String("value must be from 0 to 4, got ", value),
+                call_location(),
+            )
+        self._value = value
+
+    def value(self) -> Int:
+        """The mode's number, which `BlendMode(value)` turns back into it."""
+        return self._value
 
     def __eq__(self, other: BlendMode) -> Bool:
-        return self.value == other.value
+        return self._value == other._value
 
     def __ne__(self, other: BlendMode) -> Bool:
-        return self.value != other.value
+        return self._value != other._value
 
     def write_to[W: Writer](self, mut writer: W):
         if self == BlendMode.NORMAL:
@@ -62,10 +79,8 @@ struct BlendMode(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             writer.write("BlendMode.MULTIPLY")
         elif self == BlendMode.SUBTRACT:
             writer.write("BlendMode.SUBTRACT")
-        elif self == BlendMode.SCREEN:
-            writer.write("BlendMode.SCREEN")
         else:
-            writer.write("BlendMode(", self.value, ")")
+            writer.write("BlendMode.SCREEN")
 
 
 def _blend_lanes[

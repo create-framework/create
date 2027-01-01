@@ -25,7 +25,8 @@ def _one_pixel(mode: BlendMode, src: Color) raises -> Color:
 def test_blend_mode_writes_its_constant_name() raises -> None:
     assert_equal(String(BlendMode.NORMAL), "BlendMode.NORMAL")
     assert_equal(String(BlendMode.SCREEN), "BlendMode.SCREEN")
-    assert_equal(String(BlendMode(99)), "BlendMode(99)")
+    for i in range(5):
+        assert_equal(BlendMode(i).value(), i)
 
 
 def test_each_mode_composites_an_opaque_source_by_its_formula() raises -> None:

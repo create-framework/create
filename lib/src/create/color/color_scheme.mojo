@@ -339,12 +339,10 @@ struct ColorScheme(Copyable, ImplicitlyCopyable, Movable, Writable):
 
     def __getitem__(self, role: ColorRole) -> Color:
         """The colour this scheme gives `role`: `scheme[ColorRole.PRIMARY]`
-        is `scheme.primary`. A role none of the scheme's colours is named
-        after, such as `ColorRole(99)`, gets `on_surface`, the colour of
-        ordinary text. A role given an alpha, such as
+        is `scheme.primary`. A role given an alpha, such as
         `ColorRole.PRIMARY.with(alpha=128)`, is the colour with that alpha."""
         if role._alpha:
-            var color = self[ColorRole(role.value)]
+            var color = self[ColorRole(role._value)]
             color.alpha = role._alpha.value()
             return color
         if role == ColorRole.PRIMARY:
@@ -407,9 +405,7 @@ struct ColorScheme(Copyable, ImplicitlyCopyable, Movable, Writable):
             return self.outline_variant
         elif role == ColorRole.BACKGROUND:
             return self.background
-        elif role == ColorRole.ON_BACKGROUND:
-            return self.on_background
-        return self.on_surface
+        return self.on_background
 
     def _override(
         mut self,
