@@ -24,9 +24,9 @@ struct _Mapping(Equatable, ImplicitlyCopyable, Movable):
 
 struct Window(Copyable, Movable):
     """The run's window and its settings: the design size and how it maps
-    onto the window, the pixel density, the title, resizing, the window
-    mode, the cursor, and the letterbox colour, and `close()`, which ends the
-    run.
+    onto the window, the pixel density, the title, the size, resizing, the
+    window mode, the cursor, and the letterbox colour; what the user did to
+    it, such as `is_focused()`; and `close()`, which ends the run.
 
     Set a setting with its `set_` method, such as
     `app.window.set_autoscale(Autoscale.EXTEND)`, and read it back with
@@ -75,7 +75,21 @@ struct Window(Copyable, Movable):
     var _cursor_requested: Bool
     var _letterbox_color: Color
     var _closing: Bool
-    """Whether `close` was called: the loop ends the run after the frame."""
+    """Whether the user closed the window or `close` was called: the loop
+    ends the run after the frame."""
+    var _quitting: Bool
+    """Whether `Action.QUIT` was pressed: the next frame is the last, and is
+    `_closing` from its start. The action is acted on after `update`, so the
+    frame it was pressed in can't tell."""
+    var _focused: Bool
+    var _minimized: Bool
+    var _size: Tuple[Int, Int]
+    """The window's size in logical pixels, read at the top of each frame, or
+    the one just asked for."""
+    var _asked_size: Tuple[Int, Int]
+    """What `set_size` last asked for."""
+    var _size_requests: Int
+    """How many times `set_size` was called, so the loop sends each once."""
     var _frame_mapping: _Mapping
     """The mapping settings the frame started with; see `_needs_remap`."""
     var _exposed: Bool
@@ -99,6 +113,12 @@ struct Window(Copyable, Movable):
         self._cursor_requested = False
         self._letterbox_color = Color.BLACK
         self._closing = False
+        self._quitting = False
+        self._focused = True
+        self._minimized = False
+        self._size = (0, 0)
+        self._asked_size = (0, 0)
+        self._size_requests = 0
         self._frame_mapping = _Mapping(Autoscale.FIT, 0, 0, 1.0)
         self._exposed = False
 
@@ -141,6 +161,7 @@ struct Window(Copyable, Movable):
     @always_inline
     def set_design_size(mut self, width: Int, height: Int):
         """Author this program in a fixed world size, scaled to any window.
+        The window keeps its own size: `set_size` changes that.
 
         Overrides the size passed to `run`, so a program can pin its own
         coordinate space no matter how it is launched, including fullscreen,
@@ -155,6 +176,34 @@ struct Window(Copyable, Movable):
         _check_size("Window.set_design_size", width, height, call_location())
         self._design_w = width
         self._design_h = height
+
+    def size(self) -> Tuple[Int, Int]:
+        """The window's width and height in logical pixels, whatever the
+        design size: as the program set it or the user dragged it, or the
+        screen's in full screen. In a headless run, the size in pixels of
+        the window it stands in for."""
+        return self._size
+
+    @always_inline
+    def set_size(mut self, width: Int, height: Int):
+        """Resize the window to `width` by `height` logical pixels, the units
+        the system's display settings measure in.
+
+        The design size stays as it is, and is scaled to the new window as
+        the autoscale says; under `Autoscale.OFF`, the canvas takes the
+        window's size. Works whether or not the user can resize the window.
+
+        Applies from the next frame, like `set_mode`. A window in full screen
+        or maximized takes the size once it is back in a window. A window
+        manager may refuse, such as one that tiles its windows, and `size()`
+        then reads the size the window has. A headless run ignores it.
+
+        A `width` or `height` that isn't more than 0 stops the program.
+        """
+        _check_size("Window.set_size", width, height, call_location())
+        self._size = (width, height)
+        self._asked_size = (width, height)
+        self._size_requests += 1
 
     def autoscale(self) -> Autoscale:
         """How the design size maps onto the window. `FIT` unless set."""
@@ -267,6 +316,32 @@ struct Window(Copyable, Movable):
             self._mode_before_fullscreen = self._window_mode
         self._window_mode = mode
 
+    def toggle_fullscreen(mut self):
+        """Switch to `WindowMode.FULLSCREEN`, or from it back to the mode the
+        window was in before, as F11 does: `WINDOWED`, `MAXIMIZED`, or
+        `BORDERLESS`. A run started in full screen goes to `WINDOWED`.
+        Applies from the next frame, like `set_mode`."""
+        if self._window_mode == WindowMode.FULLSCREEN:
+            var before = self._mode_before_fullscreen
+            self.set_mode(before)
+        else:
+            self.set_mode(WindowMode.FULLSCREEN)
+
+    def is_focused(self) -> Bool:
+        """Whether the window has the keyboard: `False` while the user is in
+        another window, such as to pause a game until they come back.
+
+        A window usually gets the keyboard a few frames after it opens. A
+        headless run always has it."""
+        return self._focused
+
+    def is_minimized(self) -> Bool:
+        """Whether the user has minimised the window. On Linux under Wayland
+        this is always `False`, since the system doesn't tell a program;
+        `is_focused()` is `False` for a minimised window everywhere. A
+        headless run never is."""
+        return self._minimized
+
     def cursor(self) -> Cursor:
         """The mouse cursor over the window: `ARROW` unless set."""
         return self._cursor
@@ -308,9 +383,26 @@ struct Window(Copyable, Movable):
         """
         self._closing = True
 
+    def is_closing(self) -> Bool:
+        """Whether this is the run's last frame, since the user closed the
+        window, `Action.QUIT` was pressed in the frame before, or the program
+        called `close()` in this one: the time to save.
+
+        ```mojo
+        # In `update`:
+        if app.window.is_closing():
+            self.save()
+        ```
+
+        A run that ends another way, at its `frames` limit or with an error,
+        never reads `True`."""
+        return self._closing
+
     def _start_frame(mut self):
-        """Drop last frame's cursor request, and note the settings this frame
-        is mapped by, before its `update`."""
+        """Drop last frame's cursor request, note the settings this frame is
+        mapped by, and whether it is the last, before its `update`."""
+        if self._quitting:
+            self._closing = True
         self._cursor_requested = False
         self._frame_mapping = self._mapping()
 

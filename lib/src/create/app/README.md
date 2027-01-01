@@ -15,13 +15,13 @@ the [user guide](../../../../docs/guide/README.md) covers using it,
 | `headless.mojo`, `_headless_gpu.mojo` | `run_headless`, the same way, and its loops over an owned buffer, CPU and GPU |
 | `_driver.mojo` | `_Driver`, the program's `__init__` and `update` as C callbacks for the library's loops, and the layout of its state in a build for reloading; `_Host[P]`, which keeps the program; `_RunSettings`, the arguments passed across: a `RunSettings`, the title and `run_headless`'s `window_size` |
 | `_step.mojo` | `first_step` (frame 1: `__init__` through the driver, then the frame's body on the same canvas, keeping the style `__init__` left as every frame's starting style and resetting the transforms between them) and `step`, every later frame; both run `_frame`, the frame's body, which reads the actions (`app.input._read_actions`) before `update` and acts on the built-in ones (`app._apply_builtin_actions`: full screen, quit) after it, from every player's map, unless text is being typed or a widget used the key (`app.input._use_keys`); it notes whether `update` drew anything (`Canvas._drew`) in the state's `drew` |
-| `_window_loop.mojo` | Shared by both windowed loops over `NativeWindow`: `_wait_if_idle` (the on-demand wait, before the events), `_ShownFrame` (whether the last image fits the frame), `_has_size` (whether the window has its real size, before frame 1), `_apply_window_dials` (title, resizable, cursor; sent before presenting), `_apply_window_mode` (after presenting), `_finish_frame` (rumble, frame-rate cap, holding a frame that didn't wait for the display to its rate) |
+| `_window_loop.mojo` | Shared by both windowed loops over `NativeWindow`: `_wait_if_idle` (the on-demand wait, before the events), `_ShownFrame` (whether the last image fits the frame), `_has_size` (whether the window has its real size, before frame 1), `_apply_window_dials` (title, resizable, cursor; sent before presenting), `_apply_window_mode` and `_apply_window_size` (after presenting), `_read_window_state` (the focus, whether the window is minimised, and its size, after the events), `_finish_frame` (rumble, frame-rate cap, holding a frame that didn't wait for the display to its rate) |
 | `_reload.mojo`, `_kept_window.mojo`, `_launcher.mojo` | Reloading a program: whether a newer build of it is announced, and going on in its code with the program's state (`_goes_on`); the window one run leaves open for the next; and the loop that runs each build from its library |
 | `_layout.mojo` | `_Layout`, how the types a program's state reaches are laid out, described as the program compiles; `difference` names a type that two builds lay out differently, and `unknown` a field whose type can't be compared |
 | `window_mode.mojo`, `cursor.mojo` | The settings' enums: `WindowMode`, `Cursor` |
 | `_events.mojo` | `apply_events`: the one `Event` fold, into `app.input`, through its per-event methods (`_key_down`, `_mouse_move`, …) and the gamepads' slots |
 | `app.mojo` | The run state the loop owns and the program reads: `App`. Its `window` is `Window`, its `time` is `create.time`'s `Time`, and its `input`, which holds the devices and the input settings, is `create.input`'s `Input` |
-| `window.mojo` | `Window`: the window's settings (design size, autoscale, pixel density, title, resizing, mode, cursor, letterbox colour), `close()`, the cursor request a `UI` makes, the display's measured density, and the frame size it gives, and `_set_viewport`, which maps the design onto a frame |
+| `window.mojo` | `Window`: the window's settings (design size, autoscale, pixel density, title, size, resizing, mode, cursor, letterbox colour), what the user did to it (focus, minimising, closing), `close()`, the cursor request a `UI` makes, the display's measured density, and the frame size it gives, and `_set_viewport`, which maps the design onto a frame |
 
 ## Rules
 
@@ -69,6 +69,18 @@ is sent with frame 1. Title, resizability, cursor, pointer lock, and text input 
 presenting, so they show with their frame; the mode goes after, since the frame just presented was
 laid out for the old size. `set_mode` in `_platform` leaves the current mode before entering the
 next; restore and maximize are requests a window manager may refuse, so they never raise.
+
+**A window size is sent once for each `set_size`,** by comparing the count of calls against
+`_AppliedWindow`'s, rather than when the size differs: the user can resize the window too, and the
+program can then ask for the same size again. It goes after the mode, so a program that leaves full
+screen and sets a size in one frame gets both. SDL ignores a size asked of a fullscreen or maximized
+window, whoever made it so, so `_apply_window_size` keeps the request until `is_size_fixed()` is
+false. `app.window.size()` is read from the window after every frame's events.
+
+**The run's last frame can tell that it is the last.** `apply_events` sets `app.window._closing` on
+SDL's quit event, before `update`. `Action.QUIT` is acted on only after `update`, since a widget may
+use the key there, so it sets `_quitting`, and `Window._start_frame` makes the next frame the
+closing one. `_wait_if_idle` doesn't wait before it.
 
 **Cursors** map from `Cursor` to `_platform`'s `SYSTEM_CURSOR_*` ids in `_system_cursor`, so no SDL
 name reaches `app`. `HIDDEN` is `show_cursor(False)` and sets no shape; leaving it shows the cursor

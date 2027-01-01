@@ -13,9 +13,11 @@ from ._window_loop import (
     _AppliedWindow,
     _apply_window_dials,
     _apply_window_mode,
+    _apply_window_size,
     _FramePacer,
     _finish_frame,
     _has_size,
+    _read_window_state,
     _ShownFrame,
     _wait_if_idle,
 )
@@ -71,6 +73,7 @@ def _wait_for_dimensions(
     ):
         _ = win.events()
         _ = _update_dimensions(win, state, app)
+    _read_window_state(win, app)
 
 
 def _process_events(
@@ -143,6 +146,7 @@ def _run_loop(
         # permanent ghost in a program that never clears. A density set with
         # `set_pixel_density` in the last `update` reaches the buffer here too.
         _ = _update_dimensions(win, state, app)
+        _read_window_state(win, app)
         var frame_start = win.ticks()
         app._advance_frame(frame_start, waited)
         # New code can draw something else, so the last image doesn't stand.
@@ -170,6 +174,7 @@ def _run_loop(
             _present(win, state)
             shown = _ShownFrame(state._view)
         settling = _apply_window_mode(win, applied, app)
+        settling += _apply_window_size(win, applied, app)
         _finish_frame(win, app, pacer, unpaced=kept)
     # A recording still running when the window closes gets its last frame
     # and its trailer, so the file is complete.
@@ -500,5 +505,6 @@ def _run_in(
     _present(win, state)
     # The clock starts in the loop, so a wait here never reaches a delta.
     _ = _apply_window_mode(win, applied, app)
+    _ = _apply_window_size(win, applied, app)
     _run_loop(driver, win, state^, app, applied^, settings.frames)
     kept.note_mode(app.window)

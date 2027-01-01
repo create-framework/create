@@ -41,6 +41,17 @@ def test_design_size_must_be_more_than_0() raises:
     )
 
 
+def test_window_size_must_be_more_than_0() raises:
+    assert_stops(
+        "stops_app.mojo",
+        "window-size",
+        (
+            "Window.set_size: width and height must be more than 0, got"
+            " width=640, height=0"
+        ),
+    )
+
+
 def test_run_needs_a_design_size() raises:
     assert_stops(
         "stops_app.mojo",

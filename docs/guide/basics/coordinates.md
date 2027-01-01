@@ -222,9 +222,10 @@ camera included (see [Mouse](../interaction/mouse.md#what-is-under-the-pointer))
 Windows come in every size, but a program is written for one: the **design size**, the `width` and
 `height` passed to `run` (or set later with `app.window.set_design_size(width, height)`). It is
 measured in **units**, not pixels. Create scales the design to fit the actual window, so a program
-written for 1280 by 720 units looks the same in a small window, a large one, or full screen. How it
-fits a window of a different shape is the **autoscale** mode, set with `run(..., autoscale=)`, or
-later with `app.window.set_autoscale(autoscale)`:
+written for 1280 by 720 units looks the same in a small window, a large one, or full screen. Setting
+the design size later doesn't resize the window, which `app.window.set_size` does (see [The
+window](programs.md#the-window)). How it fits a window of a different shape is the **autoscale**
+mode, set with `run(..., autoscale=)`, or later with `app.window.set_autoscale(autoscale)`:
 
 | Mode | Effect |
 |---|---|

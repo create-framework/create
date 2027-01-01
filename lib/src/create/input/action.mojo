@@ -30,11 +30,12 @@ struct Action(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     being typed or a `UI` used the key."""
 
     comptime QUIT = Action("quit")
-    """Quits the run, as `app.window.close()` does. Bound to nothing until the
+    """Quits the run, as closing the window does. Bound to nothing until the
     program binds it, such as to Escape:
     `app.input.bind(Action.QUIT, Key.ESCAPE)`. The run acts on it
     from any player's actions after `update` returns, unless text is being
-    typed or a `UI` used the key."""
+    typed or a `UI` used the key. One more frame then runs, the last, in
+    which `app.window.is_closing()` is `True`."""
 
     comptime UI_UP = Action("ui_up")
     """Moves a `UI`'s focus up, or steps the focused widget up, as a

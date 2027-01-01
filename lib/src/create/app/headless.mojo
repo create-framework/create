@@ -208,6 +208,7 @@ def _run_headless(
     app.window.set_autoscale(autoscale)
     # Before `__init__`, from the arguments, as in the windowed loops.
     app.window._set_viewport(state, pw, ph)
+    app.window._size = (pw, ph)
     first_step(driver, app, state)
     state._backend[].present(mem.surface(), state._view.scale)
     var now = 0
@@ -225,6 +226,7 @@ def _run_headless(
         # Re-derived every frame, as the windowed loops do, so a dial turned
         # in `__init__` or a previous `update` reaches this one.
         app.window._set_viewport(state, pw, ph)
+        app.window._size = (pw, ph)
         # This frame's presses, releases, and typed text start empty, as
         # apply_events starts them in the windowed loops: there are no events
         # here, but a program may feed the app's devices itself.

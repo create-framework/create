@@ -29,6 +29,8 @@ def main() raises:
         app.time.set_max_frame_rate(-5)
     elif which == "design-size":
         app.window.set_design_size(0, -10)
+    elif which == "window-size":
+        app.window.set_size(640, 0)
     elif which == "run-size":
         run[Blank]("Blank", width=0)
     elif which == "run-settings-size":

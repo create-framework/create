@@ -66,6 +66,8 @@ def apply_events(
     for event in events:
         if event.isa[Quit]():
             quit = True
+            # Before `update`, so the run's last frame can read it.
+            app.window._closing = True
         elif event.isa[Exposed]():
             app.window._exposed = True
         elif event.isa[KeyDown]():

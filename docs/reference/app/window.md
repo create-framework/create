@@ -4,7 +4,7 @@
 struct Window
 ```
 
-The run's window and its settings: the design size and how it maps onto the window, the pixel density, the title, resizing, the window mode, the cursor, and the letterbox colour, and `close()`, which ends the run.
+The run's window and its settings: the design size and how it maps onto the window, the pixel density, the title, the size, resizing, the window mode, the cursor, and the letterbox colour; what the user did to it, such as `is_focused()`; and `close()`, which ends the run.
 
 Set a setting with its `set_` method, such as
 `app.window.set_autoscale(Autoscale.EXTEND)`, and read it back with
@@ -79,7 +79,7 @@ The width and height the program is authored in: the size passed to `run` unless
 def set_design_size(mut self, width: Int, height: Int)
 ```
 
-Author this program in a fixed world size, scaled to any window.
+Author this program in a fixed world size, scaled to any window. The window keeps its own size: `set_size` changes that.
 
 Overrides the size passed to `run`, so a program can pin its own
 coordinate space no matter how it is launched, including fullscreen,
@@ -88,6 +88,33 @@ where the window size is the display's rather than the caller's.
 Takes effect on the next frame. The frame being rendered keeps the
 mapping it was built with. `run`'s `width` and `height` are the
 size frame 1 is drawn at.
+
+A `width` or `height` that isn't more than 0 stops the program.
+
+### `size`
+
+```mojo
+def size(self) -> Tuple[Int, Int]
+```
+
+The window's width and height in logical pixels, whatever the design size: as the program set it or the user dragged it, or the screen's in full screen. In a headless run, the size in pixels of the window it stands in for.
+
+### `set_size`
+
+```mojo
+def set_size(mut self, width: Int, height: Int)
+```
+
+Resize the window to `width` by `height` logical pixels, the units the system's display settings measure in.
+
+The design size stays as it is, and is scaled to the new window as
+the autoscale says; under `Autoscale.OFF`, the canvas takes the
+window's size. Works whether or not the user can resize the window.
+
+Applies from the next frame, like `set_mode`. A window in full screen
+or maximized takes the size once it is back in a window. A window
+manager may refuse, such as one that tiles its windows, and `size()`
+then reads the size the window has. A headless run ignores it.
 
 A `width` or `height` that isn't more than 0 stops the program.
 
@@ -222,6 +249,33 @@ manager can take a frame or two longer ("The window's size" in
 docs/guide/basics/programs.md). A window manager may refuse to
 maximize; a headless run ignores it.
 
+### `toggle_fullscreen`
+
+```mojo
+def toggle_fullscreen(mut self)
+```
+
+Switch to `WindowMode.FULLSCREEN`, or from it back to the mode the window was in before, as F11 does: `WINDOWED`, `MAXIMIZED`, or `BORDERLESS`. A run started in full screen goes to `WINDOWED`. Applies from the next frame, like `set_mode`.
+
+### `is_focused`
+
+```mojo
+def is_focused(self) -> Bool
+```
+
+Whether the window has the keyboard: `False` while the user is in another window, such as to pause a game until they come back.
+
+A window usually gets the keyboard a few frames after it opens. A
+headless run always has it.
+
+### `is_minimized`
+
+```mojo
+def is_minimized(self) -> Bool
+```
+
+Whether the user has minimised the window. On Linux under Wayland this is always `False`, since the system doesn't tell a program; `is_focused()` is `False` for a minimised window everywhere. A headless run never is.
+
 ### `cursor`
 
 ```mojo
@@ -277,3 +331,20 @@ End the run after the current frame, as closing the window does.
 Ends a headless run too. The run unwinds normally, so the window
 closes cleanly and the program's destructors run, unlike
 `std.sys.exit`, which aborts the process.
+
+### `is_closing`
+
+```mojo
+def is_closing(self) -> Bool
+```
+
+Whether this is the run's last frame, since the user closed the window, `Action.QUIT` was pressed in the frame before, or the program called `close()` in this one: the time to save.
+
+```mojo
+# In `update`:
+if app.window.is_closing():
+    self.save()
+```
+
+A run that ends another way, at its `frames` limit or with an error,
+never reads `True`.

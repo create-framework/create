@@ -402,10 +402,10 @@ Each setting takes effect at one of three points:
 - The [canvas settings](../drawing/canvas.md#settings-that-outlive-the-frame), window title,
   resizability, cursor, letterbox colour, mouse lock, and text input apply in the frame they are set
   in.
-- Design size, autoscale, pixel density, and window mode change the next frame's size or shape. A
-  change to the time scale or pause also applies from the next frame, since the current frame
-  already has its `delta`. Some desktops take an extra frame to report the new size after a change
-  of window mode.
+- Design size, autoscale, pixel density, window mode, and window size change the next frame's size
+  or shape. A change to the time scale or pause also applies from the next frame, since the current
+  frame already has its `delta`. Some desktops take an extra frame to report the new size after a
+  change of window mode or size.
 - The frame-rate cap, the frame mode, `request_frame()`, `close()`, and `rumble()` take effect when
   `update` returns.
 
@@ -430,7 +430,8 @@ to fill it as the [autoscale](coordinates.md#design-size-and-autoscale) mode say
 applies from the next frame, since the frame being drawn was laid out for the window as it is.
 
 **F11 switches full screen in every program.** F11, or Alt+Enter, takes the window to `FULLSCREEN`,
-and pressing it again returns it to the mode it was in. It is a built-in
+and pressing it again returns it to the mode it was in. `app.window.toggle_fullscreen()` does the
+same from the program, such as for a button in a settings menu. The key is a built-in
 [action](../interaction/actions.md#built-in-actions), `Action.FULLSCREEN`, so a program can bind it
 to another key, or unbind it:
 
@@ -444,6 +445,35 @@ app.input.bind(Action.FULLSCREEN, Key.F12)
 being played, and `app.window.disable_resizing()` stops the player from dragging the window's edges
 to resize it. Both show from the frame they are set in, and cost nothing to set every frame, since
 the window is only told when they change.
+
+**The window's size is its own, apart from the design's.** `app.window.set_size(width, height)`
+resizes the window, in the [logical pixels](coordinates.md#pixel-density) the system's display
+settings measure in, and `app.window.size()` reads its size, whether the program set it or the
+player dragged it. The design is scaled to the new size, so this makes everything twice as large:
+
+```mojo
+# In `update`, in a program with a design size of 320 by 180:
+if app.input.just_pressed(Key.F2):
+    app.window.set_size(640, 360)
+```
+
+A window in full screen or maximized takes the size once it is back in a window, and a desktop that
+tiles its windows may refuse it. `app.window.set_design_size` leaves the window as it is, and
+changes how much of the world fits in it.
+
+**`app.window.is_focused()` says whether the window has the keyboard,** so a game can pause while
+the player is in another window:
+
+```mojo
+# In `update`:
+if not app.window.is_focused():
+    self.paused = True
+```
+
+A window usually gets the keyboard a few frames after it opens. `app.window.is_minimized()` says
+whether the player has minimised the window, except on Linux under Wayland, where the system doesn't
+tell a program and it is always `False`. A minimised window never has the keyboard, so
+`is_focused()` covers it on every system.
 
 **Ending the run.** The run ends in two ways: when the player closes the window, and when the
 program calls `app.window.close()`, once the current `update` returns. Escape is an ordinary key,
@@ -466,6 +496,16 @@ if app.input.just_pressed(Key.ESCAPE):
     self.paused = not self.paused
 if self.paused and self.quit_button.contains(app.input.mouse_position) and app.input.just_pressed(Mouse.LEFT):
     app.window.close()
+```
+
+**Save in the last frame.** `app.window.is_closing()` is `True` in the last `update` of a run that
+the player ended, by closing the window or with `Action.QUIT`, and after the program's own call of
+`close()`:
+
+```mojo
+# At the end of `update`:
+if app.window.is_closing():
+    self.save()
 ```
 
 When the run ends, `run` returns, a recording still running is finished and saved, and `main`

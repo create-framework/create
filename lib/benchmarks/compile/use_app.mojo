@@ -18,6 +18,8 @@ struct Settings(Program):
         app.window.set_design_size(800, 600)
         app.window.set_autoscale(Autoscale.EXTEND)
         app.window.set_mode(WindowMode.BORDERLESS)
+        app.window.toggle_fullscreen()
+        app.window.set_size(640, 480)
         app.window.disable_resizing()
         app.window.set_resizable(True)
         app.window.set_cursor(Cursor.HAND)
@@ -39,6 +41,10 @@ struct Settings(Program):
         print(
             app.window.mode(),
             app.window.is_resizable(),
+            app.window.size()[0],
+            app.window.is_focused(),
+            app.window.is_minimized(),
+            app.window.is_closing(),
             app.window.cursor(),
         )
         print(app.window.letterbox_color())

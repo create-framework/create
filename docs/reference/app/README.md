@@ -7,7 +7,7 @@ The run: the `Program` trait, `run`, and `run_headless`, the run's state (`App` 
 | Type | Description |
 |---|---|
 | [`App`](app.md) | The run's state: everything that outlives a frame, in three groups. |
-| [`Window`](window.md) | The run's window and its settings: the design size and how it maps onto the window, the pixel density, the title, resizing, the window mode, the cursor, and the letterbox colour, and `close()`, which ends the run. |
+| [`Window`](window.md) | The run's window and its settings: the design size and how it maps onto the window, the pixel density, the title, the size, resizing, the window mode, the cursor, and the letterbox colour; what the user did to it, such as `is_focused()`; and `close()`, which ends the run. |
 | [`WindowMode`](windowmode.md) | How the window presents itself: `run`'s `mode`, and read with `app.window.mode()`. |
 | [`Cursor`](cursor.md) | The mouse cursor over the window: read with `app.window.cursor()`. |
 | [`RunSettings`](runsettings.md) | A run's settings as a value: what `run` is given. |

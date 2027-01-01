@@ -43,8 +43,10 @@ comptime SDL_INIT_GAMEPAD: UInt32 = 0x00002000
 comptime SDL_WINDOW_FULLSCREEN: UInt64 = 0x0000000000000001
 comptime SDL_WINDOW_BORDERLESS: UInt64 = 0x0000000000000010
 comptime SDL_WINDOW_RESIZABLE: UInt64 = 0x0000000000000020
+comptime SDL_WINDOW_MINIMIZED: UInt64 = 0x0000000000000040
 comptime SDL_WINDOW_MAXIMIZED: UInt64 = 0x0000000000000080
 comptime SDL_WINDOW_HIDDEN: UInt64 = 0x0000000000000008
+comptime SDL_WINDOW_INPUT_FOCUS: UInt64 = 0x0000000000000200
 comptime SDL_WINDOW_HIGH_PIXEL_DENSITY: UInt64 = 0x0000000000002000
 
 comptime SDL_EVENT_QUIT: UInt32 = 0x100
@@ -378,6 +380,17 @@ struct SDL(Movable):
         `set_window_size` does nothing."""
         var flags = self.lib.call["SDL_GetWindowFlags", UInt64](window)
         return (flags & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MAXIMIZED)) != 0
+
+    def is_window_focused(self, window: Int) -> Bool:
+        """Whether the keyboard types into `window`."""
+        var flags = self.lib.call["SDL_GetWindowFlags", UInt64](window)
+        return (flags & SDL_WINDOW_INPUT_FOCUS) != 0
+
+    def is_window_minimized(self, window: Int) -> Bool:
+        """Whether `window` is minimised. Wayland doesn't tell a program, so
+        there it never is."""
+        var flags = self.lib.call["SDL_GetWindowFlags", UInt64](window)
+        return (flags & SDL_WINDOW_MINIMIZED) != 0
 
     def is_window_borderless(self, window: Int) -> Bool:
         """Whether `window` was asked to have no title bar."""
