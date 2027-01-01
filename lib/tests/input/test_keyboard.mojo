@@ -687,5 +687,111 @@ def test_a_keyboard_event_prints_what_happened() raises -> None:
     )
 
 
+# AZERTY's keys here: `Key.W` is labelled Z, `Key.A` Q, and `Key.SEMICOLON` M.
+
+
+def test_a_key_is_found_by_its_label() raises -> None:
+    var app = App()
+    _ = apply_events([KeyDown(Key.W.value, keycode=ord("z"))], Viewport(), app)
+    assert_true(app.input.is_pressed(Key.Z, by_label=True))
+    assert_true(app.input.just_pressed(Key.Z, by_label=True))
+    assert_true(app.input.just_typed(Key.Z, by_label=True))
+    assert_false(app.input.is_pressed(Key.W, by_label=True))
+    assert_true(app.input.is_pressed(Key.W))
+    assert_false(app.input.is_pressed(Key.Z))
+
+    _ = apply_events([KeyDown(Key.W.value, keycode=ord("z"))], Viewport(), app)
+    assert_false(app.input.just_pressed(Key.Z, by_label=True))
+    assert_true(app.input.just_typed(Key.Z, by_label=True))
+
+    _ = apply_events([KeyUp(Key.W.value)], Viewport(), app)
+    assert_false(app.input.is_pressed(Key.Z, by_label=True))
+    assert_true(app.input.just_released(Key.Z, by_label=True))
+    assert_false(app.input.just_typed(Key.Z, by_label=True))
+
+
+def test_an_event_is_found_by_its_label() raises -> None:
+    var app = App()
+    var events: List[Event] = [
+        KeyDown(Key.W.value, keycode=ord("z")),
+        KeyDown(Key.W.value, keycode=ord("z")),
+        KeyUp(Key.W.value),
+    ]
+    _ = apply_events(events, Viewport(), app)
+    ref log = app.input.keyboard_events()
+    assert_true(log[0].is_press(Key.Z, by_label=True))
+    assert_false(log[0].is_press(Key.W, by_label=True))
+    assert_true(log[0].is_press(Key.W))
+    assert_true(log[1].is_repeat(Key.Z, by_label=True))
+    assert_true(log[2].is_release(Key.Z, by_label=True))
+
+
+def test_the_key_a_label_names() raises -> None:
+    assert_equal(Key.SEMICOLON._labelled(ord("m")), Key.M)
+    assert_equal(Key.ONE._labelled(ord("1")), Key.ONE)
+    assert_equal(Key.M._labelled(ord(",")), Key.COMMA)
+    # No label from SDL: the key's place on a US keyboard.
+    assert_equal(Key.Q._labelled(0), Key.Q)
+    # A character no US key is labelled with, `ö`, is no key.
+    assert_equal(Key.SEMICOLON._labelled(0xF6), Key.NONE)
+    # Delete's keycode is a control character, and F1's is above every one.
+    assert_equal(Key.DELETE._labelled(127), Key.DELETE)
+    assert_equal(Key.F1._labelled(0x4000003A), Key.F1)
+    # R remapped to Escape, F13, or Space is not labelled R.
+    assert_equal(Key.R._labelled(27), Key.NONE)
+    assert_equal(Key.R._labelled(0x40000068), Key.NONE)
+    assert_equal(Key.R._labelled(ord(" ")), Key.NONE)
+
+
+def test_a_key_without_a_character_is_the_same_by_its_label() raises -> None:
+    var app = App()
+    for key in [Key.UP, Key.F1, Key.SPACE, Key.NUMPAD_ONE, Key.LEFT_SHIFT]:
+        app._new_input_frame()
+        app.input._key_down(key)
+        assert_true(app.input.just_pressed(key, by_label=True))
+        assert_true(app.input.keyboard_events()[0].is_press(key, by_label=True))
+    assert_true(app.input.is_pressed(Key.SHIFT, by_label=True))
+    assert_false(app.input.is_pressed(Key.NONE, by_label=True))
+
+
+def test_a_held_key_keeps_its_label() raises -> None:
+    # The layout changes from AZERTY to QWERTY while the key is held.
+    var app = App()
+    app.input._key_down(Key.W, ord("z"))
+    app._new_input_frame()
+    app.input._key_down(Key.W, ord("w"))
+    assert_true(app.input.is_pressed(Key.Z, by_label=True))
+    assert_false(app.input.is_pressed(Key.W, by_label=True))
+    assert_true(app.input.just_typed(Key.Z, by_label=True))
+    app._new_input_frame()
+    app.input._key_up(Key.W)
+    assert_true(app.input.just_released(Key.Z, by_label=True))
+
+
+def test_two_keys_with_one_label_read_as_one() raises -> None:
+    var app = App()
+    app.input._key_down(Key.BACKSLASH, ord("\\"))
+    app._new_input_frame()
+    app.input._key_down(Key.NON_US_BACKSLASH, ord("\\"))
+    assert_false(app.input.just_pressed(Key.BACKSLASH, by_label=True))
+    app._new_input_frame()
+    app.input._key_up(Key.BACKSLASH)
+    assert_true(app.input.is_pressed(Key.BACKSLASH, by_label=True))
+    assert_false(app.input.just_released(Key.BACKSLASH, by_label=True))
+    app._new_input_frame()
+    app.input._key_up(Key.NON_US_BACKSLASH)
+    assert_true(app.input.just_released(Key.BACKSLASH, by_label=True))
+
+
+def test_focus_lost_releases_a_key_by_its_label() raises -> None:
+    var app = App()
+    app.input._key_down(Key.W, ord("z"))
+    _ = apply_events([FocusLost()], Viewport(), app)
+    assert_false(app.input.is_pressed(Key.Z, by_label=True))
+    assert_true(app.input.just_released(Key.Z, by_label=True))
+    ref log = app.input.keyboard_events()
+    assert_true(log[0].is_release(Key.Z, by_label=True))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

@@ -5,9 +5,13 @@ struct Key(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     **Positional.** Each constant names a key by where it sits on a US
     layout, whatever the layout prints on it: `Key.W` is the key above `S`,
     which an AZERTY keyboard labels Z, so WASD movement lands under the same
-    fingers on every keyboard. Characters are what the layout makes of those
-    keys, and come from `app.input.typed_text`, never from a `Key`. So read
-    keys for controls, and text for what the user typed.
+    fingers on every keyboard. To ask for the key labelled Z instead, as a
+    shortcut does, pass `by_label=True` with the key:
+    `app.input.just_pressed(Key.Z, by_label=True)`.
+
+    Characters are what the layout makes of those keys, and come from
+    `app.input.typed_text`, never from a `Key`. So read keys for controls,
+    and text for what the user typed.
 
     `from_name` maps a key's name (`"up"`, `"page_up"`, `"a"`) to it, for a
     binding read from a file; a misspelled constant fails to compile, where
@@ -210,13 +214,7 @@ struct Key(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             if upper == entry[1]:
                 return entry[0]
         if name.byte_length() == 1:
-            var character = Int(name.lower().as_bytes()[0])
-            if ord("1") <= character <= ord("9"):
-                return Key(Key.ONE.value + character - ord("1"))
-            comptime for i in range(len(_CHARACTER_KEYS)):
-                comptime entry = _CHARACTER_KEYS[i]
-                if character == entry[0]:
-                    return entry[1]
+            return _character_key(Int(name.lower().as_bytes()[0]))
         return None
 
     def _either_side(self) -> Key:
@@ -236,6 +234,38 @@ struct Key(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         """Whether `pressed`, a key SDL sent, is this one: either side, for
         an either-side modifier."""
         return self == pressed or self == pressed._either_side()
+
+    def _has_label(self) -> Bool:
+        """Whether a US layout labels this key with a character, so that
+        another layout can put that label on another key. Any other key,
+        such as `UP`, is the same key by its label as by its position."""
+        return (
+            Key.A.value <= self.value <= Key.ZERO.value
+            or Key.MINUS.value <= self.value <= Key.BACKSLASH.value
+            or Key.SEMICOLON.value <= self.value <= Key.SLASH.value
+        )
+
+    def _labelled(self, keycode: Int) -> Key:
+        """The key whose US label is the one this key has on the user's
+        layout, which SDL gives as `keycode`: the character the key types
+        unshifted. On AZERTY, `Key.Q` is labelled `Key.A`.
+
+        This key itself where SDL gave no keycode (0), or where neither the
+        layout nor a US one labels it with a character, such as `UP`. `NONE`
+        for a label no US key has, such as `é`, and for a key with a US
+        label that the layout makes one without a character, such as `R`
+        remapped to Escape."""
+        if keycode == 0:
+            return self
+        if (
+            keycode <= ord(" ")
+            or keycode == _DELETE_KEYCODE
+            or keycode > _LAST_CHARACTER
+        ):
+            return Key.NONE if self._has_label() else self
+        if ord("a") <= keycode <= ord("z"):
+            return Key(Key.A.value + keycode - ord("a"))
+        return _character_key(keycode).or_else(Key.NONE)
 
 
 # Every `Key` constant with its name, for printing and `from_name`.
@@ -384,6 +414,24 @@ comptime _CHARACTER_KEYS = [
     (ord("/"), Key.SLASH),
     (ord("0"), Key.ZERO),
 ]
+
+# SDL's keycodes are the characters keys type, as code points, apart from
+# Delete's, which is a control character, and those above every code point,
+# which name keys that type nothing.
+comptime _DELETE_KEYCODE = 127
+comptime _LAST_CHARACTER = 0x10FFFF
+
+
+def _character_key(character: Int) -> Optional[Key]:
+    """The key that types `character`, a code point that isn't a letter,
+    unshifted on a US layout."""
+    if ord("1") <= character <= ord("9"):
+        return Key(Key.ONE.value + character - ord("1"))
+    comptime for i in range(len(_CHARACTER_KEYS)):
+        comptime entry = _CHARACTER_KEYS[i]
+        if character == entry[0]:
+            return entry[1]
+    return None
 
 
 struct _KeySet(Copyable, Movable):

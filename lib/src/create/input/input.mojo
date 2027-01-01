@@ -158,9 +158,12 @@ struct Input(Copyable, Movable):
 
     # Presses: a key, a mouse button, a gamepad button, or an action.
 
-    def is_pressed(self, key: Key) -> Bool:
-        """Whether `key` is held right now: true every frame it stays down."""
-        return self._keyboard.is_pressed(key)
+    def is_pressed(self, key: Key, *, by_label: Bool = False) -> Bool:
+        """Whether `key` is held right now: true every frame it stays down.
+
+        With `by_label`, `key` is the key with that label on the user's
+        keyboard, rather than the one in its place on a US keyboard."""
+        return self._keyboard.is_pressed(key, by_label=by_label)
 
     def is_pressed(self, button: Mouse) -> Bool:
         """Whether the mouse's `button` is held right now."""
@@ -184,9 +187,12 @@ struct Input(Copyable, Movable):
         var at = call_location()
         return self._map(player, subject, at)._buttons(action, subject, at).held
 
-    def just_pressed(self, key: Key) -> Bool:
-        """Whether `key` went down this frame: true once per press."""
-        return self._keyboard.just_pressed(key)
+    def just_pressed(self, key: Key, *, by_label: Bool = False) -> Bool:
+        """Whether `key` went down this frame: true once per press.
+
+        With `by_label`, `key` is the key with that label on the user's
+        keyboard, rather than the one in its place on a US keyboard."""
+        return self._keyboard.just_pressed(key, by_label=by_label)
 
     def just_pressed(self, button: Mouse) -> Bool:
         """Whether the mouse's `button` went down this frame: true once per
@@ -215,9 +221,12 @@ struct Input(Copyable, Movable):
             .just_pressed
         )
 
-    def just_released(self, key: Key) -> Bool:
-        """Whether `key` came up this frame: true once per release."""
-        return self._keyboard.just_released(key)
+    def just_released(self, key: Key, *, by_label: Bool = False) -> Bool:
+        """Whether `key` came up this frame: true once per release.
+
+        With `by_label`, `key` is the key with that label on the user's
+        keyboard, rather than the one in its place on a US keyboard."""
+        return self._keyboard.just_released(key, by_label=by_label)
 
     def just_released(self, button: Mouse) -> Bool:
         """Whether the mouse's `button` came up this frame: true once."""
@@ -244,11 +253,14 @@ struct Input(Copyable, Movable):
             .just_released
         )
 
-    def just_typed(self, key: Key) -> Bool:
+    def just_typed(self, key: Key, *, by_label: Bool = False) -> Bool:
         """Whether `key` went down or auto-repeated this frame: true once
         per press, then at the system's repeat rate while held, so an
-        editing key such as Backspace keeps acting."""
-        return self._keyboard.just_typed(key)
+        editing key such as Backspace keeps acting.
+
+        With `by_label`, `key` is the key with that label on the user's
+        keyboard, rather than the one in its place on a US keyboard."""
+        return self._keyboard.just_typed(key, by_label=by_label)
 
     # The devices' event logs.
 
@@ -795,11 +807,12 @@ struct Input(Copyable, Movable):
 
     # Internal: folding the window's events in.
 
-    def _key_down(mut self, key: Key, label: Int = 0, time: Float64 = 0.0):
-        """A key went down, or auto-repeated if it is held already."""
+    def _key_down(mut self, key: Key, keycode: Int = 0, time: Float64 = 0.0):
+        """A key went down, or auto-repeated if it is held already. `keycode`
+        is SDL's for it, the label it has on the user's layout, or 0."""
         if key != Key.NONE and not self._keyboard.is_pressed(key):
             self.keyboard_key = key
-        self._keyboard._key_down(key, label, time)
+        self._keyboard._key_down(key, keycode, time)
 
     def _key_up(mut self, key: Key, time: Float64 = 0.0):
         self._keyboard._key_up(key, time)

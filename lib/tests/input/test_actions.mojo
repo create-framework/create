@@ -581,5 +581,90 @@ def test_printing() raises:
     assert_equal(String(GamepadAxis.LEFT_Y), "GamepadAxis.LEFT_Y")
 
 
+def test_a_shortcut_follows_the_label() raises:
+    var app = App()
+    app.input.bind("undo", Binding(Key.Z, ctrl=True, by_label=True))
+    _next_frame(app)
+    app.input._key_down(Key.LEFT_CTRL)
+    app.input._key_down(Key.Z, ord("w"))  # AZERTY: labelled W
+    _read(app)
+    assert_false(app.input.is_pressed("undo"))
+
+    _next_frame(app)
+    app.input._key_down(Key.W, ord("z"))
+    _read(app)
+    assert_true(app.input.just_pressed("undo"))
+
+    _next_frame(app)
+    app.input._key_up(Key.W)
+    _read(app)
+    assert_true(app.input.just_released("undo"))
+
+
+def test_a_shortcut_by_label_wins_over_the_same_key_by_position() raises:
+    var app = App()
+    app.input.bind("undo", Binding(Key.Z, ctrl=True, by_label=True))
+    app.input.bind("forward", Key.W)
+    app.input.bind("zoom", Key.Z)
+    _next_frame(app)
+    app.input._key_down(Key.LEFT_CTRL)
+    app.input._key_down(Key.W, ord("z"))  # AZERTY: labelled Z
+    _read(app)
+    assert_true(app.input.is_pressed("undo"))
+    assert_false(app.input.is_pressed("forward"))
+
+    # Another key, whose place is Z's, is still its own.
+    _next_frame(app)
+    app.input._key_down(Key.Z, ord("w"))
+    _read(app)
+    assert_true(app.input.is_pressed("zoom"))
+    assert_true(app.input.is_pressed("undo"))
+
+
+def test_a_shortcut_by_label_tapped_within_one_frame_wins() raises:
+    var app = App()
+    app.input.bind("undo", Binding(Key.Z, ctrl=True, by_label=True))
+    app.input.bind("forward", Key.W)
+    _next_frame(app)
+    app.input._key_down(Key.LEFT_CTRL)
+    app.input._key_down(Key.W, ord("z"))
+    app.input._key_up(Key.W)
+    app.input._key_up(Key.LEFT_CTRL)
+    _read(app)
+    assert_true(app.input.just_pressed("undo"))
+    assert_true(app.input.just_released("undo"))
+    assert_false(app.input.just_pressed("forward"))
+
+
+def test_an_event_presses_a_shortcut_by_its_label() raises:
+    # What a `UI` reads from the event log.
+    var app = App()
+    app.input.bind(Action.UI_DOWN, Binding(Key.Z, ctrl=True, by_label=True))
+    app.input.bind(Action.UI_UP, Key.W)
+    app.input._key_down(Key.LEFT_CTRL)
+    app.input._key_down(Key.W, ord("z"))  # AZERTY: labelled Z
+    app.input._key_down(Key.W, ord("z"))  # repeats
+    app.input._key_down(Key.Z, ord("w"))
+    ref actions = app.input._actions[0]
+    ref log = app.input.keyboard_events()
+    for i in range(1, 3):
+        assert_true(actions._pressed_by(Action.UI_DOWN, log[i]))
+        # Ctrl+Z needs more modifiers, and is the same key.
+        assert_false(actions._pressed_by(Action.UI_UP, log[i]))
+    assert_false(actions._pressed_by(Action.UI_DOWN, log[3]))
+
+
+def test_by_label_is_part_of_a_binding() raises:
+    var by_label = Binding(Key.Z, by_label=True)
+    assert_true(by_label != Binding(Key.Z))
+    assert_equal(String(by_label), "Binding(Key.Z, by_label=True)")
+    assert_equal(
+        String(Binding(Key.Z, ctrl=True, by_label=True)),
+        "Binding(Key.Z, ctrl=True, by_label=True)",
+    )
+    # A key without a character on it is the same key either way.
+    assert_true(Binding(Key.F1, by_label=True) == Binding(Key.F1))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

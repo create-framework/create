@@ -464,8 +464,10 @@ struct _ActionMapState(Copyable, Movable):
     def _outranked(self, binding: Binding, keyboard: _KeyboardState) -> Bool:
         """Whether a key binding on `binding`'s key that needs more
         modifiers matches this frame, so `binding` doesn't count: Ctrl+S
-        doesn't also read as S. The map is searched only while
-        `binding`'s own key is held or just pressed, which is seldom."""
+        doesn't also read as S. The key is the one on the keyboard, so on
+        AZERTY Ctrl+Z by its label doesn't also read as `Key.W`. The map is
+        searched only while `binding`'s own key is held or just pressed,
+        which is seldom."""
         if not binding._is_key() or not binding._key_matches(keyboard):
             return False
         var count = binding._modifier_count()
@@ -473,8 +475,8 @@ struct _ActionMapState(Copyable, Movable):
             for ref other in state.bindings:
                 if (
                     other._is_key()
-                    and other._code == binding._code
                     and other._modifier_count() > count
+                    and other._shares_key(binding, keyboard)
                     and other._modifiers_match(keyboard)
                 ):
                     return True

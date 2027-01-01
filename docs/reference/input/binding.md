@@ -10,13 +10,19 @@ A trigger is bound as its button, `Gamepad.RIGHT_TRIGGER`, which
 is held while the trigger is pulled past `Input.GAMEPAD_TRIGGER_PRESS`.
 
 A key binding can need modifiers held with it, a shortcut such as
-Ctrl+S: `Binding(Key.S, ctrl=True)`. Each modifier is either side of
-the keyboard, as `Key.CTRL` is. When several of a map's bindings on the
-same key match, only those needing the most modifiers count, so Ctrl+S
-held reads as the action bound to Ctrl+S and not as the one bound to S.
+Ctrl+S: `Binding(Key.S, ctrl=True, by_label=True)`. Each modifier is
+either side of the keyboard, as `Key.CTRL` is. When several of a map's
+bindings on the same key match, only those needing the most modifiers
+count, so Ctrl+S held reads as the action bound to Ctrl+S and not as the
+one bound to S.
+
+With `by_label=True`, the key is the one with that label on the user's
+keyboard, rather than the one in its place on a US keyboard, as people
+expect of a shortcut they know by its letter. It makes no difference to a
+key whose label isn't a character, such as `Key.F1`.
 
 It prints as it is written in a `bind`: `Key.SPACE`, or
-`Binding(Key.S, ctrl=True)` with modifiers.
+`Binding(Key.S, ctrl=True)` with modifiers or `by_label`.
 
 Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
@@ -32,10 +38,11 @@ def __init__(
     shift: Bool = False,
     alt: Bool = False,
     super: Bool = False,
+    by_label: Bool = False,
 )
 ```
 
-A binding to `key`, held with the modifiers given as `True`: `ctrl`, `shift`, `alt`, and `super` (the Windows key on a PC, Command on a Mac).
+A binding to `key`, held with the modifiers given as `True`: `ctrl`, `shift`, `alt`, and `super` (the Windows key on a PC, Command on a Mac). With `by_label`, `key` is the key with that label on the user's keyboard, rather than the one in its place on a US keyboard.
 
 ```mojo
 @staticmethod

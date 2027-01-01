@@ -170,9 +170,7 @@ def _is_restart_key(down: KeyDown) -> Bool:
     program just started again hasn't seen them go down."""
     if not (down.ctrl and down.shift):
         return False
-    if down.keycode:
-        return down.keycode == ord("r")
-    return down.scancode == Key.R.value
+    return Key(down.scancode)._labelled(down.keycode) == Key.R
 
 
 def _to_screen(

@@ -77,10 +77,9 @@ struct KeyboardEvent(Copyable, Movable, Writable):
     so it is never later than the frame's `real_elapsed`. It is unaffected
     by the time scale or pause. One typed while `__init__` was running comes
     before the clock started, and is negative."""
-    var _label: Int
-    """The layout's keycode for `key` (what is printed on it, lowercase for
-    a letter), so a shortcut follows the label as the system's do; 0 where
-    nothing said."""
+    var _label: Key
+    """The key whose US label is the one `key` had as it went down (see
+    `Key._labelled`); `Key.NONE` for typed text."""
 
     def __init__(
         out self,
@@ -93,7 +92,7 @@ struct KeyboardEvent(Copyable, Movable, Writable):
         _alt: Bool = False,
         _super_key: Bool = False,
         _time: Float64 = 0.0,
-        _label: Int = 0,
+        _label: Key = Key.NONE,
     ):
         self._kind = _kind
         self.key = _key
@@ -110,22 +109,30 @@ struct KeyboardEvent(Copyable, Movable, Writable):
         repeating is `is_repeat`."""
         return self._kind == _KeyboardEventKind.PRESS
 
-    def is_press(self, key: Key) -> Bool:
+    def is_press(self, key: Key, *, by_label: Bool = False) -> Bool:
         """Whether this is `key` going down, not repeating. `Key.SHIFT` and
         the other either-side modifiers match each of their sides. Whether a
-        key is held now is `Input.is_pressed`."""
-        return self._kind == _KeyboardEventKind.PRESS and key._matches(self.key)
+        key is held now is `Input.is_pressed`.
+
+        With `by_label`, `key` is the key with that label on the user's
+        keyboard, rather than the one in its place on a US keyboard."""
+        return self._kind == _KeyboardEventKind.PRESS and self._is_key(
+            key, by_label
+        )
 
     def is_repeat(self) -> Bool:
         """Whether this is a held key repeating, whichever it is, at the
         system's repeat rate."""
         return self._kind == _KeyboardEventKind.REPEAT
 
-    def is_repeat(self, key: Key) -> Bool:
+    def is_repeat(self, key: Key, *, by_label: Bool = False) -> Bool:
         """Whether this is `key` repeating while held, either side of an
-        either-side modifier."""
-        return self._kind == _KeyboardEventKind.REPEAT and key._matches(
-            self.key
+        either-side modifier.
+
+        With `by_label`, `key` is the key with that label on the user's
+        keyboard, rather than the one in its place on a US keyboard."""
+        return self._kind == _KeyboardEventKind.REPEAT and self._is_key(
+            key, by_label
         )
 
     def is_release(self) -> Bool:
@@ -133,16 +140,27 @@ struct KeyboardEvent(Copyable, Movable, Writable):
         because the window lost focus."""
         return self._kind == _KeyboardEventKind.RELEASE
 
-    def is_release(self, key: Key) -> Bool:
+    def is_release(self, key: Key, *, by_label: Bool = False) -> Bool:
         """Whether this is `key` coming up, either side of an either-side
-        modifier."""
-        return self._kind == _KeyboardEventKind.RELEASE and key._matches(
-            self.key
+        modifier.
+
+        With `by_label`, `key` is the key with that label on the user's
+        keyboard, rather than the one in its place on a US keyboard,
+        as it was when the key went down."""
+        return self._kind == _KeyboardEventKind.RELEASE and self._is_key(
+            key, by_label
         )
 
     def is_text(self) -> Bool:
         """Whether this is text typed, which `text` holds."""
         return self._kind == _KeyboardEventKind.TEXT
+
+    def _is_key(self, key: Key, by_label: Bool) -> Bool:
+        """Whether the event is `key`'s, either side of an either-side
+        modifier, by its label or its position."""
+        if by_label and key._has_label():
+            return self._label == key
+        return key._matches(self.key)
 
     def write_to[W: Writer](self, mut writer: W):
         writer.write(

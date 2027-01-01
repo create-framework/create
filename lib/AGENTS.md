@@ -57,7 +57,7 @@ page:
 | [text](../docs/guide/drawing/text.md) | `canvas.text`, `Font`, `FontWeight`, italic, `Align`, lines, wrapping, measuring text |
 | [pixels](../docs/guide/drawing/pixels.md) | `color_at`, `snapshot`, `PixelBuffer`, `image.pixel` |
 | [input](../docs/guide/interaction/input.md) | `Input`, read as `app.input`: `is_pressed`/`just_pressed`/`just_released` on any key or button, the readings named after their device (`mouse_position`, `gamepad_left_stick`), the event logs (`keyboard_events()`, `mouse_events()`, `gamepad_events()`, an event's `time`), focus loss, `from_name` |
-| [keyboard](../docs/guide/interaction/keyboard.md) | `Key`, `KeyboardEvent` and its `is_` methods, keys by position, modifiers, key bindings |
+| [keyboard](../docs/guide/interaction/keyboard.md) | `Key`, `KeyboardEvent` and its `is_` methods, keys by position and by label (`by_label=True`), modifiers, key bindings |
 | [typing](../docs/guide/interaction/typing.md) | `typed_text`, `just_typed`, `enable_text_input`/`disable_text_input`, `TextField` and its focus (`focus`, `clear_focus`), the clipboard |
 | [mouse](../docs/guide/interaction/mouse.md) | `Mouse`, the mouse's readings (`mouse_position`, `mouse_movement`, `mouse_wheel`, `mouse_press_position`), `MouseEvent` and its `is_` methods (the pointer's whole path), picking under the pointer, `lock_mouse`/`unlock_mouse`, `Cursor` |
 | [gamepads](../docs/guide/interaction/gamepads.md) | `Gamepad`, the `gamepad_` readings by `player=`, players and connecting, `GamepadEvent` and its `is_` methods, `GamepadAxis`, sticks, triggers, rumble |

@@ -9,9 +9,13 @@ A key by its position on the keyboard, what `Input`'s presses take: `app.input.i
 **Positional.** Each constant names a key by where it sits on a US
 layout, whatever the layout prints on it: `Key.W` is the key above `S`,
 which an AZERTY keyboard labels Z, so WASD movement lands under the same
-fingers on every keyboard. Characters are what the layout makes of those
-keys, and come from `app.input.typed_text`, never from a `Key`. So read
-keys for controls, and text for what the user typed.
+fingers on every keyboard. To ask for the key labelled Z instead, as a
+shortcut does, pass `by_label=True` with the key:
+`app.input.just_pressed(Key.Z, by_label=True)`.
+
+Characters are what the layout makes of those keys, and come from
+`app.input.typed_text`, never from a `Key`. So read keys for controls,
+and text for what the user typed.
 
 `from_name` maps a key's name (`"up"`, `"page_up"`, `"a"`) to it, for a
 binding read from a file; a misspelled constant fails to compile, where

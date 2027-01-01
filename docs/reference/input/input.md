@@ -62,10 +62,13 @@ def __init__(out self)
 ### `is_pressed`
 
 ```mojo
-def is_pressed(self, key: Key) -> Bool
+def is_pressed(self, key: Key, *, by_label: Bool = False) -> Bool
 ```
 
 Whether `key` is held right now: true every frame it stays down.
+
+With `by_label`, `key` is the key with that label on the user's
+keyboard, rather than the one in its place on a US keyboard.
 
 ```mojo
 def is_pressed(self, button: Mouse) -> Bool
@@ -88,10 +91,13 @@ Whether one of player `player`'s bindings of `action` is held right now: true ev
 ### `just_pressed`
 
 ```mojo
-def just_pressed(self, key: Key) -> Bool
+def just_pressed(self, key: Key, *, by_label: Bool = False) -> Bool
 ```
 
 Whether `key` went down this frame: true once per press.
+
+With `by_label`, `key` is the key with that label on the user's
+keyboard, rather than the one in its place on a US keyboard.
 
 ```mojo
 def just_pressed(self, button: Mouse) -> Bool
@@ -114,10 +120,13 @@ Whether player `player`'s `action` started this frame: true once, however many o
 ### `just_released`
 
 ```mojo
-def just_released(self, key: Key) -> Bool
+def just_released(self, key: Key, *, by_label: Bool = False) -> Bool
 ```
 
 Whether `key` came up this frame: true once per release.
+
+With `by_label`, `key` is the key with that label on the user's
+keyboard, rather than the one in its place on a US keyboard.
 
 ```mojo
 def just_released(self, button: Mouse) -> Bool
@@ -140,10 +149,13 @@ Whether player `player`'s `action` ended this frame: the last of its held bindin
 ### `just_typed`
 
 ```mojo
-def just_typed(self, key: Key) -> Bool
+def just_typed(self, key: Key, *, by_label: Bool = False) -> Bool
 ```
 
 Whether `key` went down or auto-repeated this frame: true once per press, then at the system's repeat rate while held, so an editing key such as Backspace keeps acting.
+
+With `by_label`, `key` is the key with that label on the user's
+keyboard, rather than the one in its place on a US keyboard.
 
 ### `keyboard_events`
 
@@ -337,8 +349,8 @@ def bind_axis(
     mut self,
     action: Action,
     *,
-    negative: Binding = Binding(Key.NONE, ctrl=False, shift=False, alt=False, super=False),
-    positive: Binding = Binding(Key.NONE, ctrl=False, shift=False, alt=False, super=False),
+    negative: Binding = Binding(Key.NONE, ctrl=False, shift=False, alt=False, super=False, by_label=False),
+    positive: Binding = Binding(Key.NONE, ctrl=False, shift=False, alt=False, super=False, by_label=False),
     gamepad_axis: Optional[GamepadAxis] = None,
     player: Int = Int(0),
 )
@@ -360,10 +372,10 @@ def bind_vector(
     mut self,
     action: Action,
     *,
-    left: Binding = Binding(Key.NONE, ctrl=False, shift=False, alt=False, super=False),
-    right: Binding = Binding(Key.NONE, ctrl=False, shift=False, alt=False, super=False),
-    down: Binding = Binding(Key.NONE, ctrl=False, shift=False, alt=False, super=False),
-    up: Binding = Binding(Key.NONE, ctrl=False, shift=False, alt=False, super=False),
+    left: Binding = Binding(Key.NONE, ctrl=False, shift=False, alt=False, super=False, by_label=False),
+    right: Binding = Binding(Key.NONE, ctrl=False, shift=False, alt=False, super=False, by_label=False),
+    down: Binding = Binding(Key.NONE, ctrl=False, shift=False, alt=False, super=False, by_label=False),
+    up: Binding = Binding(Key.NONE, ctrl=False, shift=False, alt=False, super=False, by_label=False),
     stick: Optional[Stick] = None,
     player: Int = Int(0),
 )
