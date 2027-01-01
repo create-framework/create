@@ -38,8 +38,9 @@ its methods ask what happened:
 
 Every event also has `ctrl`, `shift`, `alt`, and `super_key`, which say whether each modifier was
 held at the time, and its `time`. `is_press`, `is_repeat`, and `is_release` ask about any key, or
-about one when you name it: `event.is_press(Key.SPACE)`. `is_press` is false for a repeat. A key
-tapped twice within one frame is two presses, though `just_pressed` is true only once:
+about one when you name it: `event.is_press(Key.SPACE)`, or `event.is_press(Key.Z, by_label=True)`
+for [the key with that label](#keys-by-label). `is_press` is false for a repeat. A key tapped twice
+within one frame is two presses, though `just_pressed` is true only once:
 
 ```mojo
 # In `update`: fire once for every tap of Space, however fast they come.
@@ -61,6 +62,35 @@ type. With [text input enabled](typing.md#enabling-text-input), read characters 
 
 One key has no place on a US keyboard: `Key.NON_US_BACKSLASH` is the extra key between the left
 Shift and `Z` on most European keyboards.
+
+## Keys by label
+
+People know a shortcut by its letter: Ctrl+Z undoes, wherever the keyboard has Z. Pass
+`by_label=True` to ask for the key **labelled** Z on the player's keyboard, instead of the key where
+a US keyboard has it:
+
+```mojo
+# In `__init__`: Ctrl+Z undoes, on any keyboard.
+app.input.bind("undo", Binding(Key.Z, ctrl=True, by_label=True))
+
+# In `update`: M opens the map, on any keyboard.
+if app.input.just_pressed(Key.M, by_label=True):
+    self.open_map()
+```
+
+`is_pressed`, `just_pressed`, `just_released`, and `just_typed` take `by_label` with a `Key`, and so
+do a [`Binding`](actions.md#shortcuts-with-modifiers) and an event's `is_press`, `is_repeat`, and
+`is_release`.
+
+- **Use it for every letter shortcut with Ctrl, Alt, or Super.** On a US keyboard it makes no
+  difference, so a shortcut that lacks it seems right until someone with another keyboard tries it.
+- **Keep movement by position, and don't mix plain letters by label with it.** On a French keyboard,
+  the key labelled Q is where a US keyboard has A. A game that walks left on `Key.A` and quits on
+  `Key.Q` by label would do both at once there. Give such a game all its plain letters by position.
+- **Prefer letters to punctuation.** Some keyboards have no key for a punctuation mark: on a German
+  one, `/` is typed with Shift+7, so no key is `Key.SLASH` by label.
+- **A key without a character on it,** such as `Key.UP`, `Key.F1`, or a key of the numeric keypad,
+  is the same key by label as by position.
 
 ## The numeric keypad
 

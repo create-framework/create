@@ -164,13 +164,13 @@ struct _TextBuffer(Copyable, Movable):
         """Select all, copy, cut, or paste, if `event` is one; whether it
         was. By the key's label, falling back to its position where no label
         came with it."""
-        if _is_letter(event, "a", Key.A):
+        if event._is_key(Key.A, by_label=True):
             self.select_all()
-        elif _is_letter(event, "c", Key.C):
+        elif event._is_key(Key.C, by_label=True):
             self.copy(app)
-        elif _is_letter(event, "x", Key.X):
+        elif event._is_key(Key.X, by_label=True):
             self.cut(app)
-        elif _is_letter(event, "v", Key.V):
+        elif event._is_key(Key.V, by_label=True):
             self.paste(app)
         else:
             return False
@@ -408,16 +408,6 @@ struct _TextBuffer(Copyable, Movable):
         while at < end and self._in_word(at):
             at = self._next_boundary(at)
         return at
-
-
-def _is_letter(
-    event: KeyboardEvent, letter: StringLiteral, position: Key
-) -> Bool:
-    """Whether `event` is the key labelled `letter`: by its label where it
-    came with one, by its US-layout position where not."""
-    if event._label != 0:
-        return event._label == ord(letter)
-    return event.key == position
 
 
 def _first_characters(text: String, count: Int) -> String:

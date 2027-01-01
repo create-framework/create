@@ -139,14 +139,19 @@ once, by comparing the count against `_AppliedWindow`'s, as it compares a dial's
 run's clipboard is the mirror alone.
 
 **Each device also keeps its events in order.** Beside its sets, `_KeyboardState` records each
-press, repeat, release, and text as a `KeyboardEvent` (with the modifiers then held, the layout's
-keycode as its `_label`, and its `time`), cleared with the edges, which is what
+press, repeat, release, and text as a `KeyboardEvent` (with the modifiers then held, the key its
+label names as its `_label`, and its `time`), cleared with the edges, which is what
 `input.keyboard_events()` returns and what a `text_field`'s editing (`ui`'s `_TextBuffer`) replays;
 `_MouseState` records each move, press, release, and scroll as a `MouseEvent`, with the pointer's
 position then, the same way, and each `_GamepadState` each press, release, and axis move as a
 `GamepadEvent`, an unplugged pad's releases included. An event's `time` is its SDL timestamp on the
 `real_elapsed` clock, `app.time._seconds_at(timestamp)`, so `apply_events` passes it to each
 device's `_` method, and `FocusLost`'s to the releases `_release_held` adds.
+
+**A key has a position and a label.** SDL gives each press a scancode, its `Key`, and a keycode, the
+character the layout puts on it. `Key._labelled` turns the keycode into the `Key` a US layout labels
+so, once, as the key goes down, so matching by label compares two `Key`s as matching by position
+does. `_KeyLabels` keeps the label of each held key until it comes up.
 
 **`FrameMode.ON_DEMAND` waits before a frame, not after it.** At the top of each windowed frame,
 `_wait_if_idle` asks `app.time._wake_time(every_frame)` what the last frame asked for. `None` means

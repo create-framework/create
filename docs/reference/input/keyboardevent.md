@@ -45,10 +45,13 @@ def is_press(self) -> Bool
 Whether this is a key going down, whichever it is. A held key repeating is `is_repeat`.
 
 ```mojo
-def is_press(self, key: Key) -> Bool
+def is_press(self, key: Key, *, by_label: Bool = False) -> Bool
 ```
 
 Whether this is `key` going down, not repeating. `Key.SHIFT` and the other either-side modifiers match each of their sides. Whether a key is held now is `Input.is_pressed`.
+
+With `by_label`, `key` is the key with that label on the user's
+keyboard, rather than the one in its place on a US keyboard.
 
 ### `is_repeat`
 
@@ -59,10 +62,13 @@ def is_repeat(self) -> Bool
 Whether this is a held key repeating, whichever it is, at the system's repeat rate.
 
 ```mojo
-def is_repeat(self, key: Key) -> Bool
+def is_repeat(self, key: Key, *, by_label: Bool = False) -> Bool
 ```
 
 Whether this is `key` repeating while held, either side of an either-side modifier.
+
+With `by_label`, `key` is the key with that label on the user's
+keyboard, rather than the one in its place on a US keyboard.
 
 ### `is_release`
 
@@ -73,10 +79,14 @@ def is_release(self) -> Bool
 Whether this is a key coming up, whichever it is, or let go because the window lost focus.
 
 ```mojo
-def is_release(self, key: Key) -> Bool
+def is_release(self, key: Key, *, by_label: Bool = False) -> Bool
 ```
 
 Whether this is `key` coming up, either side of an either-side modifier.
+
+With `by_label`, `key` is the key with that label on the user's
+keyboard, rather than the one in its place on a US keyboard,
+as it was when the key went down.
 
 ### `is_text`
 

@@ -29,18 +29,27 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     is held while the trigger is pulled past `Input.GAMEPAD_TRIGGER_PRESS`.
 
     A key binding can need modifiers held with it, a shortcut such as
-    Ctrl+S: `Binding(Key.S, ctrl=True)`. Each modifier is either side of
-    the keyboard, as `Key.CTRL` is. When several of a map's bindings on the
-    same key match, only those needing the most modifiers count, so Ctrl+S
-    held reads as the action bound to Ctrl+S and not as the one bound to S.
+    Ctrl+S: `Binding(Key.S, ctrl=True, by_label=True)`. Each modifier is
+    either side of the keyboard, as `Key.CTRL` is. When several of a map's
+    bindings on the same key match, only those needing the most modifiers
+    count, so Ctrl+S held reads as the action bound to Ctrl+S and not as the
+    one bound to S.
+
+    With `by_label=True`, the key is the one with that label on the user's
+    keyboard, rather than the one in its place on a US keyboard, as people
+    expect of a shortcut they know by its letter. It makes no difference to a
+    key whose label isn't a character, such as `Key.F1`.
 
     It prints as it is written in a `bind`: `Key.SPACE`, or
-    `Binding(Key.S, ctrl=True)` with modifiers.
+    `Binding(Key.S, ctrl=True)` with modifiers or `by_label`.
     """
 
     var _kind: Int
     var _code: Int
     var _modifiers: Int
+    var _by_label: Bool
+    """Whether its key is found by its label; never set for a key that is
+    the same key either way, so two equal bindings compare equal."""
 
     @implicit
     def __init__(
@@ -51,10 +60,13 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         shift: Bool = False,
         alt: Bool = False,
         super: Bool = False,
+        by_label: Bool = False,
     ):
         """A binding to `key`, held with the modifiers given as `True`:
         `ctrl`, `shift`, `alt`, and `super` (the Windows key on a PC,
-        Command on a Mac)."""
+        Command on a Mac). With `by_label`, `key` is the key with that
+        label on the user's keyboard, rather than the one in its place on a
+        US keyboard."""
         self._kind = _KEY
         self._code = key.value
         self._modifiers = (
@@ -63,6 +75,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             | (_ALT if alt else 0)
             | (_SUPER if super else 0)
         )
+        self._by_label = by_label and key._has_label()
 
     @implicit
     def __init__(out self, button: Mouse):
@@ -70,6 +83,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         self._kind = _MOUSE_BUTTON
         self._code = button.value
         self._modifiers = 0
+        self._by_label = False
 
     @implicit
     def __init__(out self, button: Gamepad):
@@ -78,19 +92,21 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         self._kind = _GAMEPAD_BUTTON
         self._code = button.value
         self._modifiers = 0
+        self._by_label = False
 
     def __eq__(self, other: Binding) -> Bool:
         return (
             self._kind == other._kind
             and self._code == other._code
             and self._modifiers == other._modifiers
+            and self._by_label == other._by_label
         )
 
     def __ne__(self, other: Binding) -> Bool:
         return not self == other
 
     def write_to[W: Writer](self, mut writer: W):
-        if self._kind == _KEY and self._modifiers != 0:
+        if self._kind == _KEY and (self._modifiers != 0 or self._by_label):
             writer.write("Binding(", Key(self._code))
             if self._modifiers & _CTRL:
                 writer.write(", ctrl=True")
@@ -100,6 +116,8 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
                 writer.write(", alt=True")
             if self._modifiers & _SUPER:
                 writer.write(", super=True")
+            if self._by_label:
+                writer.write(", by_label=True")
             writer.write(")")
         elif self._kind == _KEY:
             writer.write(Key(self._code))
@@ -128,10 +146,10 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         ):
             return True
         var key = Key(self._code)
-        if not keyboard.just_pressed(key):
+        if not keyboard.just_pressed(key, by_label=self._by_label):
             return False
         for ref event in keyboard.events():
-            if event.is_press(key) and self._allows(
+            if event.is_press(key, by_label=self._by_label) and self._allows(
                 ctrl=event.ctrl,
                 shift=event.shift,
                 alt=event.alt,
@@ -156,8 +174,20 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         modifiers; for a key binding."""
         var key = Key(self._code)
         return (
-            keyboard.is_pressed(key) or keyboard.just_pressed(key)
+            keyboard.is_pressed(key, by_label=self._by_label)
+            or keyboard.just_pressed(key, by_label=self._by_label)
         ) and self._modifiers_match(keyboard)
+
+    def _shares_key(self, other: Binding, keyboard: _KeyboardState) -> Bool:
+        """Whether one key, held or pressed this frame, is both this
+        binding's and `other`'s, whichever way each names it; for two key
+        bindings."""
+        return keyboard._is_same_key(
+            Key(self._code),
+            Key(other._code),
+            a_by_label=self._by_label,
+            b_by_label=other._by_label,
+        )
 
     def _is_pressed(
         self, keyboard: _KeyboardState, mouse: _MouseState, pad: _GamepadState
@@ -168,7 +198,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         into the next."""
         if self._kind == _KEY:
             return keyboard.is_pressed(
-                Key(self._code)
+                Key(self._code), by_label=self._by_label
             ) and self._modifiers_match(keyboard)
         if self._kind == _MOUSE_BUTTON:
             return mouse.is_pressed(Mouse(self._code))
@@ -182,7 +212,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         modifiers; never, for a button."""
         return (
             self._kind == _KEY
-            and keyboard.just_typed(Key(self._code))
+            and keyboard.just_typed(Key(self._code), by_label=self._by_label)
             and self._modifiers_match(keyboard)
         )
 
@@ -192,7 +222,10 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         var key = Key(self._code)
         return (
             self._kind == _KEY
-            and (event.is_press(key) or event.is_repeat(key))
+            and (
+                event.is_press(key, by_label=self._by_label)
+                or event.is_repeat(key, by_label=self._by_label)
+            )
             and self._allows(
                 ctrl=event.ctrl,
                 shift=event.shift,
@@ -207,7 +240,9 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         """Whether its key or button came up this frame, whatever the
         modifiers."""
         if self._kind == _KEY:
-            return keyboard.just_released(Key(self._code))
+            return keyboard.just_released(
+                Key(self._code), by_label=self._by_label
+            )
         if self._kind == _MOUSE_BUTTON:
             return mouse.just_released(Mouse(self._code))
         return pad.just_released(Gamepad(self._code))
@@ -217,7 +252,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     ) -> Bool:
         if self._kind == _KEY:
             return keyboard.just_pressed(
-                Key(self._code)
+                Key(self._code), by_label=self._by_label
             ) and self._modifiers_match(keyboard)
         if self._kind == _MOUSE_BUTTON:
             return mouse.just_pressed(Mouse(self._code))
