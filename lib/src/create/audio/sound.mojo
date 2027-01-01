@@ -32,7 +32,7 @@ from create.math import Number
 
 comptime _Synthesize = def(Int, Int, Int, Int, Int) thin abi("C") -> Bool
 """`create_sound_synthesize`: the addresses of the `Synth` and of the
-duration, the sample rate, the address of the `Optional[Sound]` to render
+hold, the sample rate, the address of the `Optional[Sound]` to render
 into, and the program's `layout_of[Synth, Sound]()`; `False` if the layouts
 differ."""
 comptime _LoadSound = def(Int, Int, Int, Int) thin abi("C") -> Bool
@@ -245,24 +245,25 @@ struct Sound(Copyable, ImplicitlyCopyable, Movable):
     @staticmethod
     @always_inline
     def synthesize(
-        synth: Synth, duration: Number, sample_rate: Int = 44100
+        synth: Synth, hold: Number, sample_rate: Int = 44100
     ) -> Self:
         """`synth` rendered into a mono sound at `sample_rate` samples a
         second, for a sound effect made without a file:
-        `Sound.synthesize(Oscillator.square(220), duration=0.2)`. The note is
-        held for `duration` seconds and then let go, so the sound lasts
-        `duration` and the envelope's release; it ends sooner if the envelope
+        `Sound.synthesize(Oscillator.square(220), hold=0.2)`. The note is
+        held for `hold` seconds and then let go, as `audio.play(synth,
+        hold=...)` plays it, so the sound's `duration()` is `hold` and the
+        envelope's release; it ends sooner if the envelope
         fades out by itself first, as one with a `sustain` of 0 does. Noise
         differs each time it is rendered.
 
-        The program stops unless `duration` is finite and 0 or more, and
+        The program stops unless `hold` is finite and 0 or more, and
         `sample_rate` is more than 0.
         """
-        var seconds = Float64(duration)
+        var seconds = Float64(hold)
         if not (seconds >= 0.0 and isfinite(seconds)):  # NaN included
             _stop(
                 "Sound.synthesize",
-                String("duration must be finite and 0 or more, got ", seconds),
+                String("hold must be finite and 0 or more, got ", seconds),
                 call_location(),
             )
         if sample_rate < 1:
@@ -292,9 +293,9 @@ struct Sound(Copyable, ImplicitlyCopyable, Movable):
         return synthesized.take()
 
     @staticmethod
-    def _synthesize(synth: Synth, duration: Float64, sample_rate: Int) -> Sound:
+    def _synthesize(synth: Synth, hold: Float64, sample_rate: Int) -> Sound:
         var voice = _Voice(synth, sample_rate)
-        var held = Int(round(duration * Float64(sample_rate)))
+        var held = Int(round(hold * Float64(sample_rate)))
         var samples = List[Float64](capacity=held)
         for _ in range(held):
             var sample = voice.next()

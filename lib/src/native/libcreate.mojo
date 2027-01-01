@@ -446,12 +446,12 @@ def create_sound_save(
 
 @export
 def create_sound_synthesize(
-    synth: Int, duration: Int, sample_rate: Int, sound: Int, layout: Int
+    synth: Int, hold: Int, sample_rate: Int, sound: Int, layout: Int
 ) abi("C") -> Bool:
     if layout != layout_of[Synth, Sound]():
         return False
     at[Optional[Sound]](sound) = Sound._synthesize(
-        at[Synth](synth), at[Float64](duration), sample_rate
+        at[Synth](synth), at[Float64](hold), sample_rate
     )
     return True
 

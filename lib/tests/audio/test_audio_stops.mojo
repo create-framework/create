@@ -90,13 +90,13 @@ def test_oscillator() raises:
 def test_synthesize() raises:
     assert_stops(
         "stops_audio.mojo",
-        "synthesize-duration",
-        "Sound.synthesize: duration must be finite and 0 or more, got -1.0",
+        "synthesize-hold",
+        "Sound.synthesize: hold must be finite and 0 or more, got -1.0",
     )
     assert_stops(
         "stops_audio.mojo",
         "synthesize-infinite",
-        "Sound.synthesize: duration must be finite and 0 or more, got inf",
+        "Sound.synthesize: hold must be finite and 0 or more, got inf",
     )
     assert_stops(
         "stops_audio.mojo",

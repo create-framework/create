@@ -33,14 +33,12 @@ def main():
         _ = Oscillator.pink_noise(-0.5)
     elif which == "oscillator-with":
         _ = Oscillator.triangle(440).with(frequency=-5)
-    elif which == "synthesize-duration":
-        _ = Sound.synthesize(Oscillator.sine(440), duration=-1)
+    elif which == "synthesize-hold":
+        _ = Sound.synthesize(Oscillator.sine(440), hold=-1)
     elif which == "synthesize-infinite":
-        _ = Sound.synthesize(
-            Oscillator.sine(440), duration=inf[DType.float64]()
-        )
+        _ = Sound.synthesize(Oscillator.sine(440), hold=inf[DType.float64]())
     elif which == "synthesize-sample-rate":
-        _ = Sound.synthesize(Oscillator.sine(440), duration=1, sample_rate=0)
+        _ = Sound.synthesize(Oscillator.sine(440), hold=1, sample_rate=0)
     elif which == "envelope-attack":
         _ = Envelope(attack=-1)
     elif which == "envelope-sustain":

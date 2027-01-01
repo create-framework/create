@@ -20,8 +20,8 @@ def exercise() raises:
         Filter.low_pass(800, resonance=2),
         Envelope(attack=0.01, decay=0.1, sustain=0.5, release=0.2),
     )
-    var jump = Sound.synthesize(synth, duration=0.1)
-    var hiss = Sound.synthesize(Oscillator.white_noise(0.5), duration=0.05)
+    var jump = Sound.synthesize(synth, hold=0.1)
+    var hiss = Sound.synthesize(Oscillator.white_noise(0.5), hold=0.05)
     print(jump.duration(), hiss.duration(), synth)
     if len(argv()) > 99:  # never true: no file or audio device is opened
         var music = Sound.load("music.ogg")

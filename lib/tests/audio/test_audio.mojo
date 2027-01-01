@@ -485,7 +485,7 @@ def test_the_tap_outlives_the_device() raises -> None:
 def test_a_playback_is_measured_at_the_speed_it_plays() raises -> None:
     var audio = Audio()
     audio.set_smoothing(0)
-    var tone = audio.loop(Sound.synthesize(Oscillator.sine(1000), duration=1.0))
+    var tone = audio.loop(Sound.synthesize(Oscillator.sine(1000), hold=1.0))
     # Twice as fast, it sounds an octave higher, at 2 kHz.
     audio.set_speed(tone, 2.0)
     var heard = False

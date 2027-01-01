@@ -79,9 +79,7 @@ def test_a_synth_pauses_and_resumes() raises -> None:
 
 def test_releasing_a_sound_stops_it() raises -> None:
     var audio = Audio()
-    var noise = audio.loop(
-        Sound.synthesize(Oscillator.white_noise(), duration=0.1)
-    )
+    var noise = audio.loop(Sound.synthesize(Oscillator.white_noise(), hold=0.1))
     audio.release(noise)
     assert_false(audio.is_playing(noise))
 

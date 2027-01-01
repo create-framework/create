@@ -91,7 +91,7 @@ copy with another. A synth is a value: changing it changes nothing already playi
 
 ## Making a sound
 
-`Sound.synthesize(synth, duration)` renders a synth into a `Sound`, which then plays like one loaded
+`Sound.synthesize(synth, hold)` renders a synth into a `Sound`, which then plays like one loaded
 from a file. It suits a game's sound effects, which are short and the same every time, so they are
 made once in `__init__`:
 
@@ -102,7 +102,7 @@ var jump = Sound.synthesize(
         Oscillator.square(220),
         envelope=Envelope(attack=0.01, decay=0.1, sustain=0, release=0.1),
     ),
-    duration=0.2,
+    hold=0.2,
 )
 
 # In `update`:
@@ -110,10 +110,10 @@ if app.input.just_pressed(Key.SPACE):
     _ = self.audio.play(self.jump)
 ```
 
-The note is held for `duration` seconds and then let go, so the sound lasts that long and then the
-envelope's release. It is mono, at 44,100 samples a second unless `sample_rate=` says otherwise.
-Noise is random, so it differs each time it is rendered. The program stops if `duration` is less
-than 0.
+The note is held for `hold` seconds and then let go, so the sound lasts that long and then the
+envelope's release, and its `duration()` is the two together. It is mono, at 44,100 samples a second
+unless `sample_rate=` says otherwise. Noise is random, so it differs each time it is rendered. The
+program stops if `hold` is less than 0.
 
 ## Playing a synth live
 

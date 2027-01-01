@@ -62,8 +62,8 @@ var chime = Sound.load("assets/chime.wav")
 - **Loading:** `Sound.load(path)` reads WAV, OGG, FLAC, or MP3, chosen by the file's contents, not
   its extension. The whole file is decoded at load, to 16-bit samples whatever the file held. It
   raises, naming the path, for a file it can't read or one with no samples.
-- **Synthesising:** `Sound.synthesize(synth, duration)` renders a synth, built from an oscillator,
-  an envelope, and a filter, into a sound: [Synthesis](synthesis.md) explains it, and how to play a
+- **Synthesising:** `Sound.synthesize(synth, hold)` renders a synth, built from an oscillator, an
+  envelope, and a filter, into a sound: [Synthesis](synthesis.md) explains it, and how to play a
   synth live instead. `Sound.from_samples(samples, channels=1, sample_rate=44100)` makes a sound
   from a list of `Float64` samples you work out yourself, from `-1.0` to `1.0`; a sample outside
   that range is cut off at its end. With several channels, the samples take turns, one per channel:

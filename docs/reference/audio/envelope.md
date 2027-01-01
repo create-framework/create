@@ -13,8 +13,8 @@ The stages are known by their initials, ADSR:
 3. **Sustain:** held at `sustain`, from `0.0` to `1.0`, for as long as the
    note is held.
 4. **Release:** down to silence, over `release` seconds, once the note is
-   let go: by `audio.release(playback)`, or at the end of the duration
-   given to `Sound.synthesize`.
+   let go: by `audio.release(playback)`, or at the end of the `hold`
+   given to `audio.play` or `Sound.synthesize`.
 
 A note whose `sustain` is `0.0` fades out at the end of its decay without
 being let go, like a plucked string or a drum. The default, `Envelope()`,

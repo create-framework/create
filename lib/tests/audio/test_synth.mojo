@@ -68,11 +68,11 @@ def _raw(oscillator: Oscillator, duration: Float64) -> List[Float64]:
 def test_synthesize_lasts_the_duration() raises:
     var sound = Sound.synthesize(
         Synth(Oscillator.sine(440), envelope=Envelope(attack=0, release=0)),
-        duration=0.5,
+        hold=0.5,
     )
     assert_equal(sound.frame_count(), _RATE // 2)
     # The default envelope adds its 5 ms release.
-    var faded = Sound.synthesize(Oscillator.sine(440), duration=0.5)
+    var faded = Sound.synthesize(Oscillator.sine(440), hold=0.5)
     assert_true(
         faded.frame_count() >= _RATE // 2 + 220
         and faded.frame_count() <= _RATE // 2 + 221
@@ -81,7 +81,7 @@ def test_synthesize_lasts_the_duration() raises:
     assert_equal(sound.sample_rate(), _RATE)
     var other = Sound.synthesize(
         Synth(Oscillator.sine(440), envelope=Envelope(attack=0, release=0)),
-        duration=0.25,
+        hold=0.25,
         sample_rate=22050,
     )
     assert_equal(other.frame_count(), 22050 // 4)
@@ -95,7 +95,7 @@ def test_each_waveform_repeats_at_its_frequency() raises:
         Oscillator.sawtooth(220),
     ]
     for wave in waves:
-        var samples = _samples(Sound.synthesize(wave, duration=1))
+        var samples = _samples(Sound.synthesize(wave, hold=1))
         var crossings = _rising_crossings(samples)
         assert_true(
             crossings >= 219 and crossings <= 221,
@@ -109,7 +109,7 @@ def test_amplitude_sets_the_peak() raises:
         Oscillator.triangle(100, amplitude=0.5),
     ]
     for wave in waves:
-        var peak = _peak(_samples(Sound.synthesize(wave, duration=0.1)))
+        var peak = _peak(_samples(Sound.synthesize(wave, hold=0.1)))
         assert_almost_equal(peak, 0.5, atol=0.01)
 
 
@@ -132,15 +132,13 @@ def test_a_sawtooth_rises_and_a_triangle_rises_then_falls() raises:
 def test_a_high_sawtooth_stays_in_range() raises:
     # PolyBLEP rounds the drop, so it never overshoots far past the amplitude.
     var peak = _peak(
-        _samples(Sound.synthesize(Oscillator.sawtooth(5000), duration=0.1))
+        _samples(Sound.synthesize(Oscillator.sawtooth(5000), hold=0.1))
     )
     assert_true(peak <= 1.0)
 
 
 def test_white_noise_averages_about_zero() raises:
-    var samples = _samples(
-        Sound.synthesize(Oscillator.white_noise(), duration=1)
-    )
+    var samples = _samples(Sound.synthesize(Oscillator.white_noise(), hold=1))
     var total = 0.0
     for s in samples:
         total += s
@@ -150,8 +148,8 @@ def test_white_noise_averages_about_zero() raises:
 
 
 def test_pink_noise_is_weaker_in_the_highs_than_white() raises:
-    var white = _samples(Sound.synthesize(Oscillator.white_noise(), duration=1))
-    var pink = _samples(Sound.synthesize(Oscillator.pink_noise(), duration=1))
+    var white = _samples(Sound.synthesize(Oscillator.white_noise(), hold=1))
+    var pink = _samples(Sound.synthesize(Oscillator.pink_noise(), hold=1))
     var white_ratio = _difference_rms(white) / _rms(white)
     var pink_ratio = _difference_rms(pink) / _rms(pink)
     assert_true(pink_ratio < white_ratio * 0.5)
@@ -224,7 +222,7 @@ def _filtered_rms(wave: Oscillator, filter: Filter) -> Float64:
     """The RMS of `wave` through `filter`, once the filter has settled."""
     var samples = _samples(
         Sound.synthesize(
-            Synth(wave, filter, Envelope(attack=0, release=0)), duration=0.3
+            Synth(wave, filter, Envelope(attack=0, release=0)), hold=0.3
         )
     )
     var settled = List[Float64]()
@@ -259,7 +257,7 @@ def test_a_cutoff_past_the_highest_pitch_stays_finite() raises:
     var samples = _samples(
         Sound.synthesize(
             Synth(Oscillator.sawtooth(440), filter=Filter.low_pass(100000)),
-            duration=0.1,
+            hold=0.1,
         )
     )
     for sample in samples:
