@@ -77,6 +77,9 @@ blue only: a number above `0xFFFFFF`, such as `0x33669980`, stops the program, s
 with an alpha as a string. A number that starts with `00` can't be caught this way: `0x00FF0080` is
 the same number as `0xFF0080`, so it gives an opaque pink.
 
+`color.to_hex()` goes the other way: `"#336699"`, or `"#33669980"` for a colour that isn't opaque,
+such as to save a colour the player picked.
+
 ## Hue, saturation, and value
 
 Red, green, and blue are how a screen thinks about colour, but not how people usually do. "A

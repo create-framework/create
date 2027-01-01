@@ -244,6 +244,14 @@ It replaces the alpha the colour had, as `with(alpha=...)` does. An
 `opacity` below 0 or above 1 gives the nearer of the two, and NaN
 gives 0.
 
+### `to_hex`
+
+```mojo
+def to_hex(self) -> String
+```
+
+This colour as a hex code, which `hex` reads back: `"#336699"`, or `"#33669980"` with the alpha when it isn't opaque.
+
 ### `to_fractions`
 
 ```mojo

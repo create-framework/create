@@ -166,12 +166,7 @@ def _is_finite(values: List[Float64]) -> Bool:
 
 def _hex(color: Color) -> String:
     """`color` as `#rrggbb`, without its alpha."""
-    var digits = "0123456789abcdef"
-    var text = String("#")
-    for channel in [color.red, color.green, color.blue]:
-        text += digits[byte=Int(channel) >> 4]
-        text += digits[byte=Int(channel) & 15]
-    return text^
+    return color.with(alpha=255).to_hex()
 
 
 def _set_color(element: XML, attribute: String, color: Color):

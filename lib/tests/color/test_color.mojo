@@ -753,5 +753,15 @@ def test_arithmetic_works_on_the_light_and_keeps_the_alpha() raises -> None:
     assert_equal(half * Color32.WHITE, Color32(128))
 
 
+def test_to_hex_is_read_back_by_hex() raises -> None:
+    assert_equal(Color(0x33, 0x66, 0x99).to_hex(), "#336699")
+    assert_equal(Color(0, 10, 255, 128).to_hex(), "#000aff80")
+    assert_equal(Color.TRANSPARENT.to_hex(), "#00000000")
+    assert_equal(Color32.RED.to_hex(), "#ff0000")
+    for i in range(256):
+        var color = Color(i, 255 - i, i // 2, i)
+        assert_equal(Color.hex(color.to_hex()), color)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

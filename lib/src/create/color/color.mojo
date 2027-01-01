@@ -559,6 +559,17 @@ struct ColorOf[dtype: DType](
             UInt8(a),
         )
 
+    def to_hex(self) -> String:
+        """This colour as a hex code, which `hex` reads back: `"#336699"`, or
+        `"#33669980"` with the alpha when it isn't opaque."""
+        var digits = "0123456789abcdef"
+        var channels = [self.red, self.green, self.blue, self.alpha]
+        var text = String("#")
+        for i in range(3 if self.alpha == 255 else 4):
+            text += digits[byte=Int(channels[i]) >> 4]
+            text += digits[byte=Int(channels[i]) & 15]
+        return text^
+
     @staticmethod
     def from_fractions(
         red: NumberOf[Self.dtype],
