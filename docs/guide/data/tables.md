@@ -62,6 +62,7 @@ table.save("scores.csv")
   empty row at the end and gives it back to fill in.
 - **Cells are text until you read them** as something else: `row.string`, `row.float`, `row.int`,
   and `row.bool` read a cell, by its column's name or its position, and convert the text each time.
+  `row.int` reads a whole number however it is written, so `120`, `120.0`, and `1.2e2` are all 120.
   Reading a cell as a type it can't be, such as `"Ada"` as a number, raises an error naming the
   column and the cell.
 - **`sort(column, descending=)`** sorts the rows by one column, and keeps rows with equal values in

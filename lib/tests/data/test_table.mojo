@@ -537,5 +537,28 @@ def test_large_floats_are_set_exactly() raises -> None:
         assert_equal(row.float("x"), x)
 
 
+def test_a_whole_float_reads_as_an_int() raises -> None:
+    var t = Table(["x"])
+    ref row = t.add_row()
+    row.set("x", 1200.0)
+    assert_equal(row.int("x"), 1200)
+    row.set("x", -3.0e10)
+    assert_equal(row.int("x"), -30000000000)
+    row.set("x", " 3e2 ")
+    assert_equal(row.int(0), 300)
+    row.set("x", "9007199254740993")  # beyond a float's whole numbers
+    assert_equal(row.int("x"), 9007199254740993)
+    row.set("x", "-9223372036854775808.0")
+    assert_equal(row.int("x"), Int.min)
+    for bad in ["1.5", "nan", "inf", ""]:
+        row.set("x", String(bad))
+        with assert_raises(contains="must hold a whole number, got"):
+            _ = row.int("x")
+    for big in ["1e30", "9223372036854775808.0", "99999999999999999999"]:
+        row.set("x", String(big))
+        with assert_raises(contains="must hold a number that fits in an Int"):
+            _ = row.int("x")
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

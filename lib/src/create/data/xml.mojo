@@ -242,7 +242,9 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
             raise Error("XML.float: ", e)
 
     def int(self, attribute: String) raises -> Int:
-        """The named attribute's value, parsed as a whole number."""
+        """The named attribute's value, parsed as a whole number. One
+        written as a float, such as `3.0` or `3e2`, is whole too, and one
+        with a fraction, such as `1.5`, raises."""
         try:
             return _text_int(
                 self._attribute(attribute), _attribute_what(attribute)

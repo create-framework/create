@@ -21,9 +21,9 @@ for layer in map.children("layer"):  # the child elements named layer
 ```
 
 - **Attributes are read by name** with `string`, `float`, `int`, or `bool`, which read the
-  attribute's text as written, as a number, as a whole number, or as true or false, as a
-  [table](tables.md)'s cells are read. `bool` takes `true` or `1` and `false` or `0`. `attributes()`
-  lists an element's attribute names, in the order the file has them.
+  attribute's text as written, as a number, as a whole number (`20.0` included), or as true or
+  false, as a [table](tables.md)'s cells are read. `bool` takes `true` or `1` and `false` or `0`.
+  `attributes()` lists an element's attribute names, in the order the file has them.
 - **Elements are reached through each other.** `name()` is an element's name. `child(name)` is its
   first child element of that name, `children(name)` every child element of that name, and
   `children()` all of them. `find_all(name)` is every element of that name inside it, however deep,

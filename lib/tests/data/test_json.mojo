@@ -134,6 +134,8 @@ def test_int_is_exact_and_strict() raises -> None:
         )
     ):
         _ = JSON.parse("1e30").int()
+    with assert_raises(contains="JSON.int: expected a whole number, got inf"):
+        _ = JSON(Float64.max * 2).int()
 
 
 def test_int_checks_the_signed_range_of_whole_floats() raises -> None:

@@ -6,6 +6,8 @@ from create._native import Slot, address, check, entry, layout_of
 from create._path import _caller_relative, _read_text_file, _write_text_file
 from create._stop import _stop
 
+from ._text import _fits_int, _is_whole
+
 
 comptime _ReadJSON = def(Int, Int, Int, Int) thin abi("C") -> Bool
 """`create_json_load` and `create_json_parse`: the address of the resolved
@@ -410,11 +412,9 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
         if node.integral:
             return node.integer
         var number = node.number
-        if number != number.__floor__():
+        if not _is_whole(number):
             raise Error("JSON.int: expected a whole number, got ", number)
-        # Both endpoints are exact as floats. Only the lower one fits in Int.
-        comptime limit = Float64(9.223372036854775808e18)
-        if not (-limit <= number < limit):
+        if not _fits_int(number):
             raise Error("JSON.int: the number must fit in an Int, got ", number)
         return Int(number)
 

@@ -54,7 +54,7 @@ The cell in column `column`, from 0, parsed as a number.
 def int(self, column: String) raises -> Int
 ```
 
-The cell in the named column, parsed as a whole number.
+The cell in the named column, parsed as a whole number. One written as a float, such as `3.0` or `3e2`, is whole too, and one with a fraction, such as `1.5`, raises.
 
 ```mojo
 def int(self, column: Int) raises -> Int

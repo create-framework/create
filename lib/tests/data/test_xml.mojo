@@ -372,5 +372,14 @@ def test_a_large_float_is_set_exactly() raises -> None:
     assert_equal(a.float("x"), 386785447647336768.0)
 
 
+def test_a_whole_float_reads_as_an_int() raises -> None:
+    var a = XML("a")
+    a.set("x", 1200.0)
+    assert_equal(a.int("x"), 1200)
+    a.set("x", 1200.5)
+    with assert_raises(contains='attribute "x" must hold a whole number'):
+        _ = a.int("x")
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
