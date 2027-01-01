@@ -342,14 +342,15 @@ def test_an_oversized_font_is_clamped_not_overflowed() raises -> None:
     assert_true(key > 0, "the packed key overflowed into the sign bit")
 
 
-def _fill_the_cache(mut t: TextRenderer, count: Int) raises:
-    """Put blank masks in `t`'s cache until it holds `count`. Directly rather
-    than through `_ensure_glyph`: rasterising thousands of real glyphs would
-    cost the suite a minute and prove nothing extra."""
+def _fill_the_cache(mut t: TextRenderer, count: Int, size: Int = 16) raises:
+    """Put blank masks `size` pixels large in `t`'s cache until it holds
+    `count`. Directly rather than through `_ensure_glyph`: rasterising
+    thousands of real glyphs would cost the suite a minute and prove nothing
+    extra."""
     var slot = t._slot(t._face(_style(Align.TOP_LEFT)))
     while len(t._glyphs) < count:
         var key = t._glyph_key(
-            slot, 0xE000 + len(t._glyphs), 16, FontWeight.REGULAR.value
+            slot, 0xE000 + len(t._glyphs), size, FontWeight.REGULAR.value
         )
         t._glyphs[key] = ArcPointer(_GlyphInfo(0, 0, 0, 0, 4))
 
@@ -362,8 +363,9 @@ def test_the_cache_is_bounded() raises -> None:
     t.end_frame()
     assert_equal(len(t._glyphs), 0)
     assert_equal(len(t._aged_glyphs), _GLYPH_CACHE_LIMIT, "set aside")
-    # Unused by the time the cache fills again, they are dropped.
-    _fill_the_cache(t, _GLYPH_CACHE_LIMIT + 1)
+    # Unused by the time the cache fills again, with masks of another size,
+    # they are dropped.
+    _fill_the_cache(t, _GLYPH_CACHE_LIMIT + 1, size=17)
     t.end_frame()
     assert_equal(len(t._aged_glyphs), _GLYPH_CACHE_LIMIT + 1)
 
