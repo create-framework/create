@@ -724,5 +724,34 @@ def test_an_amount_that_is_not_a_number_changes_nothing() raises -> None:
     assert_equal(color.shift_hue(Float64(1) / 0), color)
 
 
+def test_fractions_run_from_0_to_1() raises -> None:
+    assert_equal(Color.from_fractions(1, 0.5, 0), Color(255, 128, 0))
+    assert_equal(Color.from_fractions(0, 0, 1, 0.5), Color(0, 0, 255, 128))
+    assert_equal(Color.from_fractions(7, -7, 0), Color.RED)
+    var (red, green, blue, alpha) = Color(255, 0, 51, 102).to_fractions()
+    assert_equal(red, 1)
+    assert_equal(green, 0)
+    assert_almost_equal(blue, 0.2, atol=1e-12)
+    assert_almost_equal(alpha, 0.4, atol=1e-12)
+    for i in range(256):
+        var color = Color32(i, 255 - i, i, i)
+        var at = color.to_fractions()
+        assert_equal(Color32.from_fractions(at[0], at[1], at[2], at[3]), color)
+
+
+def test_arithmetic_works_on_the_light_and_keeps_the_alpha() raises -> None:
+    var color = Color(100, 200, 50, 90)
+    assert_equal(color + Color(10, 100, 0), Color(110, 255, 50, 90))
+    assert_equal(color - Color(10, 20, 100), Color(90, 180, 0, 90))
+    assert_equal(color * Color.WHITE, color)
+    assert_equal(color * Color(255, 0, 51), Color(100, 0, 10, 90))
+    assert_equal(color * 0.5, Color(50, 100, 25, 90))
+    assert_equal(2 * color, Color(200, 255, 100, 90))
+    assert_equal(color * -1, Color(0, 0, 0, 90))
+    var half = Float32(0.5)
+    assert_equal(Color32.WHITE * half, Color32(128))
+    assert_equal(half * Color32.WHITE, Color32(128))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

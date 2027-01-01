@@ -257,6 +257,51 @@ struct ColorOf[dtype: DType](
     def __ne__(self, other: Self) -> Bool:
         return not (self == other)
 
+    def __add__(self, other: Self) -> Self:
+        """The light of both colours together, channel by channel, each kept
+        to 255. Like every sum of colours, it keeps the left one's alpha."""
+        return Self(
+            UInt8(min(Int(self.red) + Int(other.red), 255)),
+            UInt8(min(Int(self.green) + Int(other.green), 255)),
+            UInt8(min(Int(self.blue) + Int(other.blue), 255)),
+            self.alpha,
+        )
+
+    def __sub__(self, other: Self) -> Self:
+        """This colour with `other`'s light taken away, channel by channel,
+        none below 0. Keeps this one's alpha."""
+        return Self(
+            UInt8(max(Int(self.red) - Int(other.red), 0)),
+            UInt8(max(Int(self.green) - Int(other.green), 0)),
+            UInt8(max(Int(self.blue) - Int(other.blue), 0)),
+            self.alpha,
+        )
+
+    def __mul__(self, other: Self) -> Self:
+        """This colour seen through `other`, as a tint: each channel scaled by
+        `other`'s as a fraction, so white changes nothing and black gives
+        black. Keeps this one's alpha."""
+        return Self(
+            _multiplied(self.red, other.red),
+            _multiplied(self.green, other.green),
+            _multiplied(self.blue, other.blue),
+            self.alpha,
+        )
+
+    def __mul__(self, scale: NumberOf[Self.dtype]) -> Self:
+        """This colour's light scaled, its alpha kept: `color * 0.5` has half
+        of each channel. Each is rounded and kept from 0 to 255."""
+        return Self(
+            Scalar[Self.dtype](Int(self.red)) * scale._value,
+            Scalar[Self.dtype](Int(self.green)) * scale._value,
+            Scalar[Self.dtype](Int(self.blue)) * scale._value,
+            Scalar[Self.dtype](Int(self.alpha)),
+        )
+
+    def __rmul__(self, scale: NumberOf[Self.dtype]) -> Self:
+        """`scale * color`, the same as `color * scale`."""
+        return self * scale
+
     def write_to[W: Writer](self, mut writer: W):
         writer.write(
             _name[Self.dtype]("Color"),
@@ -512,6 +557,43 @@ struct ColorOf[dtype: DType](
             UInt8((digits[2] << 4) | digits[3]),
             UInt8((digits[4] << 4) | digits[5]),
             UInt8(a),
+        )
+
+    @staticmethod
+    def from_fractions(
+        red: NumberOf[Self.dtype],
+        green: NumberOf[Self.dtype],
+        blue: NumberOf[Self.dtype],
+        alpha: NumberOf[Self.dtype] = 1,
+    ) -> Self:
+        """Build a colour from channels written as fractions, from 0 (none) to
+        1 (full), as shaders often calculate them:
+        `Color32.from_fractions(1, 0.5, 0)` is orange. Each is kept from 0 to
+        1, and NaN gives 0."""
+        return Self(
+            red._value * 255,
+            green._value * 255,
+            blue._value * 255,
+            alpha._value * 255,
+        )
+
+    def to_fractions(
+        self,
+    ) -> Tuple[
+        Scalar[Self.dtype],
+        Scalar[Self.dtype],
+        Scalar[Self.dtype],
+        Scalar[Self.dtype],
+    ]:
+        """Inverse of `from_fractions`: red, green, blue, and alpha, each from
+        0 to 1, to calculate with: `var (r, g, b, a) = color.to_fractions()`.
+        """
+        _refuse_color_on_gpu[Self.dtype, "Color.to_fractions"]()
+        return (
+            Scalar[Self.dtype](Int(self.red)) / 255.0,
+            Scalar[Self.dtype](Int(self.green)) / 255.0,
+            Scalar[Self.dtype](Int(self.blue)) / 255.0,
+            Scalar[Self.dtype](Int(self.alpha)) / 255.0,
         )
 
     @staticmethod

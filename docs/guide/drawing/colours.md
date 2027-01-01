@@ -175,6 +175,22 @@ canvas.fill(Color.RED.lerp(Color.GREEN, self.health / self.max_health))
 `t` is kept between 0 and 1, so a value outside that range gives the nearer of the two colours. How
 `lerp` works for numbers, and why it is so useful, is in [Interpolation](../math/interpolation.md).
 
+## Adding and scaling light
+
+Colours can be added, subtracted, and multiplied, which works on their red, green, and blue as
+amounts of light. Each result is kept from 0 to 255, and the colour on the left keeps its alpha:
+
+```mojo
+# In `update`, with `base` and `glow` colours:
+canvas.fill(base * 0.5)  # half the light
+canvas.fill(base + glow * 0.3)  # some of the glow's light added
+canvas.fill(base * Color.YELLOW)  # base seen through yellow glass: its blue is gone
+```
+
+`color.to_fractions()` gives the red, green, blue, and alpha as fractions from 0 to 1, and
+`Color.from_fractions(red, green, blue)` makes a colour from them. Use them for a longer
+calculation, since each sum of colours rounds its result to whole numbers.
+
 ## Light or dark
 
 `color.luminance()` is how bright a colour looks to the eye, from 0 (black) to 1 (white). Green

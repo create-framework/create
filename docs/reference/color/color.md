@@ -117,6 +117,15 @@ at compile time.
 **Raises** If the string is not one of the four accepted lengths, or holds a
 character that is not a hex digit.
 
+### `from_fractions`
+
+```mojo
+@staticmethod
+def from_fractions(red: Number, green: Number, blue: Number, alpha: Number = 1) -> Self
+```
+
+Build a colour from channels written as fractions, from 0 (none) to 1 (full), as shaders often calculate them: `Color32.from_fractions(1, 0.5, 0)` is orange. Each is kept from 0 to 1, and NaN gives 0.
+
 ### `hsv`
 
 ```mojo
@@ -235,6 +244,14 @@ It replaces the alpha the colour had, as `with(alpha=...)` does. An
 `opacity` below 0 or above 1 gives the nearer of the two, and NaN
 gives 0.
 
+### `to_fractions`
+
+```mojo
+def to_fractions(self) -> Tuple[Float64, Float64, Float64, Float64]
+```
+
+Inverse of `from_fractions`: red, green, blue, and alpha, each from 0 to 1, to calculate with: `var (r, g, b, a) = color.to_fractions()`.
+
 ### `to_oklch`
 
 ```mojo
@@ -316,3 +333,41 @@ def __eq__(self, other: Self) -> Bool
 ```mojo
 def __ne__(self, other: Self) -> Bool
 ```
+
+### `__add__`
+
+```mojo
+def __add__(self, other: Self) -> Self
+```
+
+The light of both colours together, channel by channel, each kept to 255. Like every sum of colours, it keeps the left one's alpha.
+
+### `__sub__`
+
+```mojo
+def __sub__(self, other: Self) -> Self
+```
+
+This colour with `other`'s light taken away, channel by channel, none below 0. Keeps this one's alpha.
+
+### `__mul__`
+
+```mojo
+def __mul__(self, other: Self) -> Self
+```
+
+This colour seen through `other`, as a tint: each channel scaled by `other`'s as a fraction, so white changes nothing and black gives black. Keeps this one's alpha.
+
+```mojo
+def __mul__(self, scale: Number) -> Self
+```
+
+This colour's light scaled, its alpha kept: `color * 0.5` has half of each channel. Each is rounded and kept from 0 to 255.
+
+### `__rmul__`
+
+```mojo
+def __rmul__(self, scale: Number) -> Self
+```
+
+`scale * color`, the same as `color * scale`.

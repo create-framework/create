@@ -73,6 +73,10 @@ can](#where-a-shader-runs). In practice:
   and keeps it from 0 to 255. Don't turn it into a `UInt8` yourself: `UInt8(glow * 255)` gives an
   unrelated number when `glow` is below 0 or above 1, and a different one on the graphics card than
   on the processor.
+- **Channels can be fractions too.** `color.to_fractions()` gives the red, green, blue, and alpha
+  from 0 to 1, as shaders in other languages have them, and `Color32.from_fractions(red, green,
+  blue)` makes a colour from them. For a short sum, calculate with the colours themselves: `color *
+  0.5` or `color + glow` (see [Adding and scaling light](colours.md#adding-and-scaling-light)).
 - **A number written out takes the type of what it is used with,** as the 40 in `distance * 40`
   does. A variable that starts from one doesn't, so give it its type: `var brightness: Float32 =
   0.5`.
