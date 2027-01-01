@@ -137,6 +137,27 @@ so `Color.oklch` always gives a colour you can draw. `color.to_oklch()` goes the
 for HSV when you want to sweep the rainbow quickly, and OKLCH when colours have to look right
 together.
 
+## Changing a colour
+
+Five methods change a colour you already have, each keeping the rest of it, its alpha included:
+
+```mojo
+# In `update`, with a `base` colour:
+canvas.fill(base.lighten(0.1))  # a step lighter, such as under the mouse
+canvas.fill(base.darken(0.1))  # a step darker
+canvas.fill(base.saturate(0.5))  # half as vivid again
+canvas.fill(base.desaturate(0.5))  # half as vivid; 1 makes a grey
+canvas.fill(base.shift_hue(180))  # the opposite colour
+```
+
+- **`lighten` and `darken`** move the lightness by an amount from 0 to 1. They use
+  [OKLCH](#lightness-that-looks-even)'s, so the same amount looks like the same step on a yellow as
+  on a blue.
+- **`saturate` and `desaturate`** scale how vivid the colour is by a fraction of what it was. A grey
+  stays grey, and no colour goes past what the screen can show.
+- **`shift_hue`** moves the hue round the colour wheel by a number of degrees. 120 and 240 give two
+  colours that go with the first, equally spaced round the wheel.
+
 ## Mixing colours
 
 `a.lerp(b, t)` mixes two colours: `t` is how far to go from `a` towards `b`, from 0 (all `a`) to 1

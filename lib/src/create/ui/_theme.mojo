@@ -1245,10 +1245,9 @@ def _stepped(base: Color, toward: Color, step: Float64) -> Color:
     keeping its chroma and hue: a hovered or pressed widget's colour. A step
     of lightness looks like the same change on any colour, so every widget
     shows its state about as clearly, a pale fill as much as a dark one."""
-    var at = base.to_oklch()
-    var target = toward.to_oklch()[0]
-    var lightness = at[0] + step if target > at[0] else at[0] - step
-    return Color.oklch(lightness, at[1], at[2]).with(alpha=base.alpha)
+    if toward.to_oklch()[0] > base.to_oklch()[0]:
+        return base.lighten(step)
+    return base.darken(step)
 
 
 def _layer_opacity(base: Color, layer: Color, step: Float64) -> Float64:

@@ -1,4 +1,4 @@
-from std.math import abs, atan2, cos, max, min, pi, sin, sqrt
+from std.math import abs, atan2, cos, isnan, max, min, pi, sin, sqrt
 from std.reflection import call_location
 from create._stop import _stop
 from create.math._not_on_gpu import refuse_on_gpu
@@ -112,6 +112,11 @@ def _rounded[dtype: DType, //](value: Scalar[dtype]) -> UInt8:
     return UInt8(Int(min(value, 255.0) + 0.5))
 
 
+def _amount[dtype: DType, //](number: NumberOf[dtype]) -> Scalar[dtype]:
+    """How much to change a colour by: none for NaN."""
+    return 0 if isnan(number._value) else number._value
+
+
 struct _Byte(ImplicitlyCopyable, Movable, TrivialRegisterPassable):
     """A channel that is a whole number already: a `UInt8`, or a number written
     out, kept from 0 to 255."""
@@ -180,7 +185,8 @@ struct ColorOf[dtype: DType](
 
     `Color(200)` is a gray. Build one from text with `hex`, or from hue,
     saturation, and value with `hsv`; the named colours (`RED`, `TRANSPARENT`,
-    …) are constants. `with`, `with_opacity`, and `lerp` derive new
+    …) are constants. `with`, `with_opacity`, `lighten`,
+    `darken`, `saturate`, `desaturate`, `shift_hue`, and `lerp` derive new
     colours.
     """
 
@@ -633,6 +639,66 @@ struct ColorOf[dtype: DType](
         else:
             chroma = 0.0
         return (lightness, chroma, hue)
+
+    def lighten(self, amount: NumberOf[Self.dtype]) -> Self:
+        """This colour made lighter by `amount`, from 0 (unchanged) to 1
+        (white), its hue and alpha kept: `Color.BLUE.lighten(0.1)`.
+
+        It adds `amount` to the colour's `oklch` lightness, so the same amount
+        looks like the same step on any colour. An `amount` below 0 darkens,
+        and NaN changes nothing.
+        """
+        var at = self.to_oklch()
+        return self._at_oklch(at[0] + _amount(amount), at[1], at[2])
+
+    def darken(self, amount: NumberOf[Self.dtype]) -> Self:
+        """This colour made darker by `amount`, from 0 (unchanged) to 1
+        (black): `lighten` the other way."""
+        return self.lighten(-_amount(amount))
+
+    def saturate(self, amount: NumberOf[Self.dtype]) -> Self:
+        """This colour made more vivid by a fraction of how vivid it is:
+        `saturate(0.5)` is half as vivid again, as far as the screen can show.
+        Its lightness, hue, and alpha are kept, and a grey stays grey.
+
+        An `amount` below 0 makes it less vivid, and NaN changes nothing.
+        """
+        var at = self.to_oklch()
+        if at[1] == 0.0:
+            return self
+        return self._at_oklch(
+            at[0], at[1] * max(1.0 + _amount(amount), 0.0), at[2]
+        )
+
+    def desaturate(self, amount: NumberOf[Self.dtype]) -> Self:
+        """This colour made less vivid by `amount`, from 0 (unchanged) to 1 (a
+        grey as light as it was): `saturate` the other way."""
+        return self.saturate(-_amount(amount))
+
+    def shift_hue(self, degrees: NumberOf[Self.dtype]) -> Self:
+        """This colour with its hue moved `degrees` round the colour wheel, as
+        light and as vivid as before, as far as the screen can show:
+        `shift_hue(180)` is its opposite. Its alpha is kept, a grey has no
+        hue to move, and NaN or an infinity changes nothing.
+
+        The hue is `oklch`'s, in degrees as in `hsv`, and wraps.
+        """
+        var turn = degrees._value
+        if not (abs(turn) <= Scalar[Self.dtype].max_finite):
+            turn = 0
+        var at = self.to_oklch()
+        return self._at_oklch(at[0], at[1], at[2] + turn)
+
+    def _at_oklch(
+        self,
+        lightness: Scalar[Self.dtype],
+        chroma: Scalar[Self.dtype],
+        hue: Scalar[Self.dtype],
+    ) -> Self:
+        """`oklch`'s colour, with this one's alpha."""
+        var color = Self.oklch(lightness, chroma, hue)
+        color.alpha = self.alpha
+        return color
 
     def lerp(self, other: Self, t: NumberOf[Self.dtype]) -> Self:
         """A new colour `t` of the way from this one to `other`, `t` clamped

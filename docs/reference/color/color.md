@@ -8,7 +8,8 @@ A colour: red, green, and blue, each from 0 to 255, and an alpha from 0 (invisib
 
 `Color(200)` is a gray. Build one from text with `hex`, or from hue,
 saturation, and value with `hsv`; the named colours (`RED`, `TRANSPARENT`,
-…) are constants. `with`, `with_opacity`, and `lerp` derive new
+…) are constants. `with`, `with_opacity`, `lighten`,
+`darken`, `saturate`, `desaturate`, `shift_hue`, and `lerp` derive new
 colours.
 
 Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
@@ -241,6 +242,54 @@ def to_oklch(self) -> Tuple[Float64, Float64, Float64]
 ```
 
 Inverse of `oklch`: perceived lightness from 0 to 1, chroma, and hue in degrees from 0 to 360. Hue is 0.0 for greys, which have none.
+
+### `lighten`
+
+```mojo
+def lighten(self, amount: Number) -> Self
+```
+
+This colour made lighter by `amount`, from 0 (unchanged) to 1 (white), its hue and alpha kept: `Color.BLUE.lighten(0.1)`.
+
+It adds `amount` to the colour's `oklch` lightness, so the same amount
+looks like the same step on any colour. An `amount` below 0 darkens,
+and NaN changes nothing.
+
+### `darken`
+
+```mojo
+def darken(self, amount: Number) -> Self
+```
+
+This colour made darker by `amount`, from 0 (unchanged) to 1 (black): `lighten` the other way.
+
+### `saturate`
+
+```mojo
+def saturate(self, amount: Number) -> Self
+```
+
+This colour made more vivid by a fraction of how vivid it is: `saturate(0.5)` is half as vivid again, as far as the screen can show. Its lightness, hue, and alpha are kept, and a grey stays grey.
+
+An `amount` below 0 makes it less vivid, and NaN changes nothing.
+
+### `desaturate`
+
+```mojo
+def desaturate(self, amount: Number) -> Self
+```
+
+This colour made less vivid by `amount`, from 0 (unchanged) to 1 (a grey as light as it was): `saturate` the other way.
+
+### `shift_hue`
+
+```mojo
+def shift_hue(self, degrees: Number) -> Self
+```
+
+This colour with its hue moved `degrees` round the colour wheel, as light and as vivid as before, as far as the screen can show: `shift_hue(180)` is its opposite. Its alpha is kept, a grey has no hue to move, and NaN or an infinity changes nothing.
+
+The hue is `oklch`'s, in degrees as in `hsv`, and wraps.
 
 ### `lerp`
 
