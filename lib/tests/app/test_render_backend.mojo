@@ -175,7 +175,9 @@ def test_headless_auto_is_the_cpu() raises -> None:
 def test_a_headless_gpu_run_reads_its_backend() raises -> None:
     var image: Image
     try:
-        image = run_headless[ShowsBackend](8, 8, backend=RenderBackend.GPU)
+        image = run_headless[ShowsBackend](
+            width=8, height=8, backend=RenderBackend.GPU
+        )
     except e:
         print("SKIP — no GPU device:", e)
         return

@@ -53,7 +53,7 @@ struct Saves(Program):
 def test_it_writes_what_is_drawn_when_it_is_called() raises -> None:
     var folder = _folder("saves")
     var beside = source_path("image-0001.svg")
-    var image = run_headless[Saves](100, 60)
+    var image = run_headless[Saves](width=100, height=60)
     assert_equal(image.pixel(70, 30), Color.RED, "drawing goes on after it")
 
     var one = XML.load(folder + "one.svg")
@@ -87,7 +87,7 @@ def test_a_missing_folder_raises() raises -> None:
             " directory): /tmp/create_test_save_svg/not/there.svg"
         )
     ):
-        _ = run_headless[IntoNoFolder](100, 60)
+        _ = run_headless[IntoNoFolder](width=100, height=60)
     assert_false(exists(_ROOT + "not"))
 
 
@@ -112,7 +112,7 @@ struct Trail(Program):
 
 def test_the_last_frame_is_embedded_with_the_autoclear_off() raises -> None:
     var folder = _folder("trail")
-    _ = run_headless[Trail](100, 60, frames=2)
+    _ = run_headless[Trail](width=100, height=60, frames=2)
     var whole = XML.load(folder + "whole.svg").children()
     assert_equal(len(whole), 2)
     assert_equal(whole[0].name(), "image", "the first frame's pixels")

@@ -121,6 +121,18 @@ struct CPUWindow(Movable, NativeWindow):
     def set_fullscreen(mut self, enabled: Bool) raises:
         self._native.sdl.set_window_fullscreen(self._native.handle, enabled)
 
+    def is_focused(self) -> Bool:
+        return self._native.is_focused()
+
+    def is_minimized(self) -> Bool:
+        return self._native.is_minimized()
+
+    def is_size_fixed(self) -> Bool:
+        return self._native.is_size_fixed()
+
+    def set_size(mut self, width: Int, height: Int) raises:
+        self._native.set_size(width, height)
+
     def set_title(mut self, title: String) raises:
         self._native.set_title(title)
 

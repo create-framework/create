@@ -200,7 +200,7 @@ the saved one back on exit.
 
 **The loop picks the replay, not the backend.** `run` branches on its `backend` argument once, into
 the CPU loop or the GPU one (for `AUTO`, see [../app/README.md](../app/README.md)), and only the GPU
-loops (`_run_gpu`, `_headless_gpu`) own a `GPURenderer`: built after their window or
+loops (`_run_gpu`, `_headless_loop`) own a `GPURenderer`: built after their window or
 `HeadlessVideo`, since a graphics device needs SDL's video running, and dropped before it. They pass
 it to `Backend.present_gpu(renderer, …)`; the CPU loops call `present(surface, …)`. So a `Backend`
 never holds GPU state, and there is no backend kind to get wrong. Everything a canvas needs,

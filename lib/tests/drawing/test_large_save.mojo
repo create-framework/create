@@ -73,10 +73,10 @@ def _furthest(a: Image, b: Image) raises -> Int:
 
 def _check_large_save[stroked: Bool]() raises:
     makedirs(_FOLDER, exist_ok=True)
-    var frame = run_headless[Saved[stroked]](180, 100)
+    var frame = run_headless[Saved[stroked]](width=180, height=100)
     var saved = Image.load(_path(stroked))
     var large = run_headless[Plain[stroked]](
-        180, 100, window_size=(180 * _SCALE, 100 * _SCALE)
+        width=180, height=100, window_size=(180 * _SCALE, 100 * _SCALE)
     )
     # A rounding error may move an edge across one antialiasing sample.
     var furthest = _furthest(saved, large)
@@ -85,7 +85,7 @@ def _check_large_save[stroked: Bool]() raises:
         String("the save strays from the large window by ", furthest),
     )
     assert_equal(
-        _furthest(frame, run_headless[Plain[stroked]](180, 100)),
+        _furthest(frame, run_headless[Plain[stroked]](width=180, height=100)),
         0,
         "saving changed the frame itself",
     )
@@ -121,9 +121,9 @@ struct TurnedShadows[save: Bool](Program):
 
 def test_a_large_save_keeps_a_turned_shapes_shadow_in_place() raises -> None:
     makedirs(_FOLDER, exist_ok=True)
-    _ = run_headless[TurnedShadows[True]](180, 100)
+    _ = run_headless[TurnedShadows[True]](width=180, height=100)
     var large = run_headless[TurnedShadows[False]](
-        180, 100, window_size=(180 * _SCALE, 100 * _SCALE)
+        width=180, height=100, window_size=(180 * _SCALE, 100 * _SCALE)
     )
     var furthest = _furthest(Image.load(_FOLDER + "/shadows.png"), large)
     assert_true(

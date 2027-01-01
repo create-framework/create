@@ -120,7 +120,7 @@ def _at(m: Image, x: Int, y: Int) -> Color:
 
 
 def _frame[scene: Int](backend: RenderBackend) raises -> Image:
-    return run_headless[Clipped[scene]](_W, _H, backend=backend)
+    return run_headless[Clipped[scene]](width=_W, height=_H, backend=backend)
 
 
 def _check(scene: Int, m: Image) raises:
@@ -254,8 +254,8 @@ def test_gpu_clips_like_the_cpu() raises -> None:
 
 
 def test_a_cpu_clip_edge_is_antialiased_like_a_fill() raises -> None:
-    var clipped = run_headless[EdgeOf[True]](_W, _H)
-    var filled = run_headless[EdgeOf[False]](_W, _H)
+    var clipped = run_headless[EdgeOf[True]](width=_W, height=_H)
+    var filled = run_headless[EdgeOf[False]](width=_W, height=_H)
     var partial = 0
     for y in range(_H):
         for x in range(_W):
@@ -269,7 +269,9 @@ def test_a_cpu_clip_edge_is_antialiased_like_a_fill() raises -> None:
                 partial += 1
     assert_true(partial > 40, "the rim is soft")
 
-    var hard = run_headless[EdgeOf[True]](_W, _H, antialiasing=Antialiasing.OFF)
+    var hard = run_headless[EdgeOf[True]](
+        width=_W, height=_H, antialiasing=Antialiasing.OFF
+    )
     for y in range(_H):
         for x in range(_W):
             var c = hard.pixel(x, y)

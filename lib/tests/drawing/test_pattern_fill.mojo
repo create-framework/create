@@ -208,7 +208,7 @@ struct Scene[n: Int](Program):
 
 
 def _render[n: Int]() raises -> Image:
-    return run_headless[Scene[n]](100, 100)
+    return run_headless[Scene[n]](width=100, height=100)
 
 
 def _at(m: Image, x: Float64, y: Float64) -> Color:
@@ -372,7 +372,7 @@ def test_an_empty_image_paints_nothing() raises -> None:
     var gpu: Image
     try:
         gpu = run_headless[Scene[EMPTY_IMAGE]](
-            100, 100, backend=RenderBackend.GPU
+            width=100, height=100, backend=RenderBackend.GPU
         )
     except:
         print("SKIP — no GPU device")
@@ -393,16 +393,16 @@ def _gpu_matches_cpu[n: Int](frames: Int = 1) raises -> Bool:
     var gpu: Image
     try:
         gpu = run_headless[Scene[n]](
-            100,
-            100,
-            frames,
+            width=100,
+            height=100,
+            frames=frames,
             backend=RenderBackend.GPU,
             antialiasing=Antialiasing.OFF,
         )
     except:
         return False
     var cpu = run_headless[Scene[n]](
-        100, 100, frames, antialiasing=Antialiasing.OFF
+        width=100, height=100, frames=frames, antialiasing=Antialiasing.OFF
     )
     var compared = 0
     for y in range(2, 98):

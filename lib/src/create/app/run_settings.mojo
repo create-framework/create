@@ -15,7 +15,7 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
 
     Its fields are `run`'s keywords, with the same defaults, plus `headless`
     and `frames`, so `RunSettings()` holds the defaults and
-    `run[P]("Title", settings)` runs `P` with them. A set that differs from
+    `run[P](settings)` runs `P` with them. A set that differs from
     another in a few settings is made with `with`:
 
     ```mojo
@@ -32,6 +32,9 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
     isn't more than 0, or a `frames` that isn't, stops the program there.
     """
 
+    var title: Optional[String]
+    """The text in the window's title bar, or `None` for the name of the
+    program's struct in words. `None` by default."""
     var mode: WindowMode
     """How the window presents itself. `WindowMode.WINDOWED` by default."""
     var width: Int
@@ -64,6 +67,7 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
     def __init__(
         out self,
         *,
+        title: Optional[String] = None,
         mode: WindowMode = WindowMode.WINDOWED,
         width: Int = 1280,
         height: Int = 720,
@@ -75,6 +79,7 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
         headless: Bool = False,
         frames: Optional[Int] = None,
     ):
+        self.title = title
         self.mode = mode
         self.width = width
         self.height = height
@@ -89,6 +94,7 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
     def `with`(
         self,
         *,
+        title: Optional[String] = None,
         mode: Optional[WindowMode] = None,
         width: Optional[Int] = None,
         height: Optional[Int] = None,
@@ -104,9 +110,11 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
 
         `settings.with(mode=WindowMode.FULLSCREEN)` is `settings` in full
         screen. A setting left out keeps its value, so `with` can't take
-        away a frame limit: assign `settings.frames = None` for that.
+        away a title or a frame limit: assign `settings.frames = None` for
+        that.
         """
         return RunSettings(
+            title=title if title else self.title,
             mode=mode.or_else(self.mode),
             width=width.or_else(self.width),
             height=height.or_else(self.height),
@@ -123,16 +131,23 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
     def from_arguments(base: RunSettings = RunSettings()) raises -> RunSettings:
         """`base` with each setting the command line names changed.
 
-        Each setting has a flag named after its keyword: `--mode
-        fullscreen`, `--width 800`, `--height 600`, `--backend gpu`,
+        Each setting has a flag named after its keyword: `--title
+        "Level 1"`, `--mode fullscreen`, `--width 800`, `--height 600`, `--backend gpu`,
         `--resizable false`, `--antialiasing off`, `--autoscale extend`,
         `--color-scheme light`, `--headless`, and `--frames 60`; a flag's
         value can also follow an `=`, as in `--width=800`. `--headless` alone
         means `--headless=true`, and `--headless=false` runs in a window. A few
-        shortcuts name a value directly: `--gpu`, `--cpu`, `--fullscreen`,
-        `--maximized`, `--light`, and `--dark`. When a setting is
+        shortcuts name a value directly: `--gpu`, `--cpu`, `--windowed`,
+        `--maximized`, `--fullscreen`, `--borderless`, `--light`, and
+        `--dark`. When a setting is
         named twice, the last one wins. Arguments it doesn't know
         are left for the program.
+
+        `--light` and `--dark` keep the colours of a program's own. A `base`
+        whose scheme is already light, or dark, as asked keeps it. Otherwise
+        the scheme becomes `ColorScheme.light()` or `ColorScheme.dark()` with
+        `base`'s own accent colours, such as its `primary`, made darker or
+        lighter where they would not stand out.
 
         `run` reads these flags on its own. Call this to read them yourself.
         To keep one setting from the command line, set it again with `with`
@@ -173,21 +188,26 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
             if flag == "--headless":
                 # Its value only follows an `=`: the next argument may be the
                 # program's own.
-                _apply(settings, flag, joined.or_else("true"))
+                _apply(settings, base, flag, joined.or_else("true"))
             elif flag == "--gpu":
                 settings.backend = RenderBackend.GPU
             elif flag == "--cpu":
                 settings.backend = RenderBackend.CPU
-            elif flag == "--fullscreen":
-                settings.mode = WindowMode.FULLSCREEN
+            elif flag == "--windowed":
+                settings.mode = WindowMode.WINDOWED
             elif flag == "--maximized":
                 settings.mode = WindowMode.MAXIMIZED
+            elif flag == "--fullscreen":
+                settings.mode = WindowMode.FULLSCREEN
+            elif flag == "--borderless":
+                settings.mode = WindowMode.BORDERLESS
             elif flag == "--light":
-                settings.color_scheme = ColorScheme.light()
+                settings.color_scheme = base.color_scheme._in_light()
             elif flag == "--dark":
-                settings.color_scheme = ColorScheme.dark()
+                settings.color_scheme = base.color_scheme._in_dark()
             elif (
-                flag == "--mode"
+                flag == "--title"
+                or flag == "--mode"
                 or flag == "--width"
                 or flag == "--height"
                 or flag == "--backend"
@@ -205,12 +225,17 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
                 else:
                     value = arguments[i]
                     i += 1
-                _apply(settings, flag, value)
+                _apply(settings, base, flag, value)
         return settings
 
     def write_to[W: Writer](self, mut writer: W):
+        writer.write("RunSettings(title=")
+        if self.title:
+            writer.write(repr(self.title.value()))
+        else:
+            writer.write("None")
         writer.write(
-            "RunSettings(mode=",
+            ", mode=",
             self.mode,
             ", width=",
             self.width,
@@ -238,7 +263,8 @@ struct RunSettings(Copyable, ImplicitlyCopyable, Movable, Writable):
 
     def _changed(self, other: RunSettings) -> String:
         """The name of the first setting that `other` has another value for;
-        empty when they are all alike."""
+        empty when they are all alike. The title doesn't count, since a run
+        can take another as it goes."""
         if self.mode != other.mode:
             return "mode"
         if self.width != other.width:
@@ -277,29 +303,31 @@ def _is_shortcut(flag: String) -> Bool:
     return (
         flag == "--gpu"
         or flag == "--cpu"
-        or flag == "--fullscreen"
+        or flag == "--windowed"
         or flag == "--maximized"
+        or flag == "--fullscreen"
+        or flag == "--borderless"
         or flag == "--light"
         or flag == "--dark"
     )
 
 
-def _apply(mut settings: RunSettings, flag: String, value: String) raises:
-    """Set the setting `flag` names from the word after it."""
+def _apply(
+    mut settings: RunSettings, base: RunSettings, flag: String, value: String
+) raises:
+    """Set the setting `flag` names from the word after it. A colour scheme
+    starts from `base`'s, so the last of several flags doesn't build on the
+    ones before it."""
     var word = value.lower()
-    if flag == "--mode":
-        if word == "windowed":
-            settings.mode = WindowMode.WINDOWED
-        elif word == "maximized":
-            settings.mode = WindowMode.MAXIMIZED
-        elif word == "fullscreen":
-            settings.mode = WindowMode.FULLSCREEN
-        elif word == "borderless":
-            settings.mode = WindowMode.BORDERLESS
-        else:
+    if flag == "--title":
+        settings.title = value
+    elif flag == "--mode":
+        var mode = WindowMode.from_name(value)
+        if not mode:
             _not_one_of(
                 flag, "windowed, maximized, fullscreen, borderless", value
             )
+        settings.mode = mode.value()
     elif flag == "--backend":
         if word == "cpu":
             settings.backend = RenderBackend.CPU
@@ -325,19 +353,15 @@ def _apply(mut settings: RunSettings, flag: String, value: String) raises:
         else:
             _not_one_of(flag, "off, low, medium, high", value)
     elif flag == "--autoscale":
-        if word == "fit":
-            settings.autoscale = Autoscale.FIT
-        elif word == "extend":
-            settings.autoscale = Autoscale.EXTEND
-        elif word == "off":
-            settings.autoscale = Autoscale.OFF
-        else:
+        var autoscale = Autoscale.from_name(value)
+        if not autoscale:
             _not_one_of(flag, "fit, extend, off", value)
+        settings.autoscale = autoscale.value()
     elif flag == "--color-scheme":
         if word == "light":
-            settings.color_scheme = ColorScheme.light()
+            settings.color_scheme = base.color_scheme._in_light()
         elif word == "dark":
-            settings.color_scheme = ColorScheme.dark()
+            settings.color_scheme = base.color_scheme._in_dark()
         else:
             _not_one_of(flag, "light, dark", value)
     elif flag == "--width":

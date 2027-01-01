@@ -317,12 +317,16 @@ def _check(kind: Int, backend: String, m: Image) raises:
 def _all(backend: RenderBackend, label: String) raises:
     comptime for kind in range(_KINDS):
         _check(
-            kind, label, run_headless[HalfRed[kind]](200, 100, backend=backend)
+            kind,
+            label,
+            run_headless[HalfRed[kind]](width=200, height=100, backend=backend),
         )
         _check(
             kind,
             label + " tinted",
-            run_headless[HalfRed[kind, True]](200, 100, backend=backend),
+            run_headless[HalfRed[kind, True]](
+                width=200, height=100, backend=backend
+            ),
         )
 
 
@@ -332,7 +336,9 @@ def test_every_kind_composites_once_on_the_cpu() raises -> None:
 
 def test_every_kind_composites_once_on_the_gpu() raises -> None:
     try:
-        _ = run_headless[HalfRed[0]](8, 8, backend=RenderBackend.GPU)
+        _ = run_headless[HalfRed[0]](
+            width=8, height=8, backend=RenderBackend.GPU
+        )
     except e:
         print("SKIP — no GPU device:", e)
         return
@@ -351,11 +357,13 @@ def test_overlapping_strokes_composite_once_without_antialiasing() raises -> (
             kind,
             "CPU without antialiasing",
             run_headless[HalfRed[kind]](
-                200, 100, antialiasing=Antialiasing.OFF
+                width=200, height=100, antialiasing=Antialiasing.OFF
             ),
         )
     try:
-        _ = run_headless[HalfRed[0]](8, 8, backend=RenderBackend.GPU)
+        _ = run_headless[HalfRed[0]](
+            width=8, height=8, backend=RenderBackend.GPU
+        )
     except e:
         print("SKIP — no GPU device:", e)
         return
@@ -365,8 +373,8 @@ def test_overlapping_strokes_composite_once_without_antialiasing() raises -> (
             kind,
             "GPU without antialiasing",
             run_headless[HalfRed[kind]](
-                200,
-                100,
+                width=200,
+                height=100,
                 backend=RenderBackend.GPU,
                 antialiasing=Antialiasing.OFF,
             ),
@@ -393,7 +401,7 @@ def test_a_transformed_rectangle_covers_its_pixels_by_their_centres() raises -> 
 ):
     # Screen x -20..20 is pixel columns 80..119: column 120 must stay clear,
     # which sampling pixel corners instead of centres once got wrong.
-    var m = run_headless[WideRect](200, 100)
+    var m = run_headless[WideRect](width=200, height=100)
     assert_equal(m.pixel(80, 50), Color.RED)
     assert_equal(m.pixel(119, 50), Color.RED)
     assert_equal(m.pixel(79, 50), Color.BLACK)
@@ -414,7 +422,7 @@ struct FadedImageShadow(Program):
 
 
 def test_opacity_fades_a_image_and_its_shadow_once_each() raises -> None:
-    var m = run_headless[FadedImageShadow](200, 100)
+    var m = run_headless[FadedImageShadow](width=200, height=100)
     assert_equal(m.pixel(100, 50), Color(127, 0, 0), "the image")
     assert_equal(m.pixel(140, 50), Color(0, 127, 0), "its shadow")
 
@@ -433,7 +441,7 @@ struct TintedImageShadow(Program):
 
 
 def test_tint_multiplies_an_image_and_its_shadow() raises -> None:
-    var m = run_headless[TintedImageShadow](200, 100)
+    var m = run_headless[TintedImageShadow](width=200, height=100)
     assert_equal(m.pixel(100, 50), Color(200, 50, 0), "the image")
     assert_equal(m.pixel(140, 50), Color(200, 100, 0), "its shadow")
 

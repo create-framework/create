@@ -64,12 +64,18 @@ def test_gpu_screenshot_matches_cpu_screenshot_byte_for_byte() raises -> None:
     # included, so the backend that presents it changes nothing.
     try:
         _ = run_headless[GPUScreenshot](
-            200, 100, 1, window_size=(640, 480), backend=RenderBackend.GPU
+            width=200,
+            height=100,
+            frames=1,
+            window_size=(640, 480),
+            backend=RenderBackend.GPU,
         )
     except e:
         print("SKIP — no GPU device:", e)
         return
-    _ = run_headless[CPUScreenshot](200, 100, 1, window_size=(640, 480))
+    _ = run_headless[CPUScreenshot](
+        width=200, height=100, frames=1, window_size=(640, 480)
+    )
 
     var gpu = _saved(_SHOT)
     var cpu = _saved(_SHOT_CPU)
@@ -109,7 +115,11 @@ def test_gpu_save_image_matches_cpu_save_image_byte_for_byte() raises -> None:
     var gpu_m: Image
     try:
         gpu_m = run_headless[CaptureImageGPU](
-            200, 100, 1, window_size=(640, 480), backend=RenderBackend.GPU
+            width=200,
+            height=100,
+            frames=1,
+            window_size=(640, 480),
+            backend=RenderBackend.GPU,
         )
     except e:
         print("SKIP — no GPU device:", e)
@@ -119,7 +129,7 @@ def test_gpu_save_image_matches_cpu_save_image_byte_for_byte() raises -> None:
     # The CPU backend runs unconditionally: it needs no GPU device, and the
     # comparison is meaningless without both files present.
     var cpu_m = run_headless[CaptureImageCPU](
-        200, 100, 1, window_size=(640, 480)
+        width=200, height=100, frames=1, window_size=(640, 480)
     )
     _ = cpu_m^
 
@@ -163,7 +173,11 @@ def test_gpu_save_image_with_the_autoclear_off_reads_the_kept_frame() raises:
     # save reads it back, multisampled at the default antialiasing.
     try:
         _ = run_headless[CaptureAutoclearOffGPU](
-            200, 100, 3, window_size=(640, 480), backend=RenderBackend.GPU
+            width=200,
+            height=100,
+            frames=3,
+            window_size=(640, 480),
+            backend=RenderBackend.GPU,
         )
     except e:
         print("SKIP — no GPU device:", e)
@@ -202,13 +216,17 @@ def test_gpu_recording_matches_cpu_recording_byte_for_byte() raises -> None:
     # save_image does, so the two files are the same bytes.
     try:
         _ = run_headless[RecordFrames[_GIF_GPU]](
-            200, 100, 8, window_size=(640, 480), backend=RenderBackend.GPU
+            width=200,
+            height=100,
+            frames=8,
+            window_size=(640, 480),
+            backend=RenderBackend.GPU,
         )
     except e:
         print("SKIP — no GPU device:", e)
         return
     _ = run_headless[RecordFrames[_GIF_CPU]](
-        200, 100, 8, window_size=(640, 480)
+        width=200, height=100, frames=8, window_size=(640, 480)
     )
     var cpu = open(_GIF_CPU, "r").read_bytes()
     var gpu = open(_GIF_GPU, "r").read_bytes()
@@ -222,13 +240,17 @@ def test_gpu_recording_matches_cpu_recording_byte_for_byte() raises -> None:
 def test_a_transparent_gpu_recording_matches_the_cpu_one() raises -> None:
     try:
         _ = run_headless[RecordFrames[_GIF_GPU, True]](
-            200, 100, 8, window_size=(640, 480), backend=RenderBackend.GPU
+            width=200,
+            height=100,
+            frames=8,
+            window_size=(640, 480),
+            backend=RenderBackend.GPU,
         )
     except e:
         print("SKIP — no GPU device:", e)
         return
     _ = run_headless[RecordFrames[_GIF_CPU, True]](
-        200, 100, 8, window_size=(640, 480)
+        width=200, height=100, frames=8, window_size=(640, 480)
     )
     var cpu = open(_GIF_CPU, "r").read_bytes()
     var gpu = open(_GIF_GPU, "r").read_bytes()
@@ -279,7 +301,7 @@ def _mid_rgb(gif: DecodedGif, frame: Int, x: Int) -> Int:
 def test_a_gpu_restart_starts_an_autoclear_off_recording_over() raises -> None:
     try:
         _ = run_headless[PaintAcrossARestart](
-            64, 48, 10, backend=RenderBackend.GPU
+            width=64, height=48, frames=10, backend=RenderBackend.GPU
         )
     except e:
         print("SKIP — no GPU device:", e)
@@ -328,9 +350,9 @@ def test_a_gpu_autoclear_off_recording_starts_from_the_screen() raises -> None:
     # design size, and sampled down to the recording's.
     try:
         _ = run_headless[PaintThenRecord](
-            64,
-            48,
-            10,
+            width=64,
+            height=48,
+            frames=10,
             window_size=(128, 96),
             backend=RenderBackend.GPU,
             antialiasing=Antialiasing.OFF,

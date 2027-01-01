@@ -28,6 +28,17 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 def __init__(out self, value: Int)
 ```
 
+## Methods
+
+### `from_name`
+
+```mojo
+@staticmethod
+def from_name(name: String) -> Optional[Self]
+```
+
+The mode whose constant is `name`, in upper or lower case: `"fullscreen"`, `"borderless"`. `None` for an unknown name: for a setting read from a file, where a misspelled constant would have failed to compile.
+
 ## Special methods
 
 ### `__eq__`

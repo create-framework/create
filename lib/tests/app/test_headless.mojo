@@ -25,11 +25,19 @@ def test_autoscale_set_in_init_applies_from_the_next_frame() raises -> None:
     # A 100x50 design in a 100x100 buffer: FIT leaves 25 rows of bar top and
     # bottom, EXTEND grows the world into them.
     var first = run_headless[ExtendAfterFirst](
-        100, 50, 1, window_size=(100, 100), antialiasing=Antialiasing.OFF
+        width=100,
+        height=50,
+        frames=1,
+        window_size=(100, 100),
+        antialiasing=Antialiasing.OFF,
     )
     assert_equal(first.pixel(50, 5), Color.BLACK)
     var second = run_headless[ExtendAfterFirst](
-        100, 50, 2, window_size=(100, 100), antialiasing=Antialiasing.OFF
+        width=100,
+        height=50,
+        frames=2,
+        window_size=(100, 100),
+        antialiasing=Antialiasing.OFF,
     )
     assert_equal(second.pixel(50, 5), Color.BLUE)
     assert_equal(second.pixel(50, 95), Color.BLUE)
@@ -57,12 +65,12 @@ struct DrawsInInit(Program):
 
 def test_init_draws_under_the_first_update() raises -> None:
     var m = run_headless[DrawsInInit](
-        100, 100, 1, antialiasing=Antialiasing.OFF
+        width=100, height=100, frames=1, antialiasing=Antialiasing.OFF
     )
     assert_equal(m.pixel(50, 25), Color.RED)
     # Frame 2 opens with the clear, like any other frame.
     var next = run_headless[DrawsInInit](
-        100, 100, 2, antialiasing=Antialiasing.OFF
+        width=100, height=100, frames=2, antialiasing=Antialiasing.OFF
     )
     assert_equal(next.pixel(50, 25), ColorScheme.light().background)
 
@@ -70,7 +78,7 @@ def test_init_draws_under_the_first_update() raises -> None:
 def test_the_style_init_leaves_starts_every_frame() raises -> None:
     for frames in range(1, 4):
         var m = run_headless[DrawsInInit](
-            100, 100, frames, antialiasing=Antialiasing.OFF
+            width=100, height=100, frames=frames, antialiasing=Antialiasing.OFF
         )
         assert_equal(m.pixel(50, 50), Color.RED)
         # The blue fill `update` set last held to the end of its frame.
@@ -97,7 +105,7 @@ struct TransformsInInit(Program):
 def test_transforms_start_fresh_every_frame() raises -> None:
     for frames in range(1, 3):
         var m = run_headless[TransformsInInit](
-            100, 100, frames, antialiasing=Antialiasing.OFF
+            width=100, height=100, frames=frames, antialiasing=Antialiasing.OFF
         )
         assert_equal(m.pixel(50, 50), Color.RED)
         assert_equal(m.pixel(80, 50), ColorScheme.light().background)
@@ -125,14 +133,14 @@ struct FillsByRole[toggle: Bool](Program):
 
 def test_a_role_set_before_the_scheme_takes_the_schemes_colour() raises -> None:
     var m = run_headless[FillsByRole[False]](
-        100, 100, 2, antialiasing=Antialiasing.OFF
+        width=100, height=100, frames=2, antialiasing=Antialiasing.OFF
     )
     assert_equal(m.pixel(50, 50), ColorScheme.light().primary)
 
 
 def test_a_starting_role_follows_a_new_scheme() raises -> None:
     var m = run_headless[FillsByRole[True]](
-        100, 100, 3, antialiasing=Antialiasing.OFF
+        width=100, height=100, frames=3, antialiasing=Antialiasing.OFF
     )
     assert_equal(m.pixel(50, 50), ColorScheme.dark().primary)
 
@@ -153,7 +161,7 @@ struct StrokesByDefault(Program):
 
 def test_the_starting_stroke_is_the_schemes_on_surface() raises -> None:
     var m = run_headless[StrokesByDefault](
-        100, 100, 2, antialiasing=Antialiasing.OFF
+        width=100, height=100, frames=2, antialiasing=Antialiasing.OFF
     )
     assert_equal(m.pixel(20, 50), ColorScheme.dark().on_surface)
     assert_equal(m.pixel(50, 50), ColorScheme.dark().background)
@@ -178,7 +186,7 @@ struct CountsFrames(Program):
 
 
 def test_init_and_the_first_update_share_frame_one() raises -> None:
-    var m = run_headless[CountsFrames](10, 10, 2)
+    var m = run_headless[CountsFrames](width=10, height=10, frames=2)
     assert_equal(m.pixel(5, 5), Color.GREEN)
 
 
@@ -199,7 +207,7 @@ struct DrawsOnce(Program):
 
 
 def test_a_headless_run_ignores_the_frame_mode() raises -> None:
-    var m = run_headless[DrawsOnce](10, 10, 2)
+    var m = run_headless[DrawsOnce](width=10, height=10, frames=2)
     assert_equal(m.pixel(5, 5), Color.GREEN)
 
 
@@ -223,9 +231,9 @@ def test_a_headless_run_draws_at_a_density_of_one() raises -> None:
     # Under OFF a unit is one of the frame's pixels headless, whatever density
     # the program asks for, so the rectangle covers x 50 to 150.
     var image = run_headless[LowersTheDensity](
-        200,
-        100,
-        1,
+        width=200,
+        height=100,
+        frames=1,
         autoscale=Autoscale.OFF,
         antialiasing=Antialiasing.OFF,
     )
@@ -251,7 +259,7 @@ struct SetsTheCursor(Program):
 
 
 def test_a_headless_run_ignores_the_cursor() raises -> None:
-    var m = run_headless[SetsTheCursor](10, 10, 3)
+    var m = run_headless[SetsTheCursor](width=10, height=10, frames=3)
     assert_equal(m.pixel(5, 5), Color.GREEN)
 
 
@@ -288,14 +296,22 @@ def _differing(a: Image, b: Image) -> Int:
 def test_a_font_set_in_init_lasts_into_every_frame() raises -> None:
     # The font is part of the style, which every frame starts from as
     # `__init__` left it.
-    var every_frame = run_headless[Labelled[False, True]](100, 40, 2)
-    var set_in_init = run_headless[Labelled[True, False]](100, 40, 2)
+    var every_frame = run_headless[Labelled[False, True]](
+        width=100, height=40, frames=2
+    )
+    var set_in_init = run_headless[Labelled[True, False]](
+        width=100, height=40, frames=2
+    )
     assert_equal(_differing(every_frame, set_in_init), 0)
 
 
 def test_a_font_kept_in_a_field_draws_every_frame() raises -> None:
-    var default_face = run_headless[Labelled[False, False]](100, 40, 2)
-    var every_frame = run_headless[Labelled[False, True]](100, 40, 2)
+    var default_face = run_headless[Labelled[False, False]](
+        width=100, height=40, frames=2
+    )
+    var every_frame = run_headless[Labelled[False, True]](
+        width=100, height=40, frames=2
+    )
     assert_true(_differing(default_face, every_frame) > 0)
 
 
@@ -319,7 +335,7 @@ struct PressesOnce(Program):
 
 def test_a_fed_key_press_lasts_one_frame() raises -> None:
     # Three frames: frame 2 presses, frame 3 is drawn.
-    var m = run_headless[PressesOnce](10, 10, 3)
+    var m = run_headless[PressesOnce](width=10, height=10, frames=3)
     assert_equal(m.pixel(5, 5), Color.GREEN)
 
 

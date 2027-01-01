@@ -13,13 +13,16 @@ from ._window_loop import (
     _AppliedWindow,
     _apply_window_dials,
     _apply_window_mode,
+    _apply_window_size,
     _FramePacer,
     _finish_frame,
     _has_size,
+    _read_window_state,
     _ShownFrame,
     _wait_if_idle,
 )
 from create.drawing._surface import Surface
+from ._title import _title_of
 from .program import Program
 from .window_mode import WindowMode
 from ._run_gpu import run_gpu, run_gpu_on_hardware
@@ -50,7 +53,7 @@ def _update_dimensions(
     var window = win.window_size()
     var drawable = win.drawable_size()
     if min(window[0], window[1], drawable[0], drawable[1]) < 1:
-        return app.window.pixel_density()
+        return app.window._drawn_density()
     var logical = win.logical_size()
     app.window._measure_display(logical[0], drawable[0])
     var frame = app.window._frame_size(drawable)
@@ -71,6 +74,7 @@ def _wait_for_dimensions(
     ):
         _ = win.events()
         _ = _update_dimensions(win, state, app)
+    _read_window_state(win, app)
 
 
 def _process_events(
@@ -143,6 +147,7 @@ def _run_loop(
         # permanent ghost in a program that never clears. A density set with
         # `set_pixel_density` in the last `update` reaches the buffer here too.
         _ = _update_dimensions(win, state, app)
+        _read_window_state(win, app)
         var frame_start = win.ticks()
         app._advance_frame(frame_start, waited)
         # New code can draw something else, so the last image doesn't stand.
@@ -170,6 +175,7 @@ def _run_loop(
             _present(win, state)
             shown = _ShownFrame(state._view)
         settling = _apply_window_mode(win, applied, app)
+        settling += _apply_window_size(win, applied, app)
         _finish_frame(win, app, pacer, unpaced=kept)
     # A recording still running when the window closes gets its last frame
     # and its trailer, so the file is complete.
@@ -215,15 +221,15 @@ def run[
 
     | call                                          | FIT / EXTEND             | OFF            |
     |-----------------------------------------------|--------------------------|----------------|
-    | `run("T", width=1000, height=1000)`           | design 1000x1000, scaled | world = window |
-    | `run("T", FULLSCREEN, width=1000, height=1000)`| design 1000x1000, scaled | world = monitor|
-    | `run("T", WindowMode.FULLSCREEN)`             | design 1280x720, scaled  | world = monitor|
+    | `run[P](width=1000, height=1000)`             | design 1000x1000, scaled | world = window |
+    | `run[P](mode=WindowMode.FULLSCREEN, width=1000, height=1000)` | design 1000x1000, scaled | world = monitor |
+    | `run[P](mode=WindowMode.FULLSCREEN)`          | design 1280x720, scaled  | world = monitor |
 
     `Autoscale.OFF` is the opt-out, and the only way the size here stops
     meaning anything: the design size goes unused and coordinates become
     the window's logical pixels, which is how a program authors against the
     window rather than against a fixed space, at the size the system's
-    display settings ask for. `app.window.set_autoscale(mode)`
+    display settings ask for. `app.window.set_autoscale(autoscale)`
     switches it later in the run.
 
     `app.window.set_design_size(w, h)` pins the same space from inside `__init__`, which
@@ -262,8 +268,8 @@ def run[
     """
     _check_size("run", width, height, call_location())
     _start[P](
-        _title_of[P](title),
         RunSettings(
+            title=title,
             mode=mode,
             width=width,
             height=height,
@@ -278,21 +284,21 @@ def run[
 
 
 @always_inline
-def run[
-    P: Program
-](title: String, settings: RunSettings, *, command_line: Bool = True) raises:
+def run[P: Program](settings: RunSettings, *, command_line: Bool = True) raises:
     """Run `P` with `settings` until it quits: in a window, or without one
     when `settings.headless` is set.
 
     The settings mean what `run`'s keywords mean. A `frames` limit quits
     after that many frames, frame 1 (`__init__` and the first `update`)
-    included, with a window or without one. A headless run draws as `run_headless` does, 16 ms a frame with no
-    input, and lasts until `app.window.close()` or the frame limit; its title and
-    window settings are ignored.
+    included, with a window or without one. A headless run draws as
+    `run_headless` does, 16 ms a frame with no input, and lasts until
+    `app.window.close()` or the frame limit; its window settings are ignored.
 
     ```mojo
-    var development = RunSettings(width=800, height=600, backend=RenderBackend.GPU)
-    run[Game]("Game", development)
+    var development = RunSettings(
+        title="Game", width=800, height=600, backend=RenderBackend.GPU
+    )
+    run[Game](development)
     ```
 
     The command line changes the settings as it does for `run`'s other form,
@@ -302,7 +308,6 @@ def run[
 
     ```mojo
     run[Game](
-        "Game",
         RunSettings.from_arguments(development).with(backend=RenderBackend.CPU),
         command_line=False,
     )
@@ -313,75 +318,10 @@ def run[
     """
     _check_size("run", settings.width, settings.height, call_location())
     _check_frames("run", settings.frames, call_location())
-    _start[P](title, settings, command_line)
+    _start[P](settings, command_line)
 
 
-@always_inline
-def run[P: Program](settings: RunSettings, *, command_line: Bool = True) raises:
-    """Run `P` with `settings` until it quits, in a window titled with the
-    name of the program's struct in words, as `run`'s `title` is when left
-    out: `run[SpaceGame](settings)` is `run[SpaceGame]("Space Game", settings)`.
-
-    A `width` or `height` that isn't more than 0, or a negative `frames`,
-    stops the program.
-    """
-    _check_size("run", settings.width, settings.height, call_location())
-    _check_frames("run", settings.frames, call_location())
-    _start[P](_title_of[P](None), settings, command_line)
-
-
-def _title_of[P: Program](title: Optional[String]) -> String:
-    """`title`, or the name of `P`'s struct in words when it is `None`."""
-    if title:
-        return title.value()
-    return _words_of(reflect[P].base_name())
-
-
-def _words_of(name: StringSpan) -> String:
-    """`name` with a space before each word but the first, where a capital
-    letter or a number starts a word: `SpaceGame` is "Space Game", `HTTPServer`
-    is "HTTP Server", `Asteroids3D` is "Asteroids 3D", and `Level2Boss` is
-    "Level 2 Boss"."""
-    var bytes = name.as_bytes()
-    var words = String()
-    var start = 0
-    for i in range(1, len(bytes)):
-        var before = bytes[i - 1]
-        var byte = bytes[i]
-        var after = bytes[i + 1] if i + 1 < len(bytes) else UInt8(0)
-        var starts_word = (
-            _is_upper(byte)
-            and (
-                _is_lower(before)
-                or (
-                    (_is_upper(before) or _is_digit(before))
-                    and _is_lower(after)
-                )
-            )
-        ) or (_is_digit(byte) and (_is_lower(before) or _is_upper(before)))
-        if starts_word:
-            words += name[byte=start:i]
-            words += " "
-            start = i
-    words += name[byte = start : len(bytes)]
-    return words^
-
-
-def _is_upper(byte: UInt8) -> Bool:
-    return byte >= UInt8(ord("A")) and byte <= UInt8(ord("Z"))
-
-
-def _is_lower(byte: UInt8) -> Bool:
-    return byte >= UInt8(ord("a")) and byte <= UInt8(ord("z"))
-
-
-def _is_digit(byte: UInt8) -> Bool:
-    return byte >= UInt8(ord("0")) and byte <= UInt8(ord("9"))
-
-
-def _start[
-    P: Program
-](title: String, settings: RunSettings, command_line: Bool) raises:
+def _start[P: Program](settings: RunSettings, command_line: Bool) raises:
     """Run `P` in the compiled library with `settings`, which `run` has
     checked: the checks stay in `run`, which is inlined into the program, so
     a program whose settings are constants compiles none of them. The
@@ -390,7 +330,9 @@ def _start[
     # On the heap, since the library writes the program into it.
     var host = Slot(_Host[P]())
     var driver = _Driver.of[P](host.address())
-    var run_settings = _RunSettings(title, settings, command_line=command_line)
+    var run_settings = _RunSettings(
+        _title_of[P](), settings, command_line=command_line
+    )
     var error = Slot(String())
     var ok = entry[_Run, "create_run"]()(
         address(run_settings), address(driver), error.address()
@@ -423,29 +365,27 @@ def _run(settings: _RunSettings, mut driver: _Driver) raises:
     var run = settings.settings
     if settings.command_line:
         run = RunSettings.from_arguments(run)
+    var title = run.title.or_else(settings.title)
     if reload.noting:
         reload.captures.append(
             _Capture(
                 build_frame=driver.build_frame,
                 update_frame=driver.update_frame,
                 layout=driver.layout.copy(),
-                title=settings.title,
+                title=title,
                 settings=run,
             )
         )
         if len(reload.captures) > 1:
             raise Error(_MAKES_WAY)
         return
-    reload.title = settings.title
+    reload.title = title
     reload.settings = run
     if run.headless:
         # The last run's window, which this one doesn't take over.
         _kept_windows()[].close()
-        _ = _run_headless(
-            _RunSettings(settings.title, run), driver, reloads=True
-        )
+        _ = _run_headless(_RunSettings(title, run), driver, reloads=True)
         return
-    var title = settings.title
     ref windows = _kept_windows()[]
     windows.close_unless_for(run.backend)
     if run.backend == RenderBackend.GPU:
@@ -519,5 +459,6 @@ def _run_in(
     _present(win, state)
     # The clock starts in the loop, so a wait here never reaches a delta.
     _ = _apply_window_mode(win, applied, app)
+    _ = _apply_window_size(win, applied, app)
     _run_loop(driver, win, state^, app, applied^, settings.frames)
     kept.note_mode(app.window)

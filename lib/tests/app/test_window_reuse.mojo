@@ -4,7 +4,7 @@
 # opens on the desktop. test_gpu_window_reuse.mojo tests the GPU loop.
 
 from std.os import remove, setenv
-from std.testing import TestSuite, assert_equal, assert_true
+from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
 from create._native import Slot
@@ -72,6 +72,32 @@ struct ChangesItsDesign(Program):
             app.window.close()
 
 
+struct ResizesItsWindow(Program):
+    """Asks for a window twice the size, whose design stays as it is, and
+    reads whether the frame it closes in is the last."""
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        assert_equal(app.window.size(), (64, 64))
+        app.window.set_size(128, 128)
+        assert_equal(app.window.size(), (128, 128))
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        assert_equal(canvas.width(), 64)
+        if app.time.frame_count() == 3:
+            assert_equal(app.window.size(), (128, 128))
+            assert_equal(canvas.pixel_scale(), 2)
+            assert_false(app.window.is_closing())
+            app.window.close()
+            assert_true(app.window.is_closing())
+
+
+def test_a_program_resizes_its_window() raises -> None:
+    var settings = RunSettings(width=64, height=64)
+    var kept = _KeptWindow(CPUWindow("resize", 64, 64), settings)
+    _run_in_window[ResizesItsWindow](kept, "resize")
+    assert_equal(kept.window.window_size(), (128, 128))
+
+
 def test_a_new_design_size_is_shown_without_an_event() raises -> None:
     # It would wait for ever if the change didn't run a frame.
     var settings = RunSettings(width=64, height=64)
@@ -84,7 +110,6 @@ def test_a_window_one_unit_wide_or_high_runs() raises -> None:
     # the window doesn't have yet.
     for size in [(1, 64), (64, 1), (1, 1)]:
         run[FillsTheWindow](
-            "narrow",
             RunSettings(
                 width=size[0], height=size[1], backend=RenderBackend.CPU
             ),

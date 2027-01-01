@@ -195,16 +195,16 @@ def _gpu_matches_cpu[
     var gpu: Image
     try:
         gpu = run_headless[Scene[n]](
-            100,
-            100,
-            1,
+            width=100,
+            height=100,
+            frames=1,
             window_size=(pixel_w, pixel_h),
             backend=RenderBackend.GPU,
         )
     except:
         return False
     var cpu = run_headless[Scene[n]](
-        100, 100, 1, window_size=(pixel_w, pixel_h)
+        width=100, height=100, frames=1, window_size=(pixel_w, pixel_h)
     )
     var compared = 0
     for y in range(2, pixel_h - 2):
@@ -257,7 +257,7 @@ def test_large_fills_are_shaded_on_the_card() raises -> None:
     var frame: Image
     try:
         frame = run_headless[WhereItShades](
-            100, 100, 2, backend=RenderBackend.GPU
+            width=100, height=100, frames=2, backend=RenderBackend.GPU
         )
     except:
         print("SKIP — no GPU device")

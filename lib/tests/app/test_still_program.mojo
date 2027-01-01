@@ -161,9 +161,11 @@ def _differing(a: Image, b: Image) raises -> Int:
 def _check_curved(backend: RenderBackend) raises:
     """Curves are as smooth, and a background and a filter span the screen,
     as in the picture drawn at the final size to begin with."""
-    var resized = run_headless[Curved[True]](320, 180, 2, backend=backend)
+    var resized = run_headless[Curved[True]](
+        width=320, height=180, frames=2, backend=backend
+    )
     var drawn = run_headless[Curved[False]](
-        16, 9, 1, window_size=(320, 180), backend=backend
+        width=16, height=9, frames=1, window_size=(320, 180), backend=backend
     )
     var differing = _differing(resized, drawn)
     assert_true(differing < 20, String(differing, " pixels differ"))
@@ -172,9 +174,11 @@ def _check_curved(backend: RenderBackend) raises:
 def _check_papered(backend: RenderBackend) raises:
     """An image background covers the new screen, and shapes filled with an
     image are as smooth as those drawn at the final size to begin with."""
-    var resized = run_headless[Papered[True]](320, 180, 2, backend=backend)
+    var resized = run_headless[Papered[True]](
+        width=320, height=180, frames=2, backend=backend
+    )
     var drawn = run_headless[Papered[False]](
-        16, 9, 1, window_size=(320, 180), backend=backend
+        width=16, height=9, frames=1, window_size=(320, 180), backend=backend
     )
     assert_equal(resized.pixel(2, 2), Color.GREEN)
     var differing = _differing(resized, drawn)
@@ -185,15 +189,15 @@ def _check_resized(backend: RenderBackend) raises:
     """The picture scaled to twice its size at frame 2 is the picture drawn
     at that size to begin with, but for rounding."""
     var resized = run_headless[Everything[True]](
-        200,
-        150,
-        2,
+        width=200,
+        height=150,
+        frames=2,
         window_size=(400, 300),
         backend=backend,
         autoscale=Autoscale.OFF,
     )
     var drawn = run_headless[Everything[False]](
-        200, 150, 1, window_size=(400, 300), backend=backend
+        width=200, height=150, frames=1, window_size=(400, 300), backend=backend
     )
     var differing = _differing(resized, drawn)
     # A pixel on a hard edge, such as a stripe's, may round the other way.
@@ -210,7 +214,7 @@ def _check_still(m: Image, name: String) raises:
 
 def test_every_frame_shows_what_init_drew() raises -> None:
     for frames in range(1, 4):
-        var m = run_headless[Still](100, 100, frames)
+        var m = run_headless[Still](width=100, height=100, frames=frames)
         _check_still(m, String("frame ", frames))
 
 
@@ -218,7 +222,9 @@ def test_every_frame_shows_what_init_drew_on_the_gpu() raises -> None:
     for frames in range(1, 4):
         var m: Image
         try:
-            m = run_headless[Still](100, 100, frames, backend=RenderBackend.GPU)
+            m = run_headless[Still](
+                width=100, height=100, frames=frames, backend=RenderBackend.GPU
+            )
         except e:
             print("SKIP — no GPU device:", e)
             return
@@ -226,8 +232,12 @@ def test_every_frame_shows_what_init_drew_on_the_gpu() raises -> None:
 
 
 def test_a_still_picture_is_cleared_with_the_autoclear_off() raises -> None:
-    var first = run_headless[StillWithoutAutoclear](100, 100, 1)
-    var later = run_headless[StillWithoutAutoclear](100, 100, 5)
+    var first = run_headless[StillWithoutAutoclear](
+        width=100, height=100, frames=1
+    )
+    var later = run_headless[StillWithoutAutoclear](
+        width=100, height=100, frames=5
+    )
     assert_equal(first.pixel(5, 5), ColorScheme.light().background)
     assert_equal(later.pixel(5, 5), first.pixel(5, 5))
     assert_equal(later.pixel(50, 50), first.pixel(50, 50))
@@ -235,18 +245,22 @@ def test_a_still_picture_is_cleared_with_the_autoclear_off() raises -> None:
 
 def test_a_still_pictures_image_never_expires() raises -> None:
     # Interned images unused for 120 frames are dropped.
-    var m = run_headless[StillImage](40, 40, 130)
+    var m = run_headless[StillImage](width=40, height=40, frames=130)
     assert_equal(m.pixel(20, 20), Color.RED)
 
 
 def test_a_still_pictures_image_fill_never_expires_on_the_gpu() raises -> None:
     # The CPU replay reads a fill's pixels from the command itself.
     try:
-        _ = run_headless[Still](10, 10, 1, backend=RenderBackend.GPU)
+        _ = run_headless[Still](
+            width=10, height=10, frames=1, backend=RenderBackend.GPU
+        )
     except e:
         print("SKIP — no GPU device:", e)
         return
-    var m = run_headless[StillImageFill](40, 40, 130, backend=RenderBackend.GPU)
+    var m = run_headless[StillImageFill](
+        width=40, height=40, frames=130, backend=RenderBackend.GPU
+    )
     assert_equal(m.pixel(20, 20), Color.RED)
 
 
@@ -256,7 +270,9 @@ def test_image_fills_are_redrawn_at_the_new_size() raises -> None:
 
 def test_the_gpu_redraws_image_fills_at_the_new_size() raises -> None:
     try:
-        _ = run_headless[Still](10, 10, 1, backend=RenderBackend.GPU)
+        _ = run_headless[Still](
+            width=10, height=10, frames=1, backend=RenderBackend.GPU
+        )
     except e:
         print("SKIP — no GPU device:", e)
         return
@@ -264,12 +280,14 @@ def test_the_gpu_redraws_image_fills_at_the_new_size() raises -> None:
 
 
 def test_the_autoscale_init_sets_applies_to_the_picture() raises -> None:
-    var m = run_headless[ExtendsInInit](100, 50, 2, window_size=(100, 100))
+    var m = run_headless[ExtendsInInit](
+        width=100, height=50, frames=2, window_size=(100, 100)
+    )
     assert_equal(m.pixel(50, 5), Color.BLUE)
 
 
 def test_a_program_that_draws_nothing_shows_the_background() raises -> None:
-    var m = run_headless[Empty](10, 10, 2)
+    var m = run_headless[Empty](width=10, height=10, frames=2)
     assert_equal(m.pixel(5, 5), ColorScheme.light().background)
 
 
@@ -279,7 +297,9 @@ def test_every_kind_of_drawing_is_redrawn_at_the_new_size() raises -> None:
 
 def test_the_gpu_redraws_every_kind_at_the_new_size() raises -> None:
     try:
-        _ = run_headless[Still](10, 10, 1, backend=RenderBackend.GPU)
+        _ = run_headless[Still](
+            width=10, height=10, frames=1, backend=RenderBackend.GPU
+        )
     except e:
         print("SKIP — no GPU device:", e)
         return
@@ -292,7 +312,9 @@ def test_curves_and_full_screen_paint_are_redrawn_at_the_new_size() raises:
 
 def test_the_gpu_redraws_curves_and_full_screen_paint() raises -> None:
     try:
-        _ = run_headless[Still](10, 10, 1, backend=RenderBackend.GPU)
+        _ = run_headless[Still](
+            width=10, height=10, frames=1, backend=RenderBackend.GPU
+        )
     except e:
         print("SKIP — no GPU device:", e)
         return

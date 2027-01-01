@@ -96,7 +96,9 @@ def main() raises:
     if exists(getenv("RELOAD_FAILS")):
         raise Error("the build's error")
     sleep(0.3)
-    var baking = RunSettings.from_arguments(RunSettings(width=64, height=64))
+    var baking = RunSettings.from_arguments(
+        RunSettings(width=64, height=64, frames=10)
+    )
     _ = run_headless[Baked](baking)
     # A `main` that never stops calling `run` by itself.
     while BUILD == "loop":

@@ -29,21 +29,35 @@ def main() raises:
         app.time.set_max_frame_rate(-5)
     elif which == "design-size":
         app.window.set_design_size(0, -10)
+    elif which == "window-size":
+        app.window.set_size(640, 0)
     elif which == "run-size":
         run[Blank]("Blank", width=0)
     elif which == "run-settings-size":
-        run[Blank]("Blank", RunSettings(height=-1, headless=True))
-    elif which == "run-frames":
-        run[Blank]("Blank", RunSettings(headless=True, frames=-2))
-    elif which == "run-untitled-size":
         run[Blank](RunSettings(height=-1, headless=True))
-    elif which == "run-untitled-frames":
+    elif which == "run-frames":
         run[Blank](RunSettings(headless=True, frames=-2))
     elif which == "headless-settings-frames":
         _ = run_headless[Blank](RunSettings(width=64, height=64, frames=-1))
     elif which == "headless-size":
-        _ = run_headless[Blank](640, 0)
+        _ = run_headless[Blank](width=640, height=0)
     elif which == "headless-frames":
-        _ = run_headless[Blank](64, 64, frames=0)
+        _ = run_headless[Blank](width=64, height=64, frames=0)
     elif which == "headless-window":
-        _ = run_headless[Blank](64, 64, window_size=(0, 5))
+        _ = run_headless[Blank](width=64, height=64, window_size=(0, 5))
+    elif which == "run-object-size":
+        _ = HeadlessRun[Blank](width=0)
+    elif which == "run-object-window":
+        _ = HeadlessRun[Blank](window_size=(8, 0))
+    else:
+        var run = HeadlessRun[Blank](width=8, height=8)
+        if which == "step-frames":
+            run.step(0)
+        elif which == "press-player":
+            run.press(Gamepad.SOUTH, player=-1)
+        elif which == "release-player":
+            run.release(Gamepad.SOUTH, player=-1)
+        elif which == "axis-player":
+            run.move_gamepad_axis(GamepadAxis.LEFT_X, 1, player=-1)
+        elif which == "axis-value":
+            run.move_gamepad_axis(GamepadAxis.LEFT_X, 1.5)

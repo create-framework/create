@@ -74,7 +74,9 @@ struct RedOnRed(Program):
 def test_a_transparent_texel_leaves_no_dark_fringe_on_the_gpu() raises -> None:
     var frame: Image
     try:
-        frame = run_headless[RedOnRed](200, 100, backend=RenderBackend.GPU)
+        frame = run_headless[RedOnRed](
+            width=200, height=100, backend=RenderBackend.GPU
+        )
     except e:
         print("SKIP — no GPU device:", e)
         return

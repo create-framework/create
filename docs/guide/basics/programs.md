@@ -140,12 +140,15 @@ differ in a few settings, such as one for working on a game and one for playing 
 
 ```mojo
 # In `main`:
-var development = RunSettings(width=800, height=600, backend=RenderBackend.GPU)
+var development = RunSettings(title="Game", width=800, height=600, backend=RenderBackend.GPU)
 var release = development.with(mode=WindowMode.FULLSCREEN)
-run[Game]("Game", development)
+run[Game](development)
 ```
 
-The title can be left out here too, so `run[Game](development)` opens a window titled "Game".
+The title can be left out here too, and is then the name of the program's struct in words.
+`WindowMode.from_name("fullscreen")` and `Autoscale.from_name("extend")` turn a name kept in a
+settings file into a setting. The name can be in upper or lower case, and one that matches nothing
+gives `None`.
 
 `RunSettings` has two settings `run`'s keywords don't:
 
@@ -172,17 +175,18 @@ pixi run example shadows --headless --frames 60
 
 | Flag | Sets |
 |---|---|
+| `--title "Level 1"` | `title` |
 | `--mode windowed`, `maximized`, `fullscreen`, or `borderless` | `mode` |
 | `--width 800`, `--height 600` | `width`, `height` |
 | `--backend auto`, `cpu`, or `gpu` | `backend` |
 | `--resizable true` or `false` | `resizable` |
 | `--antialiasing off`, `low`, `medium`, or `high` | `antialiasing` |
 | `--autoscale fit`, `extend`, or `off` | `autoscale` |
-| `--color-scheme light` or `dark` | `color_scheme`, as `ColorScheme.light()` or `ColorScheme.dark()` |
+| `--color-scheme light` or `dark` | `color_scheme`, to a light or a dark one with the program's own accent colours, below |
 | `--headless`, or `--headless=true` or `=false` | `headless`, to `True` when no value is given |
 | `--frames 60` | `frames` |
 | `--gpu`, `--cpu` | `backend`, as `--backend gpu` and `--backend cpu` |
-| `--fullscreen`, `--maximized` | `mode`, as `--mode fullscreen` and `--mode maximized` |
+| `--windowed`, `--maximized`, `--fullscreen`, `--borderless` | `mode`, as `--mode windowed` and the others |
 | `--light`, `--dark` | `color_scheme`, as `--color-scheme light` and `--color-scheme dark` |
 
 A flag's value can also follow an `=`: `--width=800`. The value of `--headless` can only be given
@@ -190,6 +194,12 @@ that way. When a setting is named twice, the last one wins. Arguments `run` does
 for the program, so a program can read flags of its own beside these. A value the setting doesn't
 take, such as `--width abc`, raises an error naming the flag, and so does a value given to a flag
 that takes none, such as `--gpu=false`.
+
+**`--light` and `--dark` keep the program's own colours.** When the scheme given to `run` is already
+light, `--light` leaves it as it is, and so does `--dark` with a dark one. Otherwise the scheme
+becomes `ColorScheme.light()` or `ColorScheme.dark()` with the accents the program chose: its
+`primary`, `secondary`, `tertiary`, and `error`, made darker or lighter where they wouldn't stand
+out. Its surface and text colours aren't kept, since they are what makes a scheme light or dark.
 
 **To turn the flags off**, pass `command_line=False` to `run`. A program does so when it reads flags
 of the same names for something else, or when its settings must stay as they are:
@@ -207,7 +217,6 @@ second time. This program runs on the CPU whatever the command line says:
 ```mojo
 # In `main`:
 run[Game](
-    "Game",
     RunSettings.from_arguments(development).with(backend=RenderBackend.CPU),
     command_line=False,
 )
@@ -232,10 +241,59 @@ keeping it from `__init__`; see [The window's size](#the-windows-size).)
   design size, the autoscale, and the pixel density, which the loop reads before the frame starts.
   Pass them to `run` to have them from frame 1.
 
-`run_headless[P](width, height, frames=N)` runs a program without a window, as tests do. It runs N
-frames, the first included, and returns the last one as an `Image`, so `frames=1` gives the first
-frame. `run_headless[P](settings)` takes the size and the number of frames from a `RunSettings`
-instead.
+## Running without a window
+
+**`run_headless[P]()` runs a program without a window and returns its last frame** as an `Image`,
+such as to check what it draws in a test, or to save a picture of it:
+
+```mojo
+# In `main`:
+var image = run_headless[Example](width=320, height=240, frames=10)
+image.save("example.png")
+```
+
+It runs `frames` frames, the first included, and 1 unless told. The size is `run`'s unless given.
+`run_headless[P](settings)` takes them from a `RunSettings` instead. Each frame is 16 ms long
+however fast it runs, and there is no input, so every run gives the same picture.
+
+**`HeadlessRun[P]` runs one a frame at a time,** so a test can press keys between frames and look at
+the program after them. Making one runs the first frame, and `step` runs the next one, or as many as
+it is given:
+
+```mojo
+from std.testing import assert_equal
+from create import *
+
+
+struct Counter(Program):
+    var count: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas):
+        self.count = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas):
+        if app.input.just_pressed(Key.SPACE):
+            self.count += 1
+        canvas.text(String(self.count), (0, 0))
+
+
+def main() raises:
+    var game = HeadlessRun[Counter](width=320, height=240)
+    game.press(Key.SPACE)
+    game.step()
+    assert_equal(game.program().count, 1)
+    game.step(10)  # Space is held, not pressed again
+    assert_equal(game.program().count, 1)
+```
+
+- **What you give it reaches the program in the next frame:** `press` and `release` take a `Key`, a
+  `Mouse`, or a `Gamepad` button, `type_text` types, `move_mouse` and `scroll_mouse` move the
+  pointer and the wheel, and `move_gamepad_axis` moves a stick or a trigger. A key stays down until
+  it is released. A gamepad is connected the first time it is used.
+- **Between frames, look at what you need:** `program()` is the program with its fields, `app()` the
+  run's `App`, and `image()` the last frame.
+- **It ends when the program closes the run,** and `step` then does nothing. To end it as a player
+  closing the window does, call `game.app().window.close()` and then `step()`.
 
 ## Still pictures
 
@@ -393,10 +451,10 @@ Each setting takes effect at one of three points:
 - The [canvas settings](../drawing/canvas.md#settings-that-outlive-the-frame), window title,
   resizability, cursor, letterbox colour, mouse lock, and text input apply in the frame they are set
   in.
-- Design size, autoscale, pixel density, and window mode change the next frame's size or shape. A
-  change to the time scale or pause also applies from the next frame, since the current frame
-  already has its `delta`. Some desktops take an extra frame to report the new size after a change
-  of window mode.
+- Design size, autoscale, pixel density, window mode, and window size change the next frame's size
+  or shape. A change to the time scale or pause also applies from the next frame, since the current
+  frame already has its `delta`. Some desktops take an extra frame to report the new size after a
+  change of window mode or size.
 - The frame-rate cap, the frame mode, `request_frame()`, `close()`, and `rumble()` take effect when
   `update` returns.
 
@@ -421,7 +479,8 @@ to fill it as the [autoscale](coordinates.md#design-size-and-autoscale) mode say
 applies from the next frame, since the frame being drawn was laid out for the window as it is.
 
 **F11 switches full screen in every program.** F11, or Alt+Enter, takes the window to `FULLSCREEN`,
-and pressing it again returns it to the mode it was in. It is a built-in
+and pressing it again returns it to the mode it was in. `app.window.toggle_fullscreen()` does the
+same from the program, such as for a button in a settings menu. The key is a built-in
 [action](../interaction/actions.md#built-in-actions), `Action.FULLSCREEN`, so a program can bind it
 to another key, or unbind it:
 
@@ -435,6 +494,35 @@ app.input.bind(Action.FULLSCREEN, Key.F12)
 being played, and `app.window.disable_resizing()` stops the player from dragging the window's edges
 to resize it. Both show from the frame they are set in, and cost nothing to set every frame, since
 the window is only told when they change.
+
+**The window's size is its own, apart from the design's.** `app.window.set_size(width, height)`
+resizes the window, in the [logical pixels](coordinates.md#pixel-density) the system's display
+settings measure in, and `app.window.size()` reads its size, whether the program set it or the
+player dragged it. The design is scaled to the new size, so this makes everything twice as large:
+
+```mojo
+# In `update`, in a program with a design size of 320 by 180:
+if app.input.just_pressed(Key.F2):
+    app.window.set_size(640, 360)
+```
+
+A window in full screen or maximized takes the size once it is back in a window, and a desktop that
+tiles its windows may refuse it. `app.window.set_design_size` leaves the window as it is, and
+changes how much of the world fits in it.
+
+**`app.window.is_focused()` says whether the window has the keyboard,** so a game can pause while
+the player is in another window:
+
+```mojo
+# In `update`:
+if not app.window.is_focused():
+    self.paused = True
+```
+
+A window usually gets the keyboard a few frames after it opens. `app.window.is_minimized()` says
+whether the player has minimised the window, except on Linux under Wayland, where the system doesn't
+tell a program and it is always `False`. A minimised window never has the keyboard, so
+`is_focused()` covers it on every system.
 
 **Ending the run.** The run ends in two ways: when the player closes the window, and when the
 program calls `app.window.close()`, once the current `update` returns. Escape is an ordinary key,
@@ -457,6 +545,16 @@ if app.input.just_pressed(Key.ESCAPE):
     self.paused = not self.paused
 if self.paused and self.quit_button.contains(app.input.mouse_position) and app.input.just_pressed(Mouse.LEFT):
     app.window.close()
+```
+
+**Save in the last frame.** `app.window.is_closing()` is `True` in the last `update` of a run that
+the player ended, by closing the window or with `Action.QUIT`, and after the program's own call of
+`close()`:
+
+```mojo
+# At the end of `update`:
+if app.window.is_closing():
+    self.save()
 ```
 
 When the run ends, `run` returns, a recording still running is finished and saved, and `main`

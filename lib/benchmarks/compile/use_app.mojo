@@ -18,6 +18,8 @@ struct Settings(Program):
         app.window.set_design_size(800, 600)
         app.window.set_autoscale(Autoscale.EXTEND)
         app.window.set_mode(WindowMode.BORDERLESS)
+        app.window.toggle_fullscreen()
+        app.window.set_size(640, 480)
         app.window.disable_resizing()
         app.window.set_resizable(True)
         app.window.set_cursor(Cursor.HAND)
@@ -39,6 +41,10 @@ struct Settings(Program):
         print(
             app.window.mode(),
             app.window.is_resizable(),
+            app.window.size()[0],
+            app.window.is_focused(),
+            app.window.is_minimized(),
+            app.window.is_closing(),
             app.window.cursor(),
         )
         print(app.window.letterbox_color())
@@ -46,7 +52,7 @@ struct Settings(Program):
         print(
             app.time.scale(),
             app.time.is_paused(),
-            app.window.pixel_density(),
+            app.window.pixel_density().or_else(1),
         )
         print(
             app.window.display_density(),
@@ -78,14 +84,14 @@ struct Settings(Program):
 
 def exercise() raises:
     var development = RunSettings(
-        width=320, height=240, backend=RenderBackend.CPU
+        title="Settings", width=320, height=240, backend=RenderBackend.CPU
     )
     var release = development.with(mode=WindowMode.FULLSCREEN, frames=3)
     var headless = release.with(headless=True)
-    var frame = run_headless[Settings](160, 120, frames=3)
+    var frame = run_headless[Settings](width=160, height=120, frames=3)
     print(frame.width(), run_headless[Settings](headless).height())
     if len(argv()) > 99:  # never true: no window is opened
-        run[Settings]("Settings", RunSettings.from_arguments(development))
+        run[Settings](RunSettings.from_arguments(development))
         run[Settings]("Settings", width=800, height=600, command_line=False)
 
 

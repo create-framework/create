@@ -30,25 +30,28 @@ def test_settings_read_back_their_defaults() raises -> None:
     assert_equal(window.cursor(), Cursor.ARROW)
 
 
-def test_pixel_density_is_the_display_s_unless_set_lower() raises -> None:
+def test_frames_are_drawn_at_the_display_s_density_unless_lower() raises -> (
+    None
+):
     var window = Window()
     assert_equal(window.display_density(), 1.0)
-    assert_equal(window.pixel_density(), 1.0)
+    assert_equal(window._drawn_density(), 1.0)
     window._measure_display(640, 1280)
     assert_equal(window.display_density(), 2.0)
-    assert_equal(window.pixel_density(), 2.0)
+    assert_equal(window._drawn_density(), 2.0)
     window.set_pixel_density(1.5)
-    assert_equal(window.pixel_density(), 1.5)
+    assert_equal(window._drawn_density(), 1.5)
 
 
-def test_pixel_density_above_the_display_s_reads_back_as_it() raises -> None:
+def test_a_density_above_the_display_s_is_drawn_at_it() raises -> None:
     var window = Window()
     window._measure_display(640, 960)
     window.set_pixel_density(4)
-    assert_equal(window.pixel_density(), 1.5)
+    assert_equal(window._drawn_density(), 1.5)
     # Kept as asked for: a denser display draws at more of it.
+    assert_equal(window.pixel_density().value(), 4.0)
     window._measure_display(640, 1280)
-    assert_equal(window.pixel_density(), 2.0)
+    assert_equal(window._drawn_density(), 2.0)
 
 
 def test_pixel_density_none_follows_the_display_again() raises -> None:
@@ -56,10 +59,25 @@ def test_pixel_density_none_follows_the_display_again() raises -> None:
     window._measure_display(640, 960)
     window.set_pixel_density(1)
     window.set_pixel_density(None)
-    assert_equal(window.pixel_density(), 1.5)
+    assert_equal(window._drawn_density(), 1.5)
     # Followed, not pinned: a denser display draws at its density.
     window._measure_display(640, 1280)
-    assert_equal(window.pixel_density(), 2.0)
+    assert_equal(window._drawn_density(), 2.0)
+
+
+def test_pixel_density_can_be_put_back() raises -> None:
+    var window = Window()
+    window._measure_display(640, 960)
+    var following = window.pixel_density()
+    assert_false(following)
+    window.set_pixel_density(1)
+    var lowered = window.pixel_density()
+    window.set_pixel_density(following)
+    # Following the display again, not pinned at the density it had.
+    window._measure_display(640, 1280)
+    assert_equal(window._drawn_density(), 2.0)
+    window.set_pixel_density(lowered)
+    assert_equal(window._drawn_density(), 1.0)
 
 
 def test_the_frame_is_the_drawable_at_the_display_s_density() raises -> None:
@@ -129,6 +147,29 @@ def test_cursor_from_name() raises -> None:
     assert_equal(Cursor.from_name("Not_Allowed").value(), Cursor.NOT_ALLOWED)
     assert_equal(Cursor.from_name("HIDDEN").value(), Cursor.HIDDEN)
     assert_false(Cursor.from_name("pointer"))
+
+
+def test_window_mode_from_name() raises -> None:
+    for mode in [
+        WindowMode.WINDOWED,
+        WindowMode.FULLSCREEN,
+        WindowMode.BORDERLESS,
+        WindowMode.MAXIMIZED,
+    ]:
+        var name = String(mode).removeprefix("WindowMode.")
+        assert_equal(WindowMode.from_name(String(name)).value(), mode)
+    assert_equal(
+        WindowMode.from_name("fullscreen").value(), WindowMode.FULLSCREEN
+    )
+    assert_false(WindowMode.from_name("full screen"))
+
+
+def test_autoscale_from_name() raises -> None:
+    assert_equal(Autoscale.from_name("fit").value(), Autoscale.FIT)
+    assert_equal(Autoscale.from_name("Extend").value(), Autoscale.EXTEND)
+    assert_equal(Autoscale.from_name("OFF").value(), Autoscale.OFF)
+    assert_false(Autoscale.from_name("stretch"))
+    assert_equal(String(Autoscale(9)), "Autoscale(9)")
 
 
 def test_the_letterbox_colour_reads_back_what_was_set() raises -> None:

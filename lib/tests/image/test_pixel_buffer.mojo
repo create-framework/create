@@ -73,7 +73,7 @@ struct DrawsABuiltImage(Program):
 def test_a_built_image_draws() raises -> None:
     # 200 x 100 design: the image spans pixels 90..110 across, 40..60 down,
     # its left half blue and its right half clear.
-    var m = run_headless[DrawsABuiltImage](200, 100, frames=1)
+    var m = run_headless[DrawsABuiltImage](width=200, height=100, frames=1)
     assert_equal(m.pixel(95, 50), Color.BLUE)
     assert_equal(m.pixel(105, 50), Color.RED)
 

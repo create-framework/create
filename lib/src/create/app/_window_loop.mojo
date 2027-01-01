@@ -38,6 +38,7 @@ struct _AppliedWindow(Movable):
     var text_input: Bool
     var clipboard_writes: Int
     var mode: WindowMode
+    var size_requests: Int
 
     def __init__(out self, app: App):
         """Seeded from the dials as `run` set them, which the window was
@@ -53,6 +54,7 @@ struct _AppliedWindow(Movable):
         self.text_input = False
         self.clipboard_writes = app.input._clipboard_writes
         self.mode = app.window._window_mode
+        self.size_requests = app.window._size_requests
 
 
 def _reset_window[W: NativeWindow](mut win: W) raises:
@@ -136,6 +138,18 @@ def _has_size(
     return mode != WindowMode.FULLSCREEN or window[0] > 1 or window[1] > 1
 
 
+def _read_window_state[W: NativeWindow](win: W, mut app: App) raises:
+    """Read into `app.window` what the system and the user did to the window:
+    its focus, whether it is minimised, and its size. Called once the frame's
+    events are in, which is when SDL has all three up to date."""
+    app.window._focused = win.is_focused()
+    app.window._minimized = win.is_minimized()
+    var size = win.logical_size()
+    # A minimised window has no size on some platforms: the last one stands.
+    if size[0] >= 1 and size[1] >= 1:
+        app.window._size = (Int(round(size[0])), Int(round(size[1])))
+
+
 def _wait_if_idle[
     W: NativeWindow
 ](
@@ -176,7 +190,10 @@ def _idle_ms[
     """The milliseconds `_wait_if_idle` has to wait: 0 to run the next frame at
     once, and -1 to wait for an event, however long that takes."""
     var wake = app.time._wake_time(
-        every_frame or app.window._closing or app.window._needs_remap()
+        every_frame
+        or app.window._closing
+        or app.window._quitting
+        or app.window._needs_remap()
     )
     if not wake:
         return 0
@@ -283,6 +300,26 @@ def _apply_window_mode[
     )
     win.settle()
     applied.mode = mode
+    return win.ticks() - start
+
+
+def _apply_window_size[
+    W: NativeWindow
+](mut win: W, mut applied: _AppliedWindow, app: App) raises -> Int:
+    """Resize the window if the program asked for a size with `set_size`, and
+    wait for the window to take it; return the nanoseconds both took, as
+    `_apply_window_mode` does, and called just after it. A fullscreen or
+    maximized window can't be resized, so the request stands until the window
+    has left that mode."""
+    if (
+        app.window._size_requests == applied.size_requests
+        or win.is_size_fixed()
+    ):
+        return 0
+    applied.size_requests = app.window._size_requests
+    var start = win.ticks()
+    win.set_size(app.window._asked_size[0], app.window._asked_size[1])
+    win.settle()
     return win.ticks() - start
 
 

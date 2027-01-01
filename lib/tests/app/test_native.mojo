@@ -69,7 +69,7 @@ def test_an_error_in_update_reaches_the_caller_with_its_message() raises -> (
 ):
     var message = String()
     try:
-        _ = run_headless[FailsInUpdate](40, 40, frames=3)
+        _ = run_headless[FailsInUpdate](width=40, height=40, frames=3)
     except e:
         message = String(e)
     assert_equal(message, "update failed on frame 1")
@@ -78,7 +78,7 @@ def test_an_error_in_update_reaches_the_caller_with_its_message() raises -> (
 def test_an_error_in_init_reaches_the_caller_with_its_message() raises -> None:
     var message = String()
     try:
-        _ = run_headless[FailsInInit](40, 40, frames=3)
+        _ = run_headless[FailsInInit](width=40, height=40, frames=3)
     except e:
         message = String(e)
     assert_equal(message, "__init__ failed")
@@ -107,7 +107,7 @@ def test_the_program_keeps_its_state_and_is_dropped_after_the_run() raises -> (
 ):
     if exists(_DROPPED):
         remove(_DROPPED)
-    var image = run_headless[Counter](40, 40, frames=5)
+    var image = run_headless[Counter](width=40, height=40, frames=5)
     # Five updates drew five columns: the program kept its count between
     # frames, though the library's loop called it.
     var columns = 0

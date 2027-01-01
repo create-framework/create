@@ -17,6 +17,8 @@ from create.app._window_loop import (
     _has_size,
     _reset_window,
     _apply_window_mode,
+    _apply_window_size,
+    _read_window_state,
     _ShownFrame,
     _wait_if_idle,
 )
@@ -36,6 +38,12 @@ struct CountingWindow(NativeWindow):
     var fullscreen: Bool
     var settles: Int
     """How many times `settle` waited; each wait takes 200 ms."""
+    var sizes: Int
+    """How many times `set_size` was called."""
+    var size: Tuple[Int, Int]
+    var size_fixed: Bool
+    var focused: Bool
+    var minimized: Bool
     var cursors: Int
     var cursor: Int
     var visibility_changes: Int
@@ -61,6 +69,11 @@ struct CountingWindow(NativeWindow):
         self.modes = 0
         self.fullscreen = False
         self.settles = 0
+        self.sizes = 0
+        self.size = (640, 360)
+        self.size_fixed = False
+        self.focused = True
+        self.minimized = False
         self.cursors = 0
         self.cursor = SYSTEM_CURSOR_ARROW
         self.visibility_changes = 0
@@ -107,6 +120,22 @@ struct CountingWindow(NativeWindow):
 
     def refresh_rate(self) raises -> Int:
         return 60
+
+    def is_focused(self) -> Bool:
+        return self.focused
+
+    def is_minimized(self) -> Bool:
+        return self.minimized
+
+    def logical_size(self) raises -> Tuple[Float64, Float64]:
+        return (Float64(self.size[0]), Float64(self.size[1]))
+
+    def is_size_fixed(self) -> Bool:
+        return self.size_fixed
+
+    def set_size(mut self, width: Int, height: Int) raises:
+        self.sizes += 1
+        self.size = (width, height)
 
     def set_title(mut self, title: String) raises:
         self.titles += 1
@@ -294,6 +323,68 @@ def test_a_mode_change_is_sent_once_and_only_by_the_mode_step() raises -> None:
     assert_equal(win.modes, 1)
     assert_equal(win.settles, 1, "settled once, after the change")
     assert_equal(win.fullscreen, True)
+
+
+def test_a_size_is_sent_once() raises -> None:
+    var app = App()
+    var applied = _AppliedWindow(app)
+    var win = CountingWindow()
+    assert_equal(_apply_window_size(win, applied, app), 0)
+    assert_equal(win.sizes, 0, "the window opens at its size")
+    app.window.set_size(800, 450)
+    assert_equal(app.window.size(), (800, 450))
+    assert_equal(
+        _apply_window_size(win, applied, app),
+        200_000_000,
+        "the wait for the window, which the clock leaves out",
+    )
+    assert_equal(win.size, (800, 450))
+    # The user drags it to another size, which stands.
+    win.size = (700, 400)
+    _read_window_state(win, app)
+    assert_equal(app.window.size(), (700, 400))
+    assert_equal(_apply_window_size(win, applied, app), 0)
+    assert_equal(win.sizes, 1)
+    # Asked for again, the same size is sent again.
+    app.window.set_size(800, 450)
+    _ = _apply_window_size(win, applied, app)
+    assert_equal(win.size, (800, 450))
+
+
+def test_a_size_waits_until_the_window_can_take_it() raises -> None:
+    var app = App()
+    var applied = _AppliedWindow(app)
+    var win = CountingWindow()
+    win.size_fixed = True
+    app.window.set_size(800, 450)
+    _ = _apply_window_size(win, applied, app)
+    assert_equal(win.sizes, 0)
+    win.size_fixed = False
+    _ = _apply_window_size(win, applied, app)
+    assert_equal(win.size, (800, 450))
+
+
+def test_the_window_s_focus_and_minimising_are_read() raises -> None:
+    var app = App()
+    var win = CountingWindow()
+    assert_true(app.window.is_focused())
+    assert_false(app.window.is_minimized())
+    win.focused = False
+    win.minimized = True
+    win.size = (0, 0)
+    _read_window_state(win, app)
+    assert_false(app.window.is_focused())
+    assert_true(app.window.is_minimized())
+    win.focused = True
+    win.minimized = False
+    win.size = (640, 360)
+    _read_window_state(win, app)
+    assert_true(app.window.is_focused())
+    assert_false(app.window.is_minimized())
+    # A minimised window can have no size: the last one is kept.
+    win.size = (0, 0)
+    _read_window_state(win, app)
+    assert_equal(app.window.size(), (640, 360))
 
 
 def test_a_mouse_lock_is_sent_once_and_released() raises -> None:

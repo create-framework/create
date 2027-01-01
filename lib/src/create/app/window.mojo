@@ -24,9 +24,9 @@ struct _Mapping(Equatable, ImplicitlyCopyable, Movable):
 
 struct Window(Copyable, Movable):
     """The run's window and its settings: the design size and how it maps
-    onto the window, the pixel density, the title, resizing, the window
-    mode, the cursor, and the letterbox colour, and `close()`, which ends the
-    run.
+    onto the window, the pixel density, the title, the size, resizing, the
+    window mode, the cursor, and the letterbox colour; what the user did to
+    it, such as `is_focused()`; and `close()`, which ends the run.
 
     Set a setting with its `set_` method, such as
     `app.window.set_autoscale(Autoscale.EXTEND)`, and read it back with
@@ -56,9 +56,9 @@ struct Window(Copyable, Movable):
     var _autoscale: Autoscale
     var _design_w: Int
     var _design_h: Int
-    var _pixel_density: Float64
-    """The density the program asked for, `Float64.max` for the display's:
-    read back and drawn at no higher than the display's."""
+    var _pixel_density: Optional[Float64]
+    """The density the program asked for, or `None` for the display's. Drawn
+    at no higher than the display's (`_drawn_density`)."""
     var _display_density: Float64
     """The window's pixels per logical pixel, measured by the windowed loops
     at the top of each frame; 1 headless."""
@@ -75,7 +75,21 @@ struct Window(Copyable, Movable):
     var _cursor_requested: Bool
     var _letterbox_color: Color
     var _closing: Bool
-    """Whether `close` was called: the loop ends the run after the frame."""
+    """Whether the user closed the window or `close` was called: the loop
+    ends the run after the frame."""
+    var _quitting: Bool
+    """Whether `Action.QUIT` was pressed: the next frame is the last, and is
+    `_closing` from its start. The action is acted on after `update`, so the
+    frame it was pressed in can't tell."""
+    var _focused: Bool
+    var _minimized: Bool
+    var _size: Tuple[Int, Int]
+    """The window's size in logical pixels, read at the top of each frame, or
+    the one just asked for."""
+    var _asked_size: Tuple[Int, Int]
+    """What `set_size` last asked for."""
+    var _size_requests: Int
+    """How many times `set_size` was called, so the loop sends each once."""
     var _frame_mapping: _Mapping
     """The mapping settings the frame started with; see `_needs_remap`."""
     var _exposed: Bool
@@ -88,7 +102,7 @@ struct Window(Copyable, Movable):
         self._autoscale = Autoscale.FIT
         self._design_w = 0
         self._design_h = 0
-        self._pixel_density = Float64.max
+        self._pixel_density = None
         self._display_density = 1.0
         self._title = ""
         self._resizable = True
@@ -99,6 +113,12 @@ struct Window(Copyable, Movable):
         self._cursor_requested = False
         self._letterbox_color = Color.BLACK
         self._closing = False
+        self._quitting = False
+        self._focused = True
+        self._minimized = False
+        self._size = (0, 0)
+        self._asked_size = (0, 0)
+        self._size_requests = 0
         self._frame_mapping = _Mapping(Autoscale.FIT, 0, 0, 1.0)
         self._exposed = False
 
@@ -141,6 +161,7 @@ struct Window(Copyable, Movable):
     @always_inline
     def set_design_size(mut self, width: Int, height: Int):
         """Author this program in a fixed world size, scaled to any window.
+        The window keeps its own size: `set_size` changes that.
 
         Overrides the size passed to `run`, so a program can pin its own
         coordinate space no matter how it is launched, including fullscreen,
@@ -156,21 +177,62 @@ struct Window(Copyable, Movable):
         self._design_w = width
         self._design_h = height
 
+    def size(self) -> Tuple[Int, Int]:
+        """The window's width and height in logical pixels, whatever the
+        design size: as the program set it or the user dragged it, or the
+        screen's in full screen. In a headless run, the size in pixels of
+        the window it stands in for."""
+        return self._size
+
+    @always_inline
+    def set_size(mut self, width: Int, height: Int):
+        """Resize the window to `width` by `height` logical pixels, the units
+        the system's display settings measure in.
+
+        The design size stays as it is, and is scaled to the new window as
+        the autoscale says; under `Autoscale.OFF`, the canvas takes the
+        window's size. Works whether or not the user can resize the window.
+
+        Applies from the next frame, like `set_mode`. A window in full screen
+        or maximized takes the size once it is back in a window. A window
+        manager may refuse, such as one that tiles its windows, and `size()`
+        then reads the size the window has. A headless run ignores it.
+
+        A `width` or `height` that isn't more than 0 stops the program.
+        """
+        _check_size("Window.set_size", width, height, call_location())
+        self._size = (width, height)
+        self._asked_size = (width, height)
+        self._size_requests += 1
+
     def autoscale(self) -> Autoscale:
         """How the design size maps onto the window. `FIT` unless set."""
         return self._autoscale
 
-    def set_autoscale(mut self, mode: Autoscale):
+    def set_autoscale(mut self, autoscale: Autoscale):
         """Choose how the design size maps onto the window: see
         `Autoscale`. Applies from the next frame."""
-        self._autoscale = mode
+        self._autoscale = autoscale
 
-    def pixel_density(self) -> Float64:
-        """The density asked for with `set_pixel_density`, capped at the
-        display's: the display's density unless set lower. The frame's size
-        is rounded to whole pixels, so its own density can differ slightly;
-        a headless run draws at 1 whatever this reads."""
-        return min(self._pixel_density, self._display_density)
+    def pixel_density(self) -> Optional[Float64]:
+        """The density set with `set_pixel_density`, or `None` while the
+        frame follows the display's, as it does unless set.
+
+        It reads back just what was set, so a program can lower the density
+        for a while and then put it back:
+
+        ```mojo
+        # In `update`:
+        var density = app.window.pixel_density()
+        app.window.set_pixel_density(1)
+        # ...and later:
+        app.window.set_pixel_density(density)
+        ```
+
+        A density above the display's is drawn at the display's, which
+        `display_density()` reads. A headless run draws at 1 whatever this
+        reads."""
+        return self._pixel_density
 
     @always_inline
     def set_pixel_density(mut self, density: OptionalNumber):
@@ -183,14 +245,14 @@ struct Window(Copyable, Movable):
         density draws fewer pixels, which is faster on the CPU backend, at
         the cost of sharpness: `set_pixel_density(1)` on a display at 200%
         draws a quarter of the pixels. A density above the display's is
-        drawn at the display's, and read back as it. `None` follows the
+        drawn at the display's. `None` follows the
         display, as the default does, so a window moved to a denser display
         draws at its density. Applies from the next frame, which starts
         cleared, as after a resize. A density that isn't more than 0 stops
         the program.
         """
         if not density:
-            self._pixel_density = Float64.max
+            self._pixel_density = None
             return
         if not density.value() > 0.0:  # NaN included
             _stop(
@@ -267,6 +329,32 @@ struct Window(Copyable, Movable):
             self._mode_before_fullscreen = self._window_mode
         self._window_mode = mode
 
+    def toggle_fullscreen(mut self):
+        """Switch to `WindowMode.FULLSCREEN`, or from it back to the mode the
+        window was in before, as F11 does: `WINDOWED`, `MAXIMIZED`, or
+        `BORDERLESS`. A run started in full screen goes to `WINDOWED`.
+        Applies from the next frame, like `set_mode`."""
+        if self._window_mode == WindowMode.FULLSCREEN:
+            var before = self._mode_before_fullscreen
+            self.set_mode(before)
+        else:
+            self.set_mode(WindowMode.FULLSCREEN)
+
+    def is_focused(self) -> Bool:
+        """Whether the window has the keyboard: `False` while the user is in
+        another window, such as to pause a game until they come back.
+
+        A window usually gets the keyboard a few frames after it opens. A
+        headless run always has it."""
+        return self._focused
+
+    def is_minimized(self) -> Bool:
+        """Whether the user has minimised the window. On Linux under Wayland
+        this is always `False`, since the system doesn't tell a program;
+        `is_focused()` is `False` for a minimised window everywhere. A
+        headless run never is."""
+        return self._minimized
+
     def cursor(self) -> Cursor:
         """The mouse cursor over the window: `ARROW` unless set."""
         return self._cursor
@@ -308,9 +396,35 @@ struct Window(Copyable, Movable):
         """
         self._closing = True
 
+    def is_closing(self) -> Bool:
+        """Whether this is the run's last frame, since the user closed the
+        window, `Action.QUIT` was pressed in the frame before, or the program
+        called `close()` in this one: the time to save.
+
+        ```mojo
+        # In `update`:
+        if app.window.is_closing():
+            self.save()
+        ```
+
+        A run that ends another way, at its `frames` limit or with an error,
+        never reads `True`."""
+        return self._closing
+
+    def _drawn_density(self) -> Float64:
+        """The density frames are drawn at: the one asked for, and no higher
+        than the display's. The frame's size is rounded to whole pixels, so
+        its own density can differ slightly."""
+        return min(
+            self._pixel_density.or_else(self._display_density),
+            self._display_density,
+        )
+
     def _start_frame(mut self):
-        """Drop last frame's cursor request, and note the settings this frame
-        is mapped by, before its `update`."""
+        """Drop last frame's cursor request, note the settings this frame is
+        mapped by, and whether it is the last, before its `update`."""
+        if self._quitting:
+            self._closing = True
         self._cursor_requested = False
         self._frame_mapping = self._mapping()
 
@@ -319,7 +433,7 @@ struct Window(Copyable, Movable):
             self._autoscale,
             self._design_w,
             self._design_h,
-            self.pixel_density(),
+            self._drawn_density(),
         )
 
     def _needs_remap(self) -> Bool:
@@ -346,7 +460,7 @@ struct Window(Copyable, Movable):
         """The size in pixels to draw the frame at, for a window whose
         drawable is `drawable`: the drawable at the display's density, and
         scaled down by the density below it, at least 1 pixel."""
-        var density = self.pixel_density()
+        var density = self._drawn_density()
         if density >= self._display_density:
             return (max(drawable[0], 1), max(drawable[1], 1))
         var ratio = density / self._display_density

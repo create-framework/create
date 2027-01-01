@@ -81,7 +81,7 @@ struct Saver(Program):
 
 def test_a_run_numbers_its_frames_and_recordings() raises -> None:
     var folder = _folder("frames")
-    _ = run_headless[Saver](40, 30, frames=4)
+    _ = run_headless[Saver](width=40, height=30, frames=4)
     assert_true(exists(folder + "frame-0001.png"))
     assert_true(exists(folder + "frame-0002.png"))
     assert_true(exists(folder + "clip-0001.gif"))
@@ -106,7 +106,7 @@ def test_a_recording_with_no_path_is_numbered() raises -> None:
     var path = here + "recording-0001.gif"
     if exists(path):
         remove(path)
-    _ = run_headless[Recorder](40, 30, frames=4)
+    _ = run_headless[Recorder](width=40, height=30, frames=4)
     var recorded = exists(path)
     if recorded:
         remove(path)
@@ -144,7 +144,7 @@ def _check_twice(folder: String) raises:
 
 def test_every_save_in_a_frame_is_written() raises -> None:
     var folder = _folder("twice_cpu")
-    _ = run_headless[TwiceAFrame[False]](40, 30, frames=1)
+    _ = run_headless[TwiceAFrame[False]](width=40, height=30, frames=1)
     _check_twice(folder)
 
 
@@ -152,7 +152,7 @@ def test_every_save_in_a_frame_is_written_on_the_gpu() raises -> None:
     var folder = _folder("twice_gpu")
     try:
         _ = run_headless[TwiceAFrame[True]](
-            40, 30, frames=1, backend=RenderBackend.GPU
+            width=40, height=30, frames=1, backend=RenderBackend.GPU
         )
     except e:
         print("SKIP — no GPU device:", e)

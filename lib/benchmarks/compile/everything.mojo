@@ -63,7 +63,7 @@ struct Hud(Program):
 
 
 def own_types() raises:
-    print(run_headless[Hud](160, 120, frames=2).width())
+    print(run_headless[Hud](width=160, height=120, frames=2).width())
 
 
 def main() raises:

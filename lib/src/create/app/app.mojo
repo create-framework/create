@@ -3,7 +3,6 @@ from create.drawing.canvas import Canvas, _PersistentCanvasState
 from create.time._run_clock import _set_run_clock
 from create.time.time import Time
 from .window import Window
-from .window_mode import WindowMode
 from .cursor import Cursor
 from create.input.input import Input
 from create.input.action import Action
@@ -100,7 +99,8 @@ struct App(Copyable, Movable):
     def _apply_builtin_actions(mut self):
         """Act on the built-in actions pressed this frame, after `update`
         returns: `Action.FULLSCREEN` switches the window mode, `Action.QUIT`
-        closes the window, from any player's map. Neither acts while text is
+        closes the window after one more frame, which can read that it is
+        closing, from any player's map. Neither acts while text is
         being typed, into the program's own text input or a widget's, or in
         a frame a widget acted on a key (`_use_keys`), so Escape leaving a
         text field doesn't also quit."""
@@ -112,9 +112,6 @@ struct App(Copyable, Movable):
             fullscreen = fullscreen or actions._started(Action.FULLSCREEN)
             quit = quit or actions._started(Action.QUIT)
         if fullscreen:
-            var mode = WindowMode.FULLSCREEN
-            if self.window._window_mode == WindowMode.FULLSCREEN:
-                mode = self.window._mode_before_fullscreen
-            self.window.set_mode(mode)
+            self.window.toggle_fullscreen()
         if quit:
-            self.window.close()
+            self.window._quitting = True

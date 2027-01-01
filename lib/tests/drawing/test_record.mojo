@@ -226,7 +226,7 @@ def _corner(image: Image) -> Color:
 
 def test_a_frame_limit_records_that_many_frames() raises -> None:
     var last = run_headless[Recorder[0]](
-        _WIDTH, _HEIGHT, 30, antialiasing=Antialiasing.OFF
+        width=_WIDTH, height=_HEIGHT, frames=30, antialiasing=Antialiasing.OFF
     )
     var gif = decode_gif(_path(0))
     assert_equal(gif.width, _WIDTH)
@@ -249,7 +249,7 @@ def test_a_frame_limit_records_that_many_frames() raises -> None:
 
 
 def test_a_time_limit_records_that_much_of_the_run() raises -> None:
-    _ = run_headless[Recorder[1]](_WIDTH, _HEIGHT, 60)
+    _ = run_headless[Recorder[1]](width=_WIDTH, height=_HEIGHT, frames=60)
     var gif = decode_gif(_path(1))
     # Half a second exactly, however the frames fell into it.
     assert_equal(_delays(gif), 50)
@@ -257,7 +257,9 @@ def test_a_time_limit_records_that_much_of_the_run() raises -> None:
 
 
 def test_stop_recording_finishes_the_file_at_once() raises -> None:
-    var last = run_headless[Recorder[2]](_WIDTH, _HEIGHT, 20)
+    var last = run_headless[Recorder[2]](
+        width=_WIDTH, height=_HEIGHT, frames=20
+    )
     assert_equal(_corner(last), Color.BLUE)
     var gif = decode_gif(_path(2))
     # Frames 1 to 9 at 16 ms each span 0.128 s: slots 0 to 3.
@@ -265,7 +267,9 @@ def test_stop_recording_finishes_the_file_at_once() raises -> None:
 
 
 def test_the_run_ending_finishes_the_file() raises -> None:
-    var last = run_headless[Recorder[3]](_WIDTH, _HEIGHT, 20)
+    var last = run_headless[Recorder[3]](
+        width=_WIDTH, height=_HEIGHT, frames=20
+    )
     assert_equal(_corner(last), Color.GREEN)
     var gif = decode_gif(_path(3))
     # 21 frames, the last at 0.32 s: slots 0 to 9.
@@ -275,7 +279,9 @@ def test_the_run_ending_finishes_the_file() raises -> None:
 
 def test_cancelling_leaves_no_file_and_the_old_one_untouched() raises -> None:
     _write_text(_path(6), "an older take")
-    var last = run_headless[Recorder[6]](_WIDTH, _HEIGHT, 20)
+    var last = run_headless[Recorder[6]](
+        width=_WIDTH, height=_HEIGHT, frames=20
+    )
     assert_equal(_corner(last), Color.BLUE)
     _no_partial(6)
     assert_equal(open(_path(6), "r").read(), "an older take")
@@ -284,14 +290,14 @@ def test_cancelling_leaves_no_file_and_the_old_one_untouched() raises -> None:
 
 def test_a_finished_recording_replaces_an_older_file() raises -> None:
     _write_text(_path(7), "an older take")
-    _ = run_headless[Recorder[7]](_WIDTH, _HEIGHT, 10)
+    _ = run_headless[Recorder[7]](width=_WIDTH, height=_HEIGHT, frames=10)
     var gif = decode_gif(_path(7))
     assert_true(len(gif.frames) > 0)
     _no_partial(7)
 
 
 def test_a_new_recording_finishes_the_one_before() raises -> None:
-    _ = run_headless[Recorder[4]](_WIDTH, _HEIGHT, 30)
+    _ = run_headless[Recorder[4]](width=_WIDTH, height=_HEIGHT, frames=30)
     var first = decode_gif(_path(4))
     # Frames 1 to 5, at 0 to 0.064 s: slots 0 to 1.
     assert_equal(len(first.frames), 2)
@@ -300,14 +306,14 @@ def test_a_new_recording_finishes_the_one_before() raises -> None:
 
 
 def test_scale_sets_the_recordings_size() raises -> None:
-    _ = run_headless[Recorder[5]](_WIDTH, _HEIGHT, 10)
+    _ = run_headless[Recorder[5]](width=_WIDTH, height=_HEIGHT, frames=10)
     var gif = decode_gif(_path(5))
     assert_equal(gif.width, _WIDTH // 2)
     assert_equal(gif.height, _HEIGHT // 2)
 
 
 def test_a_region_recording_holds_only_the_region() raises -> None:
-    _ = run_headless[Recorder[11]](_WIDTH, _HEIGHT, 10)
+    _ = run_headless[Recorder[11]](width=_WIDTH, height=_HEIGHT, frames=10)
     var gif = decode_gif(_path(11))
     assert_equal(gif.width, 16)
     assert_equal(gif.height, 16)
@@ -317,7 +323,7 @@ def test_a_region_recording_holds_only_the_region() raises -> None:
 
 
 def test_a_region_recording_is_black_past_the_screen() raises -> None:
-    _ = run_headless[Recorder[12]](_WIDTH, _HEIGHT, 10)
+    _ = run_headless[Recorder[12]](width=_WIDTH, height=_HEIGHT, frames=10)
     var gif = decode_gif(_path(12))
     assert_equal(_rgb(gif, 0, 4, 8)[2], 100)  # the background
     assert_equal(_rgb(gif, 0, 12, 8), (0, 0, 0))
@@ -327,7 +333,7 @@ def test_with_the_autoclear_off_a_recording_keeps_what_the_screen_keeps() raises
     None
 ):
     _ = run_headless[Painter[0]](
-        _WIDTH, _HEIGHT, 10, antialiasing=Antialiasing.OFF
+        width=_WIDTH, height=_HEIGHT, frames=10, antialiasing=Antialiasing.OFF
     )
     var gif = decode_gif(_path(20))
     assert_equal(len(gif.frames), 4)
@@ -351,9 +357,9 @@ def test_with_the_autoclear_off_a_recording_starts_from_the_screen() raises -> (
     # The window is twice the design size, so the first frame is sampled
     # down from the window's pixels.
     _ = run_headless[Painter[1]](
-        _WIDTH,
-        _HEIGHT,
-        10,
+        width=_WIDTH,
+        height=_HEIGHT,
+        frames=10,
         window_size=(_WIDTH * 2, _HEIGHT * 2),
         antialiasing=Antialiasing.OFF,
     )
@@ -375,7 +381,9 @@ def test_with_the_autoclear_off_a_recording_starts_from_the_screen() raises -> (
 def test_a_transparent_recording_leaves_the_background_out() raises -> None:
     # A 30 fps recording of 16 ms frames: frames 1, 4, and 6, at 0, 48, and
     # 80 ms, the first in each 33 ms slot.
-    _ = run_headless[Mover](_WIDTH, _HEIGHT, 10, antialiasing=Antialiasing.OFF)
+    _ = run_headless[Mover](
+        width=_WIDTH, height=_HEIGHT, frames=10, antialiasing=Antialiasing.OFF
+    )
     var gif = decode_gif(_path(30))
     assert_equal(len(gif.frames), 3)
     var shown = [0, 3, 5]
@@ -399,7 +407,7 @@ def test_a_transparent_recording_keeps_ink_with_the_autoclear_off() raises -> (
     None
 ):
     _ = run_headless[Painter[2]](
-        _WIDTH, _HEIGHT, 10, antialiasing=Antialiasing.OFF
+        width=_WIDTH, height=_HEIGHT, frames=10, antialiasing=Antialiasing.OFF
     )
     var gif = decode_gif(_path(22))
     assert_equal(len(gif.frames), 4)
@@ -419,7 +427,7 @@ def test_a_transparent_recording_starts_transparent() raises -> None:
     # Started in the fourth frame, it holds only what was drawn from then
     # on: the window's picture has the background in it, so it is not used.
     _ = run_headless[Painter[3]](
-        _WIDTH, _HEIGHT, 10, antialiasing=Antialiasing.OFF
+        width=_WIDTH, height=_HEIGHT, frames=10, antialiasing=Antialiasing.OFF
     )
     var gif = decode_gif(_path(23))
     assert_equal(len(gif.frames), 2)
@@ -439,7 +447,7 @@ def test_a_transparent_recording_starts_transparent() raises -> None:
 
 def test_a_frame_holds_only_what_changed() raises -> None:
     _ = run_headless[Painter[0]](
-        _WIDTH, _HEIGHT, 10, antialiasing=Antialiasing.OFF
+        width=_WIDTH, height=_HEIGHT, frames=10, antialiasing=Antialiasing.OFF
     )
     var gif = decode_gif(_path(20))
     assert_equal(gif.frames[0].width, _WIDTH)
@@ -455,7 +463,7 @@ def test_a_frame_holds_only_what_changed() raises -> None:
 
 
 def test_an_unchanged_frame_lengthens_the_one_before() raises -> None:
-    _ = run_headless[Still](_WIDTH, _HEIGHT, 60)
+    _ = run_headless[Still](width=_WIDTH, height=_HEIGHT, frames=60)
     var gif = decode_gif(_path(31))
     assert_equal(len(gif.frames), 1)
     assert_equal(gif.frames[0].delay, 50)
@@ -465,7 +473,7 @@ def test_an_unchanged_frame_lengthens_the_one_before() raises -> None:
 def test_partial_frames_stay_close_to_a_many_coloured_picture() raises -> None:
     # 10 frames of 16 ms at 50 fps: the last, at 160 ms, is captured.
     var last = run_headless[GradientMover](
-        _WIDTH, _HEIGHT, 10, antialiasing=Antialiasing.OFF
+        width=_WIDTH, height=_HEIGHT, frames=10, antialiasing=Antialiasing.OFF
     )
     var colours = Set[Int]()
     for y in range(_HEIGHT):
@@ -493,7 +501,7 @@ def test_a_gif_that_cannot_be_opened_raises() raises:
             " /dev/null"
         )
     ):
-        _ = run_headless[Recorder[10]](_WIDTH, _HEIGHT)
+        _ = run_headless[Recorder[10]](width=_WIDTH, height=_HEIGHT)
 
 
 comptime _BLOCKED = "/tmp/create_test_record_blocked.gif"
@@ -538,7 +546,9 @@ def _block() raises:
 
 def test_a_recording_that_fails_to_write_stops_and_reports_it() raises:
     _block()
-    var m = run_headless[BlockedRecorder[True]](_WIDTH, _HEIGHT, frames=10)
+    var m = run_headless[BlockedRecorder[True]](
+        width=_WIDTH, height=_HEIGHT, frames=10
+    )
     rmdir(_BLOCKED)
     assert_equal(m.pixel(_WIDTH // 2, _HEIGHT // 2), Color.GREEN)
     assert_true(len(partial_files(_BLOCKED)) == 0, "the partial file is gone")
@@ -555,7 +565,9 @@ def test_a_recording_failure_no_call_reports_raises_as_the_run_ends() raises:
             " place"
         )
     ):
-        _ = run_headless[BlockedRecorder[False]](_WIDTH, _HEIGHT, frames=10)
+        _ = run_headless[BlockedRecorder[False]](
+            width=_WIDTH, height=_HEIGHT, frames=10
+        )
     rmdir(_BLOCKED)
     assert_true(len(partial_files(_BLOCKED)) == 0, "the partial file is gone")
 
@@ -577,7 +589,9 @@ def test_a_recording_that_cannot_start_leaves_no_file() raises:
     remove_saved(_path(51))
     _block()
     with assert_raises(contains="cannot move the finished recording"):
-        _ = run_headless[BlockedRestarter](_WIDTH, _HEIGHT, frames=10)
+        _ = run_headless[BlockedRestarter](
+            width=_WIDTH, height=_HEIGHT, frames=10
+        )
     rmdir(_BLOCKED)
     assert_equal(len(partial_files(_BLOCKED)), 0)
     assert_equal(len(partial_files(_path(51))), 0)
@@ -602,7 +616,7 @@ struct RecordsAgain(Program):
 
 def test_a_recording_can_start_over_on_the_path_it_writes_to() raises -> None:
     remove_saved(_AGAIN)
-    _ = run_headless[RecordsAgain](_WIDTH, _HEIGHT, 20)
+    _ = run_headless[RecordsAgain](width=_WIDTH, height=_HEIGHT, frames=20)
     var gif = decode_gif(_AGAIN)
     for i in range(len(gif.frames)):
         assert_equal(_rgb(gif, i, 10, 10)[0], 0)
@@ -623,7 +637,7 @@ struct RecordsAStill(Program):
 
 
 def test_a_still_program_records_its_picture_in_every_frame() raises -> None:
-    _ = run_headless[RecordsAStill](20, 20, 20)
+    _ = run_headless[RecordsAStill](width=20, height=20, frames=20)
     var gif = decode_gif(_STILL)
     assert_true(len(gif.frames) > 0)
     for i in range(len(gif.frames)):

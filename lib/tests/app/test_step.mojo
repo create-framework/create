@@ -13,6 +13,8 @@ from create import *
 from create.drawing._surface import MemorySurface
 from create._native import Slot, at
 from create.app._driver import _Driver, _Host
+from create.app._events import apply_events
+from create.app._platform.event import Event, Quit
 from create.app._step import step
 from create.drawing.canvas import _PersistentCanvasState
 
@@ -232,10 +234,42 @@ def test_full_screen_can_be_unbound_or_rebound() raises -> None:
 def test_quit_is_unbound_until_the_program_binds_it() raises -> None:
     var app = _app()
     _frame_with(app, Key.ESCAPE)
-    assert_false(app.window._closing)
+    assert_false(app.window._quitting)
     app.input.bind(Action.QUIT, Key.ESCAPE)
     _frame_with(app, Key.ESCAPE)
-    assert_true(app.window._closing)
+    assert_true(app.window._quitting)
+
+
+def test_quit_runs_one_more_frame_that_can_tell() raises -> None:
+    var app = _app()
+    app.input.bind(Action.QUIT, Key.ESCAPE)
+    _frame_with(app, Key.ESCAPE)
+    assert_false(app.window.is_closing())
+    _frame_with(app, Key.A)
+    assert_true(app.window.is_closing())
+
+
+def test_the_user_closing_the_window_can_be_told() raises -> None:
+    var app = _app()
+    assert_false(app.window.is_closing())
+    var view = _PersistentCanvasState()
+    app.window._set_viewport(view, 32, 32)
+    assert_true(apply_events([Event(Quit())], view._view, app))
+    assert_true(app.window.is_closing())
+
+
+def test_toggle_fullscreen_returns_to_the_mode_before() raises -> None:
+    var app = _app()
+    for mode in [
+        WindowMode.WINDOWED,
+        WindowMode.MAXIMIZED,
+        WindowMode.BORDERLESS,
+    ]:
+        app.window.set_mode(mode)
+        app.window.toggle_fullscreen()
+        assert_equal(app.window.mode(), WindowMode.FULLSCREEN)
+        app.window.toggle_fullscreen()
+        assert_equal(app.window.mode(), mode)
 
 
 def test_built_ins_are_quiet_while_text_is_typed() raises -> None:
@@ -245,7 +279,7 @@ def test_built_ins_are_quiet_while_text_is_typed() raises -> None:
     _frame_with(app, Key.F11)
     _frame_with(app, Key.ESCAPE)
     assert_equal(app.window.mode(), WindowMode.WINDOWED)
-    assert_false(app.window._closing)
+    assert_false(app.window._quitting)
 
 
 def test_built_ins_act_while_a_ui_holds_the_keyboard() raises -> None:
@@ -258,7 +292,7 @@ def test_built_ins_act_while_a_ui_holds_the_keyboard() raises -> None:
     assert_equal(app.window.mode(), WindowMode.FULLSCREEN)
     app.input._keyboard._claim.claim(1, app.time.frame_count() + 1)
     _frame_with(app, Key.ESCAPE)
-    assert_true(app.window._closing)
+    assert_true(app.window._quitting)
 
 
 def test_built_ins_are_quiet_on_a_key_a_widget_used() raises -> None:
@@ -271,7 +305,7 @@ def test_built_ins_are_quiet_on_a_key_a_widget_used() raises -> None:
     app.window._set_viewport(start, 32, 32)
     var state = _step(UsesKeys(), app, start^)
     _ = state^
-    assert_false(app.window._closing)
+    assert_false(app.window._quitting)
 
 
 def test_full_screen_returns_to_the_mode_the_program_left() raises -> None:
@@ -294,7 +328,7 @@ def test_any_players_quit_quits() raises -> None:
     app.window._set_viewport(start, 32, 32)
     var state = _step(Idle(), app, start^)
     _ = state^
-    assert_true(app.window._closing)
+    assert_true(app.window._quitting)
 
 
 def test_window_mode_writes_its_constant_name() raises -> None:

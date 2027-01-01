@@ -32,7 +32,7 @@ def _windowed_entry_point() raises:
 
 
 def test_smoke_renders_through_the_public_api() raises -> None:
-    var m = run_headless[Smoke](320, 240)
+    var m = run_headless[Smoke](width=320, height=240)
     var clear = ColorScheme.light().background
     assert_equal(m.pixel(5, 5), clear)
     var inked = 0

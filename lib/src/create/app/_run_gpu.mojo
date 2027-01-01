@@ -29,9 +29,11 @@ from ._window_loop import (
     _apply_title,
     _apply_window_dials,
     _apply_window_mode,
+    _apply_window_size,
     _FramePacer,
     _finish_frame,
     _has_size,
+    _read_window_state,
     _idle_ms,
     _ShownFrame,
     _wait_if_idle,
@@ -80,7 +82,7 @@ def _update_dimensions(
     var window = win.window_size()
     var drawable = win.drawable_size()
     if min(window[0], window[1], drawable[0], drawable[1]) < 1:
-        return app.window.pixel_density()
+        return app.window._drawn_density()
     var logical = win.logical_size()
     app.window._measure_display(logical[0], drawable[0])
     var frame = app.window._frame_size(drawable)
@@ -99,6 +101,7 @@ def _wait_for_dimensions(
     ):
         _ = win.events()
         _ = _update_dimensions(win, state, app)
+    _read_window_state(win, app)
 
 
 def _present(
@@ -208,6 +211,7 @@ def _run_loop(
         # frame stale, and rendering against it puts the whole frame in a corner
         # of the resized drawable.
         _ = _update_dimensions(win, state, app)
+        _read_window_state(win, app)
         var frame_start = win.ticks()
         app._advance_frame(frame_start, waited)
         # New code can draw something else, so the last image doesn't stand.
@@ -238,6 +242,7 @@ def _run_loop(
             refused = not took
             shown = _ShownFrame(state._view)
         settling = _apply_window_mode(win, applied, app)
+        settling += _apply_window_size(win, applied, app)
         _finish_frame(win, app, pacer, unpaced=not took)
     state._backend[].captures.finish_recording()
     # A recording that failed to write while the run went on, and that no
@@ -421,6 +426,7 @@ def _run_in(
     var refused = not _present(win, renderer, state, app)
     # The clock starts in the loop, so a wait here never reaches a delta.
     _ = _apply_window_mode(win, applied, app)
+    _ = _apply_window_size(win, applied, app)
     _run_loop(
         driver,
         win,

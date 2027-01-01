@@ -83,9 +83,9 @@ def _gpu_matches_cpu[
     var gpu: Image
     try:
         gpu = run_headless[Scene[n]](
-            100,
-            100,
-            2,  # the second checks where the first was shaded
+            width=100,
+            height=100,
+            frames=2,  # the second checks where the first was shaded
             backend=RenderBackend.GPU,
             antialiasing=antialiasing,
         )
@@ -93,7 +93,9 @@ def _gpu_matches_cpu[
         if FELL_BACK in String(e):
             raise Error(name, ": ", e)
         return False
-    var cpu = run_headless[Scene[n]](100, 100, antialiasing=antialiasing)
+    var cpu = run_headless[Scene[n]](
+        width=100, height=100, antialiasing=antialiasing
+    )
     for y in range(100):
         for x in range(100):
             var a = cpu.pixel(x, y)

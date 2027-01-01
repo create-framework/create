@@ -80,14 +80,21 @@ def _check(frame: Image, at_start: Color, at_end: Color, name: String) raises:
 
 def _on_gpu[P: Program](frames: Int) raises -> Optional[Image]:
     try:
-        return run_headless[P](100, 100, frames, backend=RenderBackend.GPU)
+        return run_headless[P](
+            width=100, height=100, frames=frames, backend=RenderBackend.GPU
+        )
     except:
         print("SKIP — no GPU device")
         return None
 
 
 def test_the_cpu_backend_shades_on_the_cpu() raises -> None:
-    _check(run_headless[_Shows[False]](100, 100, 2), BLUE, BLUE, "CPU")
+    _check(
+        run_headless[_Shows[False]](width=100, height=100, frames=2),
+        BLUE,
+        BLUE,
+        "CPU",
+    )
 
 
 def test_the_gpu_backend_shades_on_a_card_that_can() raises -> None:

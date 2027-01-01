@@ -725,7 +725,7 @@ def _a_full_glyph_atlas_starts_over(mut renderer: GPURenderer) raises:
     # starts over once full, after drawing what still reads it, so the last
     # frame is the CPU's.
     var swept = _gpu_frame[SweptTextBlur](renderer, 600, 200, frames=80)
-    var cpu = run_headless[SweptTextBlur](600, 200, frames=80)
+    var cpu = run_headless[SweptTextBlur](width=600, height=200, frames=80)
     var error = 0
     for y in range(200):
         for x in range(600):
@@ -749,7 +749,7 @@ def _glyphs_too_large_for_the_atlas_are_drawn(mut renderer: GPURenderer) raises:
 def _assert_large_text_matches[turned: Bool](mut renderer: GPURenderer) raises:
     var gpu = _gpu_frame[LargeText[turned]](renderer, 1600, 1200)
     var cpu = run_headless[LargeText[turned]](
-        1600, 1200, antialiasing=Antialiasing.OFF
+        width=1600, height=1200, antialiasing=Antialiasing.OFF
     )
     var error = 0
     var ink = 0
@@ -774,7 +774,7 @@ def _a_large_glyph_stays_sharp_when_antialiased(
     var gpu = _gpu_frame[LargeText[False]](
         renderer, 1600, 1200, antialiasing=Antialiasing.MEDIUM
     )
-    var cpu = run_headless[LargeText[False]](1600, 1200)
+    var cpu = run_headless[LargeText[False]](width=1600, height=1200)
     var stray = 0
     for y in range(1200):
         for x in range(1600):

@@ -108,6 +108,28 @@ trait NativeWindow:
         rounded; 60 if the system can't tell."""
         ...
 
+    def is_focused(self) -> Bool:
+        """Whether the keyboard types into the window."""
+        ...
+
+    def is_minimized(self) -> Bool:
+        """Whether the window is minimised, where the system tells."""
+        ...
+
+    def logical_size(self) raises -> Tuple[Float64, Float64]:
+        """The window's size in logical pixels."""
+        ...
+
+    def is_size_fixed(self) -> Bool:
+        """Whether the window is fullscreen or maximized, whoever asked for
+        it, where `set_size` does nothing."""
+        ...
+
+    def set_size(mut self, width: Int, height: Int) raises:
+        """Ask for a size in logical pixels. A window manager may refuse, and
+        the size follows later, as `set_mode`'s does."""
+        ...
+
     def set_title(mut self, title: String) raises:
         ...
 
@@ -269,6 +291,24 @@ struct _SDLWindow(Movable):
         return (
             Float64(size[0]) / self.content_scale,
             Float64(size[1]) / self.content_scale,
+        )
+
+    def is_focused(self) -> Bool:
+        return self.sdl.is_window_focused(self.handle)
+
+    def is_minimized(self) -> Bool:
+        return self.sdl.is_window_minimized(self.handle)
+
+    def is_size_fixed(self) -> Bool:
+        return self.sdl.is_window_size_fixed(self.handle)
+
+    def set_size(mut self, width: Int, height: Int) raises:
+        # The size is for the scale as it is, so none is left to bring it to.
+        self.windowed_scale = self.content_scale
+        _ = self.sdl.set_window_size(
+            self.handle,
+            max(Int(round(Float64(width) * self.content_scale)), 1),
+            max(Int(round(Float64(height) * self.content_scale)), 1),
         )
 
     def set_content_scale(mut self, scale: Float64) raises:
