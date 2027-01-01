@@ -79,6 +79,21 @@ def test_a_colour_given_gets_a_readable_partner() raises -> None:
     assert_equal(dark.on_primary, Color.WHITE)
 
 
+def test_with_changes_a_colour_and_those_that_go_with_it() raises -> None:
+    var night = ColorScheme.dark()
+    var colors = night.with(primary=Color.ORANGE)
+    assert_equal(String(colors), String(ColorScheme.dark(primary=Color.ORANGE)))
+    assert_equal(colors.on_primary, Color.BLACK)
+    assert_true(colors.primary_container != night.primary_container)
+    assert_equal(night.primary, ColorScheme.dark().primary)
+    assert_equal(String(night.with()), String(night))
+    # An earlier change is kept by a later one.
+    var both = colors.with(surface=Color.BLACK, on_error=Color.RED)
+    assert_equal(both.primary, Color.ORANGE)
+    assert_equal(both.background, Color.BLACK)
+    assert_equal(both.on_error, Color.RED)
+
+
 def test_a_partner_given_is_kept() raises -> None:
     var colors = ColorScheme.light(primary=Color.ORANGE, on_primary=Color.WHITE)
     assert_equal(colors.on_primary, Color.WHITE)

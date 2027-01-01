@@ -58,6 +58,12 @@ orange is one word:
 ui.set_color_scheme(ColorScheme.light(primary=Color.ORANGE))
 ```
 
+**`scheme.with(...)` changes a scheme you already have,** whichever it is, and takes the same
+colours: `canvas.color_scheme().with(primary=Color.ORANGE)` is the scheme in use with orange
+buttons, black text on them, and a container to match. Assigning a field instead, such as
+`scheme.primary = Color.ORANGE`, changes that colour alone and leaves the text and the container as
+they were.
+
 A `ColorScheme`'s colours come in pairs of **roles**, each colour a widget is filled with and the
 `on_` colour for text and icons drawn on it, chosen to read well together:
 

@@ -24,6 +24,9 @@ The colours widgets are drawn in, as pairs of roles: each colour a widget is fil
 - **`outline`** draws borders, and **`outline_variant`** fainter
   dividers.
 
+`scheme.with(primary=Color.ORANGE)` changes a colour and those that go
+with it, and assigning a field changes that colour alone.
+
 Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
 ## Fields
@@ -155,6 +158,41 @@ The colours given replace those worked out, as in `light` and `dark`.
 var colors = ColorScheme.from_seed(Color.hex(0xE07A2E))  # orange
 var warning = ColorScheme.from_seed(  # the same, with a yellow error
     Color.hex(0xE07A2E), error=Color.hex(0xE0B000)
+)
+```
+
+## Methods
+
+### `with`
+
+```mojo
+def with(
+    self,
+    *,
+    primary: Optional[Color] = None,
+    on_primary: Optional[Color] = None,
+    secondary: Optional[Color] = None,
+    on_secondary: Optional[Color] = None,
+    tertiary: Optional[Color] = None,
+    on_tertiary: Optional[Color] = None,
+    error: Optional[Color] = None,
+    on_error: Optional[Color] = None,
+    surface: Optional[Color] = None,
+    on_surface: Optional[Color] = None,
+) -> Self
+```
+
+This scheme with the colours given replacing its own, and the colours that go with them worked out again, as `ColorScheme.light` does.
+
+Assigning a field changes that colour alone: after `scheme.primary =
+Color.ORANGE`, text on it is still in the old `on_primary`, and
+`primary_container` is still a mix of the old colour. `with` changes
+them together:
+
+```mojo
+# In `__init__`:
+canvas.set_color_scheme(
+    canvas.color_scheme().with(primary=Color.ORANGE)
 )
 ```
 
