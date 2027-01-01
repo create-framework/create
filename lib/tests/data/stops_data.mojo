@@ -15,6 +15,12 @@ def main() raises:
         Table(["a"]).save("unused.csv", separator="::")
     elif which == "indent":
         JSON.object().save("unused.json", indent=-1)
+    elif which == "table-format":
+        _ = Table(["a"]).format(separator="")
+    elif which == "json-format":
+        _ = JSON.object().format(indent=-1)
+    elif which == "xml-format":
+        _ = XML("a").format(indent=-2)
     elif which == "xml-indent":
         XML("a").save("unused.xml", indent=-1)
     elif which == "xml-name":

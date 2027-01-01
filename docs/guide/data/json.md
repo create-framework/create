@@ -96,8 +96,9 @@ save.save("save.json")
   afterwards doesn't change the document: change it through the document instead, as
   `save["inventory"]` is above. `JSON.object()` and `JSON.array()` are an empty object and array
   too, for a variable without a type.
-- `JSON.parse(text)` reads JSON from a string rather than a file, and `print(save)` shows a document
-  as compact JSON, on one line.
+- `JSON.parse(text)` reads JSON from a string rather than a file. `print(save)` shows a document as
+  compact JSON, on one line, and `save.format()` gives it as a string, indented as `save.json` is
+  above, which is easier to read.
 
 ## Missing values
 

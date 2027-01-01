@@ -331,3 +331,14 @@ Raises for text or an attribute holding a character XML has no way
 to write, such as most control characters. A relative `path` is
 resolved against the directory of the calling source file, as
 `load`'s is.
+
+### `format`
+
+```mojo
+def format(self, *, indent: Int = Int(2)) -> String
+```
+
+The element as XML text, each element on a line of its own where that leaves its text unchanged, indented `indent` spaces a level, as `save` writes it, but without the XML declaration; 0 gives it all on one line, as it prints.
+
+A character XML has no way to write is written as `�`. A negative
+`indent` stops the program.

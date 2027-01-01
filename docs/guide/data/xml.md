@@ -134,4 +134,5 @@ it. A negative indent stops the program. The save happens whole or not at all, s
 leaves the old file as it was (see [Saves happen whole](files.md#saves-happen-whole)).
 
 `XML.parse(text)` reads XML from a string rather than a file, and `print(element)` shows an element
-as compact XML, on one line.
+as compact XML, on one line. `element.format()` gives it as a string, indented as `save` writes it,
+which is easier to read.

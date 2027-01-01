@@ -10,7 +10,7 @@ Cells are kept as the text the file held and parsed on read, so a row
 loads and saves without losing anything. A row shorter than the table
 reads its missing cells as empty. A cell that can't be read as the type
 asked for raises an error naming its column, and the file and line its row
-was loaded from.
+was loaded from. Prints as a line of CSV.
 
 ```mojo
 for ref row in scores.rows():
@@ -18,9 +18,17 @@ for ref row in scores.rows():
     var points = row.float("score")
 ```
 
-Implements `Copyable`, `Deinitable`, `Movable`.
+Implements `Copyable`, `Deinitable`, `Movable`, `Writable`.
 
 ## Methods
+
+### `cells`
+
+```mojo
+def cells(self) -> List[String]
+```
+
+Every cell, as written, in the order of the columns; one the row is missing is empty. To copy a row into another table with the same columns: `other.add_row(row.cells())`.
 
 ### `string`
 

@@ -337,6 +337,17 @@ def bool(self) raises -> Bool
 
 A bool's value.
 
+### `format`
+
+```mojo
+def format(self, *, indent: Int = Int(2)) -> String
+```
+
+The value as JSON text, indented `indent` spaces a level, one item per line, as `save` writes it; 0 gives it compact, as it prints.
+
+An infinite or NaN number is written as `null`. A negative `indent`
+stops the program.
+
 ### `save`
 
 ```mojo

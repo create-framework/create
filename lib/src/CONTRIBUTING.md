@@ -180,8 +180,8 @@ assets (`Animation`, `Drawing`) are not printable. Neither are the run's state a
 pieces that hold them (`Column`, `Row`, `ScrollArea`, `Space`). A `WidgetHandle` prints where its
 widget is, `WidgetHandle(index=3, generation=0)`, since a program never writes one out. A `Font`
 prints as it is loaded, `Font.load("path")` (with `, italic_path="..."` when it has one). `JSON`
-prints as compact JSON text, its own source form, and `XML` as compact XML text; `Table` and
-`TableRow` are containers and not printable.
+prints as compact JSON text, its own source form, `XML` as compact XML text, and `Table` and
+`TableRow` as CSV text.
 
 ## Failures and error messages
 

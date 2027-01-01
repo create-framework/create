@@ -6,6 +6,7 @@ from create._path import _caller_relative, _read_text_file, _write_text_file
 from create._stop import _stop
 
 from ._header import _Header
+from ._record import _write_record
 from .table_row import TableRow
 from .text_value import TextValue
 
@@ -40,7 +41,7 @@ struct _Record(Copyable, Movable):
     takes up several."""
 
 
-struct Table(Copyable, Movable):
+struct Table(Copyable, Movable, Writable):
     """Rows of text cells read from CSV or TSV, like Processing's `Table`.
 
     The first line names the columns unless loaded with `header=False`.
@@ -52,6 +53,8 @@ struct Table(Copyable, Movable):
     for ref row in scores.rows():
         total += row.int("score")
     ```
+
+    Prints as CSV text, the header line first.
     """
 
     var _header: ArcPointer[_Header]
@@ -462,6 +465,19 @@ struct Table(Copyable, Movable):
         """`save`, to a path already resolved: the library's half."""
         _write_text_file(path, self._format(separator))
 
+    @always_inline
+    def format(self, *, separator: String = ",") -> String:
+        """The table as CSV text, or TSV with `separator="\t"`, as `save`
+        writes it, without the line break at the end. `parse` reads it back.
+
+        The program stops if `separator` is longer or shorter than one byte.
+        """
+        _check_separator("Table.format", separator, call_location())
+        return String(self._format(separator).removesuffix("\n"))
+
+    def write_to(self, mut writer: Some[Writer]):
+        writer.write(self._format(",").removesuffix("\n"))
+
     def _format(self, separator: String) -> String:
         var out = String()
         var width = len(self._header[].names)
@@ -528,32 +544,6 @@ def _precedes[T: Comparable](a: T, b: T, descending: Bool) -> Bool:
     if a > b if descending else a < b:
         return True
     return b != b and a == a
-
-
-def _write_record(
-    mut out: String, cells: List[String], width: Int, separator: String
-):
-    """Append one record, padded to `width` cells, and a line break.
-
-    A lone empty field is quoted, or the line would read back as blank and
-    be skipped. So is a record of no cells, written as one empty field.
-    """
-    var count = max(width, len(cells))
-    if count <= 1 and (len(cells) == 0 or cells[0] == ""):
-        out += '""\n'
-        return
-    for i in range(count):
-        if i > 0:
-            out += separator
-        if i < len(cells):
-            out += _quoted_if_needed(cells[i], separator)
-    out += "\n"
-
-
-def _quoted_if_needed(field: String, separator: String) -> String:
-    if separator in field or '"' in field or "\n" in field or "\r" in field:
-        return '"' + field.replace('"', '""') + '"'
-    return field
 
 
 def _separator_for(path: String, separator: Optional[String]) -> String:

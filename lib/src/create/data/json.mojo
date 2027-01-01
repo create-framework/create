@@ -518,6 +518,27 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
     def write_to[W: Writer](self, mut writer: W):
         _write_value(writer, self._document[].nodes, self._index)
 
+    @always_inline
+    def format(self, *, indent: Int = 2) -> String:
+        """The value as JSON text, indented `indent` spaces a level, one item
+        per line, as `save` writes it; 0 gives it compact, as it prints.
+
+        An infinite or NaN number is written as `null`. A negative `indent`
+        stops the program.
+        """
+        if indent < 0:
+            _stop(
+                "JSON.format",
+                String("indent must be 0 or more, got ", indent),
+                call_location(),
+            )
+        return self._format(indent)
+
+    def _format(self, indent: Int) -> String:
+        var text = String()
+        _write_value(text, self._document[].nodes, self._index, indent)
+        return text^
+
     def _node(self) -> ref[self._document[].nodes[0]] _Node:
         return self._document[].nodes[self._index]
 
@@ -562,10 +583,7 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
                 " must be a finite number: ",
                 path,
             )
-        var text = String()
-        _write_value(text, self._document[].nodes, self._index, indent)
-        text += "\n"
-        _write_text_file(path, text)
+        _write_text_file(path, self._format(indent) + "\n")
 
     def _is_node(self, value: JSON, index: Int) -> Bool:
         """Whether `value` is the node at `index` of this document."""

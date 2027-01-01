@@ -701,5 +701,16 @@ def test_a_value_put_in_a_literal_is_copied() raises -> None:
     assert_equal(String(doc), '{"a":{"x":3},"b":[{"x":1}]}')
 
 
+def test_format_indents_as_save_does() raises -> None:
+    var config = JSON.load(FIXTURES + "config.json")
+    var path = _scratch("format.json")
+    for indent in [0, 2, 4]:
+        config.save(path, indent=indent)
+        assert_equal(config.format(indent=indent) + "\n", _read(path))
+    assert_equal(config["player"].format(indent=0), String(config["player"]))
+    assert_equal(JSON.parse('{"a":[1]}').format(), '{\n  "a": [\n    1\n  ]\n}')
+    assert_equal(JSON(Float64.max * 2).format(), "null")
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

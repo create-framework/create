@@ -563,10 +563,37 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
                 " must not hold a character XML can't write: ",
                 path,
             )
-        var text = String('<?xml version="1.0" encoding="UTF-8"?>\n')
+        _write_text_file(
+            path,
+            String(
+                '<?xml version="1.0" encoding="UTF-8"?>\n',
+                self._format(indent),
+                "\n",
+            ),
+        )
+
+    @always_inline
+    def format(self, *, indent: Int = 2) -> String:
+        """The element as XML text, each element on a line of its own where
+        that leaves its text unchanged, indented `indent` spaces a level, as
+        `save` writes it, but without the XML declaration; 0 gives it all on
+        one line, as it prints.
+
+        A character XML has no way to write is written as `�`. A negative
+        `indent` stops the program.
+        """
+        if indent < 0:
+            _stop(
+                "XML.format",
+                String("indent must be 0 or more, got ", indent),
+                call_location(),
+            )
+        return self._format(indent)
+
+    def _format(self, indent: Int) -> String:
+        var text = String()
         _write_element(text, self._document[].nodes, self._index, indent)
-        text += "\n"
-        _write_text_file(path, text)
+        return text^
 
     def _node(self) -> ref[self._document[].nodes[0]] _Node:
         return self._document[].nodes[self._index]

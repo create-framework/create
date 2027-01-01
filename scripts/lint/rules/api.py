@@ -259,8 +259,6 @@ NOT_PRINTABLE = {
     "App", "Window", "Input", "Canvas", "Random",
     # A UI and the layout pieces that hold its widgets.
     "UI", "Column", "Row", "ScrollArea", "Space",
-    # Containers.
-    "Table", "TableRow",
 }
 
 

@@ -31,6 +31,24 @@ def test_negative_json_indent_stops() raises:
     )
 
 
+def test_format_stops() raises:
+    assert_stops(
+        "stops_data.mojo",
+        "table-format",
+        'Table.format: separator must be a single-byte character, got ""',
+    )
+    assert_stops(
+        "stops_data.mojo",
+        "json-format",
+        "JSON.format: indent must be 0 or more, got -1",
+    )
+    assert_stops(
+        "stops_data.mojo",
+        "xml-format",
+        "XML.format: indent must be 0 or more, got -2",
+    )
+
+
 def test_xml_stops() raises:
     assert_stops(
         "stops_data.mojo",

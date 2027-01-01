@@ -62,7 +62,7 @@ def exercise() raises:
     )
     for r in table.rows():
         print(r.string("name"))
-    print(len(table.columns()))
+    print(len(table.columns()), table, save.format(), scores.format())
     table.remove_column("level")
     table.remove_row(0)
     if len(argv()) > 99:  # never true: no file is read or written

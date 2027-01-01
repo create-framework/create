@@ -663,5 +663,32 @@ def test_a_missing_cell_reads_as_the_default() raises -> None:
         _ = Table.parse("1\n", header=False).row(0).int("hp", default=2)
 
 
+def test_a_table_and_its_rows_print_as_csv() raises -> None:
+    var t = Table(["name", "note"])
+    t.add_row("Ada", 'a "b", c')
+    t.add_row(["Bob", ""])
+    _ = t.add_row()
+    var text = 'name,note\nAda,"a ""b"", c"\nBob,\n,'
+    assert_equal(String(t), text)
+    assert_equal(t.format(), text)
+    assert_equal(String(t.row(0)), 'Ada,"a ""b"", c"')
+    assert_equal(String(t.row(2)), ",")
+    assert_equal(Table.parse(t.format()).format(), text)
+    assert_equal(Table.parse("a,b\n1,2\n").format(separator="\t"), "a\tb\n1\t2")
+    var lone = Table(["x"])
+    _ = lone.add_row()
+    assert_equal(String(lone), 'x\n""')
+    assert_equal(String(Table(List[String]())), "")
+
+
+def test_cells_reads_a_whole_row() raises -> None:
+    var t = Table.parse("a,b,c\n1,2\n1,2,3,4\n")
+    assert_equal(t.row(0).cells(), ["1", "2", ""])
+    assert_equal(t.row(1).cells(), ["1", "2", "3", "4"])
+    var other = Table(["x", "y", "z"])
+    other.add_row(t.row(0).cells())
+    assert_equal(other.format(), "x,y,z\n1,2,")
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

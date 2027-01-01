@@ -489,5 +489,11 @@ def test_text_reads_and_writes_as_numbers_and_bools() raises -> None:
         _ = doc.child("lives").bool()
 
 
+def test_format_indents_as_save_does() raises -> None:
+    var doc = XML.parse("<a><b x='1'/><c>text</c></a>")
+    assert_equal(doc.format(), '<a>\n  <b x="1"/>\n  <c>text</c>\n</a>')
+    assert_equal(doc.format(indent=0), String(doc))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

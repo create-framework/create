@@ -73,6 +73,9 @@ table.save("scores.csv")
 - **`save`** writes the table back to a file. It puts a cell in quotes only when it has to, such as
   when the cell contains a comma. The save happens whole or not at all, so a crash during it leaves
   the old file as it was (see [Saves happen whole](files.md#saves-happen-whole)).
+- **As text:** `print(table)` shows the whole table as CSV, and `print(row)` one row.
+  `table.format(separator="\t")` gives the table as a string, separated by commas unless
+  `separator=` names another separator, such as to copy it to the clipboard for a spreadsheet.
 
 ## Missing values
 
@@ -135,8 +138,10 @@ while self.table.row_count() > 10:
 
 **Adding a whole row at once.** `table.add_row("Linus", 80)` takes the row's values one after
 another, and `table.add_row(cells)` takes them as a list of texts, such as the parts of a line of
-text the program has split. Either way, a table with column names must be given exactly one value
-for each of its columns, and raises an error otherwise.
+text the program has split. `row.cells()` gives such a list, every cell of a row in order, so
+`best.add_row(row.cells())` copies a row to another table with the same columns. Either way, a table
+with column names must be given exactly one value for each of its columns, and raises an error
+otherwise.
 
 **Columns.** `table.columns()` is the list of column names, and `table.has_column(name)` is whether
 there is a column of that name. `table.add_column(name)` adds a column at the end, empty in every

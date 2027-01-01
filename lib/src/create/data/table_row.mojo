@@ -5,18 +5,19 @@ from std.memory import ArcPointer
 from create.math import OptionalNumber
 
 from ._header import _Header, _check_column_index
+from ._record import _write_record
 from ._text import _place, _text_bool, _text_float, _text_int
 from .text_value import TextValue
 
 
-struct TableRow(Copyable, Movable):
+struct TableRow(Copyable, Movable, Writable):
     """One row of a `Table`, its cells reached by column name or index.
 
     Cells are kept as the text the file held and parsed on read, so a row
     loads and saves without losing anything. A row shorter than the table
     reads its missing cells as empty. A cell that can't be read as the type
     asked for raises an error naming its column, and the file and line its row
-    was loaded from.
+    was loaded from. Prints as a line of CSV.
 
     ```mojo
     for ref row in scores.rows():
@@ -41,6 +42,15 @@ struct TableRow(Copyable, Movable):
         self._cells = _cells^
         self._header = _header
         self._line = _line
+
+    def cells(self) -> List[String]:
+        """Every cell, as written, in the order of the columns; one the row
+        is missing is empty. To copy a row into another table with the same
+        columns: `other.add_row(row.cells())`."""
+        var cells = self._cells.copy()
+        while len(cells) < len(self._header[].names):
+            cells.append("")
+        return cells^
 
     def string(
         self, column: String, *, default: Optional[String] = None
@@ -165,6 +175,11 @@ struct TableRow(Copyable, Movable):
             self._set(self._header[].checked(column), String(value))
         except e:
             raise Error("TableRow.set: ", e)
+
+    def write_to(self, mut writer: Some[Writer]):
+        var line = String()
+        _write_record(line, self._cells, len(self._header[].names), ",")
+        writer.write(line.removesuffix("\n"))
 
     def _set(mut self, index: Int, var value: String):
         while len(self._cells) <= index:

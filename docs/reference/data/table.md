@@ -16,7 +16,9 @@ for ref row in scores.rows():
     total += row.int("score")
 ```
 
-Implements `Copyable`, `Deinitable`, `Movable`.
+Prints as CSV text, the header line first.
+
+Implements `Copyable`, `Deinitable`, `Movable`, `Writable`.
 
 ## Constructors
 
@@ -240,3 +242,13 @@ with rows but no columns loads back with one column, named `""`,
 since a file can't hold a row of no cells. A relative `path` is
 resolved against the directory of the calling source file, as
 `load`'s is.
+
+### `format`
+
+```mojo
+def format(self, *, separator: String = ",") -> String
+```
+
+The table as CSV text, or TSV with `separator="	"`, as `save` writes it, without the line break at the end. `parse` reads it back.
+
+The program stops if `separator` is longer or shorter than one byte.
