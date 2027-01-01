@@ -31,6 +31,7 @@ are explained in [Easing](../math/easing.md).
 | Call | What it does |
 |---|---|
 | `play()` | Runs once from the start, and holds the end value when it gets there |
+| `play_to(end)` | Runs once from the current value to a new end |
 | `loop()` | Runs from the start over and over, jumping back to the start each time |
 | `ping_pong()` | Runs to the end, back to the start, and so on forever |
 | `pause()` | Freezes where it is |
@@ -39,6 +40,22 @@ are explained in [Easing](../math/easing.md).
 
 `play`, `loop`, and `ping_pong` always start from the beginning, so call them once, when the tween
 should start, such as on a key press. Called every frame, they would keep it stuck at its start.
+
+`play_to` changes where a tween is heading without a jump. A button that grows under the pointer may
+be left while it is still growing, and has to shrink from the size it has reached:
+
+```mojo
+# In `__init__`, building the `grow` field, which starts at 1 and stays there:
+var grow = Tween(1, 1, 0.2, Easing.OUT_CUBIC)
+
+# In `update`, when the pointer comes onto the button or leaves it:
+if hovered != self.hovered:
+    self.hovered = hovered
+    self.grow.play_to(1.2 if hovered else 1)
+```
+
+The tween's `start` becomes the value it had and its `end` the one given, and the run takes the
+whole duration. Like `play`, it starts a new run each time, so call it when the target changes.
 
 `loop` jumps back to the start each time round. The jump shows, unless the value wraps round
 naturally, as an angle making full turns does. To go back and forth smoothly, such as a gently

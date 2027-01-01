@@ -38,10 +38,11 @@ self.slide = Tween(0.3, Easing.OUT_CUBIC)      # in create
 self.position = self.from_position.lerp(self.to_position, self.slide.value())
 ```
 
-Constructed stopped at `start`: nothing moves until `play`, `loop`, or
-`ping_pong`. The verbs mean what they mean on `Animator`: `play`
-always restarts from the beginning, `pause` freezes where it is, and
-`resume` continues from there.
+Constructed stopped at `start`: nothing moves until `play`, `play_to`,
+`loop`, or `ping_pong`. The verbs mean what they mean on `Animator`:
+`play` always restarts from the beginning, `pause` freezes where it is,
+and `resume` continues from there. `play_to` heads for a new `end` from
+the current value.
 
 **Waiting before it starts.** Built with `delay=`, a tween waits that
 many seconds after each `play`, `loop`, or `ping_pong` before it moves,
@@ -168,6 +169,25 @@ def play(mut self)
 ```
 
 Run once from the start, holding `end` at the finish. A tween with a `delay` waits it out first.
+
+### `play_to`
+
+```mojo
+def play_to(mut self, end: Number)
+```
+
+Run once from the current value to `end`, over the whole `duration`: the way to change where a tween is heading without a jump, even part of the way through a run.
+
+```mojo
+# In `update`, with `grow: Tween` built as `Tween(1, 1, 0.2)`:
+if hovered != self.hovered:
+    self.hovered = hovered
+    self.grow.play_to(1.2 if hovered else 1)
+```
+
+`start` becomes the current value, and `end` the one given. Like
+`play`, it starts a new run each time, and waits out a `delay` first,
+so call it when the target changes rather than every frame.
 
 ### `loop`
 

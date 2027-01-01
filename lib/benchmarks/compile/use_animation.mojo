@@ -40,6 +40,7 @@ def exercise() raises:
     print(
         fade.value(), fade.progress(), fade.duration(), fade.is_playing(), fade
     )
+    fade.play_to(0)
     fade.pause()
     fade.resume()
     real.loop()

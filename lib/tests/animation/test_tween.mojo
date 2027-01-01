@@ -394,6 +394,62 @@ def test_tween_does_not_pause_once_finished() raises -> None:
     assert_false(t.is_paused())
 
 
+# --- Tween: play_to -----------------------------------------------------------
+
+
+def test_tween_play_to_carries_on_from_the_current_value() raises -> None:
+    var t = Tween(0.0, 100.0, 1.0)
+    t.play()
+    _advance(0.5)
+    t.play_to(0)
+    assert_almost_equal(t.value(), 50.0)
+    assert_almost_equal(t.start, 50.0)
+    assert_equal(t.end, 0.0)
+    _advance(0.5)
+    assert_almost_equal(t.value(), 25.0)
+    _advance(0.5)
+    assert_true(t.just_finished())
+    assert_equal(t.value(), 0.0)
+
+
+def test_tween_play_to_from_stopped_and_finished() raises -> None:
+    var t = Tween(1.0, 1.0, 1.0)
+    t.play_to(3)
+    assert_equal(t.value(), 1.0)
+    _advance(2.0)
+    assert_equal(t.value(), 3.0)
+    t.play_to(5)
+    assert_equal(t.value(), 3.0)
+    _advance(0.5)
+    assert_almost_equal(t.value(), 4.0)
+
+
+def test_tween_play_to_ends_a_ping_pong_and_a_pause() raises -> None:
+    var t = Tween(0.0, 100.0, 1.0)
+    t.ping_pong()
+    _advance(1.75)
+    t.pause()
+    t.play_to(100)
+    assert_almost_equal(t.value(), 25.0)
+    assert_true(t.is_playing())
+    _advance(1.0)
+    assert_true(t.is_finished())
+    assert_equal(t.value(), 100.0)
+
+
+def test_tween_play_to_holds_the_current_value_through_its_delay() raises -> (
+    None
+):
+    var t = Tween(0.0, 100.0, 1.0)
+    t.play()
+    _advance(0.5)
+    t.set_delay(0.5)
+    t.play_to(0)
+    _advance(0.25)
+    assert_true(t.is_waiting())
+    assert_almost_equal(t.value(), 50.0)
+
+
 # --- Tween: just_finished -----------------------------------------------------
 
 
