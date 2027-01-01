@@ -101,6 +101,25 @@ def test_edges_that_cancel_are_no_piece() raises -> None:
         assert_equal(len(pieces.bare), 0)
 
 
+def test_many_edges_through_one_point_share_it() raises -> None:
+    # Lines through the middle, each two crossing a rounding error away from
+    # where the others do: about 40,000 cuts in one place. Comparing each with
+    # every other would take minutes.
+    var points = List[Point]()
+    for i in range(201):
+        var angle = Float64(i) * PI * 202 / 201
+        points.append(Point(3, 7) + Vector.from_angle(angle, 100))
+        points.append(Point(3, 7) - Vector.from_angle(angle, 100))
+    var loops: List[List[Point]] = [points^]
+    var pieces = _pieces(_Rings(loops, even_odd=True))
+    var middles = List[Point]()
+    for piece in pieces.rim:
+        for p in [piece.start, piece.end]:
+            if p.distance(Point(3, 7)) < 1e-6 and p not in middles:
+                middles.append(p)
+    assert_equal(len(middles), 1)
+
+
 def test_a_line_there_and_back_is_bare() raises -> None:
     var flat: List[List[Point]] = [[Point(0, 0), Point(10, 5)]]
     var line = _pieces(_Rings(flat, even_odd=False))

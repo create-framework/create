@@ -628,6 +628,8 @@ struct _Cut(ImplicitlyCopyable, Movable):
     likely to share, so that few points are level in it. It is kept rather
     than worked out as points are compared, which could round it differently
     for each of the two."""
+    var joined: Bool
+    """Whether `_join_cuts` has settled where the point goes."""
 
     def __init__(out self, point: Point, edge: Int, number: Int):
         self.point = point
@@ -636,6 +638,7 @@ struct _Cut(ImplicitlyCopyable, Movable):
         self.order = point.x * 0.7548776662466927 + (
             point.y * 0.5698402909980532
         )
+        self.joined = False
 
 
 def _join_cuts[
@@ -657,12 +660,15 @@ def _join_cuts[
         return corners^
     sort(found, lambda (a, b): a.order < b.order)
     # Corners take the place of cuts near them, and otherwise the first point
-    # found that of those after it.
+    # found that of those after it. A point that has been joined to another
+    # takes no others, so however many points lie in one place, each is joined
+    # once rather than compared with all the rest.
     for by_corners in [True, False]:
         for k in range(len(found)):
-            var p = found[k].point
-            if by_corners != (found[k].edge < 0):
+            if found[k].joined or by_corners != (found[k].edge < 0):
                 continue
+            found[k].joined = True
+            var p = found[k].point
             for way in [-1, 1]:
                 var m = k + way
                 while (
@@ -671,12 +677,11 @@ def _join_cuts[
                 ):
                     ref other = found[m]
                     if (
-                        (other.edge >= 0 or (by_corners and way > 0))
-                        and other.point != p
+                        not other.joined
                         and abs(other.point.x - p.x) <= near
                         and abs(other.point.y - p.y) <= near
                     ):
-                        other.point = p
+                        other.joined = True
                         if other.edge >= 0:
                             cuts[other.edge][other.number] = p
                         else:
