@@ -50,6 +50,7 @@ from create.geometry._rings import (
     _Pieces,
     _pieces,
     _Rings,
+    _TOUCHING,
     _winding,
 )
 from create.math import TAU
@@ -660,8 +661,9 @@ def _region_middles(
     var flat = List[List[Point]]()
     var loops = List[List[Point]]()
     for loop in polygon.loops():
-        if _encloses_nothing(loop):
-            flat.append(loop.copy())
+        var there_and_back = _flat_outline(loop)
+        if there_and_back:
+            flat.append(there_and_back.take())
         else:
             loops.append(loop.copy())
     var others = _Rings(loops.copy(), even_odd=polygon.even_odd)
@@ -752,14 +754,32 @@ def _reaching(
     return middles^
 
 
-def _encloses_nothing(loop: List[Point]) -> Bool:
-    """Whether the closed loop through `loop` has no inside at all: every
-    piece of it has the outside on both sides. One with any signed area
-    winds round something, which is quick to see."""
-    if _signed_area2(loop) != 0.0:
-        return False
+def _flat_outline(loop: List[Point]) -> Optional[List[Point]]:
+    """The closed loop through `loop` cut where it runs back along itself, if
+    it has no inside at all: every piece of it has the outside on both sides.
+    None if it has an inside.
+
+    Rounding can keep the points of a flat loop a little off one line. Its
+    pieces still run there and back between the very same points, so the cut
+    loop turns straight back at its ends, where `_inset` takes it round."""
+    var largest = 0.0
+    var length = 0.0
+    for i in range(len(loop)):
+        var p = loop[i]
+        largest = max(largest, max(abs(p.x), abs(p.y)))
+        length += p.distance(loop[(i + 1) % len(loop)])
+    # An area well beyond what edges that only just touch could leave between
+    # them is an inside, which is quick to see.
+    if abs(_signed_area2(loop)) > 8.0 * _TOUCHING * largest * length:
+        return None
     var pieces = _pieces(_Rings([loop.copy()], even_odd=False))
-    return len(pieces.rim) == 0 and len(pieces.seams) == 0
+    if len(pieces.rim) > 0 or len(pieces.seams) > 0:
+        return None
+    if len(pieces.bare) == 0:
+        # Every point is the same one.
+        return loop.copy()
+    var outline = [piece.start for piece in pieces.bare]
+    return outline^
 
 
 def _midpoint(loop: List[Point]) -> Point:
@@ -794,12 +814,12 @@ def _uncut(region: _Rings, pieces: _Pieces) -> Bool:
 
 
 def _chains(pieces: List[Line], *, rim: Bool) -> List[List[Point]]:
-    """`pieces` joined end to start into runs of points, each begun at the
-    first piece not yet in one, a piece repeating another left out and ended where no piece goes on, or back
-    at its start. Where several pieces leave a point, a `rim` run, whose
-    pieces have the inside on their left, turns furthest left, so it
-    follows the edge of one stretch of inside, as the band does; a seam
-    goes on as straight as it can."""
+    """`pieces` joined end to start into runs of points, leaving out a piece
+    that repeats another. Each run begins at the first piece not yet in one,
+    and ends where no piece goes on, or back at its start. Where several
+    pieces leave a point, a `rim` run, whose pieces have the inside on their
+    left, turns furthest left, so it follows the edge of one stretch of
+    inside, as the band does; a seam goes on as straight as it can."""
     # The pieces leaving each point, as lists threaded through `next`:
     # `first[key]` is the last piece added with its start under that key.
     # A piece that repeats another, as where two loops share an edge, is
@@ -1064,8 +1084,9 @@ def _inset(
         var incoming = directions[(i + n - 1) % n]
         var turn = incoming.x * directions[i].y - incoming.y * directions[i].x
         var towards = incoming.x * before.y - incoming.y * before.x
-        # Doubled straight back, the edges part right round the end.
-        var back = turn == 0.0 and incoming.dot(directions[i]) < 0.0
+        # Doubled straight back, the edges part right round the end. Rounding
+        # can leave even exact opposites a turn that isn't quite 0.
+        var back = abs(turn) <= _TOUCHING and incoming.dot(directions[i]) < 0.0
         if turn * towards < 0.0 or back:
             # Turning away from the side the edges move to: they part.
             var far = join_corner(
