@@ -52,7 +52,7 @@ struct Settings(Program):
         print(
             app.time.scale(),
             app.time.is_paused(),
-            app.window.pixel_density(),
+            app.window.pixel_density().or_else(1),
         )
         print(
             app.window.display_density(),

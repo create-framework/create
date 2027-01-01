@@ -239,11 +239,12 @@ positions are in: logical pixels on Wayland and macOS, but the display's pixels 
 `logical_size()` is in logical pixels on every platform, since it divides SDL's size by the system's
 scale where SDL doesn't apply it. Both loops measure the display's density from the drawable and the
 logical size (`app.window._measure_display`), then size the frame from the drawable with
-`app.window._frame_size`: the drawable at the default `pixel_density`, smaller below it. The CPU
-loop resizes its pixel buffer to the frame (`CPUWindow.resize`), which SDL stretches over the
-window; the GPU loop draws a frame of that size (`present_gpu`), which `GPURenderer.present`
-stretches over the window. Pointer positions are mapped by the frame's width over `window_size()`'s.
-Re-read after event processing, since a resize changes the drawable.
+`app.window._frame_size`: the drawable at the density drawn at by default, smaller below it
+(`app.window._drawn_density`). The CPU loop resizes its pixel buffer to the frame
+(`CPUWindow.resize`), which SDL stretches over the window; the GPU loop draws a frame of that size
+(`present_gpu`), which `GPURenderer.present` stretches over the window. Pointer positions are mapped
+by the frame's width over `window_size()`'s. Re-read after event processing, since a resize changes
+the drawable.
 
 **Take the CPU `Surface` after the buffer is resized**, sized from the window's buffer, never the
 viewport: `CPUWindow.resize` reallocates the buffer, and a stale extent defeats every raster loop's

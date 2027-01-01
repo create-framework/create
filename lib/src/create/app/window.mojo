@@ -56,9 +56,9 @@ struct Window(Copyable, Movable):
     var _autoscale: Autoscale
     var _design_w: Int
     var _design_h: Int
-    var _pixel_density: Float64
-    """The density the program asked for, `Float64.max` for the display's:
-    read back and drawn at no higher than the display's."""
+    var _pixel_density: Optional[Float64]
+    """The density the program asked for, or `None` for the display's. Drawn
+    at no higher than the display's (`_drawn_density`)."""
     var _display_density: Float64
     """The window's pixels per logical pixel, measured by the windowed loops
     at the top of each frame; 1 headless."""
@@ -102,7 +102,7 @@ struct Window(Copyable, Movable):
         self._autoscale = Autoscale.FIT
         self._design_w = 0
         self._design_h = 0
-        self._pixel_density = Float64.max
+        self._pixel_density = None
         self._display_density = 1.0
         self._title = ""
         self._resizable = True
@@ -214,12 +214,25 @@ struct Window(Copyable, Movable):
         `Autoscale`. Applies from the next frame."""
         self._autoscale = autoscale
 
-    def pixel_density(self) -> Float64:
-        """The density asked for with `set_pixel_density`, capped at the
-        display's: the display's density unless set lower. The frame's size
-        is rounded to whole pixels, so its own density can differ slightly;
-        a headless run draws at 1 whatever this reads."""
-        return min(self._pixel_density, self._display_density)
+    def pixel_density(self) -> Optional[Float64]:
+        """The density set with `set_pixel_density`, or `None` while the
+        frame follows the display's, as it does unless set.
+
+        It reads back just what was set, so a program can lower the density
+        for a while and then put it back:
+
+        ```mojo
+        # In `update`:
+        var density = app.window.pixel_density()
+        app.window.set_pixel_density(1)
+        # ...and later:
+        app.window.set_pixel_density(density)
+        ```
+
+        A density above the display's is drawn at the display's, which
+        `display_density()` reads. A headless run draws at 1 whatever this
+        reads."""
+        return self._pixel_density
 
     @always_inline
     def set_pixel_density(mut self, density: OptionalNumber):
@@ -232,14 +245,14 @@ struct Window(Copyable, Movable):
         density draws fewer pixels, which is faster on the CPU backend, at
         the cost of sharpness: `set_pixel_density(1)` on a display at 200%
         draws a quarter of the pixels. A density above the display's is
-        drawn at the display's, and read back as it. `None` follows the
+        drawn at the display's. `None` follows the
         display, as the default does, so a window moved to a denser display
         draws at its density. Applies from the next frame, which starts
         cleared, as after a resize. A density that isn't more than 0 stops
         the program.
         """
         if not density:
-            self._pixel_density = Float64.max
+            self._pixel_density = None
             return
         if not density.value() > 0.0:  # NaN included
             _stop(
@@ -398,6 +411,15 @@ struct Window(Copyable, Movable):
         never reads `True`."""
         return self._closing
 
+    def _drawn_density(self) -> Float64:
+        """The density frames are drawn at: the one asked for, and no higher
+        than the display's. The frame's size is rounded to whole pixels, so
+        its own density can differ slightly."""
+        return min(
+            self._pixel_density.or_else(self._display_density),
+            self._display_density,
+        )
+
     def _start_frame(mut self):
         """Drop last frame's cursor request, note the settings this frame is
         mapped by, and whether it is the last, before its `update`."""
@@ -411,7 +433,7 @@ struct Window(Copyable, Movable):
             self._autoscale,
             self._design_w,
             self._design_h,
-            self.pixel_density(),
+            self._drawn_density(),
         )
 
     def _needs_remap(self) -> Bool:
@@ -438,7 +460,7 @@ struct Window(Copyable, Movable):
         """The size in pixels to draw the frame at, for a window whose
         drawable is `drawable`: the drawable at the display's density, and
         scaled down by the density below it, at least 1 pixel."""
-        var density = self.pixel_density()
+        var density = self._drawn_density()
         if density >= self._display_density:
             return (max(drawable[0], 1), max(drawable[1], 1))
         var ratio = density / self._display_density

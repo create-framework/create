@@ -137,10 +137,25 @@ Choose how the design size maps onto the window: see `Autoscale`. Applies from t
 ### `pixel_density`
 
 ```mojo
-def pixel_density(self) -> Float64
+def pixel_density(self) -> Optional[Float64]
 ```
 
-The density asked for with `set_pixel_density`, capped at the display's: the display's density unless set lower. The frame's size is rounded to whole pixels, so its own density can differ slightly; a headless run draws at 1 whatever this reads.
+The density set with `set_pixel_density`, or `None` while the frame follows the display's, as it does unless set.
+
+It reads back just what was set, so a program can lower the density
+for a while and then put it back:
+
+```mojo
+# In `update`:
+var density = app.window.pixel_density()
+app.window.set_pixel_density(1)
+# ...and later:
+app.window.set_pixel_density(density)
+```
+
+A density above the display's is drawn at the display's, which
+`display_density()` reads. A headless run draws at 1 whatever this
+reads.
 
 ### `set_pixel_density`
 
@@ -155,7 +170,7 @@ so it is sharp on a display the system scales above 100%. A lower
 density draws fewer pixels, which is faster on the CPU backend, at
 the cost of sharpness: `set_pixel_density(1)` on a display at 200%
 draws a quarter of the pixels. A density above the display's is
-drawn at the display's, and read back as it. `None` follows the
+drawn at the display's. `None` follows the
 display, as the default does, so a window moved to a denser display
 draws at its density. Applies from the next frame, which starts
 cleared, as after a resize. A density that isn't more than 0 stops

@@ -52,7 +52,7 @@ def _update_dimensions(
     var window = win.window_size()
     var drawable = win.drawable_size()
     if min(window[0], window[1], drawable[0], drawable[1]) < 1:
-        return app.window.pixel_density()
+        return app.window._drawn_density()
     var logical = win.logical_size()
     app.window._measure_display(logical[0], drawable[0])
     var frame = app.window._frame_size(drawable)

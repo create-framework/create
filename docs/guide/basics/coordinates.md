@@ -276,12 +276,14 @@ app.window.set_pixel_density(1)
   design's scale.
 - **A change applies from the next frame,** which starts cleared, as after the window is resized.
   Set it in `__init__` to draw at it from the second frame.
-- **It is never more than the display's.** A higher density is drawn at the display's, and
-  `app.window.pixel_density()` reads back the density asked for, capped at the display's. The
-  frame's size is rounded to whole pixels, so at a density such as 1.1 the frame's own density can
-  differ from it slightly.
+- **It is never more than the display's.** A higher density is drawn at the display's. The frame's
+  size is rounded to whole pixels, so at a density such as 1.1 the frame's own density can differ
+  from it slightly.
 - **`set_pixel_density(None)` returns to the display's density,** as it is by default, and follows
   the display from then on: a window moved to a denser display draws at that display's density.
+- **`app.window.pixel_density()` reads back what was set,** which is `None` while the frame follows
+  the display's density. So a program can keep it, lower the density for a heavy scene, and then put
+  it back with `set_pixel_density`.
 - **A screenshot has the frame's pixels,** so `save_screenshot` saves a smaller image at a lower
   density. `save_image` and recordings are sized by the design and `pixel_scale` instead, and are
   the same at any density.
