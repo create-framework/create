@@ -66,7 +66,6 @@ Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`
 - `start: Float64`: The value at `progress` 0.
 - `end: Float64`: The value at `progress` 1.
 - `curve: Easing`: The easing curve applied to `progress` to get `value`.
-- `clock: Clock`: The run's clock the tween keeps time by: `Clock.SCALED`, which the time scale and pause apply to, unless built with `Clock.REAL`. Change it while stopped: the run under way was timed by the other clock.
 
 ## Constructors
 
@@ -133,6 +132,14 @@ def set_delay(mut self, seconds: Number)
 ```
 
 Wait `seconds` before moving, from the next `play`, `loop`, or `ping_pong` on: a run already started keeps the delay it started with. `seconds` below 0 stops the program.
+
+### `clock`
+
+```mojo
+def clock(self) -> Clock
+```
+
+The run's clock the tween keeps time by, chosen when it is built: `Clock.SCALED`, which the time scale and pause apply to, unless built with `Clock.REAL`.
 
 ### `value`
 

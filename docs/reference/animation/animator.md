@@ -63,6 +63,14 @@ def animation(self) -> Animation
 
 The animation being played, sharing its frames. Switch it with `set_animation`, `play`, or `loop`.
 
+### `clock`
+
+```mojo
+def clock(self) -> Clock
+```
+
+The run's clock the animator keeps time by, chosen when it is built: `Clock.SCALED`, which the time scale and pause apply to, unless built with `Clock.REAL`.
+
 ### `frame_index`
 
 ```mojo

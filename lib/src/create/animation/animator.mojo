@@ -78,6 +78,12 @@ struct Animator(Copyable, Movable, Writable):
         `set_animation`, `play`, or `loop`."""
         return self._animation
 
+    def clock(self) -> Clock:
+        """The run's clock the animator keeps time by, chosen when it is
+        built: `Clock.SCALED`, which the time scale and pause apply to,
+        unless built with `Clock.REAL`."""
+        return self._clock
+
     def frame_index(self) -> Int:
         """The frame showing, counted from 0."""
         var count = self._animation.frame_count()

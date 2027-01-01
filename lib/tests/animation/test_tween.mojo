@@ -477,7 +477,7 @@ def test_tween_holds_while_the_run_time_is_paused() raises -> None:
 
 def test_tween_on_real_time_runs_through_a_pause() raises -> None:
     var t = Tween(0.0, 100.0, 1.0, clock=Clock.REAL)
-    assert_equal(t.clock, Clock.REAL)
+    assert_equal(t.clock(), Clock.REAL)
     t.play()
     _advance(0.2)
     _advance_real_only(0.5)
@@ -486,7 +486,7 @@ def test_tween_on_real_time_runs_through_a_pause() raises -> None:
 
 def test_tween_duration_only_takes_a_clock() raises -> None:
     var t = Tween(1.0, Easing.OUT_CUBIC, Clock.REAL)
-    assert_equal(t.clock, Clock.REAL)
+    assert_equal(t.clock(), Clock.REAL)
 
 
 # --- write_to -----------------------------------------------------------------

@@ -80,10 +80,8 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
     var curve: Easing
     """The easing curve applied to `progress` to get `value`."""
 
-    var clock: Clock
-    """The run's clock the tween keeps time by: `Clock.SCALED`, which the
-    time scale and pause apply to, unless built with `Clock.REAL`. Change it
-    while stopped: the run under way was timed by the other clock."""
+    var _clock: Clock
+    """The run's clock the tween keeps time by; see `clock`."""
 
     var _started: Bool
     var _paused: Bool
@@ -163,7 +161,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         self.end = _end
         self._duration = _duration
         self.curve = _curve
-        self.clock = _clock
+        self._clock = _clock
         self._delay = _delay
         self._started = False
         self._paused = False
@@ -203,6 +201,12 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         _check_delay("Tween.set_delay", Float64(seconds), call_location())
         self._delay = Float64(seconds)
 
+    def clock(self) -> Clock:
+        """The run's clock the tween keeps time by, chosen when it is built:
+        `Clock.SCALED`, which the time scale and pause apply to, unless built
+        with `Clock.REAL`."""
+        return self._clock
+
     def value(self) -> Float64:
         """The eased value, between `start` and `end`."""
         return lerp(self.start, self.end, ease(self.curve, self.progress()))
@@ -226,7 +230,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
     def play(mut self):
         """Run once from the start, holding `end` at the finish. A tween with
         a `delay` waits it out first."""
-        self._began = self.clock._now() + self._delay
+        self._began = self._clock._now() + self._delay
         self._started = True
         self._paused = False
         self._looping = False
@@ -266,7 +270,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         that isn't paused: a stopped tween stays stopped, and a finished
         `play` stays finished."""
         if self._paused:
-            self._began = self.clock._now() - self._held
+            self._began = self._clock._now() - self._held
             self._paused = False
 
     def stop(mut self):
@@ -334,7 +338,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
             ", curve=",
             self.curve,
             ", clock=",
-            self.clock,
+            self._clock,
             ", started=",
             self.has_started(),
             ", waiting=",
@@ -357,7 +361,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
             return 0.0
         if self._paused:
             return self._held
-        return self.clock._now() - self._began
+        return self._clock._now() - self._began
 
 
 @always_inline

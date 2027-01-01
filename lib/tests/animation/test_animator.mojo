@@ -292,6 +292,7 @@ def test_holds_while_the_run_time_is_paused() raises -> None:
 
 def test_on_real_time_runs_through_a_pause() raises -> None:
     var a = Animator(_animation(8, fps=10.0), clock=Clock.REAL)
+    assert_equal(a.clock(), Clock.REAL)
     a.loop()
     _advance(0.2)
     _set_run_clock(_scaled_now(), _real_now() + 0.5)
