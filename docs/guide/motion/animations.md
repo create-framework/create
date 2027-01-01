@@ -46,26 +46,41 @@ the animator.
   come before `walk_2.png`, since `1` comes before `_`.
 - A **list** of images already loaded: `Animation(frames)` takes a `List[Image]`.
 
-`animation.fps()` reads the rate back. An animation never changes once made, so to play the same
-frames at another rate, make another: `walk.with(fps=24)` shares `walk`'s frames rather than copying
-them. A rate that isn't more than 0 stops the program, as an empty list of frames does.
+`animation.fps()` reads the rate back, and `animation.duration()` is how many seconds it takes to
+show every frame once. An animation never changes once made, so to play the same frames at another
+rate, make another: `walk.with(fps=24)` shares `walk`'s frames rather than copying them. An animator
+keeps its place when `set_animation` gives it the same frames at another rate, so a walk can follow
+the character's speed: `animator.set_animation(walk.with(fps=speed / 10))`. A rate that isn't more
+than 0 stops the program, as an empty list of frames does.
 
 ## Playing an animation
 
 An animator starts stopped, on frame 0. There are two ways to drive it, for two kinds of situation:
 
 - **Call `set_animation(animation)` every frame to choose what should be showing.** Setting the same
-  animation keeps its place while it is playing, paused, or finished. A stopped animator or one
-  switching to a different animation starts looping from frame 0.
+  animation keeps its place, and a stopped animator or one switching to a different animation starts
+  looping from frame 0. It never interrupts: an animation started with `play` runs to its end first,
+  and a paused animator stays paused. So an attack can be played once on a key press, with
+  `set_animation` still called every frame for the walk that follows it.
 - **Commands, for something that just happened**, such as a key press or a hit: `play(animation)`
-  plays once and holds the last frame; `loop(animation)` loops forever. Both always start from frame
-  0, so calling them every frame keeps the animation stuck on its first frame. Without an argument
-  they restart the animation already held. `pause()` freezes it, `resume()` continues from there,
-  and `stop()` rewinds to frame 0.
+  plays once and holds the last frame; `loop(animation)` loops forever; `ping_pong(animation)` runs
+  forwards, then backwards, and so on forever, as a pendulum swings. All three always start from
+  frame 0, so calling them every frame keeps the animation stuck on its first frame. Without an
+  argument they restart the animation already held. `pause()` freezes it, `resume()` continues from
+  there, and `stop()` rewinds to frame 0. `resume()` does nothing to an animator that isn't paused.
 
-Read the selected animation with `animation()` and its current frame with `frame_index()`.
-`is_playing()` tells you whether it is advancing, and `is_finished()` tells you when a one-shot has
-finished, such as when a character can start its next move.
+Reading an animator back:
+
+- `animation()` is the selected animation.
+- `frame_index()` is the number of the frame showing, counted from 0, and `frame()` is that frame as
+  an `Image`.
+- `progress()` is how far through the animation it is, from 0 to 1. During a `ping_pong` it runs up
+  to 1 and back down to 0.
+- `is_playing()` is whether it is advancing, and `is_paused()` whether `pause()` is holding it.
+- `is_finished()` is whether a `play` has finished, such as when a character can start its next
+  move. A `loop` or a `ping_pong` never finishes.
+- `just_finished()` is true only in the frame a `play` finishes in, so it is where to do something
+  once, such as removing an explosion that has burnt out.
 
 ## Animations and time
 

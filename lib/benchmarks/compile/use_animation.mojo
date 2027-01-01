@@ -17,15 +17,19 @@ def exercise() raises:
         walk.frame(1).width(),
         fast.fps(),
         fast.frame_duration(),
+        fast.duration(),
     )
     var animator = Animator(walk)
     animator.loop()
     animator.pause()
     animator.resume()
+    animator.ping_pong()
     animator.play(fast)
     animator.set_animation(walk)
     print(animator.frame_index(), animator.is_playing(), animator.is_finished())
     print(animator.animation().frame_count(), animator)
+    print(animator.frame().width(), animator.progress(), animator.is_paused())
+    print(animator.just_finished())
     animator.stop()
 
     var fade = Tween(0.0, 1.0, 0.4, Easing.OUT_CUBIC)
@@ -36,10 +40,11 @@ def exercise() raises:
     print(
         fade.value(), fade.progress(), fade.duration(), fade.is_playing(), fade
     )
+    fade.play_to(0)
     fade.pause()
     fade.resume()
     real.loop()
-    print(real.is_finished(), real.value())
+    print(real.is_finished(), real.just_finished(), real.value())
     real.stop()
     if len(argv()) > 99:  # never true: it keeps the loader compiled, not run
         var run = Animation.from_folder("assets/run", fps=10)

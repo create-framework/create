@@ -31,14 +31,31 @@ are explained in [Easing](../math/easing.md).
 | Call | What it does |
 |---|---|
 | `play()` | Runs once from the start, and holds the end value when it gets there |
+| `play_to(end)` | Runs once from the current value to a new end |
 | `loop()` | Runs from the start over and over, jumping back to the start each time |
 | `ping_pong()` | Runs to the end, back to the start, and so on forever |
 | `pause()` | Freezes where it is |
-| `resume()` | Continues from where it was paused |
+| `resume()` | Continues from where it was paused, and does nothing to a tween that isn't paused |
 | `stop()` | Stops and rewinds, so `value()` is the start value again |
 
 `play`, `loop`, and `ping_pong` always start from the beginning, so call them once, when the tween
 should start, such as on a key press. Called every frame, they would keep it stuck at its start.
+
+`play_to` changes where a tween is heading without a jump. A button that grows under the pointer may
+be left while it is still growing, and has to shrink from the size it has reached:
+
+```mojo
+# In `__init__`, building the `grow` field, which starts at 1 and stays there:
+var grow = Tween(1, 1, 0.2, Easing.OUT_CUBIC)
+
+# In `update`, when the pointer comes onto the button or leaves it:
+if hovered != self.hovered:
+    self.hovered = hovered
+    self.grow.play_to(1.2 if hovered else 1)
+```
+
+The tween's `start` becomes the value it had and its `end` the one given, and the run takes the
+whole duration. Like `play`, it starts a new run each time, so call it when the target changes.
 
 `loop` jumps back to the start each time round. The jump shows, unless the value wraps round
 naturally, as an angle making full turns does. To go back and forth smoothly, such as a gently
@@ -51,13 +68,15 @@ Reading a tween back:
   progress bar should show.
 - `is_playing()` is whether it is moving right now, and `is_finished()` whether a `play` has reached
   its end. A looping tween never finishes.
+- `just_finished()` is true only in the frame a `play` reaches its end in, so it is where to do
+  something once, such as starting the next tween.
 - `has_started()` is whether it has left its start: true from then on while it plays, while it is
   paused, and once it finishes, and false while it is stopped or waiting out a delay.
 - `is_waiting()` is whether it is waiting out a delay before it moves (below).
 - `is_paused()` is whether `pause()` is holding it.
 - `duration()` is how many seconds a run takes. `set_duration(seconds)` changes it, even while the
-  tween runs: the seconds already run stay the same, so its progress jumps to match. A run that has
-  finished stays finished.
+  tween runs: the seconds already run stay the same, so its progress jumps to match. A run already
+  longer than that finishes at once, and one that has finished stays finished.
 
 A duration that isn't more than 0 stops the program: a run has to take some time.
 
@@ -110,7 +129,8 @@ Nothing needs to update a tween each frame. It remembers when it was started and
 from the run's clock whenever it is asked. So it follows the run's time: it slows down with
 `app.time.set_scale` and stops while `app.time.is_paused()` is true. A tween that must keep moving
 while the game is paused, such as one in the pause menu itself, is built on real time instead, with
-`clock=Clock.REAL` (see [Slowing and pausing time](time.md#slowing-and-pausing-time)).
+`clock=Clock.REAL` (see [Slowing and pausing time](time.md#slowing-and-pausing-time)). `clock()`
+reads back which clock a tween was built on.
 
 Each thing being animated owns its own `Tween`, kept as a field. Tweens are cheap: a whole tween is
 a few numbers. Animating a sprite through the frames of a sprite sheet is a different job, done by

@@ -2818,7 +2818,7 @@ struct Canvas(Movable, _GeometryTarget):
     def image(mut self, animator: Animator, position: Point):
         """Draw the animator's current frame centred on `position`, at its
         own size."""
-        self.image(animator.animation().frame(animator.frame_index()), position)
+        self.image(animator.frame(), position)
 
     def image(
         mut self,
@@ -2831,7 +2831,7 @@ struct Canvas(Movable, _GeometryTarget):
         stretched to `width` by `height`. A width or height of 0 or less
         draws nothing."""
         self.image(
-            animator.animation().frame(animator.frame_index()),
+            animator.frame(),
             position,
             width,
             height,

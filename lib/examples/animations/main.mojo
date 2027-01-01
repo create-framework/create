@@ -34,7 +34,6 @@ struct Animations(Program):
     var spin: Animation
     var animator: Animator
     var x: Float64
-    var spinning: Bool
     var pulse: Tween
 
     def __init__(out self, mut app: App, mut canvas: Canvas) raises:
@@ -62,7 +61,6 @@ struct Animations(Program):
         self.spin = spin^
         self.animator = animator^
         self.x = 0
-        self.spinning = False
         self.pulse = pulse
 
         # The style every frame starts from.
@@ -71,30 +69,25 @@ struct Animations(Program):
     def update(mut self, mut app: App, mut canvas: Canvas):
         var speed = 240 * app.time.delta
 
-        if app.input.just_pressed(Key.SPACE) and not self.spinning:
-            # A one-shot: it holds its last frame and reports is_finished().
+        var dx = 0.0
+        if app.input.is_pressed(Key.A) or app.input.is_pressed(Key.LEFT):
+            dx -= speed
+        if app.input.is_pressed(Key.D) or app.input.is_pressed(Key.RIGHT):
+            dx += speed
+        self.x += dx
+
+        # A one-shot, which runs to its end whatever `set_animation` asks
+        # for below.
+        if app.input.just_pressed(Key.SPACE):
             self.animator.play(self.spin)
-            self.spinning = True
 
-        if self.spinning:
-            if self.animator.is_finished():
-                self.spinning = False
+        # Called every single frame with whichever animation applies. The one
+        # already showing keeps its place, where `loop(...)` would restart it
+        # every frame.
+        if dx != 0:
+            self.animator.set_animation(self.run)
         else:
-            var dx = 0.0
-            if app.input.is_pressed(Key.A) or app.input.is_pressed(Key.LEFT):
-                dx -= speed
-            if app.input.is_pressed(Key.D) or app.input.is_pressed(Key.RIGHT):
-                dx += speed
-            self.x += dx
-
-            # Called every single frame with whichever animation applies.
-            # `set_animation` of the one already showing is a no-op, so this neither
-            # rewinds to frame 0 sixty times a second nor undoes a pause;
-            # `loop(...)` here would restart it every frame.
-            if dx != 0:
-                self.animator.set_animation(self.run)
-            else:
-                self.animator.set_animation(self.idle)
+            self.animator.set_animation(self.idle)
 
         # The run's time, not the animator's own: everything timed by
         # scaled time (the animator, and the movement by `delta` above)

@@ -126,3 +126,11 @@ def frame_duration(self) -> Float64
 ```
 
 Seconds each frame is held.
+
+### `duration`
+
+```mojo
+def duration(self) -> Float64
+```
+
+Seconds to show every frame once.

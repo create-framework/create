@@ -4,6 +4,7 @@ from create.math.easing import Easing, ease
 from create.math.number import Number
 from create.math.util import lerp, wrap
 from create.time.clock import Clock
+from create.time._run_clock import _clock_frame
 from create._stop import _stop
 from std.reflection import SourceLocation, call_location
 
@@ -43,10 +44,11 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
     self.position = self.from_position.lerp(self.to_position, self.slide.value())
     ```
 
-    Constructed stopped at `start`: nothing moves until `play`, `loop`, or
-    `ping_pong`. The verbs mean what they mean on `Animator`: `play`
-    always restarts from the beginning, `pause` freezes where it is, and
-    `resume` continues from there.
+    Constructed stopped at `start`: nothing moves until `play`, `play_to`,
+    `loop`, or `ping_pong`. The verbs mean what they mean on `Animator`:
+    `play` always restarts from the beginning, `pause` freezes where it is,
+    and `resume` continues from there. `play_to` heads for a new `end` from
+    the current value.
 
     **Waiting before it starts.** Built with `delay=`, a tween waits that
     many seconds after each `play`, `loop`, or `ping_pong` before it moves,
@@ -80,10 +82,8 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
     var curve: Easing
     """The easing curve applied to `progress` to get `value`."""
 
-    var clock: Clock
-    """The run's clock the tween keeps time by: `Clock.SCALED`, which the
-    time scale and pause apply to, unless built with `Clock.REAL`. Change it
-    while stopped: the run under way was timed by the other clock."""
+    var _clock: Clock
+    """The run's clock the tween keeps time by; see `clock`."""
 
     var _started: Bool
     var _paused: Bool
@@ -95,6 +95,10 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
     var _held: Float64
     """Seconds into the run where `pause` froze it: below 0 when paused
     while waiting, by the seconds of delay still to wait."""
+    var _cut_short: Int
+    """The run clock's frame in which `set_duration` last found or left the
+    run just finished, or -1: it moves the run's start, which
+    `just_finished` otherwise reads."""
 
     @always_inline
     def __init__(
@@ -163,7 +167,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         self.end = _end
         self._duration = _duration
         self.curve = _curve
-        self.clock = _clock
+        self._clock = _clock
         self._delay = _delay
         self._started = False
         self._paused = False
@@ -171,6 +175,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         self._ping_pong = False
         self._began = 0.0
         self._held = 0.0
+        self._cut_short = -1
 
     def duration(self) -> Float64:
         """Seconds for a full run, start to end."""
@@ -181,15 +186,24 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         """Take `seconds` for a full run from now on. A run under way keeps
         the seconds it has already run, so its `progress` jumps to match: half
         a second into a one-second run is halfway, and becomes a quarter of
-        the way at two seconds. A finished run stays finished, however long
-        `seconds` is. `seconds` must be more than 0, or the program stops."""
+        the way at two seconds. A run already longer than `seconds` finishes
+        at once, and a finished run stays finished, however long `seconds`
+        is. `seconds` must be more than 0, or the program stops."""
         _check_duration("Tween.set_duration", Float64(seconds), call_location())
-        if self.is_finished():
+        self._set_duration(Float64(seconds))
+
+    def _set_duration(mut self, seconds: Float64):
+        """`set_duration`, with its argument checked."""
+        var was_finished = self.is_finished()
+        var just_finished = self.just_finished()
+        self._duration = seconds
+        if was_finished or self.is_finished():
             # Put the start too far back for any duration to reach past now.
             # A paused run reads `_held` instead.
             self._began = -Float64.max_finite
             self._held = Float64.max_finite
-        self._duration = Float64(seconds)
+            if just_finished or not was_finished:
+                self._cut_short = _clock_frame()
 
     def delay(self) -> Float64:
         """Seconds each run waits, holding `start`, before it moves."""
@@ -202,6 +216,12 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         with. `seconds` below 0 stops the program."""
         _check_delay("Tween.set_delay", Float64(seconds), call_location())
         self._delay = Float64(seconds)
+
+    def clock(self) -> Clock:
+        """The run's clock the tween keeps time by, chosen when it is built:
+        `Clock.SCALED`, which the time scale and pause apply to, unless built
+        with `Clock.REAL`."""
+        return self._clock
 
     def value(self) -> Float64:
         """The eased value, between `start` and `end`."""
@@ -226,11 +246,31 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
     def play(mut self):
         """Run once from the start, holding `end` at the finish. A tween with
         a `delay` waits it out first."""
-        self._began = self.clock._now() + self._delay
+        self._began = self._clock._now() + self._delay
         self._started = True
         self._paused = False
         self._looping = False
         self._ping_pong = False
+
+    def play_to(mut self, end: Number):
+        """Run once from the current value to `end`, over the whole
+        `duration`: the way to change where a tween is heading without a
+        jump, even part of the way through a run.
+
+        ```mojo
+        # In `update`, with `grow: Tween` built as `Tween(1, 1, 0.2)`:
+        if hovered != self.hovered:
+            self.hovered = hovered
+            self.grow.play_to(1.2 if hovered else 1)
+        ```
+
+        `start` becomes the current value, and `end` the one given. Like
+        `play`, it starts a new run each time, and waits out a `delay` first,
+        so call it when the target changes rather than every frame.
+        """
+        self.start = self.value()
+        self.end = Float64(end)
+        self.play()
 
     def loop(mut self):
         """Run from the start, snapping back and repeating forever.
@@ -262,15 +302,12 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
             self._paused = True
 
     def resume(mut self):
-        """Continue a paused tween without rewinding. A stopped one starts
-        from the beginning, delay included; a finished `play` stays
-        finished."""
+        """Continue a paused tween without rewinding. Does nothing to one
+        that isn't paused: a stopped tween stays stopped, and a finished
+        `play` stays finished."""
         if self._paused:
-            self._began = self.clock._now() - self._held
+            self._began = self._clock._now() - self._held
             self._paused = False
-        elif not self._started:
-            self._began = self.clock._now() + self._delay
-            self._started = True
 
     def stop(mut self):
         """Halt and rewind, putting `value` back to `start`."""
@@ -319,6 +356,18 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
             and self._seconds() >= self._duration
         )
 
+    def just_finished(self) -> Bool:
+        """True in the frame a `play` reached `end` in, and false after it:
+        the time to do something once, such as start the next tween. Never
+        true for `loop` or `ping_pong`."""
+        if not self.is_finished():
+            return False
+        if self._cut_short == _clock_frame():
+            return True
+        if self._paused:
+            return False  # finished by `set_duration` in an earlier frame
+        return self._clock._previous() - self._began < self._duration
+
     def write_to[W: Writer](self, mut writer: W):
         # The public state only: the loop and direction flags have no reader.
         writer.write(
@@ -337,7 +386,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
             ", curve=",
             self.curve,
             ", clock=",
-            self.clock,
+            self._clock,
             ", started=",
             self.has_started(),
             ", waiting=",
@@ -360,7 +409,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
             return 0.0
         if self._paused:
             return self._held
-        return self.clock._now() - self._began
+        return self._clock._now() - self._began
 
 
 @always_inline

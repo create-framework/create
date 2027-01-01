@@ -38,10 +38,11 @@ self.slide = Tween(0.3, Easing.OUT_CUBIC)      # in create
 self.position = self.from_position.lerp(self.to_position, self.slide.value())
 ```
 
-Constructed stopped at `start`: nothing moves until `play`, `loop`, or
-`ping_pong`. The verbs mean what they mean on `Animator`: `play`
-always restarts from the beginning, `pause` freezes where it is, and
-`resume` continues from there.
+Constructed stopped at `start`: nothing moves until `play`, `play_to`,
+`loop`, or `ping_pong`. The verbs mean what they mean on `Animator`:
+`play` always restarts from the beginning, `pause` freezes where it is,
+and `resume` continues from there. `play_to` heads for a new `end` from
+the current value.
 
 **Waiting before it starts.** Built with `delay=`, a tween waits that
 many seconds after each `play`, `loop`, or `ping_pong` before it moves,
@@ -66,7 +67,6 @@ Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`
 - `start: Float64`: The value at `progress` 0.
 - `end: Float64`: The value at `progress` 1.
 - `curve: Easing`: The easing curve applied to `progress` to get `value`.
-- `clock: Clock`: The run's clock the tween keeps time by: `Clock.SCALED`, which the time scale and pause apply to, unless built with `Clock.REAL`. Change it while stopped: the run under way was timed by the other clock.
 
 ## Constructors
 
@@ -116,7 +116,7 @@ Seconds for a full run, start to end.
 def set_duration(mut self, seconds: Number)
 ```
 
-Take `seconds` for a full run from now on. A run under way keeps the seconds it has already run, so its `progress` jumps to match: half a second into a one-second run is halfway, and becomes a quarter of the way at two seconds. A finished run stays finished, however long `seconds` is. `seconds` must be more than 0, or the program stops.
+Take `seconds` for a full run from now on. A run under way keeps the seconds it has already run, so its `progress` jumps to match: half a second into a one-second run is halfway, and becomes a quarter of the way at two seconds. A run already longer than `seconds` finishes at once, and a finished run stays finished, however long `seconds` is. `seconds` must be more than 0, or the program stops.
 
 ### `delay`
 
@@ -133,6 +133,14 @@ def set_delay(mut self, seconds: Number)
 ```
 
 Wait `seconds` before moving, from the next `play`, `loop`, or `ping_pong` on: a run already started keeps the delay it started with. `seconds` below 0 stops the program.
+
+### `clock`
+
+```mojo
+def clock(self) -> Clock
+```
+
+The run's clock the tween keeps time by, chosen when it is built: `Clock.SCALED`, which the time scale and pause apply to, unless built with `Clock.REAL`.
 
 ### `value`
 
@@ -161,6 +169,25 @@ def play(mut self)
 ```
 
 Run once from the start, holding `end` at the finish. A tween with a `delay` waits it out first.
+
+### `play_to`
+
+```mojo
+def play_to(mut self, end: Number)
+```
+
+Run once from the current value to `end`, over the whole `duration`: the way to change where a tween is heading without a jump, even part of the way through a run.
+
+```mojo
+# In `update`, with `grow: Tween` built as `Tween(1, 1, 0.2)`:
+if hovered != self.hovered:
+    self.hovered = hovered
+    self.grow.play_to(1.2 if hovered else 1)
+```
+
+`start` becomes the current value, and `end` the one given. Like
+`play`, it starts a new run each time, and waits out a `delay` first,
+so call it when the target changes rather than every frame.
 
 ### `loop`
 
@@ -200,7 +227,7 @@ Freeze at the current value. `resume` continues from here. Paused while waiting 
 def resume(mut self)
 ```
 
-Continue a paused tween without rewinding. A stopped one starts from the beginning, delay included; a finished `play` stays finished.
+Continue a paused tween without rewinding. Does nothing to one that isn't paused: a stopped tween stays stopped, and a finished `play` stays finished.
 
 ### `stop`
 
@@ -259,3 +286,11 @@ def is_finished(self) -> Bool
 ```
 
 True once a `play` reached `end`. Never true for `loop` or `ping_pong`, which have no end to reach.
+
+### `just_finished`
+
+```mojo
+def just_finished(self) -> Bool
+```
+
+True in the frame a `play` reached `end` in, and false after it: the time to do something once, such as start the next tween. Never true for `loop` or `ping_pong`.

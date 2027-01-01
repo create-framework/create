@@ -5,7 +5,7 @@ with `clock=Clock.REAL`, the way to keep a pause menu's own animations going
 while the program's time is paused.
 """
 
-from ._run_clock import _real_now, _scaled_now
+from ._run_clock import _previous_real, _previous_scaled, _real_now, _scaled_now
 
 
 struct Clock(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
@@ -46,3 +46,9 @@ struct Clock(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         if self == Clock.REAL:
             return _real_now()
         return _scaled_now()
+
+    def _previous(self) -> Float64:
+        """This clock's time in the frame before, in seconds."""
+        if self == Clock.REAL:
+            return _previous_real()
+        return _previous_scaled()
