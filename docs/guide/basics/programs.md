@@ -140,12 +140,15 @@ differ in a few settings, such as one for working on a game and one for playing 
 
 ```mojo
 # In `main`:
-var development = RunSettings(width=800, height=600, backend=RenderBackend.GPU)
+var development = RunSettings(title="Game", width=800, height=600, backend=RenderBackend.GPU)
 var release = development.with(mode=WindowMode.FULLSCREEN)
-run[Game]("Game", development)
+run[Game](development)
 ```
 
-The title can be left out here too, so `run[Game](development)` opens a window titled "Game".
+The title can be left out here too, and is then the name of the program's struct in words.
+`WindowMode.from_name("fullscreen")` and `Autoscale.from_name("extend")` turn a name kept in a
+settings file into a setting. The name can be in upper or lower case, and one that matches nothing
+gives `None`.
 
 `RunSettings` has two settings `run`'s keywords don't:
 
@@ -172,17 +175,18 @@ pixi run example shadows --headless --frames 60
 
 | Flag | Sets |
 |---|---|
+| `--title "Level 1"` | `title` |
 | `--mode windowed`, `maximized`, `fullscreen`, or `borderless` | `mode` |
 | `--width 800`, `--height 600` | `width`, `height` |
 | `--backend auto`, `cpu`, or `gpu` | `backend` |
 | `--resizable true` or `false` | `resizable` |
 | `--antialiasing off`, `low`, `medium`, or `high` | `antialiasing` |
 | `--autoscale fit`, `extend`, or `off` | `autoscale` |
-| `--color-scheme light` or `dark` | `color_scheme`, as `ColorScheme.light()` or `ColorScheme.dark()` |
+| `--color-scheme light` or `dark` | `color_scheme`, to a light or a dark one with the program's own accent colours, below |
 | `--headless`, or `--headless=true` or `=false` | `headless`, to `True` when no value is given |
 | `--frames 60` | `frames` |
 | `--gpu`, `--cpu` | `backend`, as `--backend gpu` and `--backend cpu` |
-| `--fullscreen`, `--maximized` | `mode`, as `--mode fullscreen` and `--mode maximized` |
+| `--windowed`, `--maximized`, `--fullscreen`, `--borderless` | `mode`, as `--mode windowed` and the others |
 | `--light`, `--dark` | `color_scheme`, as `--color-scheme light` and `--color-scheme dark` |
 
 A flag's value can also follow an `=`: `--width=800`. The value of `--headless` can only be given
@@ -190,6 +194,12 @@ that way. When a setting is named twice, the last one wins. Arguments `run` does
 for the program, so a program can read flags of its own beside these. A value the setting doesn't
 take, such as `--width abc`, raises an error naming the flag, and so does a value given to a flag
 that takes none, such as `--gpu=false`.
+
+**`--light` and `--dark` keep the program's own colours.** When the scheme given to `run` is already
+light, `--light` leaves it as it is, and so does `--dark` with a dark one. Otherwise the scheme
+becomes `ColorScheme.light()` or `ColorScheme.dark()` with the accents the program chose: its
+`primary`, `secondary`, `tertiary`, and `error`, made darker or lighter where they wouldn't stand
+out. Its surface and text colours aren't kept, since they are what makes a scheme light or dark.
 
 **To turn the flags off**, pass `command_line=False` to `run`. A program does so when it reads flags
 of the same names for something else, or when its settings must stay as they are:
@@ -207,7 +217,6 @@ second time. This program runs on the CPU whatever the command line says:
 ```mojo
 # In `main`:
 run[Game](
-    "Game",
     RunSettings.from_arguments(development).with(backend=RenderBackend.CPU),
     command_line=False,
 )

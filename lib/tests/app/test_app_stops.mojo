@@ -102,16 +102,6 @@ def test_run_checks_its_settings() raises:
     )
     assert_stops(
         "stops_app.mojo",
-        "run-untitled-size",
-        "run: width and height must be more than 0, got width=1280, height=-1",
-    )
-    assert_stops(
-        "stops_app.mojo",
-        "run-untitled-frames",
-        "run: frames must be more than 0, got -2",
-    )
-    assert_stops(
-        "stops_app.mojo",
         "headless-settings-frames",
         "run_headless: frames must be more than 0, got -1",
     )

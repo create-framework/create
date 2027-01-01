@@ -78,14 +78,14 @@ struct Settings(Program):
 
 def exercise() raises:
     var development = RunSettings(
-        width=320, height=240, backend=RenderBackend.CPU
+        title="Settings", width=320, height=240, backend=RenderBackend.CPU
     )
     var release = development.with(mode=WindowMode.FULLSCREEN, frames=3)
     var headless = release.with(headless=True)
     var frame = run_headless[Settings](160, 120, frames=3)
     print(frame.width(), run_headless[Settings](headless).height())
     if len(argv()) > 99:  # never true: no window is opened
-        run[Settings]("Settings", RunSettings.from_arguments(development))
+        run[Settings](RunSettings.from_arguments(development))
         run[Settings]("Settings", width=800, height=600, command_line=False)
 
 

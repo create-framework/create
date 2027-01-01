@@ -157,15 +157,15 @@ def main() raises:
     if tried == "fullscreen":
         settings.mode = WindowMode.MAXIMIZED
     if tried == "idle":
-        run[Idle]("Old", settings, command_line=False)
+        run[Idle](settings.with(title="Old"), command_line=False)
     else:
-        run[Old]("Old", settings, command_line=False)
+        run[Old](settings.with(title="Old"), command_line=False)
     print("old returned, pending", reload.is_pending())
     if not is_on or tried == "close":
         return
     # Another `run` in the old program's `main` ends it.
     try:
-        run[Old]("Old", settings, command_line=False)
+        run[Old](settings.with(title="Old"), command_line=False)
         print("old went on")
     except e:
         if String(e) != _MAKES_WAY:
@@ -181,7 +181,7 @@ def main() raises:
         settings.headless = True
     if tried == "mode":
         settings.mode = WindowMode.MAXIMIZED
-    run[New]("New", settings, command_line=False)
+    run[New](settings.with(title="New"), command_line=False)
     print("new returned, pending", reload.is_pending())
     ref windows = _kept_windows()[]
     print("kept", Bool(windows.cpu) or Bool(windows.gpu))

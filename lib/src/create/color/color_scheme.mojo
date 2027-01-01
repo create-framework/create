@@ -406,6 +406,37 @@ struct ColorScheme(Copyable, ImplicitlyCopyable, Movable, Writable):
             return self.on_background
         return self.on_surface
 
+    def _is_dark(self) -> Bool:
+        """Whether the scheme is light text on a dark surface."""
+        return self.surface.luminance() < self.on_surface.luminance()
+
+    def _in_light(self) -> Self:
+        """This scheme for a light screen: itself if it is light already, or
+        else the light scheme with this one's own accents, no lighter than
+        stands out there."""
+        if not self._is_dark():
+            return self
+        var own = ColorScheme.dark()
+        return ColorScheme.light(
+            primary=_accent(self.primary, own.primary, 0.0, 0.57),
+            secondary=_accent(self.secondary, own.secondary, 0.0, 0.57),
+            tertiary=_accent(self.tertiary, own.tertiary, 0.0, 0.57),
+            error=_accent(self.error, own.error, 0.0, 0.57),
+        )
+
+    def _in_dark(self) -> Self:
+        """This scheme for a dark screen, as `_in_light` is for a light one,
+        with its accents no darker than stands out there."""
+        if self._is_dark():
+            return self
+        var own = ColorScheme.light()
+        return ColorScheme.dark(
+            primary=_accent(self.primary, own.primary, 0.7, 1.0),
+            secondary=_accent(self.secondary, own.secondary, 0.7, 1.0),
+            tertiary=_accent(self.tertiary, own.tertiary, 0.7, 1.0),
+            error=_accent(self.error, own.error, 0.7, 1.0),
+        )
+
     def _override(
         mut self,
         primary: Optional[Color],
@@ -523,6 +554,19 @@ def _readable_on(background: Color) -> Color:
     if _contrast(Color.BLACK, background) >= _contrast(Color.WHITE, background):
         return Color.BLACK
     return Color.WHITE
+
+
+def _accent(
+    color: Color, own: Color, darkest: Float64, lightest: Float64
+) -> Optional[Color]:
+    """The accent `color` with its OKLCH lightness brought between `darkest`
+    and `lightest`, or `None` if it is Create's `own` and not the program's."""
+    if color == own:
+        return None
+    var (lightness, chroma, hue) = color.to_oklch()
+    if darkest <= lightness <= lightest:
+        return color
+    return Color.oklch(min(max(lightness, darkest), lightest), chroma, hue)
 
 
 def _partner(

@@ -262,8 +262,8 @@ def run[
     """
     _check_size("run", width, height, call_location())
     _start[P](
-        _title_of[P](title),
         RunSettings(
+            title=title,
             mode=mode,
             width=width,
             height=height,
@@ -278,21 +278,21 @@ def run[
 
 
 @always_inline
-def run[
-    P: Program
-](title: String, settings: RunSettings, *, command_line: Bool = True) raises:
+def run[P: Program](settings: RunSettings, *, command_line: Bool = True) raises:
     """Run `P` with `settings` until it quits: in a window, or without one
     when `settings.headless` is set.
 
     The settings mean what `run`'s keywords mean. A `frames` limit quits
     after that many frames, frame 1 (`__init__` and the first `update`)
-    included, with a window or without one. A headless run draws as `run_headless` does, 16 ms a frame with no
-    input, and lasts until `app.window.close()` or the frame limit; its title and
-    window settings are ignored.
+    included, with a window or without one. A headless run draws as
+    `run_headless` does, 16 ms a frame with no input, and lasts until
+    `app.window.close()` or the frame limit; its window settings are ignored.
 
     ```mojo
-    var development = RunSettings(width=800, height=600, backend=RenderBackend.GPU)
-    run[Game]("Game", development)
+    var development = RunSettings(
+        title="Game", width=800, height=600, backend=RenderBackend.GPU
+    )
+    run[Game](development)
     ```
 
     The command line changes the settings as it does for `run`'s other form,
@@ -302,7 +302,6 @@ def run[
 
     ```mojo
     run[Game](
-        "Game",
         RunSettings.from_arguments(development).with(backend=RenderBackend.CPU),
         command_line=False,
     )
@@ -313,27 +312,11 @@ def run[
     """
     _check_size("run", settings.width, settings.height, call_location())
     _check_frames("run", settings.frames, call_location())
-    _start[P](title, settings, command_line)
+    _start[P](settings, command_line)
 
 
-@always_inline
-def run[P: Program](settings: RunSettings, *, command_line: Bool = True) raises:
-    """Run `P` with `settings` until it quits, in a window titled with the
-    name of the program's struct in words, as `run`'s `title` is when left
-    out: `run[SpaceGame](settings)` is `run[SpaceGame]("Space Game", settings)`.
-
-    A `width`, `height`, or `frames` that isn't more than 0 stops the
-    program.
-    """
-    _check_size("run", settings.width, settings.height, call_location())
-    _check_frames("run", settings.frames, call_location())
-    _start[P](_title_of[P](None), settings, command_line)
-
-
-def _title_of[P: Program](title: Optional[String]) -> String:
-    """`title`, or the name of `P`'s struct in words when it is `None`."""
-    if title:
-        return title.value()
+def _title_of[P: Program]() -> String:
+    """The name of `P`'s struct in words: the title of a run given none."""
     return _words_of(reflect[P].base_name())
 
 
@@ -379,9 +362,7 @@ def _is_digit(byte: UInt8) -> Bool:
     return byte >= UInt8(ord("0")) and byte <= UInt8(ord("9"))
 
 
-def _start[
-    P: Program
-](title: String, settings: RunSettings, command_line: Bool) raises:
+def _start[P: Program](settings: RunSettings, command_line: Bool) raises:
     """Run `P` in the compiled library with `settings`, which `run` has
     checked: the checks stay in `run`, which is inlined into the program, so
     a program whose settings are constants compiles none of them. The
@@ -390,7 +371,9 @@ def _start[
     # On the heap, since the library writes the program into it.
     var host = Slot(_Host[P]())
     var driver = _Driver.of[P](host.address())
-    var run_settings = _RunSettings(title, settings, command_line=command_line)
+    var run_settings = _RunSettings(
+        _title_of[P](), settings, command_line=command_line
+    )
     var error = Slot(String())
     var ok = entry[_Run, "create_run"]()(
         address(run_settings), address(driver), error.address()
@@ -423,29 +406,27 @@ def _run(settings: _RunSettings, mut driver: _Driver) raises:
     var run = settings.settings
     if settings.command_line:
         run = RunSettings.from_arguments(run)
+    var title = run.title.or_else(settings.title)
     if reload.noting:
         reload.captures.append(
             _Capture(
                 build_frame=driver.build_frame,
                 update_frame=driver.update_frame,
                 layout=driver.layout.copy(),
-                title=settings.title,
+                title=title,
                 settings=run,
             )
         )
         if len(reload.captures) > 1:
             raise Error(_MAKES_WAY)
         return
-    reload.title = settings.title
+    reload.title = title
     reload.settings = run
     if run.headless:
         # The last run's window, which this one doesn't take over.
         _kept_windows()[].close()
-        _ = _run_headless(
-            _RunSettings(settings.title, run), driver, reloads=True
-        )
+        _ = _run_headless(_RunSettings(title, run), driver, reloads=True)
         return
-    var title = settings.title
     ref windows = _kept_windows()[]
     windows.close_unless_for(run.backend)
     if run.backend == RenderBackend.GPU:

@@ -54,11 +54,31 @@ struct Autoscale(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         return self.value != other.value
 
     def write_to[W: Writer](self, mut writer: W):
-        if self == Autoscale.OFF:
-            writer.write("Autoscale.OFF")
-        elif self == Autoscale.FIT:
-            writer.write("Autoscale.FIT")
-        elif self == Autoscale.EXTEND:
-            writer.write("Autoscale.EXTEND")
-        else:
-            writer.write("Autoscale(", self.value, ")")
+        comptime for i in range(len(_NAMED_AUTOSCALES)):
+            comptime entry = _NAMED_AUTOSCALES[i]
+            if self == entry[0]:
+                writer.write("Autoscale.", entry[1])
+                return
+        writer.write("Autoscale(", self.value, ")")
+
+    @staticmethod
+    def from_name(name: String) -> Optional[Autoscale]:
+        """The mode whose constant is `name`, in upper or lower case:
+        `"fit"`, `"extend"`. `None` for an unknown name: for a setting read
+        from a file, where a misspelled constant would have failed to
+        compile.
+        """
+        var upper = name.upper()
+        comptime for i in range(len(_NAMED_AUTOSCALES)):
+            comptime entry = _NAMED_AUTOSCALES[i]
+            if upper == entry[1]:
+                return entry[0]
+        return None
+
+
+# Every `Autoscale` constant with its name, for printing and `from_name`.
+comptime _NAMED_AUTOSCALES = [
+    (Autoscale.OFF, StaticString("OFF")),
+    (Autoscale.FIT, StaticString("FIT")),
+    (Autoscale.EXTEND, StaticString("EXTEND")),
+]

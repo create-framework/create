@@ -131,6 +131,29 @@ def test_cursor_from_name() raises -> None:
     assert_false(Cursor.from_name("pointer"))
 
 
+def test_window_mode_from_name() raises -> None:
+    for mode in [
+        WindowMode.WINDOWED,
+        WindowMode.FULLSCREEN,
+        WindowMode.BORDERLESS,
+        WindowMode.MAXIMIZED,
+    ]:
+        var name = String(mode).removeprefix("WindowMode.")
+        assert_equal(WindowMode.from_name(String(name)).value(), mode)
+    assert_equal(
+        WindowMode.from_name("fullscreen").value(), WindowMode.FULLSCREEN
+    )
+    assert_false(WindowMode.from_name("full screen"))
+
+
+def test_autoscale_from_name() raises -> None:
+    assert_equal(Autoscale.from_name("fit").value(), Autoscale.FIT)
+    assert_equal(Autoscale.from_name("Extend").value(), Autoscale.EXTEND)
+    assert_equal(Autoscale.from_name("OFF").value(), Autoscale.OFF)
+    assert_false(Autoscale.from_name("stretch"))
+    assert_equal(String(Autoscale(9)), "Autoscale(9)")
+
+
 def test_the_letterbox_colour_reads_back_what_was_set() raises -> None:
     var window = Window()
     assert_equal(window.letterbox_color(), Color.BLACK)

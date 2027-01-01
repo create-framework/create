@@ -26,7 +26,8 @@ def test_the_defaults_are_the_keywords_of_run() raises -> None:
     assert_equal(
         String(RunSettings()),
         String(
-            "RunSettings(mode=WindowMode.WINDOWED, width=1280, height=720,",
+            "RunSettings(title=None, mode=WindowMode.WINDOWED, width=1280,",
+            " height=720,",
             " backend=RenderBackend.AUTO, resizable=True,",
             " antialiasing=Antialiasing.MEDIUM, autoscale=Autoscale.FIT,",
             " color_scheme=",
@@ -78,6 +79,8 @@ def test_no_arguments_keep_the_base() raises -> None:
 def test_each_flag_sets_its_setting() raises -> None:
     var settings = _parse(
         [
+            "--title",
+            "Level 1",
             "--mode",
             "borderless",
             "--width",
@@ -102,7 +105,8 @@ def test_each_flag_sets_its_setting() raises -> None:
     assert_equal(
         String(settings),
         String(
-            "RunSettings(mode=WindowMode.BORDERLESS, width=800, height=600,",
+            "RunSettings(title='Level 1', mode=WindowMode.BORDERLESS,",
+            " width=800, height=600,",
             " backend=RenderBackend.GPU, resizable=False,",
             " antialiasing=Antialiasing.OFF, autoscale=Autoscale.EXTEND,",
             " color_scheme=",
@@ -138,8 +142,10 @@ def test_a_shortcut_takes_no_value() raises -> None:
     for flag in [
         "--gpu",
         "--cpu",
-        "--fullscreen",
+        "--windowed",
         "--maximized",
+        "--fullscreen",
+        "--borderless",
         "--light",
         "--dark",
     ]:
@@ -157,6 +163,10 @@ def test_shortcuts_name_a_value() raises -> None:
     )
     assert_equal(_parse(["--fullscreen"]).mode, WindowMode.FULLSCREEN)
     assert_equal(_parse(["--maximized"]).mode, WindowMode.MAXIMIZED)
+    assert_equal(_parse(["--borderless"]).mode, WindowMode.BORDERLESS)
+    assert_equal(
+        _parse(["--fullscreen", "--windowed"]).mode, WindowMode.WINDOWED
+    )
     assert_equal(
         _parse(["--dark"]).color_scheme.background,
         ColorScheme.dark().background,
@@ -165,6 +175,52 @@ def test_shortcuts_name_a_value() raises -> None:
         _parse(["--dark", "--light"]).color_scheme.background,
         ColorScheme.light().background,
     )
+
+
+def _with_scheme(
+    arguments: List[String], scheme: ColorScheme
+) raises -> ColorScheme:
+    return RunSettings._from_argument_list(
+        arguments, RunSettings(color_scheme=scheme)
+    ).color_scheme
+
+
+def test_a_scheme_already_as_asked_is_kept() raises -> None:
+    var light = ColorScheme.light(
+        primary=Color.ORANGE, surface=Color.hex(0xFFF8E0)
+    )
+    assert_equal(String(_with_scheme(["--light"], light)), String(light))
+    assert_equal(
+        String(_with_scheme(["--color-scheme", "light"], light)), String(light)
+    )
+    # Switched to dark and back, nothing of it is lost.
+    assert_equal(
+        String(_with_scheme(["--dark", "--light"], light)), String(light)
+    )
+    var dark = ColorScheme.dark(primary=Color.ORANGE)
+    assert_equal(String(_with_scheme(["--dark"], dark)), String(dark))
+
+
+def test_the_other_scheme_takes_the_program_s_accents() raises -> None:
+    # Orange stands out on a dark surface as it is.
+    var dark = _with_scheme(["--dark"], ColorScheme.light(primary=Color.ORANGE))
+    assert_equal(String(dark), String(ColorScheme.dark(primary=Color.ORANGE)))
+    # It is too light for a light one, and is made darker.
+    var light = _with_scheme(
+        ["--light"], ColorScheme.dark(primary=Color.ORANGE)
+    )
+    assert_equal(light.background, ColorScheme.light().background)
+    assert_true(light.primary.luminance() < Color.ORANGE.luminance())
+    assert_equal(light.secondary, ColorScheme.light().secondary)
+
+
+def test_a_title_keeps_its_case_and_is_kept_by_with() raises -> None:
+    var settings = _parse(["--title=Space Game"]).with(width=640)
+    assert_equal(settings.title.value(), "Space Game")
+    assert_equal(settings.with(title="Level 2").title.value(), "Level 2")
+    assert_false(_parse(["--width", "640"]).title)
+    # A reloaded program takes a new title as it runs.
+    assert_equal(settings._changed(settings.with(title="Level 2")), "")
 
 
 def test_the_last_flag_wins() raises -> None:
@@ -290,21 +346,18 @@ def test_run_headless_with_no_frame_limit_runs_until_quit() raises -> None:
 def test_a_headless_run_stops_at_its_frame_limit() raises -> None:
     # It would run forever without the limit: the program never quits
     # before frame 5, and frames=2 ends it after frame 2.
-    run[QuitsOnFive]("Headless", RunSettings(headless=True, frames=2))
-    run[QuitsOnFive]("Headless", RunSettings(headless=True, frames=1))
+    run[QuitsOnFive](RunSettings(headless=True, frames=2))
+    run[QuitsOnFive](RunSettings(headless=True, frames=1))
 
 
 def test_a_headless_run_with_no_limit_runs_until_quit() raises -> None:
-    run[QuitsOnFive](
-        "Headless", RunSettings(width=16, height=16, headless=True)
-    )
+    run[QuitsOnFive](RunSettings(width=16, height=16, headless=True))
 
 
 def test_a_run_without_a_title_is_titled_with_the_struct_s_name() raises -> (
     None
 ):
-    assert_equal(_title_of[QuitsOnFive](None), "Quits On Five")
-    assert_equal(_title_of[QuitsOnFive]("Headless"), "Headless")
+    assert_equal(_title_of[QuitsOnFive](), "Quits On Five")
 
 
 def test_a_struct_s_name_is_split_into_words_for_its_title() raises -> None:
@@ -319,10 +372,6 @@ def test_a_struct_s_name_is_split_into_words_for_its_title() raises -> None:
     assert_equal(_words_of("lowercase"), "lowercase")
     assert_equal(_words_of("snake_case"), "snake_case")
     assert_equal(_words_of(""), "")
-
-
-def test_run_takes_settings_without_a_title() raises -> None:
-    run[QuitsOnFive](RunSettings(headless=True, frames=2))
 
 
 def _run_flags_program(arguments: String) raises -> String:

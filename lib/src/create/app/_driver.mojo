@@ -118,6 +118,7 @@ struct _RunSettings(Movable):
     with the layouts the program was compiled against."""
 
     var title: String
+    """The title of a run whose `settings` have none: the program's name."""
     var settings: RunSettings
     var window_size: Optional[Tuple[Int, Int]]
     """Headless only: the pixel size of the window it stands in for."""

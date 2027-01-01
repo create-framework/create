@@ -84,7 +84,6 @@ def test_a_window_one_unit_wide_or_high_runs() raises -> None:
     # the window doesn't have yet.
     for size in [(1, 64), (64, 1), (1, 1)]:
         run[FillsTheWindow](
-            "narrow",
             RunSettings(
                 width=size[0], height=size[1], backend=RenderBackend.CPU
             ),

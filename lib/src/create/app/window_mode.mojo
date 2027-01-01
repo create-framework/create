@@ -31,13 +31,32 @@ struct WindowMode(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         return self.value != other.value
 
     def write_to[W: Writer](self, mut writer: W):
-        if self == WindowMode.WINDOWED:
-            writer.write("WindowMode.WINDOWED")
-        elif self == WindowMode.FULLSCREEN:
-            writer.write("WindowMode.FULLSCREEN")
-        elif self == WindowMode.BORDERLESS:
-            writer.write("WindowMode.BORDERLESS")
-        elif self == WindowMode.MAXIMIZED:
-            writer.write("WindowMode.MAXIMIZED")
-        else:
-            writer.write("WindowMode(", self.value, ")")
+        comptime for i in range(len(_NAMED_MODES)):
+            comptime entry = _NAMED_MODES[i]
+            if self == entry[0]:
+                writer.write("WindowMode.", entry[1])
+                return
+        writer.write("WindowMode(", self.value, ")")
+
+    @staticmethod
+    def from_name(name: String) -> Optional[WindowMode]:
+        """The mode whose constant is `name`, in upper or lower case:
+        `"fullscreen"`, `"borderless"`. `None` for an unknown name: for a
+        setting read from a file, where a misspelled constant would have
+        failed to compile.
+        """
+        var upper = name.upper()
+        comptime for i in range(len(_NAMED_MODES)):
+            comptime entry = _NAMED_MODES[i]
+            if upper == entry[1]:
+                return entry[0]
+        return None
+
+
+# Every `WindowMode` constant with its name, for printing and `from_name`.
+comptime _NAMED_MODES = [
+    (WindowMode.WINDOWED, StaticString("WINDOWED")),
+    (WindowMode.FULLSCREEN, StaticString("FULLSCREEN")),
+    (WindowMode.BORDERLESS, StaticString("BORDERLESS")),
+    (WindowMode.MAXIMIZED, StaticString("MAXIMIZED")),
+]
