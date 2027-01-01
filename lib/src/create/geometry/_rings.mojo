@@ -35,6 +35,11 @@ comptime _COORDINATE_ROUNDING = 1.0 / Float64(1 << 48)
 """How far, as a fraction of the largest coordinate, a point worked out in a
 few steps may be from where it should be: 16 steps of a `Float64`."""
 
+comptime _TOUCHING = 256.0 * _COORDINATE_ROUNDING
+"""How far apart, as a fraction of the largest coordinate, edges and corners
+may be and still be taken to touch: more than turning a shape moves apart two
+that do."""
+
 
 trait _Lines:
     """Straight edges by index, whether or not they join into loops."""
@@ -325,13 +330,28 @@ def _sides_near[
     i: Int,
     p: Point,
     near: Float64,
-    loop: Tuple[Int, Int] = (0, Int.max),
 ) -> Tuple[Bool, Bool]:
     """`_sides`, reading only the edges in `p`'s band: across y, or across
     x for an edge whose sides are read across in y. An edge within `near` of
-    `p` runs along edge `i`. Of the edges it counts only
-    the ones from the first to the last of `loop`, so that a loop is read as
-    if it were on its own."""
+    `p` runs along edge `i`."""
+    var e = region._edge(i)
+    var counts = _counts_near(region, across_y, across_x, i, p, near)
+    return _read_sides(region, e, _reads_across_y(e), counts)
+
+
+def _counts_near[
+    E: _Edges
+](
+    region: E,
+    across_y: _Bands,
+    across_x: _Bands,
+    i: Int,
+    p: Point,
+    near: Float64,
+    loop: Tuple[Int, Int] = (0, Int.max),
+) -> Tuple[Int, Int]:
+    """The counts `_sides_near` reads (see `_count_side`), of only the edges
+    from the first to the last of `loop`."""
     var e = region._edge(i)
     var swap = _reads_across_y(e)
     var counts = (0, 0)
@@ -339,7 +359,7 @@ def _sides_near[
     for j in bands.bands[bands.band(p.x if swap else p.y)]:
         if loop[0] <= j <= loop[1]:
             _count_side(region, e, swap, p, i, j, counts, near)
-    return _read_sides(region, e, swap, counts)
+    return counts
 
 
 def _count_side[
@@ -464,10 +484,11 @@ struct _Pieces(Movable):
     var seams: List[Line]
     """The pieces inside on both sides, running through the inside."""
     var bare: List[Line]
-    """The pieces outside on both sides where their own loop encloses
-    nothing: a loop that is flat there, or doubles back along a spike. Where
-    two loops that each enclose something cancel out, as along an edge they
-    share under the even-odd rule, there is no edge at all, and no piece."""
+    """The pieces outside on both sides that their own loop runs along there
+    and back: a loop that is flat there, or a spike, whether it points away
+    from the shape or into a hole that another loop makes. Where two loops
+    cancel out instead, as along an edge they share under the even-odd rule,
+    there is no edge at all, and no piece."""
 
 
 def _pieces[E: _Edges](region: E) -> _Pieces:
@@ -483,7 +504,7 @@ def _pieces[E: _Edges](region: E) -> _Pieces:
     for i in range(n):
         var p = region._edge(i).start
         largest = max(largest, max(abs(p.x), abs(p.y)))
-    var near = 256.0 * _COORDINATE_ROUNDING * largest
+    var near = _TOUCHING * largest
     var across_y = _Bands(region)
     var across_x = _Bands(region, across_x=True)
     var cuts = List[List[Point]](capacity=n)
@@ -527,11 +548,18 @@ def _pieces[E: _Edges](region: E) -> _Pieces:
             elif sides[1]:
                 pieces.rim.append(Line(end, start))
             else:
-                var loop = _loop_of(region, i)
-                sides = _sides_near(
-                    region, across_y, across_x, i, middle, near, loop
+                # Its own loop's edges along it cancel out, so that crossing
+                # them all changes nothing, or another loop's cancel them.
+                var counts = _counts_near(
+                    region,
+                    across_y,
+                    across_x,
+                    i,
+                    middle,
+                    near,
+                    _loop_of(region, i),
                 )
-                if not sides[0] and not sides[1]:
+                if not _inside(region, counts[1]):
                     pieces.bare.append(piece)
             start = end
     return pieces^

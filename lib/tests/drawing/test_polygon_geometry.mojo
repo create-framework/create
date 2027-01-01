@@ -775,6 +775,96 @@ def test_a_spike_is_stroked_to_its_tip() raises -> None:
     _assert_paints_once(q)
 
 
+def test_a_spike_into_a_hole_is_stroked_to_its_tip() raises -> None:
+    # The square's outline also runs in to the middle of the hole and back.
+    # Stroked 4 thick and centred, the square's band is 44² - 36² and the
+    # hole's 20² - 12². The line adds 8 by 4 between them, inside the shape,
+    # and 6 by 4 in the hole.
+    var outer: List[Point] = [
+        (-20.0, -20.0),
+        (20.0, -20.0),
+        (20.0, 0.0),
+        (0.0, 0.0),
+        (20.0, 0.0),
+        (20.0, 20.0),
+        (-20.0, 20.0),
+    ]
+    var hole = _box(-8, -8, 8, 8)
+    for even_odd in [True, False]:
+        if not even_odd:
+            hole.reverse()
+        var q = _loops_quads(
+            [outer.copy(), hole.copy()],
+            _mitred(4),
+            even_odd=even_odd,
+            grow=2.0,
+        )
+        assert_true(abs(_area(q.stroke_quads) - 952.0) < 1e-6)
+        _assert_paints_once(q)
+
+
+def test_a_bevelled_stroke_is_whole_beside_a_short_edge() raises -> None:
+    # The edge that ends at the origin meets one shorter than the stroke is
+    # thick, whose own strip can't hold all that lies past the origin.
+    var p = Polygon(
+        (-10.0, -17.32), (0.0, 0.0), (6.0, 0.0), (-20.0, 15.0), (-30.0, -17.32)
+    )
+    var style = _stroked(10)
+    style.stroke_join = StrokeJoin.BEVEL
+    var q = _quads(p, _device(Transform()), style, 10.0)
+    # The pixel whose middle is (6.5, -8.5), within 10 of that edge.
+    assert_true(_painted(q).pixel(_SIZE // 2 + 6, _SIZE // 2 - 9).alpha != 0)
+    _assert_paints_once(q)
+
+
+def test_a_loop_along_itself_is_drawn_the_same_however_turned() raises -> None:
+    # Each loop runs back along itself, at a corner or further round, and
+    # turning it moves the two edges apart by a rounding error.
+    var spiked: List[Point] = [
+        (-20.0, -20.0),
+        (0.0, -20.0),
+        (0.0, -30.0),
+        (0.0, 0.0),
+        (-20.0, 0.0),
+    ]
+    var overlapping: List[Point] = [
+        (3.2, 9.6),
+        (3.2, -16.0),
+        (16.0, -3.2),
+        (3.2, 3.2),
+        (3.2, -9.6),
+        (-9.6, 9.6),
+    ]
+    # A square with a square hole, its outline crossing to the hole and back.
+    var bridged: List[Point] = [
+        (-16.0, -16.0),
+        (16.0, -16.0),
+        (16.0, 0.0),
+        (6.0, 0.0),
+        (6.0, -6.0),
+        (-6.0, -6.0),
+        (-6.0, 6.0),
+        (6.0, 6.0),
+        (6.0, 0.0),
+        (16.0, 0.0),
+        (16.0, 16.0),
+        (-16.0, 16.0),
+    ]
+    for loop in [spiked^, overlapping^, bridged^]:
+        var level = _loops_quads([loop.copy()], _mitred(1), grow=1.0)
+        for i in range(1, 200):
+            var m = Transform(rotation=Float64(i) * 0.0314)
+            var turned = List[Point]()
+            for p in loop:
+                turned.append(m.apply(p))
+            var q = _loops_quads([turned^], _mitred(1), grow=1.0)
+            var fill = _area(q.fill_quads) - _area(level.fill_quads)
+            var stroke = _area(q.stroke_quads) - _area(level.stroke_quads)
+            # A seam's ends are many-sided, and don't turn with the loop.
+            assert_true(abs(fill) < 0.1)
+            assert_true(abs(stroke) < 0.1)
+
+
 def test_corners_that_touch_are_each_joined() raises -> None:
     # Two squares meeting at the origin: outside, their strokes meet in the
     # two empty quarters, and inside, each keeps a corner of its own.
