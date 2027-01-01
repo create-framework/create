@@ -633,6 +633,32 @@ def test_a_flat_shape_is_dashed_along_its_outline() raises -> None:
     assert_equal(outside.color_at((101.5, 2.5)), Color.TRANSPARENT)
 
 
+def test_a_flat_polygon_is_dashed_however_it_is_turned() raises -> None:
+    # Rounding moves the middle point off the line between the others at most
+    # turns, which leaves the loop an area of next to nothing.
+    for step in range(63):
+        var m = Transform(rotation=Float64(step) * 0.1)
+        var a = m.apply(Point(-50, 0))
+        var b = m.apply(Point(50, 0))
+        var outlines: List[List[Point]] = [
+            [a, b],
+            [a, m.apply(Point(-20, 0)), b],
+        ]
+        for points in outlines:
+            var canvas = _canvas()
+            canvas.stroke_alignment(StrokeAlign.OUTSIDE)
+            canvas.stroke_dash(StrokeDash(10, 10))
+            canvas.polygon(points.copy())
+            for side in [-2.0, 2.0]:
+                var stroke = 0
+                for i in range(100):
+                    var p = m.apply(Point(Float64(i) - 49.5, side))
+                    if canvas.color_at(p) == Color.WHITE:
+                        stroke += 1
+                # Half of it is dashes, and the other half gaps.
+                assert_true(45 <= stroke <= 55, String(step, ": ", stroke))
+
+
 def test_a_flat_shape_has_no_inside_to_dash() raises -> None:
     var inside = _dashed_flat(StrokeAlign.INSIDE)
     assert_false(_row_marks(inside, 0.5)[0])
