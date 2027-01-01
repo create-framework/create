@@ -36,15 +36,15 @@ its layout on any display:
 
 | call                                          | FIT / EXTEND             | OFF            |
 |-----------------------------------------------|--------------------------|----------------|
-| `run("T", width=1000, height=1000)`           | design 1000x1000, scaled | world = window |
-| `run("T", FULLSCREEN, width=1000, height=1000)`| design 1000x1000, scaled | world = monitor|
-| `run("T", WindowMode.FULLSCREEN)`             | design 1280x720, scaled  | world = monitor|
+| `run[P](width=1000, height=1000)`             | design 1000x1000, scaled | world = window |
+| `run[P](mode=WindowMode.FULLSCREEN, width=1000, height=1000)` | design 1000x1000, scaled | world = monitor |
+| `run[P](mode=WindowMode.FULLSCREEN)`          | design 1280x720, scaled  | world = monitor |
 
 `Autoscale.OFF` is the opt-out, and the only way the size here stops
 meaning anything: the design size goes unused and coordinates become
 the window's logical pixels, which is how a program authors against the
 window rather than against a fixed space, at the size the system's
-display settings ask for. `app.window.set_autoscale(mode)`
+display settings ask for. `app.window.set_autoscale(autoscale)`
 switches it later in the run.
 
 `app.window.set_design_size(w, h)` pins the same space from inside `__init__`, which
@@ -125,5 +125,5 @@ def run[P: Program](settings: RunSettings, *, command_line: Bool = True) raises
 
 Run `P` with `settings` until it quits, in a window titled with the name of the program's struct in words, as `run`'s `title` is when left out: `run[SpaceGame](settings)` is `run[SpaceGame]("Space Game", settings)`.
 
-A `width` or `height` that isn't more than 0, or a negative `frames`,
-stops the program.
+A `width`, `height`, or `frames` that isn't more than 0 stops the
+program.

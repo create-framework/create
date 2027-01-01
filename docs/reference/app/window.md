@@ -102,7 +102,7 @@ How the design size maps onto the window. `FIT` unless set.
 ### `set_autoscale`
 
 ```mojo
-def set_autoscale(mut self, mode: Autoscale)
+def set_autoscale(mut self, autoscale: Autoscale)
 ```
 
 Choose how the design size maps onto the window: see `Autoscale`. Applies from the next frame.

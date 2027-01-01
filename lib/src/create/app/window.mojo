@@ -160,10 +160,10 @@ struct Window(Copyable, Movable):
         """How the design size maps onto the window. `FIT` unless set."""
         return self._autoscale
 
-    def set_autoscale(mut self, mode: Autoscale):
+    def set_autoscale(mut self, autoscale: Autoscale):
         """Choose how the design size maps onto the window: see
         `Autoscale`. Applies from the next frame."""
-        self._autoscale = mode
+        self._autoscale = autoscale
 
     def pixel_density(self) -> Float64:
         """The density asked for with `set_pixel_density`, capped at the
