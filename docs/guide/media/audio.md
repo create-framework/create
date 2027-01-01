@@ -115,31 +115,49 @@ on smoothly through a slow frame or a long load.
 
 A playback becomes **stale** when it ends: a one-shot that has played to its end, or any playback
 that was stopped. A call on a stale playback does nothing, safely, even if a newer sound has started
-playing since. `Playback.NONE` is no playback, for a field before anything plays.
+playing since. Only building an `Audio` and starting a playback can raise an error; a call on a
+playback never does. `Playback.NONE` is no playback, for a field before anything plays.
 
 | Call | Does |
 |---|---|
-| `stop(playback)` | Stops it for good: it is stale from now on |
+| `stop(playback)` | Stops it for good: it is stale from now on. `fade=2` fades it out over 2 seconds first |
 | `release(playback)` | Lets go of a synth's note, which fades out (see [Synthesis](synthesis.md#playing-a-synth-live)); stops a sound |
 | `pause(playback)`, `resume(playback)` | Holds it where it is, and continues it from there |
-| `is_playing(playback)`, `is_paused(playback)` | Whether it sounds, or is held. Neither means stale |
-| `volume(playback)`, `set_volume(playback, v)` | Its own volume, `1.0` unless set; `0.0` once stale |
-| `speed(playback)`, `set_speed(playback, s)` | Its speed, `1.0` unless set; `0.0` once stale |
+| `is_playing(playback)`, `is_paused(playback)`, `is_waiting(playback)` | Whether it sounds, is held, or waits for the time it was scheduled to start. None of them means stale |
+| `volume(playback)`, `set_volume(playback, v)` | Its own volume, `1.0` unless set; `0.0` once stale. `fade=2` moves it there over 2 seconds |
+| `pan(playback)`, `set_pan(playback, p)` | Where it sounds from, from `-1.0`, left, to `1.0`, right; `0.0` unless set |
+| `speed(playback)`, `set_speed(playback, s)` | A sound's speed, `1.0` unless set; `0.0` once stale |
+| `position(playback)`, `set_position(playback, seconds)` | How far into its sound it is, in seconds; `0.0` once stale |
 | `stop_all()`, `pause_all()`, `resume_all()` | The same for every playback at once |
 
-`play` and `loop` take a starting `volume=` and `speed=`, applied before the first sample plays.
-Pass them there rather than setting them right after: by then the first moment may have played at
-the old values. They also take `at=`, a time on the audio clock to start at, to the sample, which
-[Playing in time](synthesis.md#playing-in-time) explains.
+`play` and `loop` take a starting `volume=`, `pan=`, and, for a sound, `speed=`, applied before the
+first sample plays. Pass them there rather than setting them right after: by then the first moment
+may have played at the old values. All but the volume must be named. They also take `at=`, a time on
+the audio clock to start at, to the sample, which [Playing in time](synthesis.md#playing-in-time)
+explains.
 
 - **Volume.** `0.0` and below are silent, `1.0` plays as recorded, and anything higher amplifies.
   Read the overall volume with `audio.volume()` and change it with `audio.set_volume(v)`. It scales
   every playback's own volume, so two settings of `0.5` give a quarter of the recorded volume. A
   change applies at once, including to playbacks already playing. The program stops if a volume is
   NaN.
+- **Fades** change a volume gradually. `audio.loop(music, fade=3)` starts the music in silence and
+  brings it up over 3 seconds, `audio.set_volume(playback, 0.2, fade=1)` turns it down over a
+  second, and `audio.stop(playback, fade=3)` fades it out and then stops it. Starting one piece of
+  music as another stops, both with the same fade, moves smoothly from one to the other. The program
+  stops if a fade is less than 0.
+- **Pan** moves a playback between the left and right speakers by turning the other one down, so a
+  stereo sound panned all the way plays one of its channels. It can follow something that moves:
+  `audio.set_pan(engine, car.x / canvas.right())`. A pan beyond `-1.0` or `1.0` stays at that side,
+  and a sound with more than two channels ignores it.
 - **Speed** plays a sound faster and higher, or slower and lower, as a record sped up or slowed
-  down: `2.0` is twice as fast and an octave up. It is kept between `0.01` and `100.0`, and the
-  program stops if it is NaN.
+  down: `2.0` is twice as fast and an octave up. The program stops unless it is from `0.01` to
+  `100`. A synth has no speed, so the program stops if one is set: change its pitch with
+  `set_frequency` (see [Synthesis](synthesis.md#changing-it-while-it-plays)).
+- **Position** is measured in the sound's own seconds, whatever the speed, as `sound.duration()` is:
+  `audio.position(playback) / music.duration()` is how much of a progress bar to fill. Setting it
+  before the start goes to the start; past the end, it ends a one-shot and starts a loop again. A
+  synth's position is the seconds it has played, and can't be set.
 - **A pause screen** calls `pause_all()` on the way in and `resume_all()` on the way out. Playbacks
   played in between play as usual, so the screen can have sounds of its own; `resume_all` also
   resumes a playback that had been paused on its own before `pause_all`.

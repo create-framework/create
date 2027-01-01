@@ -1,6 +1,6 @@
 """Sound: `Sound` (the asset), `Audio` (the playback device), `Playback` (one
 playback), `Microphone` (the recording device), and the parts a sound is synthesised from: `Synth` and its
-`Oscillator`, `Envelope`, and `Filter`.
+`Oscillator`, `Filter`, and `Envelope`, with `note_frequency` for the pitch.
 """
 from .sound import Sound
 from .audio import Audio

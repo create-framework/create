@@ -26,6 +26,102 @@ def test_sample_format() raises:
     )
 
 
+def test_playing() raises:
+    var wrong = "playback must play a Synth, got a playback of a Sound"
+    assert_stops(
+        "stops_audio.mojo",
+        "of-a-sound-read-oscillator",
+        "Audio.oscillator: " + wrong,
+    )
+    assert_stops(
+        "stops_audio.mojo", "of-a-sound-read-filter", "Audio.filter: " + wrong
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "of-a-sound-read-envelope",
+        "Audio.envelope: " + wrong,
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "of-a-sound-envelope",
+        "Audio.set_envelope: " + wrong,
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "of-a-synth-speed",
+        (
+            "Audio.set_speed: playback must play a Sound, got a playback of a"
+            " Synth"
+        ),
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "of-a-synth-position",
+        (
+            "Audio.set_position: playback must play a Sound, got a playback of"
+            " a Synth"
+        ),
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "speed-zero",
+        "Audio.play: speed must be from 0.01 to 100, got 0.0",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "play-hold",
+        "Audio.play: hold must be finite and 0 or more, got -1.0",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "release-at",
+        "Audio.release: at must be a finite number, got inf",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "nan-position",
+        "Audio.set_position: position must be a number, got nan",
+    )
+
+
+def test_fades_and_pans() raises:
+    assert_stops(
+        "stops_audio.mojo",
+        "fade-play",
+        "Audio.play: fade must be finite and 0 or more, got -1.0",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "fade-loop",
+        "Audio.loop: fade must be finite and 0 or more, got inf",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "fade-stop",
+        "Audio.stop: fade must be finite and 0 or more, got -1.0",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "fade-volume",
+        "Audio.set_volume: fade must be finite and 0 or more, got -1.0",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "nan-pan-play",
+        "Audio.play: pan must be a number, got nan",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "nan-pan-loop",
+        "Audio.loop: pan must be a number, got nan",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "nan-pan-set",
+        "Audio.set_pan: pan must be a number, got nan",
+    )
+
+
 def test_editing_a_sound() raises:
     assert_stops(
         "stops_audio.mojo",
@@ -256,17 +352,17 @@ def test_a_nan_speed() raises:
     assert_stops(
         "stops_audio.mojo",
         "nan-speed-play",
-        "Audio.play: speed must be a number, got nan",
+        "Audio.play: speed must be from 0.01 to 100, got nan",
     )
     assert_stops(
         "stops_audio.mojo",
         "nan-speed-loop",
-        "Audio.loop: speed must be a number, got nan",
+        "Audio.loop: speed must be from 0.01 to 100, got nan",
     )
     assert_stops(
         "stops_audio.mojo",
         "nan-speed-set",
-        "Audio.set_speed: speed must be a number, got nan",
+        "Audio.set_speed: speed must be from 0.01 to 100, got nan",
     )
 
 

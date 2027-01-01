@@ -11,7 +11,12 @@ from std.testing import (
 )
 from std.time import sleep
 from create._library import load_library
-from create.audio import Audio, Oscillator, Sound, Playback
+from create.audio import (
+    Audio,
+    Oscillator,
+    Playback,
+    Sound,
+)
 from create.audio._sdl_audio import SDL_INIT_AUDIO
 from create.audio._tap import _Tap, _postmix
 
@@ -131,7 +136,7 @@ def test_play_loop_returns_valid_id() raises -> None:
 
 
 def _fed(audio: Audio, playback: Playback) raises -> Int:
-    """Bytes a looping playback's callback has queued, read under the stream's
+    """Frames a looping playback's callback has queued, read under the stream's
     lock, since the callback writes it on SDL's audio thread."""
     ref slot = audio._slots[Audio._decode(playback._id)[0]]
     audio._sdl.lock(slot.stream)
@@ -140,18 +145,18 @@ def _fed(audio: Audio, playback: Playback) raises -> Int:
     return fed
 
 
-comptime _BYTES_PER_SECOND = 44100 * 2
-"""Mono 16-bit at 44.1 kHz, as `_tone` and `_blip` are."""
+comptime _FRAMES_PER_SECOND = 44100
+"""The rate of `_tone` and `_blip`."""
 
 
 def _wait_until_fed(
-    audio: Audio, playback: Playback, bytes: Int
+    audio: Audio, playback: Playback, frames: Int
 ) raises -> Bool:
-    """Poll for a looping playback's callback to have queued `bytes`, for up
+    """Poll for a looping playback's callback to have queued `frames`, for up
     to three seconds. The dummy driver plays in real time, so the wait is as
     long as the sound, and longer on a busy machine."""
     for _ in range(300):
-        if _fed(audio, playback) >= bytes:
+        if _fed(audio, playback) >= frames:
             return True
         sleep(0.01)
     return False
@@ -162,7 +167,7 @@ def test_a_short_loop_keeps_sounding() raises -> None:
     # more on its own thread, until a fifth of a second has been queued.
     var audio = Audio()
     var playback = audio.loop(_blip())
-    assert_true(_wait_until_fed(audio, playback, _BYTES_PER_SECOND // 5))
+    assert_true(_wait_until_fed(audio, playback, _FRAMES_PER_SECOND // 5))
     assert_true(audio.is_playing(playback))
 
 
@@ -173,12 +178,12 @@ def test_a_faster_loop_is_fed_faster() raises -> None:
     var audio = Audio()
     var normal = audio.loop(_blip())
     var fast = audio.loop(_blip(), speed=4.0)
-    assert_true(_wait_until_fed(audio, normal, _BYTES_PER_SECOND // 5))
+    assert_true(_wait_until_fed(audio, normal, _FRAMES_PER_SECOND // 5))
     var normal_fed = _fed(audio, normal)
     var fast_fed = _fed(audio, fast)
     assert_true(
         fast_fed >= 2 * normal_fed,
-        String("fed ", fast_fed, " bytes at 4x, ", normal_fed, " at 1x"),
+        String("fed ", fast_fed, " frames at 4x, ", normal_fed, " at 1x"),
     )
 
 
@@ -189,7 +194,7 @@ def test_a_long_loop_is_fed_as_asked_not_whole() raises -> None:
         Sound.from_samples(List[Float64](length=441000, fill=0.0))
     )
     sleep(0.1)
-    assert_true(_fed(audio, playback) < 10 * _BYTES_PER_SECOND)
+    assert_true(_fed(audio, playback) < 10 * _FRAMES_PER_SECOND)
 
 
 def test_a_paused_loop_is_not_fed() raises -> None:
@@ -198,7 +203,7 @@ def test_a_paused_loop_is_not_fed() raises -> None:
     audio.pause(playback)
     var fed = _fed(audio, playback)
     sleep(0.2)
-    assert_true(_fed(audio, playback) - fed < _BYTES_PER_SECOND // 20)
+    assert_true(_fed(audio, playback) - fed < _FRAMES_PER_SECOND // 20)
 
 
 def test_stop_releases_looping_playback() raises -> None:
@@ -285,7 +290,7 @@ def test_a_one_shot_is_fed_as_asked_and_plays_to_its_end() raises -> None:
     var one_shot = audio.play(_tone())
     sleep(0.1)
     assert_true(audio.is_playing(one_shot))
-    assert_true(_fed(audio, one_shot) < _BYTES_PER_SECOND // 2)
+    assert_true(_fed(audio, one_shot) < _FRAMES_PER_SECOND // 2)
     assert_true(_wait_until_stale(audio, one_shot))
 
 
@@ -299,7 +304,7 @@ def test_the_audio_clock_runs_in_real_time() raises -> None:
 
 
 def _offset(audio: Audio, playback: Playback) raises -> Int:
-    """Bytes of the sound a playback has queued, read under the stream's
+    """Frames of the sound a playback has queued, read under the stream's
     lock."""
     ref slot = audio._slots[Audio._decode(playback._id)[0]]
     audio._sdl.lock(slot.stream)
@@ -308,15 +313,31 @@ def _offset(audio: Audio, playback: Playback) raises -> Int:
     return offset
 
 
+def _wait_until_started(audio: Audio, playback: Playback) raises -> Bool:
+    for _ in range(300):
+        if not audio.is_waiting(playback):
+            return True
+        sleep(0.01)
+    return False
+
+
 def test_a_playback_scheduled_on_the_clock_waits_for_its_time() raises -> None:
     var audio = Audio()
     var later = audio.loop(_tone(), at=audio.time() + 0.4)
     var now = audio.loop(_tone(), at=audio.time() - 1)
     sleep(0.15)
-    assert_true(audio.is_playing(later))
+    assert_false(audio.is_playing(later))
+    assert_true(audio.is_waiting(later))
+    assert_equal(audio.position(later), 0.0)
     assert_equal(_offset(audio, later), 0)
     assert_true(_offset(audio, now) > 0)
-    sleep(0.5)
+    assert_false(audio.is_waiting(now))
+    audio.pause(later)
+    assert_false(audio.is_waiting(later))
+    assert_true(audio.is_paused(later))
+    audio.resume(later)
+    assert_true(_wait_until_started(audio, later))
+    assert_true(audio.is_playing(later))
     assert_true(_offset(audio, later) > 0)
 
 
@@ -373,7 +394,8 @@ def test_a_one_shot_scheduled_on_the_clock_is_not_stale_while_it_waits() raises 
     var audio = Audio()
     var later = audio.play(_blip(), at=audio.time() + 0.3)
     sleep(0.15)
-    assert_true(audio.is_playing(later))
+    assert_true(audio.is_waiting(later))
+    assert_true(_wait_until_started(audio, later))
     assert_true(_wait_until_stale(audio, later))
 
 
@@ -578,7 +600,13 @@ def test_playback_volume_on_stale_id_is_a_no_op() raises -> None:
 
 
 def _gain(audio: Audio, playback: Playback) raises -> Float32:
-    return audio._sdl.gain(audio._slots[Audio._decode(playback._id)[0]].stream)
+    """What the playback's samples are multiplied by: its own volume, by its
+    feed, and then the overall one, by its stream."""
+    ref slot = audio._slots[Audio._decode(playback._id)[0]]
+    audio._sdl.lock(slot.stream)
+    var own = slot.feed.value()[].gain
+    audio._sdl.unlock(slot.stream)
+    return audio._sdl.gain(slot.stream) * Float32(own)
 
 
 def test_playback_volume_reads_back() raises -> None:
@@ -638,14 +666,97 @@ def test_speed_reads_back_and_reaches_the_stream() raises -> None:
     audio.set_speed(playback, 3.0)
 
 
-def test_play_starts_at_the_speed_given_and_clamps_it() raises -> None:
+def test_play_starts_at_the_speed_given() raises -> None:
     var audio = Audio()
     var slow = audio.play(_tone(), speed=0.5)
-    var stopped = audio.loop(_tone(), speed=0.0)
-    var fast = audio.loop(_tone(), speed=1000.0)
+    var slowest = audio.loop(_tone(), speed=0.01)
+    var fastest = audio.loop(_tone(), speed=100)
     assert_equal(_ratio(audio, slow), Float32(0.5))
-    assert_equal(audio.speed(stopped), 0.01)
-    assert_equal(audio.speed(fast), 100.0)
+    assert_equal(audio.speed(slowest), 0.01)
+    assert_equal(audio.speed(fastest), 100.0)
+
+
+def test_position_moves_on_and_can_be_set() raises -> None:
+    var audio = Audio()
+    var long = Sound.from_samples(List[Float64](length=441000, fill=0.0))
+    var playback = audio.play(long)
+    assert_true(_wait_until_fed(audio, playback, 4410))
+    var heard = audio.position(playback)
+    assert_true(heard > 0.0 and heard < 5.0, String(heard))
+    audio.pause(playback)
+    audio.set_position(playback, 6)
+    assert_equal(audio.position(playback), 6.0)
+    assert_true(audio.is_paused(playback))
+    audio.set_position(playback, -1)
+    assert_equal(audio.position(playback), 0.0)
+    audio.set_position(playback, 100)
+    audio.resume(playback)
+    assert_true(_wait_until_stale(audio, playback))
+    assert_equal(audio.position(playback), 0.0)
+    audio.set_position(playback, 1)
+
+
+def test_moving_a_waiting_playback_leaves_it_waiting() raises -> None:
+    var audio = Audio()
+    var later = audio.loop(_tone(), at=audio.time() + 60)
+    audio.set_position(later, 0.25)
+    assert_true(audio.is_waiting(later))
+    assert_equal(audio.position(later), 0.25)
+
+
+def test_pan_reads_back_and_stays_in_range() raises -> None:
+    var audio = Audio()
+    var playback = audio.loop(_tone(), pan=-0.5)
+    assert_equal(audio.pan(playback), -0.5)
+    audio.set_pan(playback, 3)
+    assert_equal(audio.pan(playback), 1.0)
+    audio.stop(playback)
+    assert_equal(audio.pan(playback), 0.0)
+    audio.set_pan(playback, 1)
+
+
+def _wait_for_gain(
+    audio: Audio, playback: Playback, gain: Float32
+) raises -> Bool:
+    for _ in range(300):
+        if _gain(audio, playback) == gain:
+            return True
+        sleep(0.01)
+    return False
+
+
+def test_a_fade_moves_the_volume_over_time() raises -> None:
+    var audio = Audio()
+    var playback = audio.loop(_tone(), volume=0.5, fade=30)
+    assert_equal(audio.volume(playback), 0.5)
+    assert_true(_gain(audio, playback) < 0.25)
+    audio.set_volume(playback, 1, fade=0.05)
+    assert_equal(audio.volume(playback), 1.0)
+    assert_true(_wait_for_gain(audio, playback, 1.0))
+
+
+def test_stop_with_a_fade_ends_a_loop_once_it_is_silent() raises -> None:
+    var audio = Audio()
+    var playback = audio.loop(_tone())
+    audio.stop(playback, fade=0.2)
+    assert_true(audio.is_playing(playback))
+    assert_true(_wait_until_stale(audio, playback))
+    # One that isn't sounding has nothing to fade.
+    var waiting = audio.loop(_tone(), at=audio.time() + 60)
+    audio.stop(waiting, fade=30)
+    assert_false(audio.is_waiting(waiting))
+    var paused = audio.loop(_tone())
+    audio.pause(paused)
+    audio.stop(paused, fade=30)
+    assert_false(audio.is_paused(paused))
+
+
+def test_a_sound_released_at_a_time_ends_then() raises -> None:
+    var audio = Audio()
+    var playback = audio.loop(_tone())
+    audio.release(playback, at=audio.time() + 0.2)
+    assert_true(audio.is_playing(playback))
+    assert_true(_wait_until_stale(audio, playback))
 
 
 def test_volume_reads_back_its_default_and_what_was_set() raises -> None:

@@ -76,8 +76,77 @@ def main():
                 _ = audio.frequency(sound)
             elif which == "of-a-sound-oscillator":
                 audio.set_oscillator(sound, Oscillator.sine(440))
+            elif which == "of-a-sound-read-oscillator":
+                _ = audio.oscillator(sound)
+            elif which == "of-a-sound-read-filter":
+                _ = audio.filter(sound)
+            elif which == "of-a-sound-read-envelope":
+                _ = audio.envelope(sound)
+            elif which == "of-a-sound-envelope":
+                audio.set_envelope(sound, Envelope())
             else:
                 audio.set_filter(sound, Filter.NONE)
+        except:
+            pass
+    elif which.startswith("of-a-synth"):
+        try:
+            var audio = Audio()
+            var tone = audio.play(Oscillator.sine(440))
+            if which == "of-a-synth-speed":
+                audio.set_speed(tone, 2)
+            else:
+                audio.set_position(tone, 1)
+        except:
+            pass
+    elif which.startswith("fade-"):
+        try:
+            var audio = Audio()
+            var sound = Sound.from_samples(samples)
+            if which == "fade-play":
+                _ = audio.play(sound, fade=-1)
+            elif which == "fade-loop":
+                _ = audio.loop(sound, fade=inf[DType.float64]())
+            elif which == "fade-stop":
+                audio.stop(Playback.NONE, fade=-1)
+            else:
+                audio.set_volume(Playback.NONE, 1, fade=-1)
+        except:
+            pass
+    elif which.startswith("nan-pan"):
+        try:
+            var audio = Audio()
+            var sound = Sound.from_samples(samples)
+            var pan = nan[DType.float64]()
+            if which == "nan-pan-play":
+                _ = audio.play(sound, pan=pan)
+            elif which == "nan-pan-loop":
+                _ = audio.loop(sound, pan=pan)
+            else:
+                audio.set_pan(Playback.NONE, pan)
+        except:
+            pass
+    elif which == "nan-position":
+        try:
+            var audio = Audio()
+            audio.set_position(Playback.NONE, nan[DType.float64]())
+        except:
+            pass
+    elif which == "release-at":
+        try:
+            var audio = Audio()
+            audio.release(Playback.NONE, at=inf[DType.float64]())
+        except:
+            pass
+    elif which == "play-hold":
+        try:
+            var audio = Audio()
+            _ = audio.play(Oscillator.sine(440), hold=-1)
+        except:
+            pass
+    elif which == "speed-zero":
+        try:
+            var audio = Audio()
+            _ = audio.play(Sound.from_samples(samples), speed=0)
         except:
             pass
     elif which == "play-at":

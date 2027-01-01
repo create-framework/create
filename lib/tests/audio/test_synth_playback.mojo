@@ -25,7 +25,7 @@ def _wait_until_stale(audio: Audio, playback: Playback) raises -> Bool:
 
 
 def _fed(audio: Audio, playback: Playback) raises -> Int:
-    """Bytes the playback's callback has queued, read under the stream's
+    """Frames the playback's callback has queued, read under the stream's
     lock."""
     ref slot = audio._slots[Audio._decode(playback._id)[0]]
     audio._sdl.lock(slot.stream)
@@ -105,14 +105,50 @@ def test_a_playing_synth_changes_its_settings() raises -> None:
     assert_equal(audio.frequency(tone), 660.0)
     audio.set_oscillator(tone, Oscillator.square(220))
     assert_equal(audio.frequency(tone), 220.0)
+    assert_true(audio.oscillator(tone).value() == Oscillator.square(220))
+    assert_true(audio.filter(tone).value() == Filter.NONE)
     audio.set_filter(tone, Filter.low_pass(800))
+    assert_true(audio.filter(tone).value() == Filter.low_pass(800))
+    assert_true(audio.envelope(tone).value() == Envelope())
+    audio.set_envelope(tone, Envelope(release=2))
+    assert_true(audio.envelope(tone).value() == Envelope(release=2))
     sleep(0.05)
     assert_true(audio.is_playing(tone))
     audio.stop(tone)
     audio.set_frequency(tone, 330)
     audio.set_oscillator(tone, Oscillator.sine(330))
     audio.set_filter(tone, Filter.NONE)
+    audio.set_envelope(tone, Envelope())
     assert_equal(audio.frequency(tone), 0.0)
+    assert_false(Bool(audio.oscillator(tone)))
+    assert_false(Bool(audio.filter(tone)))
+    assert_false(Bool(audio.envelope(tone)))
+
+
+def test_a_held_synth_lets_go_by_itself() raises -> None:
+    var audio = Audio()
+    var note = audio.play(Oscillator.sine(440), hold=0.1)
+    assert_true(_wait_until_stale(audio, note))
+
+
+def test_a_release_scheduled_on_the_clock_waits_for_its_time() raises -> None:
+    var audio = Audio()
+    var note = audio.play(Oscillator.sine(440))
+    audio.release(note, at=audio.time() + 0.2)
+    assert_true(audio.is_playing(note))
+    assert_true(_wait_until_stale(audio, note))
+    audio.release(note, at=0)
+
+
+def test_a_synth_s_position_counts_what_it_has_played() raises -> None:
+    var audio = Audio()
+    var tone = audio.play(Oscillator.sine(440))
+    for _ in range(300):
+        if audio.position(tone) > 0.05:
+            break
+        sleep(0.01)
+    assert_true(audio.position(tone) > 0.05)
+    assert_equal(audio.speed(tone), 1.0)
 
 
 def main() raises:

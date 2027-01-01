@@ -69,10 +69,7 @@ struct Microphone(Movable):
         except:
             # No recording device: it hears silence.
             if self._stream != 0:
-                try:
-                    self._sdl.destroy_stream(self._stream)
-                except:
-                    pass
+                self._sdl.destroy_stream(self._stream)
                 self._stream = 0
 
     def level(mut self) -> Float64:
@@ -127,17 +124,14 @@ struct Microphone(Movable):
         callback writes them under."""
         if self._stream == 0:
             return
-        try:
-            self._sdl.lock(self._stream)
-            self._analyser.read(self._listener[].ring)
-            self._sdl.unlock(self._stream)
-        except:
-            pass
+        self._sdl.lock(self._stream)
+        self._analyser.read(self._listener[].ring)
+        self._sdl.unlock(self._stream)
 
     def __deinit__(deinit self):
+        if self._stream != 0:
+            self._sdl.destroy_stream(self._stream)
         try:
-            if self._stream != 0:
-                self._sdl.destroy_stream(self._stream)
             self._sdl.quit()
         except:
             pass

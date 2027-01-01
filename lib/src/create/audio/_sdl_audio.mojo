@@ -14,6 +14,10 @@ three packed 4-byte fields, no padding (verified against
 `SDL3/SDL_audio.h`). Everywhere a `SDL_AudioSpec*` is needed, a
 `List[Int32](length=3)` stands in for it.
 
+A call on a live stream, such as `lock` or `set_gain`, doesn't raise: SDL
+refuses one only for a null stream or a value out of range, which `Audio` and
+`Microphone` never pass, so a refusal is a bug of Create's, and asserted.
+
 `SDL_LoadWAV`'s `Uint8 **audio_buf` out-param is a pointer-to-pointer, one
 level deeper than any existing binding handles. It's read back with
 `Pointer[UInt8, MutUntrackedOrigin](unsafe_from_address=...)`.
@@ -247,19 +251,15 @@ struct SDLAudio:
     def unbind_stream(self, stream: Int):
         self.lib.call["SDL_UnbindAudioStream"](stream)
 
-    def set_gain(self, stream: Int, gain: Float32) raises:
-        if not self.lib.call["SDL_SetAudioStreamGain", Bool](stream, gain):
-            raise Error(
-                "cannot set the playback volume (", self.get_error(), ")"
-            )
+    def set_gain(self, stream: Int, gain: Float32):
+        var ok = self.lib.call["SDL_SetAudioStreamGain", Bool](stream, gain)
+        debug_assert(ok, "SDL cannot set the gain of a live stream")
 
-    def set_frequency_ratio(self, stream: Int, ratio: Float32) raises:
-        if not self.lib.call["SDL_SetAudioStreamFrequencyRatio", Bool](
+    def set_frequency_ratio(self, stream: Int, ratio: Float32):
+        var ok = self.lib.call["SDL_SetAudioStreamFrequencyRatio", Bool](
             stream, ratio
-        ):
-            raise Error(
-                "cannot set the playback speed (", self.get_error(), ")"
-            )
+        )
+        debug_assert(ok, "SDL cannot set the speed of a live stream")
 
     def frequency_ratio(self, stream: Int) raises -> Float32:
         var ratio = self.lib.call["SDL_GetAudioStreamFrequencyRatio", Float32](
@@ -285,6 +285,13 @@ struct SDLAudio:
         return (
             self.lib.call["SDL_GetAudioStreamQueued", Int32](stream) <= 0
             and self.lib.call["SDL_GetAudioStreamAvailable", Int32](stream) <= 0
+        )
+
+    def queued(self, stream: Int) -> Int:
+        """The bytes of input `stream` still holds, which the device hasn't
+        taken."""
+        return max(
+            Int(self.lib.call["SDL_GetAudioStreamQueued", Int32](stream)), 0
         )
 
     def put_function(self) -> PutAudioStreamData:
@@ -368,23 +375,19 @@ struct SDLAudio:
                 ")",
             )
 
-    def lock(self, stream: Int) raises:
+    def lock(self, stream: Int):
         """Hold `stream`'s lock, which its callback runs under, so the main
         thread can read what the callback writes."""
-        if not self.lib.call["SDL_LockAudioStream", Bool](stream):
-            raise Error(
-                "cannot lock the playback stream (", self.get_error(), ")"
-            )
+        var ok = self.lib.call["SDL_LockAudioStream", Bool](stream)
+        debug_assert(ok, "SDL cannot lock a live stream")
 
-    def unlock(self, stream: Int) raises:
-        if not self.lib.call["SDL_UnlockAudioStream", Bool](stream):
-            raise Error(
-                "cannot unlock the playback stream (", self.get_error(), ")"
-            )
+    def unlock(self, stream: Int):
+        var ok = self.lib.call["SDL_UnlockAudioStream", Bool](stream)
+        debug_assert(ok, "SDL cannot unlock a live stream")
 
-    def clear_stream(self, stream: Int) raises:
-        if not self.lib.call["SDL_ClearAudioStream", Bool](stream):
-            raise Error("cannot clear queued samples (", self.get_error(), ")")
+    def clear_stream(self, stream: Int):
+        var ok = self.lib.call["SDL_ClearAudioStream", Bool](stream)
+        debug_assert(ok, "SDL cannot clear a live stream")
 
-    def destroy_stream(self, stream: Int) raises:
+    def destroy_stream(self, stream: Int):
         self.lib.call["SDL_DestroyAudioStream"](stream)

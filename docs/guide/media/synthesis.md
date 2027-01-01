@@ -135,12 +135,15 @@ program stops if `hold` is less than 0.
 `audio.play(synth)` plays a synth live: rather than playing a sound made in advance, it works out
 each sample as the speakers need it. It returns a `Playback`, as playing a `Sound` does, and the
 playback calls in [Audio](audio.md#playbacks) work on it too: `stop`, `pause`, `resume`,
-`set_volume`, and the others.
+`set_volume`, and the others. Only a sound has a speed and a position to set.
 
 A live synth plays until its note is let go. `audio.release(playback)` lets go of it: its envelope
 fades it out, and the playback becomes stale once it is silent. `audio.stop(playback)` cuts it off
 at once instead, which can click. A synth whose envelope has no sustain fades out by itself, so it
 needs no release, like a plucked string.
+
+To play a note of a known length, give `play` a `hold`, the seconds until the note is let go, as for
+`Sound.synthesize`: `audio.play(bass, hold=0.5)`.
 
 ```mojo
 # In `update`, with `audio: Audio` and `note: Playback` fields:
@@ -158,15 +161,22 @@ A live synth can change while it plays, as often as every frame:
 
 | Call | Changes |
 |---|---|
-| `audio.set_frequency(playback, hz)` | The frequency, in hertz; `audio.frequency(playback)` reads it |
+| `audio.set_frequency(playback, hz)` | The frequency, in hertz |
 | `audio.set_oscillator(playback, oscillator)` | The oscillator, such as to switch the waveform |
 | `audio.set_filter(playback, filter)` | The filter, such as to sweep its cutoff |
+| `audio.set_envelope(playback, envelope)` | The envelope, such as to let a held note linger |
 
 Each change glides to its new value over a few thousandths of a second, so a frequency or a cutoff
 that follows the mouse sounds smooth rather than stepped. The wave carries on from where it was, so
-a change never clicks. Like every playback call, these do nothing once the playback is stale. A
-playback of a `Sound` has none of them, and the program stops if it is given one: change a sound's
-pitch with `set_speed` instead.
+a change never clicks. A note whose envelope changes stays in the stage it was in.
+
+Each has a call that reads it back: `audio.frequency(playback)`, `audio.oscillator(playback)`,
+`audio.filter(playback)`, and `audio.envelope(playback)`. The last three give an `Optional`, which
+is `None` once the playback is stale.
+
+Like every playback call, these do nothing once the playback is stale. A playback of a `Sound` has
+none of them, and the program stops if it is given one: change a sound's pitch with `set_speed`
+instead.
 
 ## Envelopes
 
@@ -232,8 +242,24 @@ while self.next_beat < self.audio.time() + 0.1:
 ```
 
 Each frame schedules the notes due a little ahead, so a note is always scheduled before its time
-arrives, even after a slow frame. A time already past starts the playback at once. The program stops
-unless `at` is finite.
+arrives, even after a slow frame. A time already past starts the playback at once. Until its time
+comes, `audio.is_waiting(playback)` is true and `audio.is_playing(playback)` false. The program
+stops unless `at` is finite.
+
+A note can end on the clock too, either way:
+
+```mojo
+# In `update`, when a beat is due, with `audio: Audio` and
+# `next_beat: Float64` fields:
+# A note held for the length of a beat.
+_ = self.audio.play(Oscillator.sine(440), at=self.next_beat, hold=0.5)
+# A drone let go of on the beat after.
+var drone = self.audio.play(Oscillator.sine(110))
+self.audio.release(drone, at=self.next_beat + 0.5)
+```
+
+`release` with an `at` takes the place of any end the note had before. On a sound's playback, it
+stops the sound then.
 
 **The audio clock isn't `app.time`.** `app.time` can be paused and scaled (see
 [Time](../motion/time.md)), and the frames it counts arrive unevenly, but the audio clock runs at

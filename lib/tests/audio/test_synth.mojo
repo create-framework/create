@@ -329,6 +329,64 @@ def test_a_filter_added_while_playing_starts_at_its_cutoff() raises:
     assert_equal(voice.cutoff, 3000.0)
 
 
+def _level_step(mut voice: _Voice, count: Int) -> Float64:
+    """The furthest the envelope's level moves between two of the next `count`
+    samples."""
+    var step = 0.0
+    for _ in range(count):
+        var before = voice.level
+        _ = voice.next()
+        step = max(step, abs(voice.level - before))
+    return step
+
+
+def test_a_change_of_envelope_glides_to_the_new_sustain() raises:
+    var voice = _Voice(Oscillator.sine(440), _RATE)
+    _ = _render(voice, _RATE // 10)
+    assert_equal(voice.level, 1.0)
+    voice.set_envelope(Envelope(sustain=0.25))
+    assert_true(_level_step(voice, _RATE // 10) < 0.005)
+    assert_equal(voice.level, 0.25)
+
+
+def test_a_change_of_envelope_keeps_the_place_in_its_stage() raises:
+    var voice = _Voice(
+        Synth(Oscillator.sine(440), envelope=Envelope(attack=0.2)), _RATE
+    )
+    _ = _render(voice, _RATE // 10)
+    voice.set_envelope(Envelope(attack=0.4))
+    assert_true(_level_step(voice, _RATE // 10) < 0.001)
+    assert_almost_equal(voice.level, 0.75, atol=0.01)
+    # An attack that is over at once still glides to full volume.
+    voice.set_envelope(Envelope(attack=0))
+    assert_true(_level_step(voice, _RATE // 10) < 0.005)
+    assert_equal(voice.level, 1.0)
+
+
+def test_an_envelope_changed_to_no_sustain_or_release_fades_out() raises:
+    var held = _Voice(Oscillator.sine(440), _RATE)
+    _ = _render(held, _RATE // 10)
+    held.set_envelope(Envelope(sustain=0))
+    assert_true(_level_step(held, _RATE // 10) < 0.005)
+    assert_true(held.is_finished())
+    var released = _Voice(
+        Synth(Oscillator.sine(440), envelope=Envelope(release=1)), _RATE
+    )
+    _ = _render(released, _RATE // 10)
+    released.release()
+    _ = _render(released, _RATE // 10)
+    released.set_envelope(Envelope(release=0))
+    assert_true(_level_step(released, _RATE // 10) < 0.005)
+    assert_true(released.is_finished())
+
+
+def test_an_envelope_set_before_the_first_sample_is_the_note_s() raises:
+    var voice = _Voice(Oscillator.sine(440), _RATE)
+    voice.set_envelope(Envelope(attack=0))
+    _ = voice.next()
+    assert_equal(voice.level, 1.0)
+
+
 def test_an_oscillator_converts_to_a_synth() raises:
     var synth: Synth = Oscillator.sine(440)
     assert_true(synth.oscillator == Oscillator.sine(440))
