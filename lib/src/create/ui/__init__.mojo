@@ -18,6 +18,7 @@ from .column import Column
 from .row import Row
 from .space import Space
 from .scroll_area import ScrollArea
+from .orientation import Orientation
 from .panel import Panel
 from .slider import Slider
 from .progress_bar import ProgressBar

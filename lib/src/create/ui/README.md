@@ -23,6 +23,7 @@ rules.
 | `_layout.mojo` | The sums of layout, on sizes and rects rather than the tree: `_UNSIZED`, the size a widget leaves for the tree to choose, `_sized`, `_Placement`, how a node fits in its column or row, the layout's sums (`_shares`, `_across`), and `_stack_size` and `_stack`, which measure and place what a column, row, panel, or scroll area stacks |
 | `_frame.mojo` | A turned rect's own frame, where a widget draws and measures as if upright: `_Framed`, which draws a widget turned, `_upright`, `_frame_transform`, `_to_frame`, and `_from_frame`, `_pointer_in`, the pointer in a widget's frame, `_turned`, and `_in_frame` for a child placed in a turned parent; `_visible` and `_sticks_out`, which keep a popup on the canvas |
 | `column.mojo`, `row.mojo`, `space.mojo`, `scroll_area.mojo` | `Column`, `Row`, `Space`, and `ScrollArea`, the tree's layout nodes |
+| `orientation.mojo` | `Orientation`, which way a `Panel` lays out its children |
 | `widget.mojo` | `Widget`, the trait every widget value shares: `update`, then drawn with `canvas.draw` |
 | `hoverable.mojo`, `clickable.mojo` | `Hoverable` and `Clickable`, what can be asked of a widget after its `update` |
 | `_pointer.mojo` | `_Pointer`, what the mouse did to a widget value: hovered, held, dragged this frame, and this frame's press and click, mouse or keyboard, kept between its `update`s; `_Clickable`, which answers `Clickable`'s queries from a widget's `_Pointer`, so each widget writes them only as `_pointer_state` |
@@ -198,16 +199,16 @@ the room left over goes to the children with a `grow`, in proportion to it; a co
 strips down its width from the top, and a row slots across its height from the left. Across, each
 child is stretched, or, with an `align` of its own or its column's or row's, set at its measured
 size against the side it names (`_across`); a child given a cross size and no `align` is centred. A
-panel stacks its children as a column does (`_place_stack`), in its inside, inset by its `padding`
-(twice the `spacing` unless set). A node's `_Placement` is what `ui.add` was told about how it fits
-in its column or row: a `width` or `height` given there replaces the measured one, so a column or
-row places it from that. A node added with no size (`_UNSIZED`) is marked `sized_by_ui` and given
-its preferred size every frame, unless its parent places it. A column, row, panel, or scroll area
-places only such children: a node added with a size of its own is placed by hand, and takes no room.
-Tabs with pages measure as a column of their strip and the selected page; `_split_tabs` gives the
-strip the top of their room at the height it prefers, and the page the room a gap beneath it, which
-`_place_stack` fills as a column does. At the top level, their rect is the strip alone, which stays
-where it is, and the page hangs beneath it.
+panel places its children as a column does, or as a row does when its `orientation` is `HORIZONTAL`
+(`_place_stack`), in its inside, inset by its `padding` (twice the `spacing` unless set). A node's
+`_Placement` is what `ui.add` was told about how it fits in its column or row: a `width` or `height`
+given there replaces the measured one, so a column or row places it from that. A node added with no
+size (`_UNSIZED`) is marked `sized_by_ui` and given its preferred size every frame, unless its
+parent places it. A column, row, panel, or scroll area places only such children: a node added with
+a size of its own is placed by hand, and takes no room. Tabs with pages measure as a column of their
+strip and the selected page; `_split_tabs` gives the strip the top of their room at the height it
+prefers, and the page the room a gap beneath it, which `_place_stack` fills as a column does. At the
+top level, their rect is the strip alone, which stays where it is, and the page hangs beneath it.
 
 **A child placed by hand is measured from its parent.** `ui.add` with a sized widget, and
 `ui.place`, keep a node's rect in `_Node.local`: an offset from its parent's centre, in the parent's

@@ -22,6 +22,7 @@ from .column import Column
 from .row import Row
 from .space import Space
 from .scroll_area import ScrollArea
+from .orientation import Orientation
 from .panel import Panel
 from .progress_bar import ProgressBar
 from .slider import Slider
@@ -272,6 +273,8 @@ struct _Description(Copyable, Movable):
     `None`."""
     var amount: OptionalNumber
     """A space's size, when set."""
+    var orientation: Orientation
+    """Which way a panel lays out its children."""
     var padding: OptionalNumber
     """A panel's padding, when set."""
     var offset: Float64
@@ -323,6 +326,7 @@ struct _Description(Copyable, Movable):
         self.gap = None
         self.align = None
         self.amount = None
+        self.orientation = Orientation.VERTICAL
         self.padding = None
         self.offset = 0
         self.max_height = None
@@ -490,6 +494,7 @@ def _describe_kind(widget: _Widget) -> _Description:
         # covers what is beneath it
         ref panel = widget[Panel]
         var described = _Description(_PANEL, panel.rect, True)
+        described.orientation = panel.orientation
         described.padding = panel.padding
         described.gap = panel.gap
         described.align = panel.align

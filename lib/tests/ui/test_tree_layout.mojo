@@ -1,7 +1,8 @@
 """Layout in the widget tree: a widget with no size takes the size it
 prefers, a `Column` stacks, a `Row` sets side by side, a `Space` leaves room,
-and a `Panel` stacks what is in it down its inside as a column does and, with
-no size of its own, fits round it."""
+and a `Panel` stacks what is in it down its inside as a column does, or sets
+it side by side as a row does when it is horizontal, and, with no size of its
+own, fits round it."""
 from std.testing import (
     TestSuite,
     assert_almost_equal,
@@ -205,6 +206,57 @@ def test_a_widget_added_straight_onto_a_panel_sits_in_its_inside() raises -> (
     assert_equal(ui[ok].rect.left(), -100.0 + 2 * _GAP)
     assert_equal(ui[ok].rect.width, 300.0 - 4 * _GAP)
     assert_equal(ui[ok].rect.height, _CONTROL)
+
+
+def test_a_horizontal_panel_fits_round_widgets_side_by_side() raises -> None:
+    var ui = UI()
+    var bar = ui.add(
+        Panel(orientation=Orientation.HORIZONTAL, padding=10, gap=6)
+    )
+    var first = ui.add(Slider(0.5, 0, 1), bar)
+    var second = ui.add(Slider(0.5, 0, 1), bar)
+    _laid_out(ui)
+    # two sliders, 200 by 40, a gap between, inset by the padding
+    assert_equal(ui[bar].rect, Rectangle((0, 0), 426, 60))
+    assert_equal(ui[first].rect, Rectangle((-103, 0), 200, 40))
+    assert_equal(ui[second].rect, Rectangle((103, 0), 200, 40))
+
+
+def test_a_sized_horizontal_panel_grows_and_aligns_as_a_row() raises -> None:
+    var ui = UI()
+    var bar = ui.add(
+        Panel(
+            Rectangle((0, 0), 420, 120),
+            orientation=Orientation.HORIZONTAL,
+            padding=10,
+            gap=0,
+            align=Align.TOP,
+        )
+    )
+    var fixed = ui.add(Slider(0.5, 0, 1), bar, width=100)
+    var growing = ui.add(Slider(0.5, 0, 1), bar, width=0, grow=1)
+    _laid_out(ui)
+    # 400 by 100 inside: 100, then the 300 left over, against the top
+    assert_equal(ui[fixed].rect, Rectangle((-150, 30), 100, 40))
+    assert_equal(ui[growing].rect, Rectangle((50, 30), 300, 40))
+
+
+def test_a_panel_turned_horizontal_lays_out_again() raises -> None:
+    var ui = UI()
+    var card = ui.add(Panel(padding=0, gap=0))
+    _ = ui.add(Slider(0.5, 0, 1), card)
+    _ = ui.add(Slider(0.5, 0, 1), card)
+    assert_equal(ui[card].orientation, Orientation.VERTICAL)
+    _laid_out(ui)
+    assert_equal(ui[card].rect, Rectangle((0, 0), 200, 80))
+    ui[card].orientation = Orientation.HORIZONTAL
+    _laid_out(ui)
+    assert_equal(ui[card].rect, Rectangle((0, 0), 400, 40))
+
+
+def test_an_orientation_prints_as_its_name() raises -> None:
+    assert_equal(String(Orientation.VERTICAL), "Orientation.VERTICAL")
+    assert_equal(String(Orientation.HORIZONTAL), "Orientation.HORIZONTAL")
 
 
 def test_a_panel_with_no_size_fits_round_the_widgets_in_it() raises -> None:
