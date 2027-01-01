@@ -371,9 +371,9 @@ def test_grown_polygons_tile_their_minkowski_sum() raises -> None:
         )
 
 
-def test_a_simple_polygon_whose_inset_folds_tiles_its_band() raises -> None:
-    # The short edge's inset runs backwards, so the stroke's inner edge is
-    # not the outline moved in, and the band itself is tiled.
+def test_a_simple_polygon_whose_inset_folds_tiles_once() raises -> None:
+    # The short edges' insets run backwards, so the outline moved in folds
+    # over itself.
     var notched = Polygon(
         (-20.0, -20.0),
         (20.0, -20.0),
@@ -387,10 +387,10 @@ def test_a_simple_polygon_whose_inset_folds_tiles_its_band() raises -> None:
         _assert_tiles(notched, Transform(), _stroked(6), grow)
 
 
-def test_an_inset_whose_edges_vanish_tiles_its_band() raises -> None:
+def test_an_inset_whose_edges_vanish_keeps_its_width() raises -> None:
     # Moved in by the stroke, several of the jagged loop's edges run
-    # backwards and are left out, one after another: the inner edge must
-    # still keep the stroke's width from every edge of the loop.
+    # backwards: the inner edge must still keep the stroke's width from every
+    # edge of the loop.
     var jagged = Polygon(
         (8.98, 1.64),
         (8.6, 1.57),
@@ -432,7 +432,7 @@ def test_a_square_shadow_ring_has_its_area() raises -> None:
     assert_true(area > expected - 1.0)
 
 
-def test_an_stroke_only_polygon_masks_only_its_ring() raises -> None:
+def test_a_stroke_only_polygon_masks_only_its_ring() raises -> None:
     var style = _ResolvedStyle(stroke=Color.RED, stroke_thickness=4)
     var p = Polygon((-20.0, -20.0), (20.0, -20.0), (20.0, 20.0), (-20.0, 20.0))
     var c = polygon_command(Transform(), style, p.vertices.copy())
@@ -496,7 +496,7 @@ def test_a_ring_thinner_than_its_stroke_is_all_stroke() raises -> None:
     assert_equal(len(q.fill_quads), 0)
 
 
-def test_a_pentagram_tiles_its_band_through_its_rim() raises -> None:
+def test_a_pentagram_strokes_its_rim_and_its_seams() raises -> None:
     # Its rim is a simple star and its seams the inner pentagon's sides:
     # the rim's offsets are outlines, the seams banded.
     for grow in [0.0, 2.0, -2.0]:
@@ -654,7 +654,7 @@ def test_a_thick_outside_stroke_keeps_an_arrows_barbs() raises -> None:
         )
 
 
-def test_a_stroke_thicker_than_a_dent_is_tight_tiles_its_band() raises -> None:
+def test_a_stroke_wider_than_a_dents_curve_keeps_its_width() raises -> None:
     # Dents of many short edges, curved more tightly than the stroke is thick:
     # nearly every edge there vanishes on the way in or out.
     var points = List[Point]()
