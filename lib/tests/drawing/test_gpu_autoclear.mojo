@@ -2,6 +2,7 @@
 # pixels, as on the CPU, and a read with the autoclear off starts from the
 # last frame too. Skips with no GPU device, same as the parity test.
 
+from std.os import remove
 from std.testing import TestSuite, assert_equal
 
 from create import *
@@ -117,6 +118,48 @@ def test_the_first_read_sees_the_frames_before_it() raises -> None:
     # Letterboxed, at twice the design's size.
     _ = run_headless[ReadsLate](
         64, 32, 3, window_size=(128, 100), backend=RenderBackend.GPU
+    )
+
+
+struct ReadsToTheEdge(Program):
+    """With the autoclear off, red in frame 1 under blue letterbox bars. Frame
+    2 draws nothing and reads the screen, which is red to its edges."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        canvas.disable_autoclear()
+        app.window.set_letterbox_color(Color.BLUE)
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        if app.time.frame_count() == 1:
+            canvas.background(Color.RED)
+            return
+        var path = "/tmp/mojo_create_test_gpu_autoclear_edge.png"
+        canvas.save_image(path)
+        var saved = Image.load(path)
+        remove(path)
+        var shot = canvas.snapshot()
+        for y in range(shot.height()):
+            for x in range(shot.width()):
+                assert_equal(shot.pixel(x, y), Color.RED, "a snapshot")
+                assert_equal(saved.pixel(x, y), Color.RED, "a save")
+
+
+def test_a_read_takes_nothing_from_the_letterbox() raises -> None:
+    try:
+        _ = run_headless[InkOnce](8, 8, backend=RenderBackend.GPU)
+    except e:
+        print("SKIP — no GPU device:", e)
+        return
+    # The screen ends 0.28 of a pixel into a row, or a column, that the bar
+    # covers, and the last row of a read at design size lands in it.
+    _ = run_headless[ReadsToTheEdge](
+        128, 72, 2, window_size=(65, 48), backend=RenderBackend.GPU
+    )
+    _ = run_headless[ReadsToTheEdge](
+        72, 128, 2, window_size=(48, 65), backend=RenderBackend.GPU
     )
 
 

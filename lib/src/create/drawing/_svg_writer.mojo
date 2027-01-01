@@ -57,7 +57,7 @@ from create.geometry.bezier import Bezier
 from create.image._png import encode_png
 from create.math import TAU, Point, Transform, Vector
 
-from ._backend import Backend, _seed
+from ._backend import Backend
 from ._clip import _Clip
 from ._command import (
     CirclePayload,
@@ -1318,12 +1318,7 @@ struct _SvgWriter(Movable):
             var last = backend._window_frame()
             if last:
                 _force_opaque(last.value().data)
-                _seed(
-                    mem,
-                    last.value(),
-                    backend.screen_inv.inverse(),
-                    to_image,
-                )
+                backend._seed_from_window(mem, last.value(), to_image)
         backend.replay(
             mem.surface(),
             self.waiting,

@@ -58,11 +58,17 @@ def _seed(
     last: MemorySurface,
     last_from_screen: Transform,
     to_target: Transform,
+    content: Optional[Tuple[Int, Int, Int, Int]] = None,
 ):
     """Fill `mem` from the pixels `last`, placed by `last_from_screen`
     (screen space to `last`'s pixels), each pixel the one under its centre:
     so a read with the autoclear off starts from what the frame itself
-    started from, and an offscreen canvas is read at any scale."""
+    started from, and an offscreen canvas is read at any scale.
+
+    `content` is the part of `last` inside the letterbox bars, as
+    `Viewport.content` gives it: a pixel that lands on a bar takes the
+    nearest one inside instead."""
+    var (x0, y0, x1, y1) = content.or_else((0, 0, last.width, last.height))
     var to_last = last_from_screen @ to_target.inverse()
     for y in range(mem.height):
         for x in range(mem.width):
@@ -71,6 +77,8 @@ def _seed(
             var ly = Int(floor(p[1]))
             if lx < 0 or ly < 0 or lx >= last.width or ly >= last.height:
                 continue
+            lx = max(min(lx, x1 - 1), x0)
+            ly = max(min(ly, y1 - 1), y0)
             var src = (ly * last.width + lx) * 4
             var dst = (y * mem.width + x) * 4
             for k in range(4):
@@ -160,6 +168,9 @@ struct Backend(Movable):
     var screen_h: Float64
     """This frame's screen extent in design units, `canvas.width()` and
     `canvas.height()`."""
+    var content: Tuple[Int, Int, Int, Int]
+    """The window's pixels inside the letterbox bars this frame, as
+    `Viewport.content` gives them."""
     var frame_w: Int
     var frame_h: Int
     """The screen extent rounded to whole units: the size of a read at
@@ -188,6 +199,7 @@ struct Backend(Movable):
         self.screen_inv = Transform()
         self.screen_w = 0.0
         self.screen_h = 0.0
+        self.content = (0, 0, 0, 0)
         self.frame_w = 0
         self.frame_h = 0
         self.frame_read = None
@@ -246,6 +258,22 @@ struct Backend(Movable):
             return mem^
         return None
 
+    def _seed_from_window(
+        self,
+        mut mem: MemorySurface,
+        last: MemorySurface,
+        to_target: Transform,
+        bars: Bool = False,
+    ):
+        """Fill `mem`, placed by `to_target` (screen space to its pixels),
+        from `last`, a frame of the window's. The frame has the letterbox
+        bars painted in, which only a screenshot wants: the rest leave `bars`
+        off, and take no pixel from them."""
+        var content = Optional[Tuple[Int, Int, Int, Int]]()
+        if not bars:
+            content = self.content
+        _seed(mem, last, self.screen_inv.inverse(), to_target, content)
+
     def capture(
         mut self,
         width: Int,
@@ -263,19 +291,22 @@ struct Backend(Movable):
 
         Replayed on the CPU from the commands recorded up to now, under
         both backends, as a read is: the glyph cache and the images live
-        here rather than on `GPURenderer`, so the GPU is never asked, and a
-        capture can be at a resolution the window never had. `transparent`
-        drops the frame's clears, leaving alpha 0 where nothing was drawn.
+        here rather than on `GPURenderer`, and a capture can be at a
+        resolution the window never had. `transparent` drops the frame's
+        clears, leaving alpha 0 where nothing was drawn.
 
         With the autoclear off, the frame started from the last one's
         pixels, so an opaque capture starts from the window's, sampled
-        through `_seed`.
+        through `_seed_from_window`. Only such a capture asks the GPU for
+        anything.
         """
         var mem = MemorySurface(width, height)
         if not self.buffer.autoclear and not transparent:
             var last = self._window_frame()
             if last:
-                _seed(mem, last.value(), self.screen_inv.inverse(), to_target)
+                self._seed_from_window(
+                    mem, last.value(), to_target, bars=Bool(letterbox)
+                )
         var cmds = self.buffer.commands^
         self.buffer.commands = List[RenderCommand]()
         var bars = Bool(letterbox)
@@ -365,12 +396,7 @@ struct Backend(Movable):
             Span(mem.data).fill(0)
         if accumulate and first and seed:
             # The finished frame already holds this frame's drawing.
-            _seed(
-                mem,
-                seed.value(),
-                self.screen_inv.inverse(),
-                recording.capture_base,
-            )
+            self._seed_from_window(mem, seed.value(), capture_base)
             _force_opaque(mem.data)
         else:
             var scale = recording.scale
@@ -392,13 +418,18 @@ struct Backend(Movable):
             self.captures.recording.value().canvas = mem^
 
     def begin_frame(
-        mut self, screen: Transform, width: Float64, height: Float64
+        mut self,
+        screen: Transform,
+        width: Float64,
+        height: Float64,
+        content: Tuple[Int, Int, Int, Int],
     ):
-        """Note the frame's screen-to-window mapping and extent, for
-        reads."""
+        """Note the frame's screen-to-window mapping, its extent, and the
+        window's pixels inside the letterbox bars, for reads."""
         self.screen_inv = screen.inverse()
         self.screen_w = width
         self.screen_h = height
+        self.content = content
         self.frame_w = Int(width + 0.5)
         self.frame_h = Int(height + 0.5)
         self.buffer.autoclear_head = False
@@ -425,7 +456,7 @@ struct Backend(Movable):
         if seeded:
             var last = self._window_frame()
             if last:
-                _seed(mem, last.value(), self.screen_inv.inverse(), to_target)
+                self._seed_from_window(mem, last.value(), to_target)
         var cmds = self.buffer.commands^
         self.buffer.commands = List[RenderCommand]()
         self.replay(

@@ -107,6 +107,25 @@ struct Viewport(Copyable, ImplicitlyCopyable, Movable):
         """Whether the design maps onto the framebuffer as anything but 1:1."""
         return self.scale != 1.0 or self.offset_x != 0.0 or self.offset_y != 0.0
 
+    def has_bars(self) -> Bool:
+        """Whether the letterbox applies: under `EXTEND` the design covers the
+        whole framebuffer, and at 1:1 there is nothing left over."""
+        return self.scaled() and self.autoscale != Autoscale.EXTEND
+
+    def content(self) -> Tuple[Int, Int, Int, Int]:
+        """The framebuffer's pixels inside the letterbox bars, as the edges
+        `(x0, y0, x1, y1)` of `[x0, x1) x [y0, y1)`: all of them when it has
+        no bars. The far edges round to the nearest pixel, so a bar can cover
+        the pixel the design's last row or column ends in."""
+        if not self.has_bars():
+            return (0, 0, self.pixel_w, self.pixel_h)
+        return (
+            Int(self.offset_x),
+            Int(self.offset_y),
+            Int(self.offset_x + self.width * self.scale + 0.5),
+            Int(self.offset_y + self.height * self.scale + 0.5),
+        )
+
     def left(self) -> Float64:
         """Screen x of the left edge: negative, since the origin is centred."""
         return -self.width / 2.0
