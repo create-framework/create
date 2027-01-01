@@ -73,6 +73,12 @@ var chime = Sound.load("assets/chime.wav")
 - **Reading:** `channels()`, `sample_rate()`, `frame_count()`, and `duration()`, in seconds,
   describe the sound. `sample(frame, channel=0)` reads one sample back, from `-1.0` to `1.0`, and is
   `0.0` outside the sound, so drawing its waveform needs no checks for running off either end.
+- **Editing:** each of these gives a new sound, and leaves the ones it is made from as they were.
+  `sound.crop(start, end)` is the part between two times, in seconds. `first.join(second)` plays one
+  after the other. `sound.mix(other, at=0.5, volume=0.4)` plays both at once, `other` starting half
+  a second in, at four tenths of its volume. Two loud sounds mixed can go past the loudest a sample
+  can be, where they are cut off and sound harsh, so mix quieter ones. The sounds may have different
+  channels and sample rates.
 - **Saving:** `sound.save(path)` writes the sound to a file, in the format the file's extension
   names: WAV (`.wav`) or FLAC (`.flac`) keep every sample as it is, and OGG (`.ogg`) or MP3 (`.mp3`)
   make a smaller file that loses a little of the sound. It replaces a file already there, whole or

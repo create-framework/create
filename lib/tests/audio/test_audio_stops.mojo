@@ -26,6 +26,29 @@ def test_sample_format() raises:
     )
 
 
+def test_editing_a_sound() raises:
+    assert_stops(
+        "stops_audio.mojo",
+        "crop-start",
+        "Sound.crop: start must be finite and 0 or more, got -1.0",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "crop-end",
+        "Sound.crop: end must be start or more, got start=0.5, end=0.25",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "mix-at",
+        "Sound.mix: at must be finite and 0 or more, got -1.0",
+    )
+    assert_stops(
+        "stops_audio.mojo",
+        "mix-volume",
+        "Sound.mix: volume must be finite and 0 or more, got nan",
+    )
+
+
 def test_save_extension() raises:
     assert_stops(
         "stops_audio.mojo",

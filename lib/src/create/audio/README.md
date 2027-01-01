@@ -13,6 +13,8 @@ analysis](../../../../docs/guide/media/sound-analysis.md) pages cover using it, 
 | File | Role |
 |---|---|
 | `sound.mojo` | `Sound`, the asset: 16-bit samples behind an `ArcPointer`, loaded and saved through the compiled library, built from samples, or rendered from a synth by `Sound.synthesize` |
+| `_edit.mojo` | What `Sound.join` and `Sound.mix` work out, in the compiled library: two sounds brought to one format, and added or put end to end |
+| `note_frequency.mojo` | `note_frequency`, a note's pitch by its name or number |
 | `audio.mojo` | `Audio`, the device: its playback slots, the public calls on a `Playback`, the synth setters, and the audio clock |
 | `playback.mojo` | `Playback`, a slot's index and generation packed into one `Int` |
 | `oscillator.mojo`, `envelope.mojo`, `filter.mojo`, `synth.mojo` | The parts of a synth, as values |

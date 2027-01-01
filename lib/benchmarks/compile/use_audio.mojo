@@ -22,6 +22,7 @@ def exercise() raises:
     )
     var jump = Sound.synthesize(synth, hold=0.1)
     var hiss = Sound.synthesize(Oscillator.white_noise(0.5), hold=0.05)
+    print(jump.crop(0, 0.05).join(hiss).mix(beep, at=0.01).duration())
     print(note_frequency("C#4"), note_frequency(61))
     print(jump.duration(), hiss.duration(), synth)
     if len(argv()) > 99:  # never true: no file or audio device is opened

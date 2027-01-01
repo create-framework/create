@@ -158,6 +158,16 @@ def main():
             microphone.set_smoothing(nan[DType.float64]())
         except:
             pass
+    elif which == "crop-start":
+        _ = Sound.from_samples(samples).crop(-1)
+    elif which == "crop-end":
+        _ = Sound.from_samples(samples).crop(0.5, 0.25)
+    elif which == "mix-at":
+        _ = Sound.from_samples(samples).mix(Sound.from_samples(samples), at=-1)
+    elif which == "mix-volume":
+        _ = Sound.from_samples(samples).mix(
+            Sound.from_samples(samples), volume=nan[DType.float64]()
+        )
     elif which == "save-extension":
         try:
             Sound.from_samples(samples).save("sound.aiff")
