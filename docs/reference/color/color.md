@@ -8,7 +8,8 @@ A colour: red, green, and blue, each from 0 to 255, and an alpha from 0 (invisib
 
 `Color(200)` is a gray. Build one from text with `hex`, or from hue,
 saturation, and value with `hsv`; the named colours (`RED`, `TRANSPARENT`,
-…) are constants. `with` and `lerp` derive new colours.
+…) are constants. `with`, `with_opacity`, and `lerp` derive new
+colours.
 
 Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
@@ -185,8 +186,27 @@ This colour with the channels named changed, and the rest kept.
 
 `Color.RED.with(alpha=128)` is red, half transparent, and
 `base.with(red=200)` is `base` with more red. A channel is rounded to
-a whole number and kept from 0 to 255, so `alpha=opacity * 255`
-works for an `opacity` from 0 to 1.
+a whole number and kept from 0 to 255. An alpha is from 0 to 255 too,
+not a fraction: `with_opacity(0.5)` takes one from 0 to 1, and
+`with(alpha=0.5)` doesn't compile.
+
+```mojo
+def with(self, *, alpha: FloatLiteral) -> Self
+```
+
+This colour with the alpha written out, such as `with(alpha=128.0)`. One between 0 and 1 doesn't compile, since it would be invisible: use `with_opacity(0.5)`.
+
+### `with_opacity`
+
+```mojo
+def with_opacity(self, opacity: Number) -> Self
+```
+
+This colour with its alpha set from a fraction: 0 is invisible, 1 opaque, and `Color.RED.with_opacity(0.5)` is red, half transparent.
+
+It replaces the alpha the colour had, as `with(alpha=...)` does. An
+`opacity` below 0 or above 1 gives the nearer of the two, and NaN
+gives 0.
 
 ### `to_oklch`
 

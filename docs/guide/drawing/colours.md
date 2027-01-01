@@ -43,14 +43,19 @@ The common colours have names, so you don't need to remember their numbers: `BLA
 ```mojo
 # In `update`:
 canvas.fill(Color.RED)
-canvas.fill(Color.RED.with(alpha=64))  # red, mostly transparent
+canvas.fill(Color.RED.with_opacity(0.25))  # red, mostly transparent
 ```
 
-`with(alpha=...)` gives the same colour at another opacity. It takes `red=`, `green=`, and `blue=`
-too, and changes only the channels you name, so `base.with(red=200)` is `base` with more red. A
-channel is rounded to a whole number and kept from 0 to 255, so `color.with(alpha=opacity * 255)`
-works for an `opacity` from 0 to 1. Like every method of a value in Create, `with` returns a new
-colour and leaves the one it was called on as it was.
+`with_opacity(...)` gives the same colour at another opacity, as a fraction from 0 (invisible) to 1
+(opaque). `with` changes the channels you name and keeps the rest, so `base.with(red=200)` is `base`
+with more red. Its channels are from 0 to 255, the alpha included, and each is rounded to a whole
+number and kept in that range: `color.with(alpha=128)` is the same as `color.with_opacity(0.5)`.
+
+**An alpha is not a fraction.** An alpha of 0.5 would be half of 1 out of 255, which is invisible,
+so `color.with(alpha=0.5)` doesn't compile, and the error points to `with_opacity`.
+
+Like every method of a value in Create, `with` and `with_opacity` return a new colour and leave the
+one they were called on as it was.
 
 ## Hex codes
 

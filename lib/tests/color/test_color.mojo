@@ -627,5 +627,34 @@ def test_a_calculated_channel_is_rounded_and_clamped() raises -> None:
     assert_equal(Color32(nan, 9, 9), Color32(0, 9, 9))
 
 
+def test_with_opacity_sets_the_alpha_from_a_fraction() raises -> None:
+    assert_equal(Color.RED.with_opacity(0.5), Color(255, 0, 0, 128))
+    assert_equal(Color.RED.with_opacity(1), Color.RED)
+    # It replaces the alpha rather than scaling it, and is kept in range.
+    assert_equal(Color(1, 2, 3, 40).with_opacity(0.5), Color(1, 2, 3, 128))
+    assert_equal(Color(1, 2, 3, 40).with_opacity(7), Color(1, 2, 3))
+    assert_equal(Color.RED.with_opacity(-7), Color(255, 0, 0, 0))
+    var nan = Float64(0) / Float64(0)
+    assert_equal(Color.RED.with_opacity(nan), Color(255, 0, 0, 0))
+    assert_equal(
+        Color32.RED.with_opacity(Float32(0.5)), Color32(255, 0, 0, 128)
+    )
+
+
+def test_with_takes_an_alpha_of_every_kind() raises -> None:
+    # An alpha written out on its own has an overload, which refuses a
+    # fraction; the others reach the one for a calculated number.
+    var expected = Color(255, 0, 0, 60)
+    var whole = 60
+    assert_equal(Color.RED.with(alpha=60), expected)
+    assert_equal(Color.RED.with(alpha=60.0), expected)
+    assert_equal(Color.RED.with(alpha=whole), expected)
+    assert_equal(Color.RED.with(alpha=Float64(whole)), expected)
+    assert_equal(Color.RED.with(alpha=expected.alpha), expected)
+    assert_equal(Color.RED.with(alpha=0.0), Color(255, 0, 0, 0))
+    assert_equal(Color.RED.with(alpha=1.0), Color(255, 0, 0, 1))
+    assert_equal(Color32.RED.with(alpha=60.0), Color32(expected))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

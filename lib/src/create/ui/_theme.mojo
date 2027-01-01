@@ -421,7 +421,7 @@ struct _Theme(Copyable, Movable):
                 self.surface, resolved.text_color, step
             )
             layer = _ResolvedStyle(
-                fill=resolved.text_color.with(alpha=opacity * 255),
+                fill=resolved.text_color.with_opacity(opacity),
                 stroke_enabled=False,
             )
         return _ButtonLook(
@@ -722,7 +722,7 @@ struct _Theme(Copyable, Movable):
                 var layer = _layer_opacity(
                     self.surface, colors.on_surface, step
                 )
-                halo.fill_color = colors.on_surface.with(alpha=layer * 255)
+                halo.fill_color = colors.on_surface.with_opacity(layer)
         # a point, as `canvas.point` draws one: round unless square
         if dot.stroke_cap != StrokeCap.SQUARE:
             dot.stroke_cap = StrokeCap.ROUND
@@ -796,7 +796,7 @@ struct _Theme(Copyable, Movable):
                 var opacity = _layer_opacity(
                     self.surface, colors.on_surface, step
                 )
-                layer.fill_color = colors.on_surface.with(alpha=opacity * 255)
+                layer.fill_color = colors.on_surface.with_opacity(opacity)
         return _TabsLook(
             tab,
             selected,
@@ -872,7 +872,7 @@ struct _Theme(Copyable, Movable):
             self.state_layers.hovered,
         )
         var layer = _ResolvedStyle(
-            fill=colors.on_surface.with(alpha=opacity * 255),
+            fill=colors.on_surface.with_opacity(opacity),
             stroke_enabled=False,
         )
         if disabled:
@@ -1060,7 +1060,7 @@ struct _Theme(Copyable, Movable):
         var step = self._step(hovered, pressed)
         if step > 0 and not disabled:
             var layer = _layer_opacity(self.surface, colors.on_surface, step)
-            halo.fill_color = colors.on_surface.with(alpha=layer * 255)
+            halo.fill_color = colors.on_surface.with_opacity(layer)
         return _CheckboxLook(box, tick, _text_look(text, Align.LEFT), halo)
 
     def text_field(

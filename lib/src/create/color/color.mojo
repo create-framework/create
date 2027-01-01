@@ -128,6 +128,19 @@ struct _Byte(ImplicitlyCopyable, Movable, TrivialRegisterPassable):
 
 
 @always_inline
+def _whole_alpha(alpha: FloatLiteral) -> UInt8:
+    """An alpha written out, rounded as it compiles, refusing to compile one between 0 and 1: it would
+    round to an invisible 0 or 1 out of 255, where a fraction was meant."""
+    comptime number = Float64(FloatLiteral[alpha.value]())
+    comptime assert not (0.0 < number < 1.0), (
+        "alpha is from 0 to 255: for a fraction from 0 to 1, use"
+        " with_opacity, as in `color.with_opacity(0.5)`"
+    )
+    comptime rounded = _rounded(number)
+    return rounded
+
+
+@always_inline
 def _multiplied(c: UInt8, t: UInt8) -> UInt8:
     """One channel `c` scaled by `t / 255`, rounded; exact for `t == 255`."""
     return UInt8((UInt32(c) * UInt32(t) + 127) // 255)
@@ -167,7 +180,8 @@ struct ColorOf[dtype: DType](
 
     `Color(200)` is a gray. Build one from text with `hex`, or from hue,
     saturation, and value with `hsv`; the named colours (`RED`, `TRANSPARENT`,
-    …) are constants. `with` and `lerp` derive new colours.
+    …) are constants. `with`, `with_opacity`, and `lerp` derive new
+    colours.
     """
 
     # The CPU replay reads a gradient's ramp of colours as bytes in this
@@ -346,14 +360,36 @@ struct ColorOf[dtype: DType](
 
         `Color.RED.with(alpha=128)` is red, half transparent, and
         `base.with(red=200)` is `base` with more red. A channel is rounded to
-        a whole number and kept from 0 to 255, so `alpha=opacity * 255`
-        works for an `opacity` from 0 to 1.
+        a whole number and kept from 0 to 255. An alpha is from 0 to 255 too,
+        not a fraction: `with_opacity(0.5)` takes one from 0 to 1, and
+        `with(alpha=0.5)` doesn't compile.
         """
         return Self(
             _byte(red, self.red),
             _byte(green, self.green),
             _byte(blue, self.blue),
             _byte(alpha, self.alpha),
+        )
+
+    @always_inline
+    def `with`(self, *, alpha: FloatLiteral) -> Self:
+        """This colour with the alpha written out, such as `with(alpha=128.0)`.
+        One between 0 and 1 doesn't compile, since it would be invisible: use
+        `with_opacity(0.5)`."""
+        var changed = self
+        changed.alpha = _whole_alpha(alpha)
+        return changed
+
+    def with_opacity(self, opacity: NumberOf[Self.dtype]) -> Self:
+        """This colour with its alpha set from a fraction: 0 is invisible, 1
+        opaque, and `Color.RED.with_opacity(0.5)` is red, half transparent.
+
+        It replaces the alpha the colour had, as `with(alpha=...)` does. An
+        `opacity` below 0 or above 1 gives the nearer of the two, and NaN
+        gives 0.
+        """
+        return self.`with`(
+            alpha=OptionalNumberOf[Self.dtype](opacity._value * 255)
         )
 
     @staticmethod
