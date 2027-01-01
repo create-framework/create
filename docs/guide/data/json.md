@@ -85,8 +85,8 @@ save.save("save.json")
 ```
 
 - **Numbers, strings, and `True` or `False` become JSON values by themselves**, so they can be set
-  and appended as they are. `JSON.null()` is JSON's `null`, the value that stands for "nothing
-  here".
+  and appended as they are, a `UInt8` or a `Float32` included. `JSON.null()` is JSON's `null`, the
+  value that stands for "nothing here".
 - **A new field is added after the others**, and fields stay in the order they were added, so the
   file reads in the order the program built it. Setting a field that already exists replaces its
   value where it is.

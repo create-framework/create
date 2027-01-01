@@ -7,8 +7,9 @@ from create._native import Slot, address, check, entry, layout_of
 from create._path import _caller_relative, _read_text_file, _write_text_file
 from create._stop import _stop
 
-from ._text import _bool_text, _place, _text_bool, _text_float, _text_int
+from ._text import _place, _text_bool, _text_float, _text_int
 from .json import _append_utf8
+from .text_value import TextValue
 
 
 comptime _ReadXML = def(Int, Int, Int, Int) thin abi("C") -> Bool
@@ -281,32 +282,16 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
             raise Error("XML.bool: ", e)
 
     @always_inline
-    def set(self, attribute: String, value: String):
-        """Set the named attribute, adding it last if it is new.
+    def set(self, attribute: String, value: TextValue):
+        """Set the named attribute to a string, a number, or `True` or
+        `False`, which is written `true` or `false`, adding it last if it is
+        new.
 
         `attribute` must be an XML name, as `XML(name)`'s must; any other
         stops the program.
         """
         _check_name("XML.set", attribute, call_location())
-        self._set(attribute, value)
-
-    @always_inline
-    def set(self, attribute: String, value: Float64):
-        """Set the named attribute to a number."""
-        _check_name("XML.set", attribute, call_location())
         self._set(attribute, String(value))
-
-    @always_inline
-    def set(self, attribute: String, value: Int):
-        """Set the named attribute to a whole number."""
-        _check_name("XML.set", attribute, call_location())
-        self._set(attribute, String(value))
-
-    @always_inline
-    def set(self, attribute: String, value: Bool):
-        """Set the named attribute to `true` or `false`."""
-        _check_name("XML.set", attribute, call_location())
-        self._set(attribute, _bool_text(value))
 
     def remove_attribute(self, attribute: String) raises:
         """Remove the named attribute; raises if the element has none."""
@@ -385,9 +370,11 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
                 pending.extend(_reversed_children(node))
         return text^
 
-    def set_text(self, text: String):
+    def set_text(self, value: TextValue):
         """Replace everything inside the element, child elements included,
-        with `text`."""
+        with a string, a number, or `True` or `False`, which is written
+        `true` or `false`."""
+        var text = String(value)
         var children = List[Int]()
         if text.byte_length() > 0:
             ref nodes = self._document[].nodes

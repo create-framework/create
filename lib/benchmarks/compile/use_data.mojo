@@ -49,7 +49,7 @@ def exercise() raises:
     print(width, len(map.find_all("layer")), map.has_child("layer"), scores)
 
     var table = Table.parse("name,score\nAda,120\nGrace,95\nAlan,140")
-    table.add_row(["Linus", "80"])
+    table.add_row("Linus", 80)
     ref row = table.add_row()
     row.set("name", "Ken")
     row.set("score", 70)
@@ -63,7 +63,7 @@ def exercise() raises:
     )
     print(
         table.find_row_index("name", "Ada").value(),
-        len(table.find_row_indices("score", "95")),
+        len(table.find_row_indices("score", 95)),
     )
     for r in table.rows():
         print(r.string("name"))

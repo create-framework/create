@@ -425,5 +425,12 @@ def test_a_bad_value_names_its_element_and_place() raises -> None:
     assert_equal(_int_error(built.child("a")), expected)
 
 
+def test_every_kind_of_number_is_stored() raises -> None:
+    var a = XML("a")
+    a.set("x", UInt8(200))
+    a.set("y", Float32(0.1))
+    assert_equal(String(a), '<a x="200" y="0.1"/>')
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

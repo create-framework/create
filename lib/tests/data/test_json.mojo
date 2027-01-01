@@ -652,5 +652,16 @@ def test_a_bad_value_names_its_path_and_file() raises -> None:
     )
 
 
+def test_every_kind_of_number_is_stored() raises -> None:
+    var doc = JSON.array()
+    doc.append(UInt8(200))
+    doc.append(Float32(0.1))
+    doc.append(12)
+    doc.append(1.5)
+    assert_equal(String(doc), "[200,0.1,12,1.5]")
+    assert_equal(doc[0].int(), 200)
+    assert_equal(Float32(doc[1].float()), Float32(0.1))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

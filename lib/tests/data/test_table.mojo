@@ -591,5 +591,51 @@ def test_a_bad_cell_names_its_file_and_line() raises -> None:
         )
 
 
+def test_every_kind_of_number_is_stored() raises -> None:
+    var t = Table(["a", "b", "c", "d", "e", "f"])
+    var channel = UInt8(200)
+    var small = Float32(0.1)
+    var count = 3
+    t.add_row("Ada", 120, 2.5, True, channel, small)
+    ref row = t.row(0)
+    assert_equal(row.string("a"), "Ada")
+    assert_equal(row.int("b"), 120)
+    assert_equal(row.string("c"), "2.5")
+    assert_equal(row.string("d"), "true")
+    assert_equal(row.string("e"), "200")
+    assert_equal(row.string("f"), "0.1")
+    row.set("a", channel)
+    row.set("b", Float32(1.0) / 3)
+    row.set("c", count)
+    assert_equal(row.int("a"), 200)
+    assert_equal(Float32(row.float("b")), Float32(1.0) / 3)
+    assert_equal(row.string("c"), "3")
+
+
+def test_add_row_of_values_checks_the_width() raises -> None:
+    var t = Table(["name", "score"])
+    with assert_raises(
+        contains="Table.add_row: the row must hold 2 cells, got 1"
+    ):
+        t.add_row("Ada")
+    var bare = Table.parse("1\n", header=False)
+    bare.add_row("x", 2)
+    assert_equal(bare.column_count(), 2)
+
+
+def test_find_compares_numbers_and_bools_by_value() raises -> None:
+    var t = Table.parse("id,x,on\na,1.50,TRUE\n120,120.0,0\nn/a, 120 ,1\n")
+    assert_equal(t.find_row_index("x", 120).value(), 1)
+    assert_equal(t.find_row_index("x", 1.5).value(), 0)
+    assert_equal(t.find_row_index("x", Float32(1.5)).value(), 0)
+    assert_equal(t.find_row_indices("x", 120), [1, 2])
+    assert_equal(t.find_row_indices(1, UInt8(120)), [1, 2])
+    assert_equal(t.find_row_index("id", 120).value(), 1)
+    assert_equal(t.find_row_indices("on", True), [0, 2])
+    assert_false(t.find_row_index("x", "120"))  # text is compared exactly
+    assert_false(t.find_row_index("x", 121))
+    assert_false(t.find_row_index("x", Float64.max * 0 * Float64.max * 2))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

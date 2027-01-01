@@ -138,7 +138,9 @@ converts it, so a program never has to convert a variable to pass it. Read it wi
 once into a local where the body uses it more than once. A number that may be left out is an
 `OptionalNumber`. Return values and fields stay `Float64`, so what comes out of the library is an
 ordinary number. A whole number, such as a count or an index, stays an `Int`. A value whose kind of
-number matters, such as `JSON`'s and `TableRow.set`'s, keeps its `Int` and `Float64` overloads.
+number matters, such as a `JSON`, keeps an overload for each kind, `Float32` included. A value kept
+as text, a table's cell or an XML attribute, is taken as a `TextValue`, which is built from a
+string, a bool, or any of those kinds of number.
 
 **What a `Shader` calls calculates in `Float32` too,** since graphics cards may not have `Float64`
 at all. `Point`, `Vector`, `Color`, `Number`, and `OptionalNumber` are each the `Float64` form of a

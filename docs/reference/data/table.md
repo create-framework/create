@@ -125,10 +125,19 @@ row.set("score", 120)
 ```
 
 ```mojo
+def add_row(mut self, *cells: TextValue) raises
+```
+
+Append a row of strings, numbers, and bools, one per column in order: `scores.add_row("Ada", 120)`.
+
+A table with a header takes exactly one cell per column; one without
+grows to fit a longer row.
+
+```mojo
 def add_row(mut self, var cells: List[String]) raises
 ```
 
-Append a row of cells, one per column in order.
+Append a row from a list of texts, one per column in order.
 
 A table with a header takes exactly one cell per column; one without
 grows to fit a longer row.
@@ -166,33 +175,37 @@ Remove row `index`; the rows after it move up by one.
 ### `find_row_index`
 
 ```mojo
-def find_row_index(self, column: String, value: String) raises -> Optional[Int]
+def find_row_index(self, column: String, value: TextValue) raises -> Optional[Int]
 ```
 
-The index of the first row whose cell in the named column is exactly `value`, or `None`; `row(index)` reaches it by reference.
+The index of the first row whose cell in the named column holds `value`, or `None`; `row(index)` reaches it by reference.
+
+A string is compared with the cell's text, exactly. A number or a
+bool is compared with what the cell reads as, so 120 finds `120` and
+`120.0`.
 
 An index rather than the row, since there is no optional reference:
 `ref row = t.row(t.find_row_index("name", "Ada").value())`.
 
 ```mojo
-def find_row_index(self, column: Int, value: String) raises -> Optional[Int]
+def find_row_index(self, column: Int, value: TextValue) raises -> Optional[Int]
 ```
 
-The index of the first row whose cell in column `column` is exactly `value`, or `None`.
+The index of the first row whose cell in column `column`, from 0, holds `value`, or `None`, as the named form.
 
 ### `find_row_indices`
 
 ```mojo
-def find_row_indices(self, column: String, value: String) raises -> List[Int]
+def find_row_indices(self, column: String, value: TextValue) raises -> List[Int]
 ```
 
-The indices of every row whose cell in the named column is exactly `value`, in order.
+The indices of every row whose cell in the named column holds `value`, in order, compared as `find_row_index` does.
 
 ```mojo
-def find_row_indices(self, column: Int, value: String) raises -> List[Int]
+def find_row_indices(self, column: Int, value: TextValue) raises -> List[Int]
 ```
 
-The indices of every row whose cell in column `column` is exactly `value`, in order.
+The indices of every row whose cell in column `column`, from 0, holds `value`, in order, as the named form.
 
 ### `sort`
 

@@ -107,10 +107,11 @@ def point_add(api):
 
 
 def _paired(overload, position: int) -> bool:
-    """Whether another overload takes an `Int` or a `Float64` where this one
-    takes the other: a value whose kind of number matters, such as JSON's."""
+    """Whether another overload takes an `Int` where this one takes a
+    `Float64` or a `Float32`, or the other way round: a value whose kind of
+    number matters, such as JSON's."""
     mine = overload.decl["args"][position]
-    other = {"Int": "Float64", "Float64": "Int"}.get(mine["type"])
+    other = {"Int": "Float64", "Float64": "Int", "Float32": "Int"}.get(mine["type"])
     for sibling in overload.siblings:
         arguments = sibling["args"]
         if sibling is not overload.decl and position < len(arguments):

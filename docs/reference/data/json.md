@@ -53,6 +53,34 @@ A number.
 
 ```mojo
 @staticmethod
+def __init__(out self, value: FloatLiteral)
+```
+
+A number written out, such as `1.5`.
+
+```mojo
+@staticmethod
+def __init__(out self, value: Float32)
+```
+
+A number, kept with the digits a `Float32` prints: `0.1` rather than `0.10000000149011612`.
+
+```mojo
+@staticmethod
+def __init__(out self, value: IntLiteral)
+```
+
+A whole number written out, such as `12`.
+
+```mojo
+@staticmethod
+def __init__(out self, value: UInt8)
+```
+
+A whole number from 0 to 255, such as a colour's channel.
+
+```mojo
+@staticmethod
 def __init__(out self, value: Int)
 ```
 

@@ -153,31 +153,13 @@ The named attribute's value, parsed as `true` or `1`, or `false` or `0`, in any 
 ### `set`
 
 ```mojo
-def set(self, attribute: String, value: String)
+def set(self, attribute: String, value: TextValue)
 ```
 
-Set the named attribute, adding it last if it is new.
+Set the named attribute to a string, a number, or `True` or `False`, which is written `true` or `false`, adding it last if it is new.
 
 `attribute` must be an XML name, as `XML(name)`'s must; any other
 stops the program.
-
-```mojo
-def set(self, attribute: String, value: Float64)
-```
-
-Set the named attribute to a number.
-
-```mojo
-def set(self, attribute: String, value: Int)
-```
-
-Set the named attribute to a whole number.
-
-```mojo
-def set(self, attribute: String, value: Bool)
-```
-
-Set the named attribute to `true` or `false`.
 
 ### `remove_attribute`
 
@@ -236,10 +218,10 @@ All the text inside the element, in order, that of the elements inside it includ
 ### `set_text`
 
 ```mojo
-def set_text(self, text: String)
+def set_text(self, value: TextValue)
 ```
 
-Replace everything inside the element, child elements included, with `text`.
+Replace everything inside the element, child elements included, with a string, a number, or `True` or `False`, which is written `true` or `false`.
 
 ### `append`
 

@@ -6,7 +6,7 @@ from create._native import Slot, address, check, entry, layout_of
 from create._path import _caller_relative, _read_text_file, _write_text_file
 from create._stop import _stop
 
-from ._text import _fits_int, _is_whole, _place
+from ._text import _fits_int, _is_whole, _place, _widen
 
 
 comptime _ReadJSON = def(Int, Int, Int, Int) thin abi("C") -> Bool
@@ -158,6 +158,27 @@ struct JSON(Copyable, ImplicitlyCopyable, Movable, Sized, Writable):
         var node = _Node.scalar(_JSONKind.NUMBER)
         node.number = value
         self = JSON(_node=node^)
+
+    @implicit
+    def __init__(out self, value: FloatLiteral):
+        """A number written out, such as `1.5`."""
+        self = JSON(Float64(value))
+
+    @implicit
+    def __init__(out self, value: Float32):
+        """A number, kept with the digits a `Float32` prints: `0.1` rather
+        than `0.10000000149011612`."""
+        self = JSON(_widen(value))
+
+    @implicit
+    def __init__(out self, value: IntLiteral):
+        """A whole number written out, such as `12`."""
+        self = JSON(Int(value))
+
+    @implicit
+    def __init__(out self, value: UInt8):
+        """A whole number from 0 to 255, such as a colour's channel."""
+        self = JSON(Int(value))
 
     @implicit
     def __init__(out self, value: Int):

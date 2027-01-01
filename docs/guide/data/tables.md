@@ -45,9 +45,7 @@ var table = Table.load("scores.csv")
 for ref row in table.rows():
     print(row.string("name"), row.int("score"))
 
-ref row = table.add_row()
-row.set("name", "Ada")
-row.set("score", 120)
+table.add_row("Ada", 120)
 table.sort("score", descending=True)
 table.save("scores.csv")
 ```
@@ -58,8 +56,11 @@ table.save("scores.csv")
   file and by commas otherwise, unless `separator=` names another separator. The program stops if
   the separator is longer or shorter than one byte.
 - **Changing rows:** `table.row(i)` and `for ref row in table.rows()` give the rows themselves, not
-  copies, so setting a cell through them changes the table. `ref row = table.add_row()` adds an
-  empty row at the end and gives it back to fill in.
+  copies, so setting a cell through them changes the table: `row.set("score", 150)`. `set` takes a
+  string, a number, or `True` or `False`.
+- **Adding a row:** `table.add_row("Ada", 120)` adds a row at the end, with one value for each
+  column, in order. `ref row = table.add_row()` adds an empty row instead and gives it back, to fill
+  in by column name.
 - **Cells are text until you read them** as something else: `row.string`, `row.float`, `row.int`,
   and `row.bool` read a cell, by its column's name or its position, and convert the text each time.
   `row.int` reads a whole number however it is written, so `120`, `120.0`, and `1.2e2` are all 120.
@@ -83,8 +84,8 @@ names, and `table.column_count()` how many columns. Rows are numbered from 0, so
 `table.row(table.row_count() - 1)`.
 
 **Finding a row.** `table.find_row_index(column, value)` looks down a column for the first cell that
-is exactly `value`, and gives that row's position. It gives an `Optional[Int]`: a position when it
-finds one, and `None` when no row matches, so check it before using it (see [Optional
+holds `value`, and gives that row's position. It gives an `Optional[Int]`: a position when it finds
+one, and `None` when no row matches, so check it before using it (see [Optional
 values](../basics/mojo.md#optional-values)). `table.row(index)` then gives the row itself, to read
 or change:
 
@@ -95,14 +96,14 @@ if index:
     ref row = self.table.row(index.value())
     row.set("score", max(row.int("score"), self.score))  # keep their best
 else:
-    ref row = self.table.add_row()
-    row.set("name", self.name)
-    row.set("score", self.score)
+    self.table.add_row(self.name, self.score)
 ```
 
-The comparison is between text, as every cell is text, so to find the row whose score is 120, look
-for `"120"`. `table.find_row_indices(column, value)` gives a list of the positions of every row that
-matches, in order. The list is empty when no row matches.
+A string is compared with the cell's text, and has to match it exactly. A number is compared with
+the number in the cell, so `table.find_row_index("score", 120)` finds a cell that holds `120` or
+`120.0`, and `True` finds one that holds `true` or `1`. `table.find_row_indices(column, value)`
+gives a list of the positions of every row that matches, in order. The list is empty when no row
+matches.
 
 **Removing a row.** `table.remove_row(index)` removes the row at `index`, and the rows after it move
 up to fill the gap. So to keep only the ten best scores, sort the table and then remove the last row
@@ -115,10 +116,10 @@ while self.table.row_count() > 10:
     self.table.remove_row(self.table.row_count() - 1)
 ```
 
-**Adding a whole row at once.** Besides `add_row()`, which adds an empty row to fill in cell by
-cell, `table.add_row(cells)` adds a row from a list of texts, one for each column, in order:
-`table.add_row(["Linus", "80"])`. A table with column names must be given exactly one cell for each
-of its columns, and raises an error otherwise.
+**Adding a whole row at once.** `table.add_row("Linus", 80)` takes the row's values one after
+another, and `table.add_row(cells)` takes them as a list of texts, such as the parts of a line of
+text the program has split. Either way, a table with column names must be given exactly one value
+for each of its columns, and raises an error otherwise.
 
 **Columns.** `table.columns()` is the list of column names, and `table.has_column(name)` is whether
 there is a column of that name. That helps with a file written by an older version of the program,

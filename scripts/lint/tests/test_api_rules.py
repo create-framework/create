@@ -172,6 +172,7 @@ class ApiRulesTest(unittest.TestCase):
                 "set",
                 overload(argument("value", "Int")),
                 overload(argument("value", "Float64")),
+                overload(argument("value", "Float32")),
             ),
             method("__init__", overload(argument("_scale", "Float64"), static=True)),
         ]

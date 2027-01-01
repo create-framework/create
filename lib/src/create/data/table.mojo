@@ -7,6 +7,7 @@ from create._stop import _stop
 
 from ._header import _Header
 from .table_row import TableRow
+from .text_value import TextValue
 
 
 comptime _ReadTable = def(Int, Bool, Int, Int, Int, Int) thin abi("C") -> Bool
@@ -222,8 +223,20 @@ struct Table(Copyable, Movable):
         self._rows.append(TableRow(_cells=[], _header=self._header))
         return self._rows[len(self._rows) - 1]
 
+    def add_row(mut self, *cells: TextValue) raises:
+        """Append a row of strings, numbers, and bools, one per column in
+        order: `scores.add_row("Ada", 120)`.
+
+        A table with a header takes exactly one cell per column; one without
+        grows to fit a longer row.
+        """
+        var texts = List[String](capacity=len(cells))
+        for cell in cells:
+            texts.append(String(cell))
+        self.add_row(texts^)
+
     def add_row(mut self, var cells: List[String]) raises:
-        """Append a row of cells, one per column in order.
+        """Append a row from a list of texts, one per column in order.
 
         A table with a header takes exactly one cell per column; one without
         grows to fit a longer row.
@@ -307,10 +320,14 @@ struct Table(Copyable, Movable):
             )
 
     def find_row_index(
-        self, column: String, value: String
+        self, column: String, value: TextValue
     ) raises -> Optional[Int]:
-        """The index of the first row whose cell in the named column is
-        exactly `value`, or `None`; `row(index)` reaches it by reference.
+        """The index of the first row whose cell in the named column holds
+        `value`, or `None`; `row(index)` reaches it by reference.
+
+        A string is compared with the cell's text, exactly. A number or a
+        bool is compared with what the cell reads as, so 120 finds `120` and
+        `120.0`.
 
         An index rather than the row, since there is no optional reference:
         `ref row = t.row(t.find_row_index("name", "Ada").value())`."""
@@ -320,28 +337,30 @@ struct Table(Copyable, Movable):
             raise Error("Table.find_row_index: ", e)
 
     def find_row_index(
-        self, column: Int, value: String
+        self, column: Int, value: TextValue
     ) raises -> Optional[Int]:
-        """The index of the first row whose cell in column `column` is
-        exactly `value`, or `None`."""
+        """The index of the first row whose cell in column `column`, from 0,
+        holds `value`, or `None`, as the named form."""
         try:
             return self._find_row_index(self._header[].checked(column), value)
         except e:
             raise Error("Table.find_row_index: ", e)
 
     def find_row_indices(
-        self, column: String, value: String
+        self, column: String, value: TextValue
     ) raises -> List[Int]:
-        """The indices of every row whose cell in the named column is
-        exactly `value`, in order."""
+        """The indices of every row whose cell in the named column holds
+        `value`, in order, compared as `find_row_index` does."""
         try:
             return self._find_row_indices(self._header[].index(column), value)
         except e:
             raise Error("Table.find_row_indices: ", e)
 
-    def find_row_indices(self, column: Int, value: String) raises -> List[Int]:
-        """The indices of every row whose cell in column `column` is
-        exactly `value`, in order."""
+    def find_row_indices(
+        self, column: Int, value: TextValue
+    ) raises -> List[Int]:
+        """The indices of every row whose cell in column `column`, from 0,
+        holds `value`, in order, as the named form."""
         try:
             return self._find_row_indices(self._header[].checked(column), value)
         except e:
@@ -366,16 +385,16 @@ struct Table(Copyable, Movable):
         except e:
             raise Error("Table.sort: ", e)
 
-    def _find_row_index(self, index: Int, value: String) -> Optional[Int]:
+    def _find_row_index(self, index: Int, value: TextValue) -> Optional[Int]:
         for i in range(len(self._rows)):
-            if self._rows[i]._cell(index) == value:
+            if value._matches(self._rows[i]._cell(index)):
                 return i
         return None
 
-    def _find_row_indices(self, index: Int, value: String) -> List[Int]:
+    def _find_row_indices(self, index: Int, value: TextValue) -> List[Int]:
         var found = List[Int]()
         for i in range(len(self._rows)):
-            if self._rows[i]._cell(index) == value:
+            if value._matches(self._rows[i]._cell(index)):
                 found.append(i)
         return found^
 

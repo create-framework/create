@@ -81,49 +81,13 @@ The cell in column `column`, from 0, as a truth value.
 ### `set`
 
 ```mojo
-def set(mut self, column: String, var value: String) raises
+def set(mut self, column: String, value: TextValue) raises
 ```
 
-Set the cell in the named column.
+Set the cell in the named column to a string, a number, or `True` or `False`, which is written `true` or `false`.
 
 ```mojo
-def set(mut self, column: Int, var value: String) raises
+def set(mut self, column: Int, value: TextValue) raises
 ```
 
-Set the cell in column `column`, from 0.
-
-```mojo
-def set(mut self, column: String, value: Float64) raises
-```
-
-Set the cell in the named column to a number.
-
-```mojo
-def set(mut self, column: Int, value: Float64) raises
-```
-
-Set the cell in column `column`, from 0, to a number.
-
-```mojo
-def set(mut self, column: String, value: Int) raises
-```
-
-Set the cell in the named column to a whole number.
-
-```mojo
-def set(mut self, column: Int, value: Int) raises
-```
-
-Set the cell in column `column`, from 0, to a whole number.
-
-```mojo
-def set(mut self, column: String, value: Bool) raises
-```
-
-Set the cell in the named column to `true` or `false`.
-
-```mojo
-def set(mut self, column: Int, value: Bool) raises
-```
-
-Set the cell in column `column`, from 0, to `true` or `false`.
+Set the cell in column `column`, from 0, as the named form.

@@ -100,9 +100,10 @@ scores.save("scores.xml")
 - **`set(name, value)` sets an attribute** to a string, a number, or `True` or `False`, adding it
   after the others, or replacing its value where it is. `remove_attribute(name)` removes one, and
   raises if there is none.
-- **`set_text(text)` replaces everything inside an element with text**, and `append_text(text)` adds
-  text after its children, for text between elements: `<p>a <b>bold</b> word</p>` is `append_text("a
-  ")`, then `append("b").set_text("bold")`, then `append_text(" word")`.
+- **`set_text(value)` replaces everything inside an element with text**, given as `set`'s value is,
+  and `append_text(text)` adds text after its children, for text between elements: `<p>a <b>bold</b>
+  word</p>` is `append_text("a ")`, then `append("b").set_text("bold")`, then `append_text("
+  word")`.
 - **`append(element)` adds a copy** of an element built elsewhere, with everything inside it.
   Changing the original afterwards doesn't change the copy.
 - **`remove(element)` removes a child element**, given as `child` or `children` gave it.

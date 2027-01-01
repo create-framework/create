@@ -64,6 +64,15 @@ def _bool_text(value: Bool) -> String:
     return "true" if value else "false"
 
 
+def _widen(number: Float32) -> Float64:
+    """`number` as the `Float64` whose digits it prints: 0.1, not
+    0.10000000149011612. It reads back as the same `Float32`."""
+    try:
+        return atof(String(number))
+    except:
+        return Float64(number)
+
+
 def _place(source: String, line: Int = 0, column: Int = 0) -> String:
     """The end of an error message that says where a value was read:
     `: source:line:column`. What is 0 is left out, and all of it for a value

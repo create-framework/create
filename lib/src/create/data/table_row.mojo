@@ -3,7 +3,8 @@
 from std.memory import ArcPointer
 
 from ._header import _Header, _check_column_index
-from ._text import _bool_text, _place, _text_bool, _text_float, _text_int
+from ._text import _place, _text_bool, _text_float, _text_int
+from .text_value import TextValue
 
 
 struct TableRow(Copyable, Movable):
@@ -98,43 +99,20 @@ struct TableRow(Copyable, Movable):
         except e:
             raise Error("TableRow.bool: ", e)
 
-    def set(mut self, column: String, var value: String) raises:
-        """Set the cell in the named column."""
+    def set(mut self, column: String, value: TextValue) raises:
+        """Set the cell in the named column to a string, a number, or `True`
+        or `False`, which is written `true` or `false`."""
         try:
-            self._set(self._header[].index(column), value^)
+            self._set(self._header[].index(column), String(value))
         except e:
             raise Error("TableRow.set: ", e)
 
-    def set(mut self, column: Int, var value: String) raises:
-        """Set the cell in column `column`, from 0."""
+    def set(mut self, column: Int, value: TextValue) raises:
+        """Set the cell in column `column`, from 0, as the named form."""
         try:
-            self._set(self._header[].checked(column), value^)
+            self._set(self._header[].checked(column), String(value))
         except e:
             raise Error("TableRow.set: ", e)
-
-    def set(mut self, column: String, value: Float64) raises:
-        """Set the cell in the named column to a number."""
-        self.set(column, String(value))
-
-    def set(mut self, column: Int, value: Float64) raises:
-        """Set the cell in column `column`, from 0, to a number."""
-        self.set(column, String(value))
-
-    def set(mut self, column: String, value: Int) raises:
-        """Set the cell in the named column to a whole number."""
-        self.set(column, String(value))
-
-    def set(mut self, column: Int, value: Int) raises:
-        """Set the cell in column `column`, from 0, to a whole number."""
-        self.set(column, String(value))
-
-    def set(mut self, column: String, value: Bool) raises:
-        """Set the cell in the named column to `true` or `false`."""
-        self.set(column, _bool_text(value))
-
-    def set(mut self, column: Int, value: Bool) raises:
-        """Set the cell in column `column`, from 0, to `true` or `false`."""
-        self.set(column, _bool_text(value))
 
     def _set(mut self, index: Int, var value: String):
         while len(self._cells) <= index:
