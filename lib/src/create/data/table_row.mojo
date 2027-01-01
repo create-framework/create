@@ -2,6 +2,8 @@
 
 from std.memory import ArcPointer
 
+from create.math import OptionalNumber
+
 from ._header import _Header, _check_column_index
 from ._text import _place, _text_bool, _text_float, _text_int
 from .text_value import TextValue
@@ -40,61 +42,111 @@ struct TableRow(Copyable, Movable):
         self._header = _header
         self._line = _line
 
-    def string(self, column: String) raises -> String:
-        """The cell in the named column, as written."""
+    def string(
+        self, column: String, *, default: Optional[String] = None
+    ) raises -> String:
+        """The cell in the named column, as written.
+
+        With a `default`, a blank cell, or a column the table doesn't have,
+        reads as the default instead."""
         try:
+            if default and self._is_missing(column):
+                return default.value()
             return self._cell(self._header[].index(column))
         except e:
             raise Error("TableRow.string: ", e)
 
-    def string(self, column: Int) raises -> String:
-        """The cell in column `column`, from 0, as written."""
+    def string(
+        self, column: Int, *, default: Optional[String] = None
+    ) raises -> String:
+        """The cell in column `column`, from 0, as written, as the named
+        form."""
         try:
+            if default and self._is_missing(column):
+                return default.value()
             return self._cell(self._checked_index(column))
         except e:
             raise Error("TableRow.string: ", e)
 
-    def float(self, column: String) raises -> Float64:
-        """The cell in the named column, parsed as a number."""
+    def float(
+        self, column: String, *, default: OptionalNumber = None
+    ) raises -> Float64:
+        """The cell in the named column, parsed as a number.
+
+        With a `default`, a blank cell, or a column the table doesn't have,
+        reads as the default instead; any other text still raises."""
         try:
+            if default and self._is_missing(column):
+                return default.value()
             return self._float(self._header[].index(column), column)
         except e:
             raise Error("TableRow.float: ", e)
 
-    def float(self, column: Int) raises -> Float64:
-        """The cell in column `column`, from 0, parsed as a number."""
+    def float(
+        self, column: Int, *, default: OptionalNumber = None
+    ) raises -> Float64:
+        """The cell in column `column`, from 0, parsed as a number, as the named
+        form."""
         try:
+            if default and self._is_missing(column):
+                return default.value()
             return self._float(self._checked_index(column), String(column))
         except e:
             raise Error("TableRow.float: ", e)
 
-    def int(self, column: String) raises -> Int:
+    def int(
+        self, column: String, *, default: Optional[Int] = None
+    ) raises -> Int:
         """The cell in the named column, parsed as a whole number. One
         written as a float, such as `3.0` or `3e2`, is whole too, and one
-        with a fraction, such as `1.5`, raises."""
+        with a fraction, such as `1.5`, raises.
+
+        With a `default`, a blank cell, or a column the table doesn't have,
+        reads as the default instead; any other text still raises."""
         try:
+            if default and self._is_missing(column):
+                return default.value()
             return self._int(self._header[].index(column), column)
         except e:
             raise Error("TableRow.int: ", e)
 
-    def int(self, column: Int) raises -> Int:
-        """The cell in column `column`, from 0, parsed as a whole number."""
+    def int(self, column: Int, *, default: Optional[Int] = None) raises -> Int:
+        """The cell in column `column`, from 0, parsed as a whole number, as the named
+        form."""
         try:
+            if default and self._is_missing(column):
+                return default.value()
             return self._int(self._checked_index(column), String(column))
         except e:
             raise Error("TableRow.int: ", e)
 
-    def bool(self, column: String) raises -> Bool:
+    def bool(
+        self, column: String, *, default: Optional[Bool] = None
+    ) raises -> Bool:
         """The cell in the named column as a truth value: `true` or `1`,
-        `false` or `0`, case folded."""
+        `false` or `0`, case folded.
+
+        With a `default`, a blank cell, or a column the table doesn't have,
+        reads as the default instead; any other text still raises."""
         try:
+            # `Bool(...)`, or the condition would become an `Optional[Bool]`
+            # itself, true whenever it holds one.
+            if Bool(default) and self._is_missing(column):
+                return default.value()
             return self._bool(self._header[].index(column), column)
         except e:
             raise Error("TableRow.bool: ", e)
 
-    def bool(self, column: Int) raises -> Bool:
-        """The cell in column `column`, from 0, as a truth value."""
+    def bool(
+        self, column: Int, *, default: Optional[Bool] = None
+    ) raises -> Bool:
+        """The cell in column `column`, from 0, as a truth value, as the named
+        form."""
         try:
+            # `Bool(...)`, or the condition would become an `Optional[Bool]`
+            # itself, true whenever it holds one.
+            if Bool(default) and self._is_missing(column):
+                return default.value()
             return self._bool(self._checked_index(column), String(column))
         except e:
             raise Error("TableRow.bool: ", e)
@@ -123,6 +175,17 @@ struct TableRow(Copyable, Movable):
         if index < len(self._cells):
             return self._cells[index]
         return ""
+
+    def _is_missing(self, column: String) raises -> Bool:
+        """Whether there is no such column, or its cell is blank."""
+        if case .some(index) = self._header[].find(column):
+            return self._is_missing(index)
+        return True
+
+    def _is_missing(self, column: Int) -> Bool:
+        """As the named form. An index below 0 is a mistake, not a column
+        the file lacks."""
+        return column >= 0 and not self._cell(column).strip()
 
     def _checked_index(self, column: Int) raises -> Int:
         var count = max(len(self._header[].names), len(self._cells))

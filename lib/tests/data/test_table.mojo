@@ -637,5 +637,31 @@ def test_find_compares_numbers_and_bools_by_value() raises -> None:
     assert_false(t.find_row_index("x", Float64.max * 0 * Float64.max * 2))
 
 
+def test_a_missing_cell_reads_as_the_default() raises -> None:
+    var t = Table.parse("name,hp,speed,boss\nbat,3,1.5,true\n , ,\nx,many\n")
+    ref full = t.row(0)
+    assert_equal(full.int("hp", default=9), 3)
+    assert_equal(full.float("speed", default=9), 1.5)
+    assert_true(full.bool("boss", default=False))
+    assert_equal(full.string("name", default="?"), "bat")
+    ref blank = t.row(1)  # blank cells, and one the line left out
+    assert_equal(blank.int("hp", default=9), 9)
+    assert_equal(blank.float("speed", default=0.5), 0.5)
+    assert_true(blank.bool("boss", default=True))
+    assert_equal(blank.string("name", default="?"), "?")
+    assert_equal(blank.string("name"), " ")
+    assert_equal(full.int("armour", default=2), 2)  # no such column
+    assert_equal(full.int(1, default=2), 3)
+    assert_equal(full.int(4, default=2), 2)
+    with assert_raises(contains='column "hp" must hold a whole number, got ""'):
+        _ = Table.parse("hp,x\n,1\n").row(0).int("hp")
+    with assert_raises(contains='must hold a whole number, got "many"'):
+        _ = t.row(2).int("hp", default=2)
+    with assert_raises(contains="column index must be 0 or more"):
+        _ = full.int(-1, default=2)
+    with assert_raises(contains="in a table without a header"):
+        _ = Table.parse("1\n", header=False).row(0).int("hp", default=2)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

@@ -30,6 +30,8 @@ for layer in map.children("layer"):  # the child elements named layer
   in the order the file has them, such as every `trkpt` point of a GPX track.
 - **`text()` is all the text inside an element**, that of the elements inside it included:
   `<p>a <b>bold</b> word</p>` reads as `a bold word`.
+- **`float()`, `int()`, and `bool()` without a name read that text** as a number, or as true or
+  false: in `<settings><volume>0.8</volume></settings>`, `settings.child("volume").float()` is 0.8.
 - **Names are read as written**, a namespace's prefix included: an SVG's `<svg:path>` is
   `child("svg:path")`, and a link in it is `string("xlink:href")`.
 - **An element is part of its document, not a copy of it**, as a [JSON](json.md) value is: a change
@@ -56,7 +58,12 @@ for layer in map.children("layer"):  # the child elements named layer
 
 A file may lack an attribute or an element the program expects. Reading an attribute that isn't
 there raises an error, and so does `child` when there is no such element. The error names the
-element it looked in, and the file, line, and column where that element starts. So check first:
+element it looked in, and the file, line, and column where that element starts. So give a default,
+or check first:
+
+- **`element.int(name, default=0)`** is the attribute as a whole number, or 0 when the element has
+  no such attribute. `string`, `float`, and `bool` take a `default` too. An attribute that is there
+  but can't be read, such as `width="wide"`, still raises an error.
 
 - **`element.has_attribute(name)`** is whether the element has an attribute of that name, and
   **`element.has_child(name)`** whether it has a child element of that name.
@@ -65,7 +72,7 @@ element it looked in, and the file, line, and column where that element starts. 
 
 ```mojo
 # In `__init__`, for each layer of the map:
-var visible = layer.bool("visible") if layer.has_attribute("visible") else True
+var visible = layer.bool("visible", default=True)
 ```
 
 `XML.load` raises an error for a file it can't find or read, and for a file that isn't well-formed

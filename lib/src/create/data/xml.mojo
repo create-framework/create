@@ -6,6 +6,7 @@ from std.reflection import SourceLocation, call_location
 from create._native import Slot, address, check, entry, layout_of
 from create._path import _caller_relative, _read_text_file, _write_text_file
 from create._stop import _stop
+from create.math import OptionalNumber
 
 from ._text import _place, _text_bool, _text_float, _text_int
 from .json import _append_utf8
@@ -128,7 +129,7 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
     included, such as `svg:path` or `xlink:href`. Prints as compact XML text,
     with `�` for a character XML has no way to write.
 
-    Reading an attribute or child element that is missing, or an attribute
+    Reading an attribute or child element that is missing, or a value
     that can't be read as the type asked for, raises an error naming the
     element, and the file, line, and column it starts at.
     """
@@ -251,16 +252,31 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         has them."""
         return self._node().attribute_names.copy()
 
-    def string(self, attribute: String) raises -> String:
-        """The named attribute's value, as written, its entities decoded."""
+    def string(
+        self, attribute: String, *, default: Optional[String] = None
+    ) raises -> String:
+        """The named attribute's value, as written, its entities decoded.
+
+        An element without the attribute reads as `default`, or raises if
+        none is given."""
         try:
+            if default and not self.has_attribute(attribute):
+                return default.value()
             return self._attribute(attribute)
         except e:
             raise Error("XML.string: ", e)
 
-    def float(self, attribute: String) raises -> Float64:
-        """The named attribute's value, parsed as a number."""
+    def float(
+        self, attribute: String, *, default: OptionalNumber = None
+    ) raises -> Float64:
+        """The named attribute's value, parsed as a number.
+
+        An element without the attribute reads as `default`, or raises if
+        none is given. An attribute that is there but doesn't parse always
+        raises."""
         try:
+            if default and not self.has_attribute(attribute):
+                return default.value()
             var text = self._attribute(attribute)
             try:
                 return _text_float(text)
@@ -269,11 +285,27 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         except e:
             raise Error("XML.float: ", e)
 
-    def int(self, attribute: String) raises -> Int:
+    def float(self) raises -> Float64:
+        """The text inside the element, parsed as a number, as in
+        `<speed>2.5</speed>`."""
+        try:
+            return _text_float(self.text())
+        except rule:
+            raise Error("XML.float: ", self._misfit_text(rule))
+
+    def int(
+        self, attribute: String, *, default: Optional[Int] = None
+    ) raises -> Int:
         """The named attribute's value, parsed as a whole number. One
         written as a float, such as `3.0` or `3e2`, is whole too, and one
-        with a fraction, such as `1.5`, raises."""
+        with a fraction, such as `1.5`, raises.
+
+        An element without the attribute reads as `default`, or raises if
+        none is given. An attribute that is there but doesn't parse always
+        raises."""
         try:
+            if default and not self.has_attribute(attribute):
+                return default.value()
             var text = self._attribute(attribute)
             try:
                 return _text_int(text)
@@ -282,10 +314,28 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         except e:
             raise Error("XML.int: ", e)
 
-    def bool(self, attribute: String) raises -> Bool:
-        """The named attribute's value, parsed as `true` or `1`, or `false`
-        or `0`, in any case."""
+    def int(self) raises -> Int:
+        """The text inside the element, parsed as a whole number, as an
+        attribute's value is."""
         try:
+            return _text_int(self.text())
+        except rule:
+            raise Error("XML.int: ", self._misfit_text(rule))
+
+    def bool(
+        self, attribute: String, *, default: Optional[Bool] = None
+    ) raises -> Bool:
+        """The named attribute's value, parsed as `true` or `1`, or `false`
+        or `0`, in any case.
+
+        An element without the attribute reads as `default`, or raises if
+        none is given. An attribute that is there but doesn't parse always
+        raises."""
+        try:
+            # `Bool(...)`, or the condition would become an `Optional[Bool]`
+            # itself, true whenever it holds one.
+            if Bool(default) and not self.has_attribute(attribute):
+                return default.value()
             var text = self._attribute(attribute)
             try:
                 return _text_bool(text)
@@ -293,6 +343,14 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
                 raise self._misfit(attribute, rule)
         except e:
             raise Error("XML.bool: ", e)
+
+    def bool(self) raises -> Bool:
+        """The text inside the element, parsed as `true` or `1`, or `false` or
+        `0`, in any case."""
+        try:
+            return _text_bool(self.text())
+        except rule:
+            raise Error("XML.bool: ", self._misfit_text(rule))
 
     @always_inline
     def set(self, attribute: String, value: TextValue):
@@ -371,7 +429,8 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
     def text(self) -> String:
         """All the text inside the element, in order, that of the elements
         inside it included, with its entities decoded: `<p>a <b>bold</b>
-        word</p>` reads as `a bold word`."""
+        word</p>` reads as `a bold word`. `float()`, `int()`, and `bool()`
+        read it as a number or a bool."""
         ref nodes = self._document[].nodes
         var text = String()
         var pending = _reversed_children(nodes[self._index])
@@ -532,6 +591,10 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         return Error(
             _attribute_of(attribute, self.name()), " ", rule, self._place()
         )
+
+    def _misfit_text(self, rule: Error) -> Error:
+        """The error for an element whose text breaks `rule`."""
+        return Error("the text of <", self.name(), "> ", rule, self._place())
 
     def _place(self) -> String:
         """Where the element starts in the file it was loaded from, to end

@@ -25,58 +25,70 @@ Implements `Copyable`, `Deinitable`, `Movable`.
 ### `string`
 
 ```mojo
-def string(self, column: String) raises -> String
+def string(self, column: String, *, default: Optional[String] = None) raises -> String
 ```
 
 The cell in the named column, as written.
 
+With a `default`, a blank cell, or a column the table doesn't have,
+reads as the default instead.
+
 ```mojo
-def string(self, column: Int) raises -> String
+def string(self, column: Int, *, default: Optional[String] = None) raises -> String
 ```
 
-The cell in column `column`, from 0, as written.
+The cell in column `column`, from 0, as written, as the named form.
 
 ### `float`
 
 ```mojo
-def float(self, column: String) raises -> Float64
+def float(self, column: String, *, default: OptionalNumber = None) raises -> Float64
 ```
 
 The cell in the named column, parsed as a number.
 
+With a `default`, a blank cell, or a column the table doesn't have,
+reads as the default instead; any other text still raises.
+
 ```mojo
-def float(self, column: Int) raises -> Float64
+def float(self, column: Int, *, default: OptionalNumber = None) raises -> Float64
 ```
 
-The cell in column `column`, from 0, parsed as a number.
+The cell in column `column`, from 0, parsed as a number, as the named form.
 
 ### `int`
 
 ```mojo
-def int(self, column: String) raises -> Int
+def int(self, column: String, *, default: Optional[Int] = None) raises -> Int
 ```
 
 The cell in the named column, parsed as a whole number. One written as a float, such as `3.0` or `3e2`, is whole too, and one with a fraction, such as `1.5`, raises.
 
+With a `default`, a blank cell, or a column the table doesn't have,
+reads as the default instead; any other text still raises.
+
 ```mojo
-def int(self, column: Int) raises -> Int
+def int(self, column: Int, *, default: Optional[Int] = None) raises -> Int
 ```
 
-The cell in column `column`, from 0, parsed as a whole number.
+The cell in column `column`, from 0, parsed as a whole number, as the named form.
 
 ### `bool`
 
 ```mojo
-def bool(self, column: String) raises -> Bool
+def bool(self, column: String, *, default: Optional[Bool] = None) raises -> Bool
 ```
 
 The cell in the named column as a truth value: `true` or `1`, `false` or `0`, case folded.
 
+With a `default`, a blank cell, or a column the table doesn't have,
+reads as the default instead; any other text still raises.
+
 ```mojo
-def bool(self, column: Int) raises -> Bool
+def bool(self, column: Int, *, default: Optional[Bool] = None) raises -> Bool
 ```
 
-The cell in column `column`, from 0, as a truth value.
+The cell in column `column`, from 0, as a truth value, as the named form.
 
 ### `set`
 

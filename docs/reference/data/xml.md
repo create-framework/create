@@ -37,7 +37,7 @@ Names are read and written as the file has them, a namespace's prefix
 included, such as `svg:path` or `xlink:href`. Prints as compact XML text,
 with `�` for a character XML has no way to write.
 
-Reading an attribute or child element that is missing, or an attribute
+Reading an attribute or child element that is missing, or a value
 that can't be read as the type asked for, raises an error naming the
 element, and the file, line, and column it starts at.
 
@@ -130,34 +130,72 @@ The names of the element's attributes, in the order the document has them.
 ### `string`
 
 ```mojo
-def string(self, attribute: String) raises -> String
+def string(
+    self,
+    attribute: String,
+    *,
+    default: Optional[String] = None,
+) raises -> String
 ```
 
 The named attribute's value, as written, its entities decoded.
 
+An element without the attribute reads as `default`, or raises if
+none is given.
+
 ### `float`
 
 ```mojo
-def float(self, attribute: String) raises -> Float64
+def float(self, attribute: String, *, default: OptionalNumber = None) raises -> Float64
 ```
 
 The named attribute's value, parsed as a number.
 
+An element without the attribute reads as `default`, or raises if
+none is given. An attribute that is there but doesn't parse always
+raises.
+
+```mojo
+def float(self) raises -> Float64
+```
+
+The text inside the element, parsed as a number, as in `<speed>2.5</speed>`.
+
 ### `int`
 
 ```mojo
-def int(self, attribute: String) raises -> Int
+def int(self, attribute: String, *, default: Optional[Int] = None) raises -> Int
 ```
 
 The named attribute's value, parsed as a whole number. One written as a float, such as `3.0` or `3e2`, is whole too, and one with a fraction, such as `1.5`, raises.
 
+An element without the attribute reads as `default`, or raises if
+none is given. An attribute that is there but doesn't parse always
+raises.
+
+```mojo
+def int(self) raises -> Int
+```
+
+The text inside the element, parsed as a whole number, as an attribute's value is.
+
 ### `bool`
 
 ```mojo
-def bool(self, attribute: String) raises -> Bool
+def bool(self, attribute: String, *, default: Optional[Bool] = None) raises -> Bool
 ```
 
 The named attribute's value, parsed as `true` or `1`, or `false` or `0`, in any case.
+
+An element without the attribute reads as `default`, or raises if
+none is given. An attribute that is there but doesn't parse always
+raises.
+
+```mojo
+def bool(self) raises -> Bool
+```
+
+The text inside the element, parsed as `true` or `1`, or `false` or `0`, in any case.
 
 ### `set`
 
@@ -222,7 +260,7 @@ Every element named `name` inside this one, at any depth, in the order the docum
 def text(self) -> String
 ```
 
-All the text inside the element, in order, that of the elements inside it included, with its entities decoded: `<p>a <b>bold</b> word</p>` reads as `a bold word`.
+All the text inside the element, in order, that of the elements inside it included, with its entities decoded: `<p>a <b>bold</b> word</p>` reads as `a bold word`. `float()`, `int()`, and `bool()` read it as a number or a bool.
 
 ### `set_text`
 

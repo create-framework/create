@@ -74,6 +74,23 @@ table.save("scores.csv")
   when the cell contains a comma. The save happens whole or not at all, so a crash during it leaves
   the old file as it was (see [Saves happen whole](files.md#saves-happen-whole)).
 
+## Missing values
+
+A spreadsheet is often filled in only partly, and a file written by an older version of the program
+may lack a column. Give a default, and a blank cell or a missing column reads as the default:
+
+```mojo
+# In `__init__`, with enemies.csv's header line "name,hp":
+for ref row in Table.load("enemies.csv").rows():
+    var hp = row.int("hp", default=10)  # 10 for a blank cell
+    var speed = row.float("speed", default=1.5)  # 1.5, as there is no such column
+```
+
+`string`, `float`, `int`, and `bool` all take a `default`. A cell that holds something else, such as
+`many` for a number, raises an error all the same, since it is more likely a mistake in the file
+than a value left out. Without a default, a blank cell reads as an empty string, and raises an error
+when read as a number, or as true or false.
+
 ## Finding, removing, and counting rows
 
 Most tables need more than reading every row in turn. A high-score list has to find a player's row
@@ -122,6 +139,6 @@ text the program has split. Either way, a table with column names must be given 
 for each of its columns, and raises an error otherwise.
 
 **Columns.** `table.columns()` is the list of column names, and `table.has_column(name)` is whether
-there is a column of that name. That helps with a file written by an older version of the program,
-which may lack a column. `table.add_column(name)` adds a column at the end, empty in every row, and
-`table.remove_column(name)` removes one from every row, moving the columns after it left by one.
+there is a column of that name. `table.add_column(name)` adds a column at the end, empty in every
+row, and `table.remove_column(name)` removes one from every row, moving the columns after it left by
+one.

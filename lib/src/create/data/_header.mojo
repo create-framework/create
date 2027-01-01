@@ -19,6 +19,13 @@ struct _Header(Copyable, Movable):
 
     def index(self, column: String) raises -> Int:
         """The index of the named column; raises if there is none."""
+        if case .some(index) = self.find(column):
+            return index
+        raise Error('no column "', column, '"', _place(self.source))
+
+    def find(self, column: String) raises -> Optional[Int]:
+        """The index of the named column, or `None` if there is none. Raises
+        for a table without a header, where no name can be found."""
         if not self.named:
             raise Error(
                 'cannot find column "',
@@ -29,7 +36,7 @@ struct _Header(Copyable, Movable):
         for i in range(len(self.names)):
             if self.names[i] == column:
                 return i
-        raise Error('no column "', column, '"', _place(self.source))
+        return None
 
     def checked(self, column: Int) raises -> Int:
         """`column` itself if the header has it; raises otherwise."""
