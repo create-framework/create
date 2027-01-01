@@ -30,11 +30,23 @@ var player = config["player"]          # still part of config
 var snapshot = config.detach()         # a document of its own
 ```
 
+A document built from nothing is written out as it will be saved, wherever
+a `JSON` is asked for:
+
+```mojo
+var save: JSON = {"level": 3, "player": {"x": 120.5, "y": -40}}
+save["inventory"] = ["sword", "rope"]
+```
+
 Assigning a value copies it in, so a value set under two keys is two
 values. Replacing a value leaves the old one in the document, unread,
 until `detach()` drops it: a document rewritten every frame for a long
 run stays small with `doc = doc.detach()` now and then. Prints as
 compact JSON text.
+
+Reading a value that is missing or of another kind raises an error that
+says where in the document it is, such as `["enemies"][1]["hp"]`, and
+names the file.
 
 Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Sized`, `Writable`.
 
@@ -46,6 +58,34 @@ def __init__(out self, value: Float64)
 ```
 
 A number.
+
+```mojo
+@staticmethod
+def __init__(out self, value: FloatLiteral)
+```
+
+A number written out, such as `1.5`.
+
+```mojo
+@staticmethod
+def __init__(out self, value: Float32)
+```
+
+A number, kept with the digits a `Float32` prints: `0.1` rather than `0.10000000149011612`.
+
+```mojo
+@staticmethod
+def __init__(out self, value: IntLiteral)
+```
+
+A whole number written out, such as `12`.
+
+```mojo
+@staticmethod
+def __init__(out self, value: UInt8)
+```
+
+A whole number from 0 to 255, such as a colour's channel.
 
 ```mojo
 @staticmethod
@@ -70,6 +110,25 @@ A bool.
 
 ```mojo
 @staticmethod
+def __init__(out self, var *values: Self, *, __list_literal__: NoneType)
+```
+
+An array written out, such as `["sword", 3, True]`, its items of any kind.
+
+```mojo
+@staticmethod
+def __init__(
+    out self,
+    var keys: List[String],
+    var values: List[Self],
+    __dict_literal__: NoneType,
+)
+```
+
+An object written out, such as `{"name": "Ada", "level": 3}`, its values of any kind, objects and arrays included. Of a repeated key, the last value is kept.
+
+```mojo
+@staticmethod
 def __init__(out self, *, copy: Self)
 ```
 
@@ -82,7 +141,7 @@ Another handle to the same value in the same document.
 def object() -> Self
 ```
 
-An empty object, to fill with `json[key] = value`.
+An empty object, `{}`, to fill with `json[key] = value`.
 
 ### `array`
 
@@ -91,7 +150,7 @@ An empty object, to fill with `json[key] = value`.
 def array() -> Self
 ```
 
-An empty array, to fill with `append`.
+An empty array, `[]`, to fill with `append`.
 
 ### `null`
 
@@ -278,10 +337,21 @@ def bool(self) raises -> Bool
 
 A bool's value.
 
+### `format`
+
+```mojo
+def format(self, *, indent: Int = Int(2)) -> String
+```
+
+The value as JSON text, indented `indent` spaces a level, one item per line, as `save` writes it; 0 gives it compact, as it prints.
+
+An infinite or NaN number is written as `null`. A negative `indent`
+stops the program.
+
 ### `save`
 
 ```mojo
-def save(self, path: String, indent: Int = Int(2)) raises
+def save(self, path: String, *, indent: Int = Int(2)) raises
 ```
 
 Write the value to a JSON file, keys in their order.

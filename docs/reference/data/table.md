@@ -16,7 +16,9 @@ for ref row in scores.rows():
     total += row.int("score")
 ```
 
-Implements `Copyable`, `Deinitable`, `Movable`.
+Prints as CSV text, the header line first.
+
+Implements `Copyable`, `Deinitable`, `Movable`, `Writable`.
 
 ## Constructors
 
@@ -25,7 +27,7 @@ Implements `Copyable`, `Deinitable`, `Movable`.
 def __init__(out self, var columns: List[String])
 ```
 
-An empty table with these column names, to fill with `add_row`.
+An empty table with these column names, to fill with `add_row`. The program stops if a name other than an empty one repeats.
 
 ### `load`
 
@@ -33,6 +35,7 @@ An empty table with these column names, to fill with `add_row`.
 @staticmethod
 def load(
     path: String,
+    *,
     header: Bool = True,
     separator: Optional[String] = None,
 ) raises -> Self
@@ -45,6 +48,10 @@ otherwise, unless `separator` names one. Quoted fields may hold
 separators, newlines, and doubled quotes, as RFC 4180 has it. The
 program stops if the separator is longer or shorter than one byte.
 
+Raises if two columns have the same name, since a name could only
+ever reach the first. Columns with an empty name may repeat, as
+spreadsheets often save them, and are reached by index.
+
 A relative `path` is resolved against the directory of the calling
 source file, not the working directory, as `Image.load`'s is.
 
@@ -52,10 +59,10 @@ source file, not the working directory, as `Image.load`'s is.
 
 ```mojo
 @staticmethod
-def parse(text: String, header: Bool = True, separator: String = ",") raises -> Self
+def parse(text: String, *, header: Bool = True, separator: String = ",") raises -> Self
 ```
 
-Parse CSV or TSV text already in memory. The program stops if `separator` is longer or shorter than one byte.
+Parse CSV or TSV text already in memory. Raises for a repeated column name, as `load` does. The program stops if `separator` is longer or shorter than one byte.
 
 ## Methods
 
@@ -125,10 +132,19 @@ row.set("score", 120)
 ```
 
 ```mojo
+def add_row(mut self, *cells: TextValue) raises
+```
+
+Append a row of strings, numbers, and bools, one per column in order: `scores.add_row("Ada", 120)`.
+
+A table with a header takes exactly one cell per column; one without
+grows to fit a longer row.
+
+```mojo
 def add_row(mut self, var cells: List[String]) raises
 ```
 
-Append a row of cells, one per column in order.
+Append a row from a list of texts, one per column in order.
 
 A table with a header takes exactly one cell per column; one without
 grows to fit a longer row.
@@ -166,38 +182,42 @@ Remove row `index`; the rows after it move up by one.
 ### `find_row_index`
 
 ```mojo
-def find_row_index(self, column: String, value: String) raises -> Optional[Int]
+def find_row_index(self, column: String, value: TextValue) raises -> Optional[Int]
 ```
 
-The index of the first row whose cell in the named column is exactly `value`, or `None`; `row(index)` reaches it by reference.
+The index of the first row whose cell in the named column holds `value`, or `None`; `row(index)` reaches it by reference.
+
+A string is compared with the cell's text, exactly. A number or a
+bool is compared with what the cell reads as, so 120 finds `120` and
+`120.0`.
 
 An index rather than the row, since there is no optional reference:
 `ref row = t.row(t.find_row_index("name", "Ada").value())`.
 
 ```mojo
-def find_row_index(self, column: Int, value: String) raises -> Optional[Int]
+def find_row_index(self, column: Int, value: TextValue) raises -> Optional[Int]
 ```
 
-The index of the first row whose cell in column `column` is exactly `value`, or `None`.
+The index of the first row whose cell in column `column`, from 0, holds `value`, or `None`, as the named form.
 
 ### `find_row_indices`
 
 ```mojo
-def find_row_indices(self, column: String, value: String) raises -> List[Int]
+def find_row_indices(self, column: String, value: TextValue) raises -> List[Int]
 ```
 
-The indices of every row whose cell in the named column is exactly `value`, in order.
+The indices of every row whose cell in the named column holds `value`, in order, compared as `find_row_index` does.
 
 ```mojo
-def find_row_indices(self, column: Int, value: String) raises -> List[Int]
+def find_row_indices(self, column: Int, value: TextValue) raises -> List[Int]
 ```
 
-The indices of every row whose cell in column `column` is exactly `value`, in order.
+The indices of every row whose cell in column `column`, from 0, holds `value`, in order, as the named form.
 
 ### `sort`
 
 ```mojo
-def sort(mut self, column: String, descending: Bool = False) raises
+def sort(mut self, column: String, *, descending: Bool = False) raises
 ```
 
 Order the rows by the named column, smallest first.
@@ -207,7 +227,7 @@ By number when every cell in the column is one, so `"10"` follows
 `nan` cell counts as a number, and goes last either way.
 
 ```mojo
-def sort(mut self, column: Int, descending: Bool = False) raises
+def sort(mut self, column: Int, *, descending: Bool = False) raises
 ```
 
 Order the rows by column `column`, from 0, as the named form.
@@ -215,7 +235,7 @@ Order the rows by column `column`, from 0, as the named form.
 ### `save`
 
 ```mojo
-def save(self, path: String, separator: Optional[String] = None) raises
+def save(self, path: String, *, separator: Optional[String] = None) raises
 ```
 
 Write the table as CSV or TSV, the header line first.
@@ -227,3 +247,13 @@ with rows but no columns loads back with one column, named `""`,
 since a file can't hold a row of no cells. A relative `path` is
 resolved against the directory of the calling source file, as
 `load`'s is.
+
+### `format`
+
+```mojo
+def format(self, *, separator: String = ",") -> String
+```
+
+The table as CSV text, or TSV with `separator="	"`, as `save` writes it, without the line break at the end. `parse` reads it back.
+
+The program stops if `separator` is longer or shorter than one byte.

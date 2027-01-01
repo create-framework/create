@@ -96,8 +96,8 @@ def test_empty_fields_are_kept() raises -> None:
 def test_trailing_separator_is_an_empty_last_field() raises -> None:
     var records = _parse_delimited("a,b,\n,x\n", ",", "<test>")
     assert_equal(len(records), 2)
-    assert_equal(records[0], ["a", "b", ""])
-    assert_equal(records[1], ["", "x"])
+    assert_equal(records[0].cells, ["a", "b", ""])
+    assert_equal(records[1].cells, ["", "x"])
 
 
 def test_quote_inside_an_unquoted_field_is_literal() raises -> None:
@@ -535,6 +535,191 @@ def test_large_floats_are_set_exactly() raises -> None:
     for x in [386785447647336768.0, -30474152306302148.0, 1.0e300]:
         row.set("x", x)
         assert_equal(row.float("x"), x)
+
+
+def test_a_whole_float_reads_as_an_int() raises -> None:
+    var t = Table(["x"])
+    ref row = t.add_row()
+    row.set("x", 1200.0)
+    assert_equal(row.int("x"), 1200)
+    row.set("x", -3.0e10)
+    assert_equal(row.int("x"), -30000000000)
+    row.set("x", " 3e2 ")
+    assert_equal(row.int(0), 300)
+    row.set("x", "9007199254740993")  # beyond a float's whole numbers
+    assert_equal(row.int("x"), 9007199254740993)
+    row.set("x", "-9223372036854775808.0")
+    assert_equal(row.int("x"), Int.min)
+    for bad in ["1.5", "nan", "inf", ""]:
+        row.set("x", String(bad))
+        with assert_raises(contains="must hold a whole number, got"):
+            _ = row.int("x")
+    for big in ["1e30", "9223372036854775808.0", "99999999999999999999"]:
+        row.set("x", String(big))
+        with assert_raises(contains="must hold a number that fits in an Int"):
+            _ = row.int("x")
+
+
+def test_a_bad_cell_names_its_file_and_line() raises -> None:
+    var path = _scratch("bad_cell.csv")
+    with open(path, "w") as f:
+        f.write('name,hp\nbat,3\n\n"two\nlines",4\nslime,many\n')
+    var t = Table.load(path)
+    t.sort("name", descending=True)  # the line goes with its row
+    with assert_raises(
+        contains=String(
+            'TableRow.int: column "hp" must hold a whole number, got "many": ',
+            path,
+            ":6",
+        )
+    ):
+        for ref row in t.rows():
+            _ = row.int("hp")
+    with assert_raises(contains=String('no column "speed": ', path)):
+        _ = t.row(0).int("speed")
+    var parsed = Table.parse("1\nx\n", header=False)
+    with assert_raises(contains='must hold a number, got "x": <input>:2'):
+        _ = parsed.row(1).float(0)
+    parsed.add_row(["y"])
+    try:
+        _ = parsed.row(2).float(0)
+        raise Error("no error")
+    except e:
+        assert_equal(
+            String(e),
+            'TableRow.float: column "0" must hold a number, got "y": <input>',
+        )
+
+
+def test_every_kind_of_number_is_stored() raises -> None:
+    var t = Table(["a", "b", "c", "d", "e", "f"])
+    var channel = UInt8(200)
+    var small = Float32(0.1)
+    var count = 3
+    t.add_row("Ada", 120, 2.5, True, channel, small)
+    ref row = t.row(0)
+    assert_equal(row.string("a"), "Ada")
+    assert_equal(row.int("b"), 120)
+    assert_equal(row.string("c"), "2.5")
+    assert_equal(row.string("d"), "true")
+    assert_equal(row.string("e"), "200")
+    assert_equal(row.string("f"), "0.1")
+    row.set("a", channel)
+    row.set("b", Float32(1.0) / 3)
+    row.set("c", count)
+    assert_equal(row.int("a"), 200)
+    assert_equal(Float32(row.float("b")), Float32(1.0) / 3)
+    assert_equal(row.string("c"), "3")
+
+
+def test_add_row_of_values_checks_the_width() raises -> None:
+    var t = Table(["name", "score"])
+    with assert_raises(
+        contains="Table.add_row: the row must hold 2 cells, got 1"
+    ):
+        t.add_row("Ada")
+    var bare = Table.parse("1\n", header=False)
+    bare.add_row("x", 2)
+    assert_equal(bare.column_count(), 2)
+
+
+def test_find_compares_numbers_and_bools_by_value() raises -> None:
+    var t = Table.parse("id,x,on\na,1.50,TRUE\n120,120.0,0\nn/a, 120 ,1\n")
+    assert_equal(t.find_row_index("x", 120).value(), 1)
+    assert_equal(t.find_row_index("x", 1.5).value(), 0)
+    assert_equal(t.find_row_index("x", Float32(1.5)).value(), 0)
+    assert_equal(t.find_row_indices("x", 120), [1, 2])
+    assert_equal(t.find_row_indices(1, UInt8(120)), [1, 2])
+    assert_equal(t.find_row_index("id", 120).value(), 1)
+    assert_equal(t.find_row_indices("on", True), [0, 2])
+    assert_false(t.find_row_index("x", "120"))  # text is compared exactly
+    assert_false(t.find_row_index("x", 121))
+    assert_false(t.find_row_index("x", Float64.max * 0 * Float64.max * 2))
+
+
+def test_a_missing_cell_reads_as_the_default() raises -> None:
+    var t = Table.parse("name,hp,speed,boss\nbat,3,1.5,true\n , ,\nx,many\n")
+    ref full = t.row(0)
+    assert_equal(full.int("hp", default=9), 3)
+    assert_equal(full.float("speed", default=9), 1.5)
+    assert_true(full.bool("boss", default=False))
+    assert_equal(full.string("name", default="?"), "bat")
+    ref blank = t.row(1)  # blank cells, and one the line left out
+    assert_equal(blank.int("hp", default=9), 9)
+    assert_equal(blank.float("speed", default=0.5), 0.5)
+    assert_true(blank.bool("boss", default=True))
+    assert_equal(blank.string("name", default="?"), "?")
+    assert_equal(blank.string("name"), " ")
+    assert_equal(full.int("armour", default=2), 2)  # no such column
+    assert_equal(full.int(1, default=2), 3)
+    assert_equal(full.int(4, default=2), 2)
+    with assert_raises(contains='column "hp" must hold a whole number, got ""'):
+        _ = Table.parse("hp,x\n,1\n").row(0).int("hp")
+    with assert_raises(contains='must hold a whole number, got "many"'):
+        _ = t.row(2).int("hp", default=2)
+    with assert_raises(contains="column index must be 0 or more"):
+        _ = full.int(-1, default=2)
+    with assert_raises(contains="in a table without a header"):
+        _ = Table.parse("1\n", header=False).row(0).int("hp", default=2)
+
+
+def test_a_table_and_its_rows_print_as_csv() raises -> None:
+    var t = Table(["name", "note"])
+    t.add_row("Ada", 'a "b", c')
+    t.add_row(["Bob", ""])
+    _ = t.add_row()
+    var text = 'name,note\nAda,"a ""b"", c"\nBob,\n,'
+    assert_equal(String(t), text)
+    assert_equal(t.format(), text)
+    assert_equal(String(t.row(0)), 'Ada,"a ""b"", c"')
+    assert_equal(String(t.row(2)), ",")
+    assert_equal(Table.parse(t.format()).format(), text)
+    assert_equal(Table.parse("a,b\n1,2\n").format(separator="\t"), "a\tb\n1\t2")
+    var lone = Table(["x"])
+    _ = lone.add_row()
+    assert_equal(String(lone), 'x\n""')
+    assert_equal(String(Table(List[String]())), "")
+
+
+def test_cells_reads_a_whole_row() raises -> None:
+    var t = Table.parse("a,b,c\n1,2\n1,2,3,4\n")
+    assert_equal(t.row(0).cells(), ["1", "2", ""])
+    assert_equal(t.row(1).cells(), ["1", "2", "3", "4"])
+    var other = Table(["x", "y", "z"])
+    other.add_row(t.row(0).cells())
+    assert_equal(other.format(), "x,y,z\n1,2,")
+
+
+def test_a_repeated_column_name_raises() raises -> None:
+    var path = _scratch("repeated.csv")
+    with open(path, "w") as f:
+        f.write("\nhp,name,hp\n1,a,2\n")
+    with assert_raises(
+        contains=String('Table.load: repeated column name "hp": ', path, ":2")
+    ):
+        _ = Table.load(path)
+    with assert_raises(
+        contains='Table.parse: repeated column name "a": <input>:1'
+    ):
+        _ = Table.parse("a,b,a\n")
+    assert_equal(Table.load(path, header=False).row_count(), 2)
+    # Columns without a name, as spreadsheets save empty ones.
+    var blank = Table.parse("a,,\n1,2,3\n")
+    assert_equal(blank.row(0).int(2), 3)
+
+
+def test_a_cell_that_can_be_read_by_index_can_be_set() raises -> None:
+    var t = Table.parse("a,b\n1,2,extra\n3\n")
+    t.row(0).set(2, "more")
+    assert_equal(t.row(0).string(2), "more")
+    for column in [2, 3]:
+        with assert_raises(contains="TableRow.string: column index must be"):
+            _ = t.row(1).string(column)
+        with assert_raises(contains="TableRow.set: column index must be"):
+            t.row(1).set(column, 1)
+    var bare = Table.parse("1\n2,3\n", header=False)
+    bare.row(0).set(1, 5)
+    assert_equal(bare.row(0).int(1), 5)
 
 
 def main() raises:

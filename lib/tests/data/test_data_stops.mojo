@@ -23,11 +23,37 @@ def test_table_separator() raises:
     )
 
 
+def test_a_repeated_column_stops() raises:
+    assert_stops(
+        "stops_data.mojo",
+        "repeated-column",
+        'Table: columns must not repeat a name, got "a" twice',
+    )
+
+
 def test_negative_json_indent_stops() raises:
     assert_stops(
         "stops_data.mojo",
         "indent",
         "JSON.save: indent must be 0 or more, got -1",
+    )
+
+
+def test_format_stops() raises:
+    assert_stops(
+        "stops_data.mojo",
+        "table-format",
+        'Table.format: separator must be a single-byte character, got ""',
+    )
+    assert_stops(
+        "stops_data.mojo",
+        "json-format",
+        "JSON.format: indent must be 0 or more, got -1",
+    )
+    assert_stops(
+        "stops_data.mojo",
+        "xml-format",
+        "XML.format: indent must be 0 or more, got -2",
     )
 
 
@@ -51,6 +77,16 @@ def test_xml_stops() raises:
         "stops_data.mojo",
         "xml-set",
         'XML.set: name must be an XML name, got "x="',
+    )
+    assert_stops(
+        "stops_data.mojo",
+        "xml-attributes",
+        'XML: name must be an XML name, got "y="',
+    )
+    assert_stops(
+        "stops_data.mojo",
+        "xml-append-attributes",
+        'XML.append: name must be an XML name, got "two words"',
     )
     assert_stops(
         "stops_data.mojo",

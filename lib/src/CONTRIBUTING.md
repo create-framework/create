@@ -138,7 +138,9 @@ converts it, so a program never has to convert a variable to pass it. Read it wi
 once into a local where the body uses it more than once. A number that may be left out is an
 `OptionalNumber`. Return values and fields stay `Float64`, so what comes out of the library is an
 ordinary number. A whole number, such as a count or an index, stays an `Int`. A value whose kind of
-number matters, such as `JSON`'s and `TableRow.set`'s, keeps its `Int` and `Float64` overloads.
+number matters, such as a `JSON`, keeps an overload for each kind, `Float32` included. A value kept
+as text, a table's cell or an XML attribute, is taken as a `TextValue`, which is built from a
+string, a bool, or any of those kinds of number.
 
 **What a `Shader` calls calculates in `Float32` too,** since graphics cards may not have `Float64`
 at all. `Point`, `Vector`, `Color`, `Number`, and `OptionalNumber` are each the `Float64` form of a
@@ -178,8 +180,8 @@ assets (`Animation`, `Drawing`) are not printable. Neither are the run's state a
 pieces that hold them (`Column`, `Row`, `ScrollArea`, `Space`). A `WidgetHandle` prints where its
 widget is, `WidgetHandle(index=3, generation=0)`, since a program never writes one out. A `Font`
 prints as it is loaded, `Font.load("path")` (with `, italic_path="..."` when it has one). `JSON`
-prints as compact JSON text, its own source form, and `XML` as compact XML text; `Table` and
-`TableRow` are containers and not printable.
+prints as compact JSON text, its own source form, `XML` as compact XML text, and `Table` and
+`TableRow` as CSV text.
 
 ## Failures and error messages
 
@@ -328,7 +330,8 @@ Some examples:
 | A corrupt PNG | `Image.load: cannot decode the PNG (corrupt data): /home/me/game/hero.png` |
 | A missing sound | `Sound.load: cannot open the file (no such file or directory): /home/me/game/boom.wav` |
 | A JSON syntax error | `JSON.load: expected "," after a value: /home/me/game/level.json:3:14` |
-| A cell that isn't a number | `TableRow.float: column "hp" must hold a number, got "abc"` |
+| A cell that isn't a number | `TableRow.float: column "hp" must hold a number, got "abc": /home/me/game/enemies.csv:7` |
+| A JSON value of another kind | `JSON.int: expected a number at ["enemies"][1]["hp"], got a string: /home/me/game/level.json` |
 
 ### Stopping the program
 

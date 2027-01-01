@@ -28,15 +28,18 @@ Built from nothing, `XML(name)` is an element of its own, filled with
 
 ```mojo
 var scores = XML("scores")
-var entry = scores.append("score")
-entry.set("name", "Ada")
-entry.set("points", 1200)
+var entry = scores.append("score", {"name": "Ada", "points": 1200})
+entry.append("note").set_text("first try")
 scores.save("scores.xml")
 ```
 
 Names are read and written as the file has them, a namespace's prefix
 included, such as `svg:path` or `xlink:href`. Prints as compact XML text,
 with `�` for a character XML has no way to write.
+
+Reading an attribute or child element that is missing, or a value
+that can't be read as the type asked for, raises an error naming the
+element, and the file, line, and column it starts at.
 
 Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
@@ -51,6 +54,16 @@ An element named `name`, with no attributes or children, as a document of its ow
 
 `name` must be an XML name: a letter, `_`, or `:`, then letters,
 digits, `-`, `.`, `_`, or `:`. Any other name stops the program.
+
+```mojo
+@staticmethod
+def __init__(out self, name: String, attributes: Dict[String, TextValue])
+```
+
+An element named `name` with these attributes, in order, such as `XML("score", {"name": "Ada", "points": 1200})`.
+
+Each attribute's name must be an XML name, as `name` must; any other
+stops the program.
 
 ```mojo
 @staticmethod
@@ -117,63 +130,83 @@ The names of the element's attributes, in the order the document has them.
 ### `string`
 
 ```mojo
-def string(self, attribute: String) raises -> String
+def string(
+    self,
+    attribute: String,
+    *,
+    default: Optional[String] = None,
+) raises -> String
 ```
 
 The named attribute's value, as written, its entities decoded.
 
+An element without the attribute reads as `default`, or raises if
+none is given.
+
 ### `float`
 
 ```mojo
-def float(self, attribute: String) raises -> Float64
+def float(self, attribute: String, *, default: OptionalNumber = None) raises -> Float64
 ```
 
 The named attribute's value, parsed as a number.
 
+An element without the attribute reads as `default`, or raises if
+none is given. An attribute that is there but doesn't parse always
+raises.
+
+```mojo
+def float(self) raises -> Float64
+```
+
+The text inside the element, parsed as a number, as in `<speed>2.5</speed>`.
+
 ### `int`
 
 ```mojo
-def int(self, attribute: String) raises -> Int
+def int(self, attribute: String, *, default: Optional[Int] = None) raises -> Int
 ```
 
-The named attribute's value, parsed as a whole number.
+The named attribute's value, parsed as a whole number. One written as a float, such as `3.0` or `3e2`, is whole too, and one with a fraction, such as `1.5`, raises.
+
+An element without the attribute reads as `default`, or raises if
+none is given. An attribute that is there but doesn't parse always
+raises.
+
+```mojo
+def int(self) raises -> Int
+```
+
+The text inside the element, parsed as a whole number, as an attribute's value is.
 
 ### `bool`
 
 ```mojo
-def bool(self, attribute: String) raises -> Bool
+def bool(self, attribute: String, *, default: Optional[Bool] = None) raises -> Bool
 ```
 
 The named attribute's value, parsed as `true` or `1`, or `false` or `0`, in any case.
 
+An element without the attribute reads as `default`, or raises if
+none is given. An attribute that is there but doesn't parse always
+raises.
+
+```mojo
+def bool(self) raises -> Bool
+```
+
+The text inside the element, parsed as `true` or `1`, or `false` or `0`, in any case.
+
 ### `set`
 
 ```mojo
-def set(self, attribute: String, value: String)
+def set(self, attribute: String, value: TextValue)
 ```
 
-Set the named attribute, adding it last if it is new.
+Set the named attribute to a string, a number, or `True` or `False`, which is written `true` or `false`, adding it last if it is new.
 
 `attribute` must be an XML name, as `XML(name)`'s must; any other
 stops the program.
-
-```mojo
-def set(self, attribute: String, value: Float64)
-```
-
-Set the named attribute to a number.
-
-```mojo
-def set(self, attribute: String, value: Int)
-```
-
-Set the named attribute to a whole number.
-
-```mojo
-def set(self, attribute: String, value: Bool)
-```
-
-Set the named attribute to `true` or `false`.
 
 ### `remove_attribute`
 
@@ -227,15 +260,15 @@ Every element named `name` inside this one, at any depth, in the order the docum
 def text(self) -> String
 ```
 
-All the text inside the element, in order, that of the elements inside it included, with its entities decoded: `<p>a <b>bold</b> word</p>` reads as `a bold word`.
+All the text inside the element, in order, that of the elements inside it included, with its entities decoded: `<p>a <b>bold</b> word</p>` reads as `a bold word`. `float()`, `int()`, and `bool()` read it as a number or a bool.
 
 ### `set_text`
 
 ```mojo
-def set_text(self, text: String)
+def set_text(self, value: TextValue)
 ```
 
-Replace everything inside the element, child elements included, with `text`.
+Replace everything inside the element, child elements included, with a string, a number, or `True` or `False`, which is written `true` or `false`.
 
 ### `append`
 
@@ -247,6 +280,15 @@ Add an empty element named `name` after the element's children, and give it, to 
 
 `name` must be an XML name, as `XML(name)`'s must; any other stops
 the program.
+
+```mojo
+def append(self, name: String, attributes: Dict[String, TextValue]) -> Self
+```
+
+Add an element named `name` with these attributes after the element's children, and give it.
+
+Each name must be an XML name, as `XML(name, attributes)`'s must;
+any other stops the program.
 
 ```mojo
 def append(self, element: Self)
@@ -276,7 +318,7 @@ Remove a child element. `element` must be one of this element's children, from `
 ### `save`
 
 ```mojo
-def save(self, path: String, indent: Int = Int(2)) raises
+def save(self, path: String, *, indent: Int = Int(2)) raises
 ```
 
 Write the element to an XML file, with the XML declaration first.
@@ -289,3 +331,14 @@ Raises for text or an attribute holding a character XML has no way
 to write, such as most control characters. A relative `path` is
 resolved against the directory of the calling source file, as
 `load`'s is.
+
+### `format`
+
+```mojo
+def format(self, *, indent: Int = Int(2)) -> String
+```
+
+The element as XML text, each element on a line of its own where that leaves its text unchanged, indented `indent` spaces a level, as `save` writes it, but without the XML declaration; 0 gives it all on one line, as it prints.
+
+A character XML has no way to write is written as `�`. A negative
+`indent` stops the program.

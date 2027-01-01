@@ -6,9 +6,11 @@ from std.reflection import SourceLocation, call_location
 from create._native import Slot, address, check, entry, layout_of
 from create._path import _caller_relative, _read_text_file, _write_text_file
 from create._stop import _stop
+from create.math import OptionalNumber
 
-from ._text import _bool_text, _text_bool, _text_float, _text_int
+from ._text import _place, _text_bool, _text_float, _text_int
 from .json import _append_utf8
+from .text_value import TextValue
 
 
 comptime _ReadXML = def(Int, Int, Int, Int) thin abi("C") -> Bool
@@ -38,7 +40,8 @@ struct _Node(Copyable, Movable):
     A text node has an empty `name`, which no element has, and its text in
     `text`. An element keeps its attributes as two lists of the same length,
     in the order the document has them, and its children, elements and text
-    mixed, in theirs.
+    mixed, in theirs. `line` and `column` are where its tag starts in the
+    document's `source`, or 0 for an element the program added.
     """
 
     var name: String
@@ -46,14 +49,16 @@ struct _Node(Copyable, Movable):
     var attribute_names: List[String]
     var attribute_values: List[String]
     var children: List[Int]
+    var line: Int
+    var column: Int
 
     @staticmethod
-    def element(name: String) -> _Node:
-        return _Node(name, "", [], [], [])
+    def element(name: String, line: Int = 0, column: Int = 0) -> _Node:
+        return _Node(name, "", [], [], [], line, column)
 
     @staticmethod
     def text_node(text: String) -> _Node:
-        return _Node("", text, [], [], [])
+        return _Node("", text, [], [], [], 0, 0)
 
     def is_text(self) -> Bool:
         return self.name.byte_length() == 0
@@ -80,9 +85,13 @@ struct _Document(Movable):
     """
 
     var nodes: List[_Node]
+    var source: String
+    """The file the document was loaded from, `<input>` for one parsed from
+    text, or empty for one the program built."""
 
-    def __init__(out self, var nodes: List[_Node]):
+    def __init__(out self, var nodes: List[_Node], var source: String = ""):
         self.nodes = nodes^
+        self.source = source^
 
 
 struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
@@ -111,15 +120,18 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
 
     ```mojo
     var scores = XML("scores")
-    var entry = scores.append("score")
-    entry.set("name", "Ada")
-    entry.set("points", 1200)
+    var entry = scores.append("score", {"name": "Ada", "points": 1200})
+    entry.append("note").set_text("first try")
     scores.save("scores.xml")
     ```
 
     Names are read and written as the file has them, a namespace's prefix
     included, such as `svg:path` or `xlink:href`. Prints as compact XML text,
     with `�` for a character XML has no way to write.
+
+    Reading an attribute or child element that is missing, or a value
+    that can't be read as the type asked for, raises an error naming the
+    element, and the file, line, and column it starts at.
     """
 
     var _document: ArcPointer[_Document]
@@ -141,6 +153,20 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         self._document = ArcPointer(_Document([_Node.element(name)]))
         self._index = 0
 
+    @always_inline
+    def __init__(out self, name: String, attributes: Dict[String, TextValue]):
+        """An element named `name` with these attributes, in order, such as
+        `XML("score", {"name": "Ada", "points": 1200})`.
+
+        Each attribute's name must be an XML name, as `name` must; any other
+        stops the program.
+        """
+        _check_name("XML", name, call_location())
+        _check_attributes("XML", attributes, call_location())
+        self._document = ArcPointer(_Document([_Node.element(name)]))
+        self._index = 0
+        self._set_all(attributes)
+
     def __init__(out self, *, copy: Self):
         """Another handle to the same element in the same document."""
         self._document = copy._document
@@ -152,7 +178,8 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         values an edit replaced are left behind."""
         var nodes = List[_Node]()
         _ = _extract(self._document[].nodes, self._index, nodes)
-        return XML(_document=ArcPointer(_Document(nodes^)), _index=0)
+        var source = self._document[].source
+        return XML(_document=ArcPointer(_Document(nodes^, source^)), _index=0)
 
     @staticmethod
     @always_inline
@@ -225,75 +252,124 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         has them."""
         return self._node().attribute_names.copy()
 
-    def string(self, attribute: String) raises -> String:
-        """The named attribute's value, as written, its entities decoded."""
+    def string(
+        self, attribute: String, *, default: Optional[String] = None
+    ) raises -> String:
+        """The named attribute's value, as written, its entities decoded.
+
+        An element without the attribute reads as `default`, or raises if
+        none is given."""
         try:
+            if default and not self.has_attribute(attribute):
+                return default.value()
             return self._attribute(attribute)
         except e:
             raise Error("XML.string: ", e)
 
-    def float(self, attribute: String) raises -> Float64:
-        """The named attribute's value, parsed as a number."""
+    def float(
+        self, attribute: String, *, default: OptionalNumber = None
+    ) raises -> Float64:
+        """The named attribute's value, parsed as a number.
+
+        An element without the attribute reads as `default`, or raises if
+        none is given. An attribute that is there but doesn't parse always
+        raises."""
         try:
-            return _text_float(
-                self._attribute(attribute), _attribute_what(attribute)
-            )
+            if default and not self.has_attribute(attribute):
+                return default.value()
+            var text = self._attribute(attribute)
+            try:
+                return _text_float(text)
+            except rule:
+                raise self._misfit(attribute, rule)
         except e:
             raise Error("XML.float: ", e)
 
-    def int(self, attribute: String) raises -> Int:
-        """The named attribute's value, parsed as a whole number."""
+    def float(self) raises -> Float64:
+        """The text inside the element, parsed as a number, as in
+        `<speed>2.5</speed>`."""
         try:
-            return _text_int(
-                self._attribute(attribute), _attribute_what(attribute)
-            )
+            return _text_float(self.text())
+        except rule:
+            raise Error("XML.float: ", self._misfit_text(rule))
+
+    def int(
+        self, attribute: String, *, default: Optional[Int] = None
+    ) raises -> Int:
+        """The named attribute's value, parsed as a whole number. One
+        written as a float, such as `3.0` or `3e2`, is whole too, and one
+        with a fraction, such as `1.5`, raises.
+
+        An element without the attribute reads as `default`, or raises if
+        none is given. An attribute that is there but doesn't parse always
+        raises."""
+        try:
+            if default and not self.has_attribute(attribute):
+                return default.value()
+            var text = self._attribute(attribute)
+            try:
+                return _text_int(text)
+            except rule:
+                raise self._misfit(attribute, rule)
         except e:
             raise Error("XML.int: ", e)
 
-    def bool(self, attribute: String) raises -> Bool:
-        """The named attribute's value, parsed as `true` or `1`, or `false`
-        or `0`, in any case."""
+    def int(self) raises -> Int:
+        """The text inside the element, parsed as a whole number, as an
+        attribute's value is."""
         try:
-            return _text_bool(
-                self._attribute(attribute), _attribute_what(attribute)
-            )
+            return _text_int(self.text())
+        except rule:
+            raise Error("XML.int: ", self._misfit_text(rule))
+
+    def bool(
+        self, attribute: String, *, default: Optional[Bool] = None
+    ) raises -> Bool:
+        """The named attribute's value, parsed as `true` or `1`, or `false`
+        or `0`, in any case.
+
+        An element without the attribute reads as `default`, or raises if
+        none is given. An attribute that is there but doesn't parse always
+        raises."""
+        try:
+            # `Bool(...)`, or the condition would become an `Optional[Bool]`
+            # itself, true whenever it holds one.
+            if Bool(default) and not self.has_attribute(attribute):
+                return default.value()
+            var text = self._attribute(attribute)
+            try:
+                return _text_bool(text)
+            except rule:
+                raise self._misfit(attribute, rule)
         except e:
             raise Error("XML.bool: ", e)
 
+    def bool(self) raises -> Bool:
+        """The text inside the element, parsed as `true` or `1`, or `false` or
+        `0`, in any case."""
+        try:
+            return _text_bool(self.text())
+        except rule:
+            raise Error("XML.bool: ", self._misfit_text(rule))
+
     @always_inline
-    def set(self, attribute: String, value: String):
-        """Set the named attribute, adding it last if it is new.
+    def set(self, attribute: String, value: TextValue):
+        """Set the named attribute to a string, a number, or `True` or
+        `False`, which is written `true` or `false`, adding it last if it is
+        new.
 
         `attribute` must be an XML name, as `XML(name)`'s must; any other
         stops the program.
         """
         _check_name("XML.set", attribute, call_location())
-        self._set(attribute, value)
-
-    @always_inline
-    def set(self, attribute: String, value: Float64):
-        """Set the named attribute to a number."""
-        _check_name("XML.set", attribute, call_location())
         self._set(attribute, String(value))
-
-    @always_inline
-    def set(self, attribute: String, value: Int):
-        """Set the named attribute to a whole number."""
-        _check_name("XML.set", attribute, call_location())
-        self._set(attribute, String(value))
-
-    @always_inline
-    def set(self, attribute: String, value: Bool):
-        """Set the named attribute to `true` or `false`."""
-        _check_name("XML.set", attribute, call_location())
-        self._set(attribute, _bool_text(value))
 
     def remove_attribute(self, attribute: String) raises:
         """Remove the named attribute; raises if the element has none."""
         ref node = self._node()
         var i = node.attribute(attribute)
         if i < 0:
-            raise Error('XML.remove_attribute: no attribute "', attribute, '"')
+            raise Error("XML.remove_attribute: ", self._missing(attribute))
         _ = node.attribute_names.pop(i)
         _ = node.attribute_values.pop(i)
 
@@ -305,7 +381,14 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         """The first child element named `name`; raises if there is none."""
         var index = self._child(name)
         if index < 0:
-            raise Error('XML.child: no child element "', name, '"')
+            raise Error(
+                'XML.child: no child element "',
+                name,
+                '" in <',
+                self.name(),
+                ">",
+                self._place(),
+            )
         return self._at(index)
 
     def children(self) -> List[XML]:
@@ -346,7 +429,8 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
     def text(self) -> String:
         """All the text inside the element, in order, that of the elements
         inside it included, with its entities decoded: `<p>a <b>bold</b>
-        word</p>` reads as `a bold word`."""
+        word</p>` reads as `a bold word`. `float()`, `int()`, and `bool()`
+        read it as a number or a bool."""
         ref nodes = self._document[].nodes
         var text = String()
         var pending = _reversed_children(nodes[self._index])
@@ -358,9 +442,11 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
                 pending.extend(_reversed_children(node))
         return text^
 
-    def set_text(self, text: String):
+    def set_text(self, value: TextValue):
         """Replace everything inside the element, child elements included,
-        with `text`."""
+        with a string, a number, or `True` or `False`, which is written
+        `true` or `false`."""
+        var text = String(value)
         var children = List[Int]()
         if text.byte_length() > 0:
             ref nodes = self._document[].nodes
@@ -378,6 +464,20 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         """
         _check_name("XML.append", name, call_location())
         return self._append(_Node.element(name))
+
+    @always_inline
+    def append(self, name: String, attributes: Dict[String, TextValue]) -> XML:
+        """Add an element named `name` with these attributes after the
+        element's children, and give it.
+
+        Each name must be an XML name, as `XML(name, attributes)`'s must;
+        any other stops the program.
+        """
+        _check_name("XML.append", name, call_location())
+        _check_attributes("XML.append", attributes, call_location())
+        var element = self._append(_Node.element(name))
+        element._set_all(attributes)
+        return element
 
     def append(self, element: XML):
         """Add a copy of `element`, and everything inside it, after the
@@ -421,7 +521,7 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         _write_element(writer, self._document[].nodes, self._index, 0)
 
     @always_inline
-    def save(self, path: String, indent: Int = 2) raises:
+    def save(self, path: String, *, indent: Int = 2) raises:
         """Write the element to an XML file, with the XML declaration first.
 
         An element holding only elements has each on a line of its own,
@@ -463,10 +563,37 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
                 " must not hold a character XML can't write: ",
                 path,
             )
-        var text = String('<?xml version="1.0" encoding="UTF-8"?>\n')
+        _write_text_file(
+            path,
+            String(
+                '<?xml version="1.0" encoding="UTF-8"?>\n',
+                self._format(indent),
+                "\n",
+            ),
+        )
+
+    @always_inline
+    def format(self, *, indent: Int = 2) -> String:
+        """The element as XML text, each element on a line of its own where
+        that leaves its text unchanged, indented `indent` spaces a level, as
+        `save` writes it, but without the XML declaration; 0 gives it all on
+        one line, as it prints.
+
+        A character XML has no way to write is written as `�`. A negative
+        `indent` stops the program.
+        """
+        if indent < 0:
+            _stop(
+                "XML.format",
+                String("indent must be 0 or more, got ", indent),
+                call_location(),
+            )
+        return self._format(indent)
+
+    def _format(self, indent: Int) -> String:
+        var text = String()
         _write_element(text, self._document[].nodes, self._index, indent)
-        text += "\n"
-        _write_text_file(path, text)
+        return text^
 
     def _node(self) -> ref[self._document[].nodes[0]] _Node:
         return self._document[].nodes[self._index]
@@ -478,8 +605,29 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         ref node = self._node()
         var i = node.attribute(attribute)
         if i < 0:
-            raise Error('no attribute "', attribute, '"')
+            raise self._missing(attribute)
         return node.attribute_values[i]
+
+    def _missing(self, attribute: String) -> Error:
+        return Error(
+            "no ", _attribute_of(attribute, self.name()), self._place()
+        )
+
+    def _misfit(self, attribute: String, rule: Error) -> Error:
+        """The error for an attribute whose value breaks `rule`."""
+        return Error(
+            _attribute_of(attribute, self.name()), " ", rule, self._place()
+        )
+
+    def _misfit_text(self, rule: Error) -> Error:
+        """The error for an element whose text breaks `rule`."""
+        return Error("the text of <", self.name(), "> ", rule, self._place())
+
+    def _place(self) -> String:
+        """Where the element starts in the file it was loaded from, to end
+        an error message."""
+        ref node = self._node()
+        return _place(self._document[].source, node.line, node.column)
 
     def _set(self, attribute: String, var value: String):
         ref node = self._node()
@@ -489,6 +637,10 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         else:
             node.attribute_names.append(attribute)
             node.attribute_values.append(value^)
+
+    def _set_all(self, attributes: Dict[String, TextValue]):
+        for attribute in attributes.items():
+            self._set(attribute.key, String(attribute.value))
 
     def _child(self, name: String) -> Int:
         """The index of the first child element named `name`, or -1."""
@@ -519,12 +671,14 @@ struct XML(Copyable, ImplicitlyCopyable, Movable, Writable):
         for ref node in subtree:
             for ref child in node.children:
                 child += offset
+            node.line = 0  # its place was in the file it was copied from
+            node.column = 0
         nodes.extend(subtree^)
         return offset
 
 
-def _attribute_what(attribute: String) -> String:
-    return String('attribute "', attribute, '"')
+def _attribute_of(attribute: String, element: String) -> String:
+    return String('attribute "', attribute, '" of <', element, ">")
 
 
 @always_inline
@@ -537,6 +691,16 @@ def _check_name(subject: StaticString, name: String, at: SourceLocation):
             String('name must be an XML name, got "', name, '"'),
             at,
         )
+
+
+def _check_attributes(
+    subject: StaticString,
+    attributes: Dict[String, TextValue],
+    at: SourceLocation,
+):
+    """`_check_name`, for each attribute's name."""
+    for name in attributes:
+        _check_name(subject, name, at)
 
 
 def _is_name(name: String) -> Bool:
@@ -594,12 +758,19 @@ struct _Parser:
     var position: Int
     var source: String
     var nodes: List[_Node]
+    var line: Int
+    """The line `marked` is on, which starts at `line_start`."""
+    var line_start: Int
+    var marked: Int
 
     def __init__(out self, text: String, source: String):
         self.bytes = List[UInt8](text.as_bytes())
         self.position = 0
         self.source = source
         self.nodes = []
+        self.line = 1
+        self.line_start = 0
+        self.marked = 0
         if (
             len(self.bytes) >= 3
             and self.bytes[0] == 0xEF
@@ -736,8 +907,15 @@ struct _Parser:
     def start_tag(mut self) raises -> Tuple[Int, Bool]:
         """Parse a start tag, or an empty element's tag, from its `<`;
         return the element's index and whether it was empty, `<name/>`."""
+        # Counted on from the last tag, so each byte is looked at once.
+        while self.marked < self.position:
+            if self.bytes[self.marked] == UInt8(ord("\n")):
+                self.line += 1
+                self.line_start = self.marked + 1
+            self.marked += 1
+        var column = self.position - self.line_start + 1
         self.position += 1  # <
-        var node = _Node.element(self.name())
+        var node = _Node.element(self.name(), self.line, column)
         while True:
             var spaced = self.skip_whitespace()
             if self.at_end():
@@ -987,7 +1165,7 @@ def _parse(text: String, source: String) raises -> XML:
     var root = parser.document()
     var nodes = List[_Node]()
     swap(nodes, parser.nodes)
-    return XML(_document=ArcPointer(_Document(nodes^)), _index=root)
+    return XML(_document=ArcPointer(_Document(nodes^, source)), _index=root)
 
 
 def _extract(nodes: List[_Node], index: Int, mut out: List[_Node]) -> Int:
@@ -1120,12 +1298,7 @@ def _forbidden_place(nodes: List[_Node], index: Int) -> Optional[String]:
         ref node = nodes[pending.pop()]
         for i in range(len(node.attribute_names)):
             if _holds_forbidden(node.attribute_values[i]):
-                return String(
-                    _attribute_what(node.attribute_names[i]),
-                    " of <",
-                    node.name,
-                    ">",
-                )
+                return _attribute_of(node.attribute_names[i], node.name)
         for child in node.children:
             if _holds_forbidden(nodes[child].text):
                 return String("the text of <", node.name, ">")

@@ -4,3 +4,4 @@ from .table import Table
 from .table_row import TableRow
 from .json import JSON
 from .xml import XML
+from .text_value import TextValue

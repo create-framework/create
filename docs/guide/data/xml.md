@@ -21,15 +21,17 @@ for layer in map.children("layer"):  # the child elements named layer
 ```
 
 - **Attributes are read by name** with `string`, `float`, `int`, or `bool`, which read the
-  attribute's text as written, as a number, as a whole number, or as true or false, as a
-  [table](tables.md)'s cells are read. `bool` takes `true` or `1` and `false` or `0`. `attributes()`
-  lists an element's attribute names, in the order the file has them.
+  attribute's text as written, as a number, as a whole number (`20.0` included), or as true or
+  false, as a [table](tables.md)'s cells are read. `bool` takes `true` or `1` and `false` or `0`.
+  `attributes()` lists an element's attribute names, in the order the file has them.
 - **Elements are reached through each other.** `name()` is an element's name. `child(name)` is its
   first child element of that name, `children(name)` every child element of that name, and
   `children()` all of them. `find_all(name)` is every element of that name inside it, however deep,
   in the order the file has them, such as every `trkpt` point of a GPX track.
 - **`text()` is all the text inside an element**, that of the elements inside it included:
   `<p>a <b>bold</b> word</p>` reads as `a bold word`.
+- **`float()`, `int()`, and `bool()` without a name read that text** as a number, or as true or
+  false: in `<settings><volume>0.8</volume></settings>`, `settings.child("volume").float()` is 0.8.
 - **Names are read as written**, a namespace's prefix included: an SVG's `<svg:path>` is
   `child("svg:path")`, and a link in it is `string("xlink:href")`.
 - **An element is part of its document, not a copy of it**, as a [JSON](json.md) value is: a change
@@ -55,7 +57,13 @@ for layer in map.children("layer"):  # the child elements named layer
 ## Missing values
 
 A file may lack an attribute or an element the program expects. Reading an attribute that isn't
-there raises an error, and so does `child` when there is no such element, so check first:
+there raises an error, and so does `child` when there is no such element. The error names the
+element it looked in, and the file, line, and column where that element starts. So give a default,
+or check first:
+
+- **`element.int(name, default=0)`** is the attribute as a whole number, or 0 when the element has
+  no such attribute. `string`, `float`, and `bool` take a `default` too. An attribute that is there
+  but can't be read, such as `width="wide"`, still raises an error.
 
 - **`element.has_attribute(name)`** is whether the element has an attribute of that name, and
   **`element.has_child(name)`** whether it has a child element of that name.
@@ -64,7 +72,7 @@ there raises an error, and so does `child` when there is no such element, so che
 
 ```mojo
 # In `__init__`, for each layer of the map:
-var visible = layer.bool("visible") if layer.has_attribute("visible") else True
+var visible = layer.bool("visible", default=True)
 ```
 
 `XML.load` raises an error for a file it can't find or read, and for a file that isn't well-formed
@@ -74,14 +82,13 @@ and the line and column where reading stopped.
 ## Changing and building a document
 
 `XML(name)` is a new element with nothing in it; `append(name)` adds an element to the end of
-another's and gives it, to fill in, and `set` sets an attribute:
+another's and gives it, to fill in. Both take the element's attributes too, as names and values in
+`{}`:
 
 ```mojo
 # In `update`, when the player sets a high score:
 var scores = XML("scores")
-var entry = scores.append("score")
-entry.set("name", "Ada")
-entry.set("points", 1200)
+scores.append(XML("score", {"name": "Ada", "points": 1200}))
 scores.append("note").set_text("first try")
 scores.save("scores.xml")
 ```
@@ -96,12 +103,16 @@ scores.save("scores.xml")
 </scores>
 ```
 
+- **`append(name)` and `append(name, attributes)` give the new element**, to add to: `var entry =
+  scores.append("score", {"name": "Ada"})`, then `entry.append("date")`. To add an element with
+  nothing more to do to it, append an `XML` built on the spot, as the score is above.
 - **`set(name, value)` sets an attribute** to a string, a number, or `True` or `False`, adding it
   after the others, or replacing its value where it is. `remove_attribute(name)` removes one, and
   raises if there is none.
-- **`set_text(text)` replaces everything inside an element with text**, and `append_text(text)` adds
-  text after its children, for text between elements: `<p>a <b>bold</b> word</p>` is `append_text("a
-  ")`, then `append("b").set_text("bold")`, then `append_text(" word")`.
+- **`set_text(value)` replaces everything inside an element with text**, given as `set`'s value is,
+  and `append_text(text)` adds text after its children, for text between elements: `<p>a <b>bold</b>
+  word</p>` is `append_text("a ")`, then `append("b").set_text("bold")`, then `append_text("
+  word")`.
 - **`append(element)` adds a copy** of an element built elsewhere, with everything inside it.
   Changing the original afterwards doesn't change the copy.
 - **`remove(element)` removes a child element**, given as `child` or `children` gave it.
@@ -123,4 +134,5 @@ it. A negative indent stops the program. The save happens whole or not at all, s
 leaves the old file as it was (see [Saves happen whole](files.md#saves-happen-whole)).
 
 `XML.parse(text)` reads XML from a string rather than a file, and `print(element)` shows an element
-as compact XML, on one line.
+as compact XML, on one line. `element.format()` gives it as a string, indented as `save` writes it,
+which is easier to read.

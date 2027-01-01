@@ -84,16 +84,22 @@ def test_missing_and_malformed_values_raise_naming_them() raises -> None:
         _ = map.string("depth")
     with assert_raises(
         contains=(
-            'XML.int: attribute "version" must hold a whole number, got "1.10"'
+            'XML.int: attribute "version" of <map> must hold a whole number,'
+            ' got "1.10"'
         )
     ):
         _ = map.int("version")
     with assert_raises(
-        contains='XML.bool: attribute "width" must hold true or false, got "20"'
+        contains=(
+            'XML.bool: attribute "width" of <map> must hold true or false, got'
+            ' "20"'
+        )
     ):
         _ = map.bool("width")
     with assert_raises(
-        contains='XML.float: attribute "x" must hold a number, got "left"'
+        contains=(
+            'XML.float: attribute "x" of <a> must hold a number, got "left"'
+        )
     ):
         _ = XML.parse('<a x="left"/>').float("x")
     with assert_raises(contains='XML.child: no child element "data"'):
@@ -370,6 +376,123 @@ def test_a_large_float_is_set_exactly() raises -> None:
     var a = XML("a")
     a.set("x", 386785447647336768.0)
     assert_equal(a.float("x"), 386785447647336768.0)
+
+
+def test_a_whole_float_reads_as_an_int() raises -> None:
+    var a = XML("a")
+    a.set("x", 1200.0)
+    assert_equal(a.int("x"), 1200)
+    a.set("x", 1200.5)
+    with assert_raises(
+        contains='attribute "x" of <a> must hold a whole number'
+    ):
+        _ = a.int("x")
+
+
+def _int_error(element: XML) -> String:
+    try:
+        return String(element.int("x"))
+    except e:
+        return String(e)
+
+
+def test_a_bad_value_names_its_element_and_place() raises -> None:
+    var path = _scratch("places.xml")
+    with open(path, "w") as f:
+        f.write(
+            "<?xml version='1.0'?>\n<map>\n  <!--\n--><a x='1'/>"
+            "<a\n  x='left'/>\n  <b/>\n</map>\n"
+        )
+    var map = XML.load(path)
+    var second = map.children("a")[1]
+    var expected = (
+        'XML.int: attribute "x" of <a> must hold a whole number, got "left"'
+    )
+    assert_equal(_int_error(second), String(expected, ": ", path, ":4:14"))
+    assert_equal(
+        _int_error(second.detach()), String(expected, ": ", path, ":4:14")
+    )
+    assert_equal(
+        _int_error(map.child("b")),
+        String('XML.int: no attribute "x" of <b>: ', path, ":6:3"),
+    )
+    with assert_raises(
+        contains=String('no child element "c" in <map>: ', path, ":2:1")
+    ):
+        _ = map.child("c")
+    var built = XML("built")
+    built.append(second)  # a copy, which is in no file
+    assert_equal(_int_error(built.child("a")), expected)
+
+
+def test_every_kind_of_number_is_stored() raises -> None:
+    var a = XML("a")
+    a.set("x", UInt8(200))
+    a.set("y", Float32(0.1))
+    assert_equal(String(a), '<a x="200" y="0.1"/>')
+
+
+def test_attributes_can_be_given_together() raises -> None:
+    var scores = XML("scores", {"version": 2})
+    var entry = scores.append(
+        "score", {"name": "Ada", "points": 1200, "best": True}
+    )
+    entry.append("note").set_text("first")
+    scores.append(XML("score", {"name": "Grace"}))
+    assert_equal(
+        String(scores),
+        (
+            '<scores version="2"><score name="Ada" points="1200" best="true">'
+            '<note>first</note></score><score name="Grace"/></scores>'
+        ),
+    )
+
+
+def test_a_missing_attribute_reads_as_the_default() raises -> None:
+    var a = XML("a", {"x": 1, "blank": ""})
+    assert_equal(a.int("x", default=5), 1)
+    assert_equal(a.int("y", default=5), 5)
+    assert_equal(a.float("y", default=5), 5.0)
+    assert_true(a.bool("y", default=True))
+    assert_true(a.bool("x", default=False))
+    assert_equal(a.string("y", default="none"), "none")
+    assert_equal(a.string("blank", default="none"), "")
+    with assert_raises(contains='attribute "blank" of <a> must hold'):
+        _ = a.int("blank", default=5)
+
+
+def test_text_reads_and_writes_as_numbers_and_bools() raises -> None:
+    var doc = XML.parse("<s>\n<volume> 0.8 </volume><lives>3.0</lives></s>")
+    assert_equal(doc.child("volume").float(), 0.8)
+    assert_equal(doc.child("lives").int(), 3)
+    doc.child("volume").set_text(0.5)
+    doc.child("lives").set_text(4)
+    var sound = doc.append("sound")
+    sound.set_text(True)
+    assert_true(sound.bool())
+    assert_equal(
+        String(doc),
+        "<s><volume>0.5</volume><lives>4</lives><sound>true</sound></s>",
+    )
+    with assert_raises(
+        contains=(
+            "XML.int: the text of <volume> must hold a whole number, got"
+            ' "0.5": <input>:2:1'
+        )
+    ):
+        _ = doc.child("volume").int()
+    with assert_raises(
+        contains='XML.float: the text of <sound> must hold a number, got "true"'
+    ):
+        _ = sound.float()
+    with assert_raises(contains="XML.bool: the text of <lives> must hold"):
+        _ = doc.child("lives").bool()
+
+
+def test_format_indents_as_save_does() raises -> None:
+    var doc = XML.parse("<a><b x='1'/><c>text</c></a>")
+    assert_equal(doc.format(), '<a>\n  <b x="1"/>\n  <c>text</c>\n</a>')
+    assert_equal(doc.format(indent=0), String(doc))
 
 
 def main() raises:

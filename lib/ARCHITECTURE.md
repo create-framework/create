@@ -21,7 +21,7 @@ internals](#package-internals).
 | `text` | `lib/src/create/text/` | `Font`, `FontWeight`, and the packaged Noto faces |
 | `audio` | `lib/src/create/audio/` | `Sound` (WAV/OGG/FLAC/MP3), `Audio` (the device, its audio clock, and what it plays measured), `Playback`, `Microphone`, and synthesis: `Synth`, `Oscillator`, `Envelope`, `Filter` |
 | `animation` | `lib/src/create/animation/` | The playheads: `Tween`, and `Animation` (a sprite's frames) with its `Animator` |
-| `data` | `lib/src/create/data/` | `Table`/`TableRow` (CSV/TSV), `JSON`, `XML` |
+| `data` | `lib/src/create/data/` | `Table`/`TableRow` (CSV/TSV), `JSON`, `XML`, and `TextValue`, a value tables and XML keep as text |
 | `files` | `lib/src/create/files/` | A program's own files: reading and saving text, folders, `save_path`, `numbered_path`, and `source_path` |
 | `math` | `lib/src/create/math/` | `Point`, `Vector`, `Transform`, `Number`, `Random`, `Noise`, easing, and the maths functions, which take a `Number`; and `Point32`, `Vector32`, and `Number32`, their `Float32` forms, for a `Shader` |
 | `color` | `lib/src/create/color/` | `Color`, `BlendMode`, and the colour schemes and roles a style can name; and `Color32`, `Color`'s `Float32` form, for a `Shader` |
@@ -188,6 +188,7 @@ flowchart TD
     image --> math
     text --> math
     audio --> math
+    data --> math
     time --> math
     geometry --> math
     color --> math
