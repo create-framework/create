@@ -285,11 +285,11 @@ The copy is this image's size, and `other` is centred on it, as
 `canvas.image` centres an image on its position. Where the two
 widths differ by an odd number, `other` can't be centred exactly, and
 lies half a pixel right of the centre; likewise for the heights, half
-a pixel below it. Outside `other`, the pixels are this image's; what of `other` falls
-outside this image is cut off. Each pixel follows `BlendMode`'s
-formula, the one drawing uses, and `opacity` fades `other` as the
-style's `opacity` fades an image: 1 blends it fully, and 0, or NaN,
-leaves this image as it is.
+a pixel below it. Outside `other`, the pixels are this image's; what
+of `other` falls outside this image is cut off. Each pixel follows
+`BlendMode`'s formula, the one drawing uses, and `opacity` fades
+`other` as the style's `opacity` fades an image: 1 blends it fully,
+and 0, or NaN, leaves this image as it is.
 
 Where this image is transparent, `other` shows as it is in every
 mode, so an opaque `other` fills a sprite's transparent background.
