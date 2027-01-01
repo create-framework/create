@@ -241,10 +241,59 @@ keeping it from `__init__`; see [The window's size](#the-windows-size).)
   design size, the autoscale, and the pixel density, which the loop reads before the frame starts.
   Pass them to `run` to have them from frame 1.
 
-`run_headless[P](width=320, height=240, frames=N)` runs a program without a window, as tests do. It
-runs N frames, the first included, and returns the last one as an `Image`. Left out, the size is
-`run`'s and N is 1, which gives the first frame. `run_headless[P](settings)` takes them from a
-`RunSettings` instead.
+## Running without a window
+
+**`run_headless[P]()` runs a program without a window and returns its last frame** as an `Image`,
+such as to check what it draws in a test, or to save a picture of it:
+
+```mojo
+# In `main`:
+var image = run_headless[Example](width=320, height=240, frames=10)
+image.save("example.png")
+```
+
+It runs `frames` frames, the first included, and 1 unless told. The size is `run`'s unless given.
+`run_headless[P](settings)` takes them from a `RunSettings` instead. Each frame is 16 ms long
+however fast it runs, and there is no input, so every run gives the same picture.
+
+**`HeadlessRun[P]` runs one a frame at a time,** so a test can press keys between frames and look at
+the program after them. Making one runs the first frame, and `step` runs the next one, or as many as
+it is given:
+
+```mojo
+from std.testing import assert_equal
+from create import *
+
+
+struct Counter(Program):
+    var count: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas):
+        self.count = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas):
+        if app.input.just_pressed(Key.SPACE):
+            self.count += 1
+        canvas.text(String(self.count), (0, 0))
+
+
+def main() raises:
+    var game = HeadlessRun[Counter](width=320, height=240)
+    game.press(Key.SPACE)
+    game.step()
+    assert_equal(game.program().count, 1)
+    game.step(10)  # Space is held, not pressed again
+    assert_equal(game.program().count, 1)
+```
+
+- **What you give it reaches the program in the next frame:** `press` and `release` take a `Key`, a
+  `Mouse`, or a `Gamepad` button, `type_text` types, `move_mouse` and `scroll_mouse` move the
+  pointer and the wheel, and `move_gamepad_axis` moves a stick or a trigger. A key stays down until
+  it is released. A gamepad is connected the first time it is used.
+- **Between frames, look at what you need:** `program()` is the program with its fields, `app()` the
+  run's `App`, and `image()` the last frame.
+- **It ends when the program closes the run,** and `step` then does nothing. To end it as a player
+  closing the window does, call `game.app().window.close()` and then `step()`.
 
 ## Still pictures
 

@@ -15,7 +15,7 @@ from std.subprocess import run as run_command
 
 from _stops import _built
 from create import *
-from create.app.run import _title_of, _words_of
+from create.app._title import _title_of, _words_of
 
 
 def _parse(arguments: List[String]) raises -> RunSettings:

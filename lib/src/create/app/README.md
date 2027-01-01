@@ -12,7 +12,9 @@ the [user guide](../../../../docs/guide/README.md) covers using it,
 |---|---|
 | `run.mojo`, `_run_gpu.mojo` | `run`, which hands the program to the compiled library, and the windowed loops it runs there (`_run`): CPU, and GPU (`RenderBackend.GPU`, or `AUTO` where a graphics card draws); with `headless` set, `_run` runs the headless loop instead |
 | `run_settings.mojo` | `RunSettings`, `run`'s settings as a value, and `from_arguments`, which reads them from the command line; `_more`, the frame limit every loop checks |
-| `headless.mojo`, `_headless_gpu.mojo` | `run_headless`, the same way, and its loops over an owned buffer, CPU and GPU |
+| `headless.mojo`, `headless_run.mojo` | `run_headless`, the same way, and `HeadlessRun`, which steps a run from the program's side |
+| `_headless_loop.mojo`, `_headless_gpu.mojo` | `_HeadlessLoop`, a run without a window and how it runs a frame, over an owned buffer on the CPU or a renderer without a window on the GPU |
+| `_title.mojo` | `_title_of`, the title of a run given none: the program's struct in words |
 | `_driver.mojo` | `_Driver`, the program's `__init__` and `update` as C callbacks for the library's loops, and the layout of its state in a build for reloading; `_Host[P]`, which keeps the program; `_RunSettings`, the arguments passed across: a `RunSettings`, the title and `run_headless`'s `window_size` |
 | `_step.mojo` | `first_step` (frame 1: `__init__` through the driver, then the frame's body on the same canvas, keeping the style `__init__` left as every frame's starting style and resetting the transforms between them) and `step`, every later frame; both run `_frame`, the frame's body, which reads the actions (`app.input._read_actions`) before `update` and acts on the built-in ones (`app._apply_builtin_actions`: full screen, quit) after it, from every player's map, unless text is being typed or a widget used the key (`app.input._use_keys`); it notes whether `update` drew anything (`Canvas._drew`) in the state's `drew` |
 | `_window_loop.mojo` | Shared by both windowed loops over `NativeWindow`: `_wait_if_idle` (the on-demand wait, before the events), `_ShownFrame` (whether the last image fits the frame), `_has_size` (whether the window has its real size, before frame 1), `_apply_window_dials` (title, resizable, cursor; sent before presenting), `_apply_window_mode` and `_apply_window_size` (after presenting), `_read_window_state` (the focus, whether the window is minimised, and its size, after the events), `_finish_frame` (rumble, frame-rate cap, holding a frame that didn't wait for the display to its rate) |
@@ -267,10 +269,16 @@ size can still settle late (`SDL_SyncWindow` gives up, the 250 ms run out, or an
 leaving fullscreen settles a frame late), so the loop re-reads dimensions every frame.
 
 **A graphics device needs SDL's video running**, from before the `GPURenderer` is built until after
-it is gone. `run_gpu` has it from its `GPUWindow`, and `_run_headless_gpu`, which opens no window,
-from a `HeadlessVideo`. Both create that first and drop the renderer first, which also lets go of
-the window. The renderer is the loop's own, passed to `Backend.present_gpu`; the persistent canvas
-state holds no GPU resources.
+it is gone. `run_gpu` has it from its `GPUWindow`, and `_HeadlessGPU`, which opens no window, from a
+`HeadlessVideo`. Both create that first and drop the renderer first, which also lets go of the
+window. The renderer is the loop's own, passed to `Backend.present_gpu`; the persistent canvas state
+holds no GPU resources.
+
+**A `HeadlessRun` keeps its `_HeadlessLoop` in the library,** by address, since a program that
+compiled it would compile the renderer and the replays. The program keeps the `_Host[P]` and the
+`_Driver`, and passes the driver with every step. The `App` is read and written in place: giving the
+run input calls the same `_` methods of `Input` as `apply_events` does, after clearing the last
+frame's edges, which the next `step` then leaves alone (`has_input`).
 
 **The headless GPU loop waits for the graphics card each frame** (`wait_for_idle`). In a window,
 waiting for the display keeps the loop from getting ahead of the card. Without one, SDL would keep

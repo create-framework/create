@@ -84,6 +84,50 @@ def test_run_headless_needs_sizes_and_frames() raises:
     )
 
 
+def test_a_headless_run_checks_what_it_is_given() raises:
+    assert_stops(
+        "stops_app.mojo",
+        "run-object-size",
+        (
+            "HeadlessRun: width and height must be more than 0, got width=0,"
+            " height=720"
+        ),
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "run-object-window",
+        (
+            "HeadlessRun: window_size's width and height must be more than 0,"
+            " got window_size=(8, 0)"
+        ),
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "step-frames",
+        "HeadlessRun.step: frames must be more than 0, got 0",
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "press-player",
+        "HeadlessRun.press: player must be 0 or more, got -1",
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "release-player",
+        "HeadlessRun.release: player must be 0 or more, got -1",
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "axis-player",
+        "HeadlessRun.move_gamepad_axis: player must be 0 or more, got -1",
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "axis-value",
+        "HeadlessRun.move_gamepad_axis: value must be from -1 to 1, got 1.5",
+    )
+
+
 def test_a_nan_that_would_be_kept_stops() raises:
     assert_stops(
         "stops_app.mojo",

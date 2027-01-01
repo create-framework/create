@@ -160,3 +160,16 @@ addresses; `False`, with the error written, if the run raised."""
 comptime _RunHeadless = def(Int, Int, Int, Int) thin abi("C") -> Bool
 """`create_run_headless`: as `_Run`, with an `Optional[Image]`'s address
 before the error's, for the last frame."""
+comptime _NewHeadless = def(Int, Int, Int, Int, Int) thin abi("C") -> Bool
+"""`create_headless_new`: the settings' and the driver's addresses, two `Int`s'
+to write the run's address and its `App`'s into, and an error `String`'s. Runs
+frame 1."""
+comptime _StepHeadless = def(Int, Int, Int, Bool, Int) thin abi("C") -> Bool
+"""`create_headless_step`: the run, the driver's address, how many frames,
+whether the first one's input is in the `App` already, and an error `String`'s
+address."""
+comptime _HeadlessImage = def(Int, Int, Int) thin abi("C") -> Bool
+"""`create_headless_image`: the run, and an `Optional[Image]`'s and an error
+`String`'s addresses."""
+comptime _FreeHeadless = def(Int) thin abi("C") -> None
+"""`create_headless_free`: the run."""

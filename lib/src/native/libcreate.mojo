@@ -13,9 +13,17 @@ from every program.
 """
 
 from std.reflection import SourceLocation
-from std.sys import size_of
+from std.sys import size_of, stderr
 
-from create._native import DIFFERENT_VERSION, at, layout_of, stale_source
+from create._native import (
+    DIFFERENT_VERSION,
+    address,
+    at,
+    hand_over,
+    layout_of,
+    stale_source,
+    take,
+)
 from create.animation.animation import Animation, _ANIMATION_LAYOUT
 from create._path import _numbered_path, _read_text_file, _write_text_file
 from create.audio._analyser import _Analyser
@@ -31,6 +39,7 @@ from create.drawing.drawing import Drawing, _DRAWING_LAYOUT
 from create.app._driver import _Driver, _RunSettings
 from create.app._launcher import _launch
 from create.app.app import App
+from create.app._headless_loop import _HeadlessLoop
 from create.app.headless import _run_headless
 from create.app.run import _run
 from create.geometry import Rectangle
@@ -348,6 +357,60 @@ def create_run_headless(
     except e:
         at[String](error) = String(e)
         return False
+
+
+@export
+def create_headless_new(
+    settings: Int, driver: Int, run: Int, app: Int, error: Int
+) abi("C") -> Bool:
+    try:
+        ref s = at[_RunSettings](settings)
+        s.check_layout()
+        var loop = _HeadlessLoop(s)
+        loop.start(at[_Driver](driver))
+        var kept = hand_over(loop^)
+        at[Int](run) = kept
+        at[Int](app) = address(at[_HeadlessLoop](kept).app)
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_headless_step(
+    run: Int, driver: Int, frames: Int, has_input: Bool, error: Int
+) abi("C") -> Bool:
+    try:
+        ref loop = at[_HeadlessLoop](run)
+        for i in range(frames):
+            if loop.has_ended:
+                break
+            _ = loop.step(at[_Driver](driver), has_input=has_input and i == 0)
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_headless_image(run: Int, image: Int, error: Int) abi("C") -> Bool:
+    try:
+        at[Optional[Image]](image) = at[_HeadlessLoop](run).image()
+        return True
+    except e:
+        at[String](error) = String(e)
+        return False
+
+
+@export
+def create_headless_free(run: Int) abi("C"):
+    var loop = take[_HeadlessLoop](run)
+    try:
+        loop.finish()
+    except e:
+        # Nothing calls this that could catch it.
+        print("create: the recording could not be finished:", e, file=stderr)
 
 
 @export

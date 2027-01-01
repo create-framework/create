@@ -45,3 +45,19 @@ def main() raises:
         _ = run_headless[Blank](width=64, height=64, frames=0)
     elif which == "headless-window":
         _ = run_headless[Blank](width=64, height=64, window_size=(0, 5))
+    elif which == "run-object-size":
+        _ = HeadlessRun[Blank](width=0)
+    elif which == "run-object-window":
+        _ = HeadlessRun[Blank](window_size=(8, 0))
+    else:
+        var run = HeadlessRun[Blank](width=8, height=8)
+        if which == "step-frames":
+            run.step(0)
+        elif which == "press-player":
+            run.press(Gamepad.SOUTH, player=-1)
+        elif which == "release-player":
+            run.release(Gamepad.SOUTH, player=-1)
+        elif which == "axis-player":
+            run.move_gamepad_axis(GamepadAxis.LEFT_X, 1, player=-1)
+        elif which == "axis-value":
+            run.move_gamepad_axis(GamepadAxis.LEFT_X, 1.5)

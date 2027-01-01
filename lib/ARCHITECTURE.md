@@ -40,7 +40,8 @@ did, and `drawing` turns what the program draws into pixels.
 
 1. **`run[P]` starts the run** (`app`). It seeds the `App` from its arguments, and branches once on
    `backend` into the CPU loop or the GPU one, trying the GPU one first for `RenderBackend.AUTO`;
-   `run_headless`, and `run` with `headless` set, run a loop of each kind too.
+   `run_headless`, `HeadlessRun`, and `run` with `headless` set run their frames with either one and
+   no window (`_HeadlessLoop`).
 2. **Frame 1 starts with `__init__`.** The loop derives the viewport (the design size mapped onto
    the window), then `first_step` builds the program with its `__init__` and runs frame 1's `update`
    on the same canvas, presents what they drew, and starts the clock.
@@ -302,11 +303,11 @@ recording calls, is compiled into the program itself and inlined there.
   is dropped after its last use. For the same reason, `BackendHandle[]` returns a reference tied to
   the handle's origin, never an untracked one, or the handle could be dropped while the reference is
   in use.
-- **What crosses:** `run` and `run_headless` hand the library a `_Driver` (`app/_driver.mojo`), the
-  program's `__init__` and `update` as two C callbacks, and the loops call it wherever they need the
-  program. `Canvas` keeps its `Backend` behind a `BackendHandle`, which the library builds and
-  drops, and calls into it for the reads, captures, text measurement, and image interning; the
-  recording calls write the command buffer through `handle[]`.
+- **What crosses:** `run`, `run_headless`, and `HeadlessRun` hand the library a `_Driver`
+  (`app/_driver.mojo`), the program's `__init__` and `update` as two C callbacks, and the loops call
+  it wherever they need the program. `Canvas` keeps its `Backend` behind a `BackendHandle`, which
+  the library builds and drops, and calls into it for the reads, captures, text measurement, and
+  image interning; the recording calls write the command buffer through `handle[]`.
 - **The CPU replay's threads are the library's.** The CPU replay draws a large frame in tiles of
   rows on a pool of threads (`drawing/_pool.mojo`), which the library starts once and keeps for the
   run. Its workers run the replay's drawing, and of a program's code only a `Shader`'s `color`:
@@ -360,10 +361,10 @@ the loop calls the new `update` from then on, with the state as it is. Otherwise
 again, and the loop prints why. A type that can't be compared, such as a function, counts as
 changed. A new `main` that fails before it calls `run` is reported, and the running program goes on.
 
-**Only `run` makes way for a newer build.** `run_headless` never looks for one, since a program's
-`main` can call it before `run`, and the loop calls that `main` while it runs. A `run` that must not
-run anything, because the program is ending or because a second one was noted, raises, which ends
-`main` even when it calls `run` in a loop. The launcher doesn't print that error.
+**Only `run` makes way for a newer build.** `run_headless` and `HeadlessRun` never look for one,
+since a program's `main` can use them before `run`, and the loop calls that `main` while it runs. A
+`run` that must not run anything, because the program is ending or because a second one was noted,
+raises, which ends `main` even when it calls `run` in a loop. The launcher doesn't print that error.
 
 The file is removed as soon as the run sees it, before the new `main` is called, which can take
 long. Its removal says that the build was taken. A program that is stuck in a loop never looks for

@@ -1,6 +1,6 @@
 # create.app
 
-The run: the `Program` trait, `run`, and `run_headless`, the run's state (`App` and its `Window`) and its settings (`RunSettings`, `WindowMode`, `Cursor`).
+The run: the `Program` trait, `run`, `run_headless`, and `HeadlessRun`, the run's state (`App` and its `Window`) and its settings (`RunSettings`, `WindowMode`, `Cursor`).
 
 ## Types
 
@@ -11,6 +11,7 @@ The run: the `Program` trait, `run`, and `run_headless`, the run's state (`App` 
 | [`WindowMode`](windowmode.md) | How the window presents itself: `run`'s `mode`, and read with `app.window.mode()`. |
 | [`Cursor`](cursor.md) | The mouse cursor over the window: read with `app.window.cursor()`. |
 | [`RunSettings`](runsettings.md) | A run's settings as a value: what `run` is given. |
+| [`HeadlessRun`](headlessrun.md) | A run of `P` without a window, a frame at a time, to give it input and look at it between frames: what a test of a program uses. |
 
 ## Traits
 
