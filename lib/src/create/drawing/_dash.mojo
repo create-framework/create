@@ -22,7 +22,9 @@ crosses another, each loop keeps its inside on one side, and is moved that
 way whole. Otherwise the middle follows the solid band piece by piece, as
 `_polygon.mojo` cuts it: the rim, the pieces with the outside along one
 side, joined into loops with the inside on their left and moved that way,
-and the seams, running through the inside, dashed where they lie.
+and the seams, running through the inside, dashed where they lie. A line with
+nothing inside on either side, such as a flat polygon or a spike, is dashed
+along both sides of it, or where it lies once the stroke is centred on it.
 
 Each dash is then cut to the band the solid stroke covers
 (`dashes_within`), so a dashed stroke is the solid one with gaps: a dash
@@ -47,7 +49,6 @@ from create.geometry._fillet import (
 )
 from create.geometry import Line
 from create.geometry._rings import (
-    _contains_point,
     _inside,
     _Pieces,
     _pieces,
@@ -657,38 +658,7 @@ def _region_middles(
     # or outside. Only then is a dash along a join the band's sector.
     var pivoted = abs(d) * 2.0 == thickness
     var pivots = List[Int]()
-    # A flat loop, enclosing nothing, has no rim of its own: its band runs
-    # either side of it, and its middle is the loop moved out both ways at
-    # once. One inside another loop is a seam of that one's instead.
-    var flat = List[List[Point]]()
-    var loops = List[List[Point]]()
-    for loop in polygon.loops():
-        var there_and_back = _flat_outline(loop)
-        if there_and_back:
-            flat.append(there_and_back.take())
-        else:
-            loops.append(loop.copy())
-    var others = _Rings(loops.copy(), even_odd=polygon.even_odd)
-    for loop in flat:
-        if len(loops) > 0 and _contains_point(others, _midpoint(loop)):
-            loops.append(loop.copy())
-        elif d <= 0.0:
-            # Inside its edge (`d` above 0) there is nothing to follow.
-            middles.closed.append(
-                _inset(
-                    loop,
-                    d,
-                    join,
-                    sf,
-                    middles.folded,
-                    middles.parted,
-                    middles.mitred,
-                    pivots,
-                )
-            )
-            middles.pivots.append(pivots.copy() if pivoted else List[Int]())
-    if len(loops) == 0:
-        return _reaching(middles^, d, thickness)
+    var loops = polygon.loops()
     var region = _Rings(loops.copy(), even_odd=polygon.even_odd)
     var pieces = _pieces(region)
     if _uncut(region, pieces):
@@ -714,7 +684,14 @@ def _region_middles(
             )
             middles.pivots.append(pivots.copy() if pivoted else List[Int]())
         return _reaching(middles^, d, thickness)
-    for loop in _chains(pieces.rim, rim=True):
+    var rim = pieces.rim.copy()
+    if d < 0.0:
+        # A line with nothing inside on either side has a band either side of
+        # it, as a rim that runs there and back does.
+        for line in pieces.bare:
+            rim.append(line)
+            rim.append(Line(line.end, line.start))
+    for loop in _chains(rim, rim=True):
         # The inside is on its left: what it encloses if counter-clockwise.
         var towards = _signed_area2(loop) > 0.0
         middles.closed.append(
@@ -730,7 +707,13 @@ def _region_middles(
             )
         )
         middles.pivots.append(pivots.copy() if pivoted else List[Int]())
-    for var run in _chains(pieces.seams, rim=False):
+    var centered = pieces.seams.copy()
+    if d == 0.0:
+        # The middle is the line itself. Inside its edge (`d` above 0) there
+        # is nothing to follow.
+        for line in pieces.bare:
+            centered.append(line)
+    for var run in _chains(centered, rim=False):
         if len(run) > 3 and run[0] == run[len(run) - 1]:
             _ = run.pop()
             middles.closed.append(run^)
@@ -756,45 +739,6 @@ def _reaching(
     return middles^
 
 
-def _flat_outline(loop: List[Point]) -> Optional[List[Point]]:
-    """The closed loop through `loop` cut where it runs back along itself, if
-    it has no inside at all: every piece of it has the outside on both sides.
-    None if it has an inside.
-
-    Rounding can keep the points of a flat loop a little off one line. Its
-    pieces still run there and back between the very same points, so the cut
-    loop turns straight back at its ends, where `_inset` takes it round."""
-    var largest = 0.0
-    var length = 0.0
-    for i in range(len(loop)):
-        var p = loop[i]
-        largest = max(largest, max(abs(p.x), abs(p.y)))
-        length += p.distance(loop[(i + 1) % len(loop)])
-    # An area well beyond what edges that only just touch could leave between
-    # them is an inside, which is quick to see.
-    if abs(_signed_area2(loop)) > 8.0 * _TOUCHING * largest * length:
-        return None
-    var pieces = _pieces(_Rings([loop.copy()], even_odd=False))
-    if len(pieces.rim) > 0 or len(pieces.seams) > 0:
-        return None
-    if len(pieces.bare) == 0:
-        # Every point is the same one.
-        return loop.copy()
-    var outline = [piece.start for piece in pieces.bare]
-    return outline^
-
-
-def _midpoint(loop: List[Point]) -> Point:
-    """The middle of the loop's first edge with any length, or its first
-    point if none has."""
-    for i in range(len(loop)):
-        var a = loop[i]
-        var b = loop[(i + 1) % len(loop)]
-        if a != b:
-            return a + (b - a) * 0.5
-    return loop[0]
-
-
 def _uncut(region: _Rings, pieces: _Pieces) -> Bool:
     """Whether `_pieces` cut no edge of `region`: every piece of the rim is
     a whole edge, in the edges' order, and there are no seams."""
@@ -817,15 +761,18 @@ def _uncut(region: _Rings, pieces: _Pieces) -> Bool:
 
 def _chains(pieces: List[Line], *, rim: Bool) -> List[List[Point]]:
     """`pieces` joined end to start into runs of points, leaving out a piece
-    that repeats another. Each run begins at the first piece not yet in one,
-    and ends where no piece goes on, or back at its start. Where several
+    that repeats another, or off the rim, one that runs back along another:
+    dashes there and back along one line would fill each other's gaps. Each
+    run begins at the first piece not yet in one, and ends where no piece
+    goes on, or back at its start. Where several
     pieces leave a point, a `rim` run, whose pieces have the inside on their
     left, turns furthest left, so it follows the edge of one stretch of
     inside, as the band does; a seam goes on as straight as it can."""
     # The pieces leaving each point, as lists threaded through `next`:
     # `first[key]` is the last piece added with its start under that key.
     # A piece that repeats another, as where two loops share an edge, is
-    # marked used from the start: the band is the same along both.
+    # marked used from the start: the band is the same along both. So it is
+    # along a seam that runs back along another.
     var first = Dict[Int, Int]()
     var next = List[Int](capacity=len(pieces))
     var used = List[Bool](length=len(pieces), fill=False)
@@ -838,6 +785,16 @@ def _chains(pieces: List[Line], *, rim: Bool) -> List[List[Point]]:
                 used[i] = True
                 break
             j = next[j]
+        if not rim:
+            j = first.get(_point_key(pieces[i].end)).or_else(-1)
+            while j >= 0:
+                if (
+                    pieces[j].start == pieces[i].end
+                    and pieces[j].end == pieces[i].start
+                ):
+                    used[i] = True
+                    break
+                j = next[j]
         next.append(head)
         first[key] = i
     var chains = List[List[Point]]()

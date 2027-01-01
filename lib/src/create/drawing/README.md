@@ -580,7 +580,9 @@ circle of its radius is drawn), via `rounded_sector_command`, which keeps the se
 A `PolygonPayload` (`vertices`, a `grow`, and `loop_ends` and `even_odd` for a region of several
 loops and its fill rule) is tiled at replay by `polygon_quads` into the same kind of shared convex
 device quads as a sector, in local space and mapped per corner. A dashed stroke dashes each loop on
-its own, a hole's middle moved away from the hole.
+its own, a hole's middle moved away from the hole. A line with nothing inside on either side, such
+as a flat polygon or a spike, is dashed along both sides, or once along the line itself when the
+stroke is centred on it, where dashes there and back would fill each other's gaps.
 
 **The sweep.** The polygon is cut into **horizontal slabs**: every y where an edge ends or two edges
 cross, so within a slab no edges cross, the edges sort by x, and a walk from the left keeps a
