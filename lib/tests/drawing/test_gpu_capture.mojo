@@ -1,9 +1,8 @@
 # Coverage the CPU-vs-GPU parity test and the GPU batching tests are both
-# blind to: `save_screenshot`'s and `save_image`'s CPU-replay-under-both-
-# backends contract,
-# is what lets a GPU frame be captured at a resolution the window never had,
-# with the autoclear off starting from the frame target read back. Skips with no GPU device, same as the
-# other GPU tests.
+# blind to: `save_screenshot` and `save_image` replay on the CPU under both
+# backends, which lets a GPU frame be captured at a resolution the window never
+# had. With the autoclear off they start from the frame target, read back.
+# Skips with no GPU device, same as the other GPU tests.
 
 from std.os import remove
 

@@ -827,8 +827,11 @@ the whole target.
   `record_clear`) is unchanged, and resets at present. `color_at` and a full-screen scale-1
   `snapshot` share it.
 - `seeded` (autoclear off): the read starts from the window's last frame, which the loop lends
-  (`_window_frame`, see [Captures](#captures)), sampled through `_seed`, nearest pixel. A frame that
-  reads nothing pays nothing for it, on either backend.
+  (`_window_frame`, see [Captures](#captures)), sampled through `_seed`, nearest pixel. That frame
+  has the letterbox bars painted in, and their edges are rounded to whole pixels, so
+  `_seed_from_window` keeps the samples to the pixels inside them (`Viewport.content`, which the
+  bars are drawn from too). Only a screenshot, which has the bars, samples them. A frame that reads
+  nothing pays nothing for it, on either backend.
 
 **Offscreen canvas.** `Canvas(width, height, …)` builds its own CPU `Backend` with `target`, a
 `MemorySurface` of `width*scale` × `height*scale`, set; `_offscreen()` is whether it is. It never
@@ -855,7 +858,7 @@ unused for `IMAGE_KEEP_FRAMES` frames and returns their ids, which `present_gpu`
 A save is written when it is called, holding the frame drawn so far, as a read is; a recording lasts
 across frames and is captured as each frame is presented. Both replay on the CPU under **both**
 backends, since the glyph cache and the images live on `Backend`, not `GPURenderer`, so a GPU frame
-needs no readback and both backends capture the same pixels.
+needs no readback while the autoclear is on, and both backends capture the same pixels.
 - `canvas.save_image(path, scale, transparent)`: what the program drew so far: design size ×
   `scale`, no letterbox. `Backend.capture` replays the commands recorded up to the call onto a
   buffer of the capture's size (`skip_clear` when transparent), and the canvas writes it there, so a

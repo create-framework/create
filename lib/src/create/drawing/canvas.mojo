@@ -475,7 +475,7 @@ struct Canvas(Movable, _GeometryTarget):
         self._transform_stack = List[Transform]()
         self._sync_transform()
         self._state._backend[].begin_frame(
-            self._base, self._width, self._height
+            self._base, self._width, self._height, self._view.content()
         )
         # Recorded here rather than by the loop so both loops get it from one
         # place, and so a program's own `background()` can coalesce with it.
@@ -733,17 +733,12 @@ struct Canvas(Movable, _GeometryTarget):
         frame's clip rather than something the program drew, so no transform
         applies to it.
         """
-        if not self._view.scaled() or self._view.autoscale == Autoscale.EXTEND:
+        if not self._view.has_bars():
             return None
-        var cx0 = Float64(Int(self._view.offset_x))
-        var cy0 = Float64(Int(self._view.offset_y))
-        var cx1 = Float64(
-            Int(self._view.offset_x + self._width * self._scale + 0.5)
+        var (x0, y0, x1, y1) = self._view.content()
+        return letterbox_command(
+            color, Float64(x0), Float64(y0), Float64(x1), Float64(y1)
         )
-        var cy1 = Float64(
-            Int(self._view.offset_y + self._height * self._scale + 0.5)
-        )
-        return letterbox_command(color, cx0, cy0, cx1, cy1)
 
     # `_uniform`, `_pixel_scale`, `_device_bounds`, and `_stroke_thickness_px`
     # are properties of a matrix, not of a frame, and only the replay needs

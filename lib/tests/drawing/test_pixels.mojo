@@ -6,6 +6,7 @@ drive a `Canvas` directly so they can read in the middle of a frame and
 present it after.
 """
 
+from std.os import remove
 from std.testing import TestSuite, assert_equal, assert_false
 
 from create import *
@@ -147,6 +148,39 @@ def test_with_the_autoclear_off_reads_start_from_the_last_frame() raises -> (
     canvas = _present(app, canvas^, mem)
     assert_equal(canvas.snapshot().pixel(100, 50), Color.BLUE)
     _ = mem^  # lent by address only: kept alive past the reads
+
+
+struct ReadsToTheEdge(Program):
+    """With the autoclear off, red in frame 1 under blue letterbox bars. Frame
+    2 draws nothing and reads the screen, which is red to its edges."""
+
+    var _unused: Int
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        canvas.disable_autoclear()
+        app.window.set_letterbox_color(Color.BLUE)
+        self._unused = 0
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        if app.time.frame_count() == 1:
+            canvas.background(Color.RED)
+            return
+        var path = "/tmp/mojo_create_test_pixels_edge.png"
+        canvas.save_image(path)
+        var saved = Image.load(path)
+        remove(path)
+        var shot = canvas.snapshot()
+        for y in range(shot.height()):
+            for x in range(shot.width()):
+                assert_equal(shot.pixel(x, y), Color.RED, "a snapshot")
+                assert_equal(saved.pixel(x, y), Color.RED, "a save")
+
+
+def test_a_read_takes_nothing_from_the_letterbox() raises -> None:
+    # The screen ends 0.28 of a pixel into a row, or a column, that the bar
+    # covers, and the last row of a read at design size lands in it.
+    _ = run_headless[ReadsToTheEdge](128, 72, 2, window_size=(65, 48))
+    _ = run_headless[ReadsToTheEdge](72, 128, 2, window_size=(48, 65))
 
 
 def test_with_the_autoclear_on_reads_start_clear() raises -> None:
