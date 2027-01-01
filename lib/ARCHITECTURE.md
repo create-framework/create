@@ -19,7 +19,7 @@ internals](#package-internals).
 | `drawing` | `lib/src/create/drawing/` | Turning what a program draws into pixels: `Canvas`, `Style`, `Camera`, `Gradient`, `Pattern`, `Drawing` (SVG files, read with `data`'s `XML`), text layout, the command buffer, both backends (the CPU's, and the GPU's through SDL's GPU API), and the writer that turns the commands into an SVG |
 | `image` | `lib/src/create/image/` | `Image` (BMP/PNG/JPEG), its filters (`blur`, `gray`, `threshold`, …), cropping, masking, and blending, and the PNG writer that saves it and the canvas's captures, `PixelBuffer`; the `Shader` trait and the `Pixel` it shades; the Gaussian blur passes the shadows share |
 | `text` | `lib/src/create/text/` | `Font`, `FontWeight`, and the packaged Noto faces |
-| `audio` | `lib/src/create/audio/` | `Sound` (WAV/OGG/FLAC/MP3), `Audio` (the device, its audio clock, and what it plays measured), `Playback`, `Microphone`, and synthesis: `Synth`, `Oscillator`, `Envelope`, `Filter` |
+| `audio` | `lib/src/create/audio/` | `Sound` (WAV/OGG/FLAC/MP3), `Audio` (the device, its audio clock, and what it plays measured), `Playback`, `Microphone` (measured, and recorded), `SoundMeter` (what measures sound), and synthesis: `Synth`, `Oscillator`, `Filter`, `Envelope`, `note_frequency` |
 | `animation` | `lib/src/create/animation/` | The playheads: `Tween`, and `Animation` (a sprite's frames) with its `Animator` |
 | `data` | `lib/src/create/data/` | `Table`/`TableRow` (CSV/TSV), `JSON`, `XML` |
 | `files` | `lib/src/create/files/` | A program's own files: reading and saving text, folders, `save_path`, `numbered_path`, and `source_path` |

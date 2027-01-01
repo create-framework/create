@@ -22,6 +22,7 @@ from .synth import Synth
 from .envelope import Envelope, _check_time
 from .filter import Filter
 from .oscillator import Oscillator, _check_frequency
+from .sound_meter import SoundMeter
 
 comptime _Layout = def() thin abi("C") -> Int
 """`create_audio_layout`: the library's
@@ -83,10 +84,10 @@ struct _Slot(Movable):
         self.analyser = None
 
 
-struct Audio(Movable):
+struct Audio(Movable, SoundMeter):
     """Program-owned playback device. Construct once, hold as a Program field,
     call `play` from `update`. Where no audio device can be opened, it plays
-    silently rather than raising.
+    silently rather than raising, and `is_connected` is false.
 
     It needs nothing each frame: every playback is fed on SDL's audio thread,
     as the device asks, and a one-shot playback reads as stale once it has
@@ -101,6 +102,8 @@ struct Audio(Movable):
     # The one logical device every playback's stream is bound to, so SDL mixes
     # them; a playback is a cheap stream, not a device of its own.
     var _device: UInt32
+    var _connected: Bool
+    """Whether the device is a real one, not the silent stand-in."""
     var _slots: List[_Slot]
     var _volume: Float64
     var _sample_rate: Int
@@ -119,8 +122,10 @@ struct Audio(Movable):
             # Keep audio usable on a server or in a headless recording.
             try:
                 self._device = self._sdl.start()
+                self._connected = True
             except:
                 self._device = self._sdl.start_silent()
+                self._connected = False
         except e:
             raise Error("Audio: ", e)
         self._sample_rate = self._sdl.device_sample_rate(self._device)
@@ -153,6 +158,12 @@ struct Audio(Movable):
             raise Error("Audio: ", e)
         self._slots = List[_Slot]()
         self._volume = 1.0
+
+    def is_connected(self) -> Bool:
+        """Whether sound plays on a real device: false where none could be
+        opened when this `Audio` was built, so everything plays silently. Use
+        it to tell the person running the program why they hear nothing."""
+        return self._connected
 
     def volume(self) -> Float64:
         """The volume every playback plays at, `1.0` unless set."""

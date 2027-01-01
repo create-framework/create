@@ -4,7 +4,7 @@
 struct Audio
 ```
 
-Program-owned playback device. Construct once, hold as a Program field, call `play` from `update`. Where no audio device can be opened, it plays silently rather than raising.
+Program-owned playback device. Construct once, hold as a Program field, call `play` from `update`. Where no audio device can be opened, it plays silently rather than raising, and `is_connected` is false.
 
 It needs nothing each frame: every playback is fed on SDL's audio thread,
 as the device asks, and a one-shot playback reads as stale once it has
@@ -14,7 +14,7 @@ Building one raises if it can't start at all, and `play` and `loop` raise
 if they can't start a playback. No call on a playback raises: on a stale
 one it does nothing.
 
-Implements `Deinitable`, `Movable`.
+Implements `Deinitable`, `Movable`, `SoundMeter`.
 
 ## Constructors
 
@@ -24,6 +24,14 @@ def __init__(out self) raises
 ```
 
 ## Methods
+
+### `is_connected`
+
+```mojo
+def is_connected(self) -> Bool
+```
+
+Whether sound plays on a real device: false where none could be opened when this `Audio` was built, so everything plays silently. Use it to tell the person running the program why they hear nothing.
 
 ### `volume`
 

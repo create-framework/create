@@ -22,6 +22,7 @@ analysis](../../../../docs/guide/media/sound-analysis.md) pages cover using it, 
 | `_feed.mojo` | `_Feed` and `_feed`, the stream callback that feeds every playback |
 | `microphone.mojo` | `Microphone`, the recording device and what it hears measured |
 | `_tap.mojo` | `_Tap` and `_postmix`, the device's postmix callback, which counts the frames mixed and keeps the latest |
+| `sound_meter.mojo` | `SoundMeter`, the trait `Audio` and `Microphone` share for measuring |
 | `_listener.mojo` | `_Listener` and `_listen`, a microphone's recording stream's callback |
 | `_analyser.mojo`, `_fft.mojo` | `_Ring`, the latest samples a source writes, and `_Analyser`, which measures them: level and spectrum |
 | `_sdl_audio.mojo`, `_sndfile.mojo`, `_mpg123.mojo` | The SDL3, libsndfile, and libmpg123 bindings: SDL decodes WAV, libmpg123 decodes MP3, and libsndfile decodes every other format and encodes every format `Sound.save` writes |
@@ -106,6 +107,13 @@ on the same audio thread, and works out how much silence to queue first: the fra
 converted to the stream's own rate and speed. A release `at=` a time is worked out the same way, but
 again at each request, so it keeps its time through a pause or a change of speed; the frames already
 in the stream, ahead of the next one fed, are taken off.
+
+## Recording
+
+A `Microphone`'s recording is an SDL audio stream bound to no device, which only holds what it is
+given. `_listen` puts each chunk it takes into it, as well as into the ring, and SDL grows it, so
+the callback allocates nothing of its own and a recording has no set length. `stop_recording` takes
+the stream out of the listener, under the lock, and reads it all back as 16-bit samples.
 
 ## Measuring sound
 

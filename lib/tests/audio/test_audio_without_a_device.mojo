@@ -3,12 +3,13 @@
 
 from std.os import setenv
 from std.time import sleep
-from std.testing import TestSuite, assert_true
+from std.testing import TestSuite, assert_false, assert_true
 from create.audio import Audio, Sound
 
 
 def test_audio_plays_silently_where_no_device_opens() raises -> None:
     var audio = Audio()
+    assert_false(audio.is_connected())
     var playback = audio.loop(
         Sound.from_samples(List[Float64](length=22050, fill=0.0))
     )

@@ -87,37 +87,41 @@ struct Visualiser(Program):
             self.step += 1
 
         # Measure what is heard: everything playing, or the microphone.
-        var level: Float64
-        var bands: List[Float64]
+        var source: String
         if self.listening:
-            level = self.microphone.value().level()
-            bands = self.microphone.value().spectrum(bands=BAND_COUNT)
+            draw_sound(canvas, self.microphone.value())
+            source = "the microphone"
+            if not self.microphone.value().is_connected():
+                source = "no microphone (none was found)"
         else:
-            level = self.audio.level()
-            bands = self.audio.spectrum(bands=BAND_COUNT)
-
-        canvas.fill(PULSE)
-        canvas.circle(
-            (0, canvas.height() / 6), SMALLEST_RADIUS + level * GROWTH
-        )
-
-        # The bars, the lowest pitches on the left, each standing on the
-        # bottom edge.
-        var width = canvas.width() / Float64(BAND_COUNT)
-        var tallest = canvas.height() / 2
-        canvas.fill(BARS)
-        for i in range(BAND_COUNT):
-            var height = bands[i] * tallest
-            var x = canvas.left() + width * (Float64(i) + 0.5)
-            canvas.rectangle(
-                (x, canvas.bottom() + height / 2), width - BAR_GAP, height
-            )
+            draw_sound(canvas, self.audio)
+            source = "the loop"
 
         canvas.fill(HINT)
-        var source = "the microphone" if self.listening else "the loop"
         canvas.text(
             String("Measuring ", source, ": M switches"),
             (0, canvas.top() - 30),
+        )
+
+
+def draw_sound[M: SoundMeter](mut canvas: Canvas, mut meter: M):
+    """Draw how loud `meter`'s sound is, and how strong each pitch in it."""
+    canvas.fill(PULSE)
+    canvas.circle(
+        (0, canvas.height() / 6), SMALLEST_RADIUS + meter.level() * GROWTH
+    )
+
+    # The bars, the lowest pitches on the left, each standing on the bottom
+    # edge.
+    var bands = meter.spectrum(bands=BAND_COUNT)
+    var width = canvas.width() / Float64(BAND_COUNT)
+    var tallest = canvas.height() / 2
+    canvas.fill(BARS)
+    for i in range(BAND_COUNT):
+        var height = bands[i] * tallest
+        var x = canvas.left() + width * (Float64(i) + 0.5)
+        canvas.rectangle(
+            (x, canvas.bottom() + height / 2), width - BAR_GAP, height
         )
 
 

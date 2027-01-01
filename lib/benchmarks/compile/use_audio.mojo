@@ -57,6 +57,8 @@ def exercise() raises:
         microphone.set_smoothing(0.2)
         print(microphone.level(), microphone.spectrum()[0])
         print(microphone.smoothing())
+        microphone.start_recording()
+        print(microphone.stop_recording().duration())
         audio.release(note)
         audio.stop(once, fade=0.5)
         audio.stop_all()

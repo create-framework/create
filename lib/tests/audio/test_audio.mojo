@@ -13,9 +13,11 @@ from std.time import sleep
 from create._library import load_library
 from create.audio import (
     Audio,
+    Microphone,
     Oscillator,
     Playback,
     Sound,
+    SoundMeter,
 )
 from create.audio._sdl_audio import SDL_INIT_AUDIO
 from create.audio._tap import _Tap, _postmix
@@ -757,6 +759,22 @@ def test_a_sound_released_at_a_time_ends_then() raises -> None:
     audio.release(playback, at=audio.time() + 0.2)
     assert_true(audio.is_playing(playback))
     assert_true(_wait_until_stale(audio, playback))
+
+
+def test_audio_is_connected_to_the_driver_asked_for() raises -> None:
+    assert_true(Audio().is_connected())
+
+
+def _meter_level[M: SoundMeter](mut meter: M) -> Float64:
+    meter.set_smoothing(0)
+    return meter.level() + meter.spectrum(bands=4)[0] + meter.smoothing()
+
+
+def test_audio_and_a_microphone_are_measured_alike() raises -> None:
+    var audio = Audio()
+    var microphone = Microphone()
+    assert_equal(_meter_level(audio), 0.0)
+    assert_equal(_meter_level(microphone), 0.0)
 
 
 def test_volume_reads_back_its_default_and_what_was_set() raises -> None:

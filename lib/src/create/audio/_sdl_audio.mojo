@@ -325,6 +325,43 @@ struct SDLAudio:
             )
         return stream
 
+    def create_recording(self, sample_rate: Int32) raises -> Int:
+        """A stream to keep a recording in, bound to no device: it takes mono
+        `Float32` and gives back 16-bit samples, at the same rate."""
+        var source = List[Int32](length=3, fill=1)
+        source[0] = SDL_AUDIO_F32
+        source[2] = sample_rate
+        var target = source.copy()
+        target[0] = SDL_AUDIO_S16
+        var stream = self.lib.call["SDL_CreateAudioStream", Int](
+            source.unsafe_ptr(), target.unsafe_ptr()
+        )
+        if stream == 0:
+            raise Error("cannot create a recording (", self.get_error(), ")")
+        return stream
+
+    def take_samples(self, stream: Int) -> List[Int16]:
+        """Every 16-bit sample `stream` holds, taken out of it."""
+        _ = self.lib.call["SDL_FlushAudioStream", Bool](stream)
+        var samples = List[Int16]()
+        while True:
+            # SDL counts in an `Int32`, so a very long recording comes in parts.
+            var bytes = Int(
+                self.lib.call["SDL_GetAudioStreamAvailable", Int32](stream)
+            )
+            if bytes <= 1:
+                return samples^
+            var part = List[Int16](length=bytes // 2, fill=0)
+            var taken = Int(
+                self.lib.call["SDL_GetAudioStreamData", Int32](
+                    stream, part.unsafe_ptr(), Int32(len(part) * 2)
+                )
+            )
+            if taken <= 0:
+                return samples^
+            part.shrink(taken // 2)
+            samples.extend(part^)
+
     def resume_stream_device(self, stream: Int) raises:
         if not self.lib.call["SDL_ResumeAudioStreamDevice", Bool](stream):
             raise Error(
