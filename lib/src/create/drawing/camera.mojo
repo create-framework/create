@@ -89,7 +89,7 @@ struct Camera(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         """Move towards `target` for `delta` seconds, smoothly: the camera
         closes half the gap every `half_life` seconds, so it catches up fast
         when far behind and gently as it closes in, at the same pace at any
-        frame rate. Call it once a frame, with `app.time.delta`; called twice,
+        frame rate. Call it once a frame, with `app.time.delta()`; called twice,
         it moves twice as far.
 
         A `half_life` that is not more than 0, or a negative `delta`, stops
@@ -97,7 +97,7 @@ struct Camera(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
         ```mojo
         # In `update`:
-        canvas.camera.follow(self.player.position, app.time.delta)
+        canvas.camera.follow(self.player.position, app.time.delta())
         ```
         """
         _check_follow(Float64(delta), Float64(half_life), call_location())
@@ -122,7 +122,7 @@ struct Camera(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         # In `update`:
         canvas.camera.follow(
             self.player.position,
-            app.time.delta,
+            app.time.delta(),
             dead_zone=Rectangle((0, 0), 200, 120),
         )
         ```
@@ -154,7 +154,7 @@ struct Camera(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
         ```mojo
         # In `update`:
-        canvas.camera.follow(self.player.position, app.time.delta)
+        canvas.camera.follow(self.player.position, app.time.delta())
         canvas.camera.keep_inside(self.level, canvas.bounds())
         ```
         """

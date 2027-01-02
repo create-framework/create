@@ -1582,7 +1582,7 @@ struct UI(Drawable, Movable):
             # switched on again, the pointer rests a moment before one shows
             self._tip_node = None
             return
-        var now = app.time.real_elapsed
+        var now = app.time.real_elapsed()
         var pointed = self._tooltip_of(under)
         var same = Bool(pointed) == Bool(self._tip_node) and (
             not pointed or pointed.value() == self._tip_node.value()

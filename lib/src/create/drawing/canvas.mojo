@@ -1188,7 +1188,7 @@ struct Canvas(Movable, _GeometryTarget):
 
         ```mojo
         # In `update`:
-        canvas.fill(Ripple(Float32(app.time.elapsed), (0, 0)))
+        canvas.fill(Ripple(Float32(app.time.elapsed()), (0, 0)))
         canvas.circle((0, 0), 120)
         ```
         """
@@ -1458,7 +1458,7 @@ struct Canvas(Movable, _GeometryTarget):
         ```mojo
         # In `update`, after drawing the scene:
         var mouse = Point32(app.input.mouse_position)
-        canvas.filter(Ripple(Float32(app.time.elapsed), mouse))
+        canvas.filter(Ripple(Float32(app.time.elapsed()), mouse))
         ```
         """
         self._state._backend[].buffer.record(

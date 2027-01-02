@@ -129,7 +129,7 @@ def _pad_push(
     halfway. A push comes once when a direction is pressed, and again every
     `_REPEAT_INTERVAL` once it has been held for `_REPEAT_DELAY`, by the
     real clock, so a paused game's menu repeats too."""
-    var now = app.time.real_elapsed
+    var now = app.time.real_elapsed()
     var up = _pad(app, player, Action.UI_UP)
     var down = _pad(app, player, Action.UI_DOWN)
     var left = _pad(app, player, Action.UI_LEFT)

@@ -67,7 +67,7 @@ struct Pictures(Program):
         var alignment = alignments[self.tabs.selected]
 
         # The boxes swing from wide to tall and back, all together.
-        var t = 0.5 + 0.5 * sin(app.time.elapsed * SWING_SPEED)
+        var t = 0.5 + 0.5 * sin(app.time.elapsed() * SWING_SPEED)
         var width = lerp(LONG_SIDE, SHORT_SIDE, t)
         var height = lerp(SHORT_SIDE, LONG_SIDE, t)
 

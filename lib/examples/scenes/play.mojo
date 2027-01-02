@@ -46,7 +46,7 @@ struct Play(Movable):
         self.dots.clear()
 
     def update(mut self, app: App, mut canvas: Canvas) raises -> Scene:
-        var delta = app.time.delta
+        var delta = app.time.delta()
         self.time_left -= delta
 
         # The paddle follows the mouse along the bottom, kept on screen.

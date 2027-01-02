@@ -44,8 +44,8 @@ These look like Processing but behave differently, and each one catches people o
   `background()` blends over a clean frame, not over the last one. Call `canvas.disable_autoclear()`
   in `__init__` to keep the previous frame's drawing. See [The
   background](../drawing/canvas.md#the-background).
-- **Time is in seconds.** Move things by `app.time.delta`, the seconds since the last frame, rather
-  than by a fixed step per frame, so they move at the same speed at any frame rate. See
+- **Time is in seconds.** Move things by `app.time.delta()`, the seconds since the last frame,
+  rather than by a fixed step per frame, so they move at the same speed at any frame rate. See
   [Time](../motion/time.md).
 - **State lives in fields.** A program is a struct; what Processing keeps in global variables is a
   field of it, given its starting value in `__init__`, which is the struct's constructor and does
@@ -68,8 +68,9 @@ These look like Processing but behave differently, and each one catches people o
 | `fullScreen()` | `run[P](..., mode=WindowMode.FULLSCREEN)` |
 | `width`, `height` | `canvas.width()`, `canvas.height()`, or the edges `canvas.left()` … `canvas.top()` |
 | `frameCount` | `app.time.frame_count()` |
+| `if (frameCount % 120 == 0)` | `if app.time.every(2):`, every two seconds at any frame rate |
 | `frameRate(30)`, `frameRate` | `app.time.set_max_frame_rate(30)`, `app.time.frame_rate()` |
-| `millis()` | `app.time.elapsed`, in seconds |
+| `millis()` | `app.time.elapsed()`, in seconds |
 | `exit()` | `app.window.close()` |
 | `cursor(CROSS)`, `noCursor()` | `app.window.set_cursor(Cursor.CROSSHAIR)`, `app.window.set_cursor(Cursor.HIDDEN)` |
 

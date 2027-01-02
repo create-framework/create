@@ -49,9 +49,9 @@ struct Polygons(Program):
         var mouse = app.input.mouse_position
 
         if app.input.is_pressed(Key.UP):
-            self.inner_ratio = min(self.inner_ratio + app.time.delta, 1)
+            self.inner_ratio = min(self.inner_ratio + app.time.delta(), 1)
         if app.input.is_pressed(Key.DOWN):
-            self.inner_ratio = max(self.inner_ratio - app.time.delta, 0.1)
+            self.inner_ratio = max(self.inner_ratio - app.time.delta(), 0.1)
 
         # Held where it was grabbed, so the pentagram doesn't jump to put
         # its middle under the cursor.
@@ -88,7 +88,7 @@ struct Polygons(Program):
 
         # Stars turning either way. Every star's first tip points up at
         # rest; `start_angle` turns it.
-        var turn = app.time.elapsed * SPIN
+        var turn = app.time.elapsed() * SPIN
         for i in range(3):
             var tips = 5 + i
             var direction = 1.0 if i % 2 == 0 else -1.0

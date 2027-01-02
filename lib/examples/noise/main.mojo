@@ -27,7 +27,7 @@ struct NoiseDemo(Program):
         canvas.disable_stroke()
 
     def update(mut self, mut app: App, mut canvas: Canvas):
-        var t = app.time.elapsed
+        var t = app.time.elapsed()
 
         # A grid of cells shaded from deep water to pale grass. Anchored to the
         # edge methods, so the field fills whatever the canvas reports.

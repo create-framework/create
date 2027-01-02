@@ -30,7 +30,7 @@ struct Sketch(Program):
         pass
 
     def update(mut self, mut app: App, mut canvas: Canvas):
-        canvas.fill(Rings(Float32(app.time.elapsed * 3)))
+        canvas.fill(Rings(Float32(app.time.elapsed() * 3)))
         canvas.circle((0, 0), 150)
 
 
@@ -61,7 +61,7 @@ number graphics cards are built for, which is where a shader [runs when it
 can](#where-a-shader-runs). In practice:
 
 - **A number field is a `Float32`.** The time so far is a `Float64`, so `Rings` is given
-  `Float32(app.time.elapsed * 3)`, which rounds it. A number written out, such as the 2 in
+  `Float32(app.time.elapsed() * 3)`, which rounds it. A number written out, such as the 2 in
   `Split(2)` below, needs nothing.
 - **Points, vectors, and colours are `Point32`s, `Vector32`s, and `Color32`s.** They do everything a
   `Point`, a `Vector`, and a `Color` do. Name the type to turn one into the other, such as

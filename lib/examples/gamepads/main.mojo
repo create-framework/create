@@ -60,7 +60,7 @@ struct Gamepads(Program):
             var speed = SPEED * (1 + app.input.gamepad_right_trigger(player=i))
             var stick = app.input.gamepad_left_stick(player=i)
             self.positions[i] = (
-                self.positions[i] + stick * speed * app.time.delta
+                self.positions[i] + stick * speed * app.time.delta()
             )
 
             if app.input.just_pressed(Gamepad.SOUTH, player=i):
@@ -88,7 +88,7 @@ struct Gamepads(Program):
             (canvas.left() + 20, canvas.top() - 30),
         )
 
-        if app.time.elapsed < self.message_until:
+        if app.time.elapsed() < self.message_until:
             canvas.text(
                 self.message, (canvas.left() + 20, canvas.bottom() + 20)
             )
@@ -99,7 +99,7 @@ struct Gamepads(Program):
 
     def say(mut self, app: App, message: String):
         self.message = message
-        self.message_until = app.time.elapsed + MESSAGE_SECONDS
+        self.message_until = app.time.elapsed() + MESSAGE_SECONDS
 
 
 def main() raises:

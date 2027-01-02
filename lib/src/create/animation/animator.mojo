@@ -1,5 +1,5 @@
 from .animation import Animation
-from create.time.clock import Clock
+from create.time.run_clock import RunClock
 
 comptime _FRAME_SLACK = 1e-6
 """A hair of a frame, so a clock landing exactly on a frame's start, give or
@@ -16,8 +16,8 @@ struct Animator(Copyable, Movable, Writable):
     Nothing ticks it: an animator remembers when it was started and works out
     its frame from the run's clock whenever it is asked, so it keeps time
     with no call each frame. The clock is the run's scaled time,
-    `app.time.elapsed`, so slowing or pausing the run's time slows or
-    stops every animator with it; an animator built with `clock=Clock.REAL`
+    `app.time.elapsed()`, so slowing or pausing the run's time slows or
+    stops every animator with it; an animator built with `clock=RunClock.REAL`
     runs on real time instead, as a pause menu's own animation must.
 
     Constructed stopped on frame 0: nothing advances until `play`, `loop`,
@@ -44,7 +44,7 @@ struct Animator(Copyable, Movable, Writable):
     """
 
     var _animation: Animation
-    var _clock: Clock
+    var _clock: RunClock
     var _started: Bool
     """Whether the playhead has started since construction or the last
     `stop`. This lets `set_animation` start a stopped animation and keep
@@ -57,7 +57,7 @@ struct Animator(Copyable, Movable, Writable):
     """Seconds into the animation where `pause` froze it."""
 
     def __init__(
-        out self, var animation: Animation, clock: Clock = Clock.SCALED
+        out self, var animation: Animation, clock: RunClock = RunClock.SCALED
     ):
         """Hold `animation`, stopped on frame 0, to play it timed by
         `clock`.
@@ -115,7 +115,7 @@ struct Animator(Copyable, Movable, Writable):
 
     def play(mut self):
         """Play once from frame 0, holding the last frame at the end."""
-        self._start = self._clock._now()
+        self._start = self._clock.now()
         self._started = True
         self._paused = False
         self._looping = False
@@ -148,10 +148,10 @@ struct Animator(Copyable, Movable, Writable):
         """Continue a paused animation without rewinding. A stopped one
         starts from frame 0; a finished `play` stays finished."""
         if self._paused:
-            self._start = self._clock._now() - self._held
+            self._start = self._clock.now() - self._held
             self._paused = False
         elif not self._started:
-            self._start = self._clock._now()
+            self._start = self._clock.now()
             self._started = True
 
     def stop(mut self):
@@ -180,7 +180,7 @@ struct Animator(Copyable, Movable, Writable):
             return 0.0
         if self._paused:
             return self._held
-        return self._clock._now() - self._start
+        return self._clock.now() - self._start
 
     def _frames_passed(self) -> Int:
         """Whole frame durations since frame 0, without wrapping."""

@@ -64,7 +64,7 @@ Moving the angle with the time makes something go round in a circle:
 
 ```mojo
 # In `update`: a moon circling the origin once every 4 seconds.
-var angle = app.time.elapsed * TAU / 4
+var angle = app.time.elapsed() * TAU / 4
 canvas.circle(Point(0, 0) + Vector.from_angle(angle, 200), 20)
 ```
 
@@ -73,7 +73,7 @@ anything that should rise and fall, such as a bobbing or pulsing motion:
 
 ```mojo
 # In `update`: a coin bobbing 10 units up and down, once a second.
-var bob = sin(app.time.elapsed * TAU) * 10
+var bob = sin(app.time.elapsed() * TAU) * 10
 canvas.image(self.coin, self.position + Vector(0, bob))
 ```
 

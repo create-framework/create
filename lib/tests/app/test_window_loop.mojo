@@ -18,6 +18,7 @@ from create.app._window_loop import (
     _reset_window,
     _apply_window_mode,
     _ShownFrame,
+    _idle_ms,
     _wait_if_idle,
 )
 from create.drawing._viewport import Viewport
@@ -466,6 +467,16 @@ def test_an_idle_loop_waits_until_the_time_asked_for() raises -> None:
     app.time._request_frame_at(0.5)
     assert_equal(_wait_if_idle(win, applied, app, False), 300_000_000)
     assert_equal(win.waits, [300])
+
+
+def test_a_frame_asked_for_far_away_waits_a_day() raises -> None:
+    # Past what SDL's 32-bit milliseconds hold, and past an `Int`'s.
+    for delay in [1e7, 1e300]:
+        var win = CountingWindow()
+        win.now = 1_000_000_000
+        var app = _on_demand()
+        app.time.request_frame(delay=delay)
+        assert_equal(_idle_ms(win, app, False), 86_400_000)
 
 
 def test_an_idle_loop_shows_how_the_build_goes() raises -> None:

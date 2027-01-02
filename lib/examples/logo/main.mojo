@@ -141,7 +141,7 @@ struct Logo(Program):
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         # Play the chaos game up to the number of points due by now.
         var previous = self.count
-        var target = Self.points_by(app.time.elapsed)
+        var target = Self.points_by(app.time.elapsed())
         if self.count < target:
             # A point on the logo's edge would stick a pixel out past it,
             # and nothing drawn later covers the outside: clip to it.
@@ -173,7 +173,7 @@ struct Logo(Program):
 
         # Hold the finished logo on screen a while, then stop recording.
         if landed:
-            self.shown += app.time.delta
+            self.shown += app.time.delta()
             if canvas.is_recording() and self.shown >= HOLD_SECONDS:
                 canvas.stop_recording()
 

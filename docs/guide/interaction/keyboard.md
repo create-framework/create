@@ -12,7 +12,7 @@ job, explained in [Typing](typing.md). What every device has in common (`is_pres
 
 ```mojo
 # In `update`: walk while an arrow is held, jump once per press of Space.
-var step = 200 * app.time.delta
+var step = 200 * app.time.delta()
 if app.input.is_pressed(Key.LEFT):
     self.position = self.position - Vector(step, 0)
 if app.input.is_pressed(Key.RIGHT):
@@ -100,7 +100,7 @@ or off, so a game can use them to move in eight directions:
 
 ```mojo
 # In `update`: walk up on the keypad's 8, and up and to the right on its 9.
-var step = 200 * app.time.delta
+var step = 200 * app.time.delta()
 if app.input.is_pressed(Key.NUMPAD_EIGHT):
     self.position = self.position + Vector(0, step)
 if app.input.is_pressed(Key.NUMPAD_NINE):

@@ -110,7 +110,7 @@ rate:
 
 ```mojo
 # In `update`, with a `player` field that has a `position`:
-canvas.camera.follow(self.player.position, app.time.delta)
+canvas.camera.follow(self.player.position, app.time.delta())
 ```
 
 How closely it follows is its `half_life`: the seconds the camera takes to close half the gap to the
@@ -125,7 +125,7 @@ inside it, and follows only once the target leaves, just far enough to bring it 
 # In `update`: the camera moves only once the player leaves a box about the centre.
 canvas.camera.follow(
     self.player.position,
-    app.time.delta,
+    app.time.delta(),
     dead_zone=Rectangle((0, 0), 300, 200),
 )
 ```
@@ -167,7 +167,7 @@ after moving the camera:
 
 ```mojo
 # In `update`, with a `level: Rectangle` field:
-canvas.camera.follow(self.player.position, app.time.delta)
+canvas.camera.follow(self.player.position, app.time.delta())
 canvas.camera.keep_inside(self.level, canvas.bounds())
 ```
 

@@ -19,14 +19,14 @@ def first_step(
     every frame starts from, and its transforms are reset before `update`,
     which starts from that style and no transform as in every later frame.
     The clock is not ticked: frame 1 runs at time
-    zero, with a `delta` of 0, and the loop starts the clock once this frame
+    zero, with a `delta()` of 0, and the loop starts the clock once this frame
     is presented, so a slow `__init__` (loading fonts, decoding audio) does not
     land in the next frame's delta.
     """
     app._count_frame()
     # The clock a recording is timed by: render never sees `App`. Real
     # time, so a GIF plays at the speed the frames were shown.
-    state._backend[].captures.clock = app.time.real_elapsed
+    state._backend[].captures.clock = app.time.real_elapsed()
     var canvas = app._new_canvas(state^)
     try:
         driver.build(app, canvas)
@@ -71,7 +71,7 @@ def step(
     know how to build; in the windowed case that is only valid after events
     have been pumped.
     """
-    state._backend[].captures.clock = app.time.real_elapsed
+    state._backend[].captures.clock = app.time.real_elapsed()
     var canvas = app._new_canvas(state^)
     var drew = _frame(program, app, canvas)
     var released = canvas^._release()

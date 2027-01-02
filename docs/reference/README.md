@@ -26,9 +26,9 @@ Maths: `Point`, `Vector`, `Transform` and `Matrix`, `Random` and `Noise`, `Numbe
 
 ## [`create.time`](time/README.md)
 
-Time: the run's frame clock and pacing (`Time`, `FrameMode`), the `Clock` a playhead keeps time by, and the wall clock (`DateTime`).
+Time: the run's frame clock and pacing (`Time`, `FrameMode`), its scaled and real clocks (`RunClock`), and the wall clock (`DateTime`).
 
-- **Types:** [`Time`](time/time.md), [`FrameMode`](time/framemode.md), [`Clock`](time/clock.md), [`DateTime`](time/datetime.md)
+- **Types:** [`Time`](time/time.md), [`FrameMode`](time/framemode.md), [`RunClock`](time/runclock.md), [`DateTime`](time/datetime.md)
 
 ## [`create.files`](files/README.md)
 

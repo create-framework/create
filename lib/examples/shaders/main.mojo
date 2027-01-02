@@ -38,7 +38,7 @@ struct Shaders(Program):
             self.crt = not self.crt
 
         # The rings move with time, so the fill is a new value every frame.
-        var rings = Rings(time=Float32(app.time.elapsed * RING_SPEED))
+        var rings = Rings(time=Float32(app.time.elapsed() * RING_SPEED))
         with canvas.style(fill=rings, stroke_enabled=False):
             canvas.circle((-SPACING, 0), TILE / 2)
 

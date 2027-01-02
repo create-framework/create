@@ -10,8 +10,8 @@ A tween is a playhead, in the same sense as `Animator`: the program
 owns one per thing being animated. Nothing ticks it: a tween remembers
 when it was started and works out its value from the run's clock
 whenever it is asked. The clock is the run's scaled time,
-`app.time.elapsed`, so slowing or pausing the run's time slows or
-stops every tween with it; a tween built with `clock=Clock.REAL` runs on
+`app.time.elapsed()`, so slowing or pausing the run's time slows or
+stops every tween with it; a tween built with `clock=RunClock.REAL` runs on
 real time instead, as a pause menu's own animation must.
 
 ```mojo
@@ -66,7 +66,7 @@ Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`
 - `start: Float64`: The value at `progress` 0.
 - `end: Float64`: The value at `progress` 1.
 - `curve: Easing`: The easing curve applied to `progress` to get `value`.
-- `clock: Clock`: The run's clock the tween keeps time by: `Clock.SCALED`, which the time scale and pause apply to, unless built with `Clock.REAL`. Change it while stopped: the run under way was timed by the other clock.
+- `clock: RunClock`: The run's clock the tween keeps time by: `RunClock.SCALED`, which the time scale and pause apply to, unless built with `RunClock.REAL`. Change it while stopped: the run under way was timed by the other clock.
 
 ## Constructors
 
@@ -78,7 +78,7 @@ def __init__(
     end: Number,
     duration: Number,
     curve: Easing = Easing.LINEAR,
-    clock: Clock = Clock.SCALED,
+    clock: RunClock = RunClock.SCALED,
     *,
     delay: Number = 0,
 )
@@ -92,7 +92,7 @@ def __init__(
     out self,
     duration: Number,
     curve: Easing = Easing.LINEAR,
-    clock: Clock = Clock.SCALED,
+    clock: RunClock = RunClock.SCALED,
     *,
     delay: Number = 0,
 )
@@ -227,8 +227,8 @@ def is_waiting(self) -> Bool
 True while a run waits out its delay: false when stopped, paused, or under way.
 
 In `FrameMode.ON_DEMAND`, ask for frames while this is true as well
-as while `is_playing()` is. Without them, a delay on `Clock.SCALED`
-stands still while the loop waits. One on `Clock.REAL` passes, but no
+as while `is_playing()` is. Without them, a delay on `RunClock.SCALED`
+stands still while the loop waits. One on `RunClock.REAL` passes, but no
 frame runs to show the tween moving.
 
 Also true, with or without a delay, for a tween started in one run

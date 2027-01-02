@@ -40,11 +40,11 @@ struct AudioDemo(Program):
         self.chimed_at = -10
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        var step = VOLUME_STEP * app.time.delta
+        var step = VOLUME_STEP * app.time.delta()
 
         if app.input.just_pressed(Key.SPACE):
             _ = self.audio.play(self.chime)
-            self.chimed_at = app.time.elapsed
+            self.chimed_at = app.time.elapsed()
 
         if app.input.just_pressed(Key.L):
             if self.ambience_playback == Playback.NONE:
@@ -75,7 +75,7 @@ struct AudioDemo(Program):
             self.audio.set_volume(clamp(self.audio.volume() - step, 0, 1))
 
         # The chime's flash, fading over half a second.
-        var since = app.time.elapsed - self.chimed_at
+        var since = app.time.elapsed() - self.chimed_at
         var flash = clamp(1 - since / 0.5, 0, 1)
         with canvas.style(
             fill=canvas.color_scheme()[TRACK].lerp(CHIME, flash),

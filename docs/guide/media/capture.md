@@ -174,8 +174,8 @@ ffmpeg -framerate 60 -i frames/frame-%04d.png -pix_fmt yuv420p video.mp4
 ```
 
 Saving a PNG every frame is slow, so the program runs slower than usual while it saves. Motion that
-moves by `app.time.delta` then moves further each frame, and the video plays faster than the program
-looked.
+moves by `app.time.delta()` then moves further each frame, and the video plays faster than the
+program looked.
 
 ## Recording
 

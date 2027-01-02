@@ -945,7 +945,7 @@ needs no readback while the autoclear is on, and both backends capture the same 
     the GIF: `lib/tests/drawing/test_gif.mojo` checks the first against dithering a pixel at a time.
   - The recording keeps the capture's own base matrix and composes it with each frame's
     `screen_inv`, so a resize mid-recording is undone like any frame's.
-  - **Timing:** `first_step` and `step` set `Captures.clock` from `app.time.elapsed`, since render
+  - **Timing:** `first_step` and `step` set `Captures.clock` from `app.time.elapsed()`, since render
     never sees `App`. The clock is cut into `1/fps` slots from the first present, and a frame is
     captured in each slot it enters. A captured frame waits in `pending` until the next one says how
     many slots it covered, since a GIF frame's delay precedes its pixels. Delays are differences of

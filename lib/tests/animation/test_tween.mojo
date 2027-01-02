@@ -7,7 +7,7 @@ from std.testing import (
 )
 from create.math.easing import Easing
 from create.animation.tween import Tween
-from create.time.clock import Clock
+from create.time.run_clock import RunClock
 from create.time._run_clock import _scaled_now, _real_now, _set_run_clock
 
 
@@ -468,8 +468,8 @@ def test_tween_holds_while_the_run_time_is_paused() raises -> None:
 
 
 def test_tween_on_real_time_runs_through_a_pause() raises -> None:
-    var t = Tween(0.0, 100.0, 1.0, clock=Clock.REAL)
-    assert_equal(t.clock, Clock.REAL)
+    var t = Tween(0.0, 100.0, 1.0, clock=RunClock.REAL)
+    assert_equal(t.clock, RunClock.REAL)
     t.play()
     _advance(0.2)
     _advance_real_only(0.5)
@@ -477,8 +477,8 @@ def test_tween_on_real_time_runs_through_a_pause() raises -> None:
 
 
 def test_tween_duration_only_takes_a_clock() raises -> None:
-    var t = Tween(1.0, Easing.OUT_CUBIC, Clock.REAL)
-    assert_equal(t.clock, Clock.REAL)
+    var t = Tween(1.0, Easing.OUT_CUBIC, RunClock.REAL)
+    assert_equal(t.clock, RunClock.REAL)
 
 
 # --- write_to -----------------------------------------------------------------
@@ -491,7 +491,7 @@ def test_tween_writes_its_public_state() raises -> None:
         String(t),
         (
             "Tween(value=0.0, progress=0.0, start=0.0, end=10.0, duration=2.0,"
-            " delay=0.0, curve=Easing.OUT_CUBIC, clock=Clock.SCALED,"
+            " delay=0.0, curve=Easing.OUT_CUBIC, clock=RunClock.SCALED,"
             " started=True, waiting=False, playing=True, paused=False,"
             " finished=False)"
         ),

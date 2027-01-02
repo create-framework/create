@@ -89,7 +89,7 @@ An odd number of lengths or more than four pairs stops the program.
 def with(self, *, offset: OptionalNumber = None) -> Self
 ```
 
-This pattern starting `offset` world units into itself, for marching dashes: `dash.with(offset=app.time.elapsed * 20)`. Left out, the offset is kept.
+This pattern starting `offset` world units into itself, for marching dashes: `dash.with(offset=app.time.elapsed() * 20)`. Left out, the offset is kept.
 
 ### `offset`
 

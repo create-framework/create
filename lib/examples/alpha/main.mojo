@@ -38,7 +38,7 @@ struct Alpha(Program):
 
         # One value fades fill, stroke, text, and image alike. Each shape
         # still composites once, so the stroke never shows through the fill.
-        var opacity = 0.5 + 0.5 * sin(app.time.elapsed * 1.5)
+        var opacity = 0.5 + 0.5 * sin(app.time.elapsed() * 1.5)
 
         with canvas.style(opacity=opacity):
             with canvas.style(

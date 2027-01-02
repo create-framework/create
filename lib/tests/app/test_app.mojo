@@ -23,7 +23,7 @@ def test_advancing_a_frame_counts_it_and_ticks_the_clock() raises -> None:
     app.time._start(1_000_000_000)
     app._advance_frame(1_016_000_000)
     assert_equal(app.time.frame_count(), 1)
-    assert_almost_equal(app.time.delta, 0.016)
+    assert_almost_equal(app.time.delta(), 0.016)
     app._advance_frame(1_048_000_000)
     assert_equal(app.time.frame_count(), 2)
 
@@ -50,8 +50,8 @@ def test_time_scale_scales_the_next_tick_and_the_run_clock() raises -> None:
     app.time.set_scale(0.5)
     assert_equal(app.time.scale(), 0.5)
     app._advance_frame(80_000_000)
-    assert_almost_equal(app.time.delta, 0.04)
-    assert_almost_equal(app.time.real_delta, 0.08)
+    assert_almost_equal(app.time.delta(), 0.04)
+    assert_almost_equal(app.time.real_delta(), 0.08)
     assert_almost_equal(_scaled_now(), 0.04)
     assert_almost_equal(_real_now(), 0.08)
 

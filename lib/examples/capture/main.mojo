@@ -56,7 +56,7 @@ struct Capture(Program):
         self.recording = False
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        self.angle += TURN_SPEED * app.time.delta
+        self.angle += TURN_SPEED * app.time.delta()
 
         var transparent = app.input.is_pressed(Key.SHIFT)
 

@@ -60,7 +60,7 @@ struct Blending(Program):
         # Three overlapping circles, turning slowly while the cluster swings
         # from the black bar to the white one. Only these render under the
         # mode: the guard puts everything after it back to NORMAL.
-        var t = app.time.elapsed
+        var t = app.time.elapsed()
         var center_x = 0.55 * canvas.right() * sin(t * 0.5)
 
         # The primaries a quarter of the way to white: with every channel at

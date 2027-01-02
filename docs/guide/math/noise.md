@@ -31,7 +31,7 @@ struct Hills(Program):
         canvas.fill(Color.WHITE)
         for star in self.stars:
             canvas.circle(star, 2)
-        var scroll = app.time.elapsed * 100
+        var scroll = app.time.elapsed() * 100
         canvas.stroke(Color(60, 140, 80), 6)
         var x = canvas.left()
         while x < canvas.right():
@@ -81,7 +81,7 @@ the units you pass to `at`. `Noise(feature_size=120)` makes hills about 120 unit
 feature size gives broad, gentle shapes; a smaller one, busy, tightly packed ones.
 
 `feature_size` stretches only positions, not time. To make `at(position, time)` change faster or
-more slowly, scale the time you pass in: `noise.at(position, app.time.elapsed * 0.3)` changes at
+more slowly, scale the time you pass in: `noise.at(position, app.time.elapsed() * 0.3)` changes at
 less than a third of the speed.
 
 **Detail.** Noise is built in layers, called **octaves**: a broad first layer for the overall shape,

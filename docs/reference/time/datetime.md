@@ -99,9 +99,61 @@ def with(
 This date and time with the fields named changed, and the rest kept.
 
 `now.with(hour=0, minute=0, second=0, millisecond=0)` is the
-midnight that started today, and `now.with(year=now.year + 1)` the
-same moment a year on. The fields are kept as given, as the
-constructor keeps them.
+midnight that started today. The fields are kept as given, as the
+constructor keeps them, so a new month or year can leave a day it
+doesn't have, such as 29 February in 2027. To move a date, use
+`add`, which always gives a real one.
+
+### `add`
+
+```mojo
+def add(
+    self,
+    *,
+    years: Int = Int(0),
+    months: Int = Int(0),
+    days: Int = Int(0),
+    hours: Number = 0,
+    minutes: Number = 0,
+    seconds: Number = 0,
+) -> Self
+```
+
+The date and time this much later, or earlier for amounts below 0.
+
+```mojo
+# In `update`:
+var now = DateTime.now()
+var tomorrow = now.add(days=1)
+var last_month = now.add(months=-1)
+var alarm = now.add(hours=1.5)
+```
+
+The years and months are added first, then the days, then the rest.
+
+- **Years, months, and days move the date** and keep the time of day.
+  A day the new month doesn't have becomes its last: a month after
+  31 January is 28 February, or 29 February in a leap year.
+- **Hours, minutes, and seconds are time that passes,** to the
+  millisecond, and can be fractions. They carry into the date, and
+  count the hour that is skipped or repeated on a night the clocks
+  change, so `hours=24` can give another time of day than `days=1`.
+
+A field outside its range, an amount that isn't finite, or a result
+too far from 1970 for the system's calendar stops the program.
+
+### `days_until`
+
+```mojo
+def days_until(self, other: Self) -> Int
+```
+
+How many days after this date `other` is: 0 on the same date, 1 when `other` is tomorrow, and below 0 when it is in the past.
+
+It counts dates, whatever the times of day, so late on 31 December
+is 1 day until 1 January. For the time between two moments, subtract
+their `timestamp()`s. A month that isn't from 1 to 12, or a day the
+month doesn't have, in either date stops the program.
 
 ### `timestamp`
 
@@ -114,7 +166,7 @@ This local date and time as Unix time: the seconds since the start of 1970 in UT
 It is one number that sorts and subtracts as the moments do, so it
 is what to keep in a save file: `DateTime.from_timestamp` reads it
 back. `target.timestamp() - now.timestamp()` is the seconds left
-until `target`, for a countdown. On the night the clocks change, a
+until `target`, for a countdown; `days_until` counts the days. On the night the clocks change, a
 time the clocks skip is taken as the time an hour later, and a time
 they repeat as either of the two. A field outside its range, or a
 year too far from 1970 for the system's calendar, stops the program.
@@ -215,10 +267,10 @@ stops the program.
 
 ```mojo
 @staticmethod
-def month_names(short: Bool = False) -> List[String]
+def month_names(*, short: Bool = False) -> List[String]
 ```
 
-The months' names in English, from January to December, or from Jan to Dec when `short`.
+The months' names in English, from January to December, or from Jan to Dec with `short=True`.
 
 `DateTime.month_names()[now.month - 1]` is this month's name, and
 `Dropdown(DateTime.month_names(), rect)` lets the player pick one.
@@ -227,10 +279,10 @@ The months' names in English, from January to December, or from Jan to Dec when 
 
 ```mojo
 @staticmethod
-def weekday_names(short: Bool = False) -> List[String]
+def weekday_names(*, short: Bool = False) -> List[String]
 ```
 
-The weekdays' names in English, from Sunday to Saturday, or from Sun to Sat when `short`.
+The weekdays' names in English, from Sunday to Saturday, or from Sun to Sat with `short=True`.
 
 They start on Sunday, as `weekday()` counts, so
 `DateTime.weekday_names()[now.weekday()]` is today's name. A

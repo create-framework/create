@@ -99,7 +99,7 @@ struct Typing(Program):
 
         # The test ends the moment the field matches the phrase.
         if not finished and self.field.text() == self.phrases[self.phrase]:
-            self.result = self.score(len(target), app.time.real_elapsed)
+            self.result = self.score(len(target), app.time.real_elapsed())
             finished = True
 
         # Drawn after the field, so the letters sit over the selection's
@@ -133,7 +133,7 @@ struct Typing(Program):
             return
 
         if not self.field.text():
-            self.started_at = app.time.real_elapsed
+            self.started_at = app.time.real_elapsed()
             self.keystrokes = 0
             self.mistakes = 0
 

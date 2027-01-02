@@ -93,7 +93,7 @@ struct Shadows(Program):
         self.ui[self.follows_transform].checked = False
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
-        self.angle += TURN_SPEED * app.time.delta
+        self.angle += TURN_SPEED * app.time.delta()
 
         # The panel takes the left quarter of the screen, and the tiles the
         # rest.

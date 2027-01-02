@@ -269,7 +269,7 @@ def test_the_caret_blinks_while_the_game_is_paused() raises -> None:
     # The game's clock stands still; only the real one moves on.
     for time in [0.0, 0.6, 1.1, 1.6]:
         next_frame(app)
-        app.time.real_elapsed = time
+        app.time._real_elapsed = time
         field.update(app, canvas)
         shown.append(field._caret_shown)
     assert_true(shown[0])  # steady at first
@@ -286,7 +286,7 @@ def test_a_focused_field_asks_for_a_frame_when_the_caret_turns() raises -> None:
     var wanted = List[Float64]()
     for time in [0.0, 0.6, 1.1, 1.6]:
         next_frame(app)
-        app.time.real_elapsed = time
+        app.time._real_elapsed = time
         field.update(app, canvas)
         wanted.append(app.time._frame_wanted_at.value())
     # steady for a second, then turning every half second

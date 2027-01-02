@@ -421,19 +421,19 @@ def test_a_held_dpad_moves_focus_again_after_a_while() raises -> None:
     assert_equal(panel.focused(), 0)  # from nothing: the first
     for time in [0.2, 0.39]:
         next_frame(panel.app)
-        panel.app.time.real_elapsed = time
+        panel.app.time._real_elapsed = time
         _ = panel.frame()
         assert_equal(panel.focused(), 0)  # held, not yet repeating
     next_frame(panel.app)
-    panel.app.time.real_elapsed = 0.41
+    panel.app.time._real_elapsed = 0.41
     _ = panel.frame()
     assert_equal(panel.focused(), 3)
     next_frame(panel.app)
-    panel.app.time.real_elapsed = 0.45
+    panel.app.time._real_elapsed = 0.45
     _ = panel.frame()
     assert_equal(panel.focused(), 3)
     next_frame(panel.app)
-    panel.app.time.real_elapsed = 0.52
+    panel.app.time._real_elapsed = 0.52
     _ = panel.frame()
     assert_equal(panel.focused(), 4)
 
@@ -443,12 +443,12 @@ def test_a_held_dpad_asks_for_a_frame_when_it_repeats() raises -> None:
     _ = panel.frame()
     assert_false(Bool(panel.app.time._frame_wanted_at))  # nothing held
     next_frame(panel.app)
-    panel.app.time.real_elapsed = 1.0
+    panel.app.time._real_elapsed = 1.0
     panel.app.input._gamepads._button_down(1, Gamepad.DPAD_DOWN)
     _ = panel.frame()
     assert_almost_equal(panel.app.time._frame_wanted_at.value(), 1.4)
     next_frame(panel.app)
-    panel.app.time.real_elapsed = 1.41
+    panel.app.time._real_elapsed = 1.41
     _ = panel.frame()
     assert_almost_equal(panel.app.time._frame_wanted_at.value(), 1.51)
     next_frame(panel.app)

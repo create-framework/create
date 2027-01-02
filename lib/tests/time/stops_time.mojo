@@ -43,3 +43,25 @@ def main() raises:
         _ = DateTime(2026, 1, 1, 0, 0, -1, 0).time_of_day()
     elif which == "time-of-day-millisecond":
         _ = DateTime(2026, 1, 1, 0, 0, 0, 1000).time_of_day()
+    elif which == "request-frame-negative":
+        var time = Time()
+        time.request_frame(delay=-1)
+    elif which == "request-frame-infinite":
+        var time = Time()
+        time.request_frame(delay=Float64(1.0) / 0.0)
+    elif which == "every-zero":
+        _ = Time().every(0)
+    elif which == "every-since":
+        _ = Time().every(1, since=Float64(0.0) / 0.0)
+    elif which == "add-day":
+        _ = DateTime(2026, 2, 29).add(days=1)
+    elif which == "add-hour":
+        _ = DateTime(2026, 1, 1, 24).add(days=1)
+    elif which == "add-far":
+        _ = DateTime(2026, 1, 1).add(days=Int.max)
+    elif which == "add-nan":
+        _ = DateTime(2026, 1, 1).add(hours=Float64(0.0) / 0.0)
+    elif which == "days-until-this":
+        _ = DateTime(2026, 2, 29).days_until(DateTime(2026, 3, 1))
+    elif which == "days-until-other":
+        _ = DateTime(2026, 3, 1).days_until(DateTime(2026, 13, 1))

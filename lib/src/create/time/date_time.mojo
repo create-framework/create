@@ -27,9 +27,13 @@ comptime _TM_YEAR = 5
 comptime _TM_WEEKDAY = 6
 comptime _TM_IS_DST = 8
 comptime _MOST_SECONDS = 1e17
-"""The most seconds from 1970, either way, `from_timestamp` hands libc: about
+"""The most seconds from 1970, either way, `_from_unix` hands libc: about
 three billion years, far past any year libc's calendar holds, and well
 inside `Int64`."""
+
+comptime _MOST_YEARS = 2e9
+"""How far from year 0 `add` may reach: inside the `int` libc keeps a year
+in."""
 
 
 struct DateTime(
@@ -120,9 +124,10 @@ struct DateTime(
         kept.
 
         `now.with(hour=0, minute=0, second=0, millisecond=0)` is the
-        midnight that started today, and `now.with(year=now.year + 1)` the
-        same moment a year on. The fields are kept as given, as the
-        constructor keeps them.
+        midnight that started today. The fields are kept as given, as the
+        constructor keeps them, so a new month or year can leave a day it
+        doesn't have, such as 29 February in 2027. To move a date, use
+        `add`, which always gives a real one.
         """
         return DateTime(
             year.or_else(self.year),
@@ -132,6 +137,121 @@ struct DateTime(
             minute.or_else(self.minute),
             second.or_else(self.second),
             millisecond.or_else(self.millisecond),
+        )
+
+    @always_inline
+    def add(
+        self,
+        *,
+        years: Int = 0,
+        months: Int = 0,
+        days: Int = 0,
+        hours: Number = 0,
+        minutes: Number = 0,
+        seconds: Number = 0,
+    ) -> Self:
+        """The date and time this much later, or earlier for amounts below
+        0.
+
+        ```mojo
+        # In `update`:
+        var now = DateTime.now()
+        var tomorrow = now.add(days=1)
+        var last_month = now.add(months=-1)
+        var alarm = now.add(hours=1.5)
+        ```
+
+        The years and months are added first, then the days, then the rest.
+
+        - **Years, months, and days move the date** and keep the time of day.
+          A day the new month doesn't have becomes its last: a month after
+          31 January is 28 February, or 29 February in a leap year.
+        - **Hours, minutes, and seconds are time that passes,** to the
+          millisecond, and can be fractions. They carry into the date, and
+          count the hour that is skipped or repeated on a night the clocks
+          change, so `hours=24` can give another time of day than `days=1`.
+
+        A field outside its range, an amount that isn't finite, or a result
+        too far from 1970 for the system's calendar stops the program.
+        """
+        self._check_date("DateTime.add", call_location())
+        self._check_time("DateTime.add", call_location())
+        var time = (
+            Float64(hours) * 3600 + Float64(minutes) * 60 + Float64(seconds)
+        )
+        var result = self._add(years, months, days, time)
+        if not result:
+            _stop(
+                "DateTime.add",
+                String(
+                    (
+                        "the result must be a date the system's calendar can"
+                        " hold, got years="
+                    ),
+                    years,
+                    ", months=",
+                    months,
+                    ", days=",
+                    days,
+                    ", hours=",
+                    Float64(hours),
+                    ", minutes=",
+                    Float64(minutes),
+                    ", seconds=",
+                    Float64(seconds),
+                ),
+                call_location(),
+            )
+        return result.take()
+
+    def _add(
+        self, years: Int, months: Int, days: Int, seconds: Float64
+    ) -> Optional[DateTime]:
+        """`add()`, for fields already checked, with its hours, minutes, and
+        seconds as `seconds`, or `None` where the result is too far away."""
+        # How far the amounts could reach, as a `Float64`, which can't
+        # overflow as the sums below could.
+        var reach = (
+            abs(Float64(self.year))
+            + abs(Float64(years))
+            + abs(Float64(months)) / 12
+            + abs(Float64(days)) / 365
+            + abs(seconds) / (365 * 86400)
+        )
+        if not reach <= _MOST_YEARS:  # NaN included
+            return None
+        var month = (self.year + years) * 12 + self.month - 1 + months
+        var year = month // 12
+        month = month % 12 + 1
+        var day = min(self.day, _days_in_month(year, month))
+        if days != 0:
+            year, month, day = _date_of_day(
+                _day_number(year, month, day) + days
+            )
+        var date = self.with(year=year, month=month, day=day)
+        if seconds == 0.0:
+            return date
+        var start = date._unix_seconds()
+        if not start:
+            return None
+        return _from_unix(
+            Float64(start.value()) + Float64(self.millisecond) / 1000 + seconds
+        )
+
+    @always_inline
+    def days_until(self, other: DateTime) -> Int:
+        """How many days after this date `other` is: 0 on the same date, 1
+        when `other` is tomorrow, and below 0 when it is in the past.
+
+        It counts dates, whatever the times of day, so late on 31 December
+        is 1 day until 1 January. For the time between two moments, subtract
+        their `timestamp()`s. A month that isn't from 1 to 12, or a day the
+        month doesn't have, in either date stops the program.
+        """
+        self._check_date("DateTime.days_until", call_location())
+        other._check_date("DateTime.days_until", call_location())
+        return _day_number(other.year, other.month, other.day) - _day_number(
+            self.year, self.month, self.day
         )
 
     @staticmethod
@@ -161,17 +281,7 @@ struct DateTime(
                 String("seconds must be a finite number, got ", value),
                 call_location(),
             )
-        # Rounded, since a fraction such as 0.376 is stored a hair under.
-        var whole = floor(value)
-        var millisecond = Int(round((value - whole) * 1000))
-        if millisecond == 1000:
-            whole += 1
-            millisecond = 0
-        # Past `_MOST_SECONDS`, the year is too large for libc's calendar,
-        # and the conversion to `Int64` could overflow.
-        var local = Optional[DateTime]()
-        if abs(whole) <= _MOST_SECONDS:
-            local = _local(Int64(whole), millisecond)
+        var local = _from_unix(value)
         if not local:
             _stop(
                 "DateTime.from_timestamp",
@@ -194,7 +304,7 @@ struct DateTime(
         It is one number that sorts and subtracts as the moments do, so it
         is what to keep in a save file: `DateTime.from_timestamp` reads it
         back. `target.timestamp() - now.timestamp()` is the seconds left
-        until `target`, for a countdown. On the night the clocks change, a
+        until `target`, for a countdown; `days_until` counts the days. On the night the clocks change, a
         time the clocks skip is taken as the time an hour later, and a time
         they repeat as either of the two. A field outside its range, or a
         year too far from 1970 for the system's calendar, stops the program.
@@ -437,9 +547,9 @@ struct DateTime(
         return text^
 
     @staticmethod
-    def month_names(short: Bool = False) -> List[String]:
+    def month_names(*, short: Bool = False) -> List[String]:
         """The months' names in English, from January to December, or from
-        Jan to Dec when `short`.
+        Jan to Dec with `short=True`.
 
         `DateTime.month_names()[now.month - 1]` is this month's name, and
         `Dropdown(DateTime.month_names(), rect)` lets the player pick one.
@@ -475,9 +585,9 @@ struct DateTime(
         ]
 
     @staticmethod
-    def weekday_names(short: Bool = False) -> List[String]:
+    def weekday_names(*, short: Bool = False) -> List[String]:
         """The weekdays' names in English, from Sunday to Saturday, or from
-        Sun to Sat when `short`.
+        Sun to Sat with `short=True`.
 
         They start on Sunday, as `weekday()` counts, so
         `DateTime.weekday_names()[now.weekday()]` is today's name. A
@@ -636,6 +746,46 @@ def _days_in_month(year: Int, month: Int) -> Int:
     return 31
 
 
+def _day_number(year: Int, month: Int, day: Int) -> Int:
+    """The days from 1 January 1970 to a date, below 0 before it."""
+    # Years are counted from March, so a leap day falls at the end of one,
+    # and the months' lengths follow one formula. The calendar repeats every
+    # 400 years, which are 146,097 days.
+    var y = year - 1 if month < 3 else year
+    var cycle = y // 400
+    var year_of_cycle = y % 400
+    var day_of_year = (153 * ((month + 9) % 12) + 2) // 5 + day - 1
+    return (
+        cycle * 146_097
+        + year_of_cycle * 365
+        + year_of_cycle // 4
+        - year_of_cycle // 100
+        + day_of_year
+        - 719_468  # from 1 March of year 0 to 1970
+    )
+
+
+def _date_of_day(number: Int) -> Tuple[Int, Int, Int]:
+    """The year, month, and day of a `_day_number`."""
+    var days = number + 719_468
+    var cycle = days // 146_097
+    var day_of_cycle = days % 146_097
+    var year_of_cycle = (
+        day_of_cycle
+        - day_of_cycle // 1460
+        + day_of_cycle // 36_524
+        - day_of_cycle // 146_096
+    ) // 365
+    var day_of_year = day_of_cycle - (
+        year_of_cycle * 365 + year_of_cycle // 4 - year_of_cycle // 100
+    )
+    var from_march = (5 * day_of_year + 2) // 153
+    var day = day_of_year - (153 * from_march + 2) // 5 + 1
+    var month = from_march + 3 if from_march < 10 else from_march - 9
+    var year = cycle * 400 + year_of_cycle + (1 if month < 3 else 0)
+    return (year, month, day)
+
+
 def _check_month(subject: StaticString, month: Int, at: SourceLocation):
     """Stop the program, naming `subject`, unless `month` is from 1 to 12."""
     if month < 1 or month > 12:
@@ -645,6 +795,22 @@ def _check_month(subject: StaticString, month: Int, at: SourceLocation):
 def _padded(value: Int, width: Int) -> String:
     """`value` written with zeros in front, to at least `width` digits."""
     return String(value).ascii_rjust(width, "0")
+
+
+def _from_unix(seconds: Float64) -> Optional[DateTime]:
+    """The local date and time `seconds` of Unix time give, to the
+    millisecond, or `None` where libc can't hold the date."""
+    # Rounded, since a fraction such as 0.376 is stored a hair under.
+    var whole = floor(seconds)
+    var millisecond = Int(round((seconds - whole) * 1000))
+    if millisecond == 1000:
+        whole += 1
+        millisecond = 0
+    # Past `_MOST_SECONDS`, the year is too large for libc's calendar, and
+    # the conversion to `Int64` could overflow.
+    if abs(whole) > _MOST_SECONDS:
+        return None
+    return _local(Int64(whole), millisecond)
 
 
 def _local(seconds: Int64, millisecond: Int) -> Optional[DateTime]:

@@ -1,5 +1,5 @@
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
-from create.time.date_time import DateTime
+from create.time.date_time import DateTime, _date_of_day, _day_number
 
 
 def test_now_reads_a_plausible_calendar() raises -> None:
@@ -211,6 +211,65 @@ def test_dates_compare_as_their_moments() raises -> None:
     assert_true(d.with(year=2027, month=1) > d)
     assert_true(d <= d and d >= d)
     assert_false(d < d)
+
+
+def test_add_moves_the_date_and_keeps_the_time() raises -> None:
+    var d = _afternoon()
+    assert_true(d.add() == d)
+    assert_true(d.add(days=30) == d.with(month=10, day=5))
+    assert_true(d.add(days=-5) == d.with(month=8, day=31))
+    assert_true(d.add(months=4) == d.with(year=2027, month=1))
+    assert_true(d.add(months=-9) == d.with(year=2025, month=12))
+    assert_true(d.add(years=-1, months=12, days=1) == d.with(day=6))
+
+
+def test_add_ends_in_a_day_the_month_has() raises -> None:
+    assert_true(_date(2026, 1, 31).add(months=1) == _date(2026, 2, 28))
+    assert_true(_date(2028, 1, 31).add(months=1) == _date(2028, 2, 29))
+    assert_true(_date(2028, 2, 29).add(years=1) == _date(2029, 2, 28))
+    assert_true(_date(2028, 2, 29).add(years=4) == _date(2032, 2, 29))
+    # The months come before the days.
+    assert_true(_date(2026, 1, 31).add(months=1, days=1) == _date(2026, 3, 1))
+
+
+def test_add_carries_time_into_the_date() raises -> None:
+    # January, when no clocks change.
+    var d = DateTime(2027, 1, 12, 23, 30, 0, 900)
+    assert_true(d.add(hours=1) == DateTime(2027, 1, 13, 0, 30, 0, 900))
+    assert_true(d.add(minutes=-30.5) == DateTime(2027, 1, 12, 22, 59, 30, 900))
+    assert_true(d.add(seconds=0.1) == DateTime(2027, 1, 12, 23, 30, 1))
+    assert_true(d.add(days=1, hours=0.5) == DateTime(2027, 1, 14, 0, 0, 0, 900))
+
+
+def test_added_hours_are_time_that_passes() raises -> None:
+    # On every day of a year, so on the days the clocks change too, in any
+    # time zone that changes them.
+    for day in range(365):
+        var noon = DateTime(2027, 1, 1, 12).add(days=day)
+        var later = noon.add(hours=24)
+        assert_equal(later.timestamp() - noon.timestamp(), 86400.0)
+
+
+def test_days_until_counts_dates() raises -> None:
+    var evening = DateTime(2026, 12, 31, 23, 59)
+    assert_equal(evening.days_until(_date(2027, 1, 1)), 1)
+    assert_equal(evening.days_until(_date(2026, 12, 31)), 0)
+    assert_equal(_date(2027, 1, 1).days_until(evening), -1)
+    assert_equal(_date(2028, 1, 1).days_until(_date(2029, 1, 1)), 366)
+
+
+def test_a_day_number_reads_back_as_its_date() raises -> None:
+    assert_equal(_day_number(1970, 1, 1), 0)
+    assert_equal(_day_number(2000, 3, 1), 11017)
+    # Every day of 900 years, across years below 0 and a 400-year cycle.
+    var number = _day_number(-450, 1, 1)
+    for year in range(-450, 450):
+        for month in range(1, 13):
+            for day in range(1, DateTime.days_in_month(year, month) + 1):
+                var date = _date_of_day(number)
+                assert_true(date == (year, month, day))
+                number += 1
+    assert_equal(number, _day_number(450, 1, 1))
 
 
 def main() raises:

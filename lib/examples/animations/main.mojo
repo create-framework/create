@@ -54,7 +54,7 @@ struct Animations(Program):
         animator.loop()
 
         # On real time, so it keeps pulsing while the run's time is paused.
-        var pulse = Tween(0.8, Easing.IN_OUT_SINE, clock=Clock.REAL)
+        var pulse = Tween(0.8, Easing.IN_OUT_SINE, clock=RunClock.REAL)
         pulse.ping_pong()
 
         self.idle = idle^
@@ -69,7 +69,7 @@ struct Animations(Program):
         canvas.disable_stroke()
 
     def update(mut self, mut app: App, mut canvas: Canvas):
-        var speed = 240 * app.time.delta
+        var speed = 240 * app.time.delta()
 
         if app.input.just_pressed(Key.SPACE) and not self.spinning:
             # A one-shot: it holds its last frame and reports is_finished().
@@ -97,7 +97,7 @@ struct Animations(Program):
                 self.animator.set_animation(self.idle)
 
         # The run's time, not the animator's own: everything timed by
-        # scaled time (the animator, and the movement by `delta` above)
+        # scaled time (the animator, and the movement by `delta()` above)
         # slows and pauses together. Both apply from the next frame.
         if app.input.just_pressed(Key.P):
             app.time.set_paused(not app.time.is_paused())

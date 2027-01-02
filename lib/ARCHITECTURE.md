@@ -25,7 +25,7 @@ internals](#package-internals).
 | `files` | `lib/src/create/files/` | A program's own files: reading and saving text, folders, `save_path`, `numbered_path`, and `source_path` |
 | `math` | `lib/src/create/math/` | `Point`, `Vector`, `Transform`, `Number`, `Random`, `Noise`, easing, and the maths functions, which take a `Number`; and `Point32`, `Vector32`, and `Number32`, their `Float32` forms, for a `Shader` |
 | `color` | `lib/src/create/color/` | `Color`, `BlendMode`, and the colour schemes and roles a style can name; and `Color32`, `Color`'s `Float32` form, for a `Shader` |
-| `time` | `lib/src/create/time/` | `Time` (the frame clock), `Clock`, the run clock that playheads read, and `DateTime` (the wall clock) |
+| `time` | `lib/src/create/time/` | `Time` (the frame clock), `RunClock`, the run clock that playheads read, and `DateTime` (the wall clock) |
 | `geometry` | `lib/src/create/geometry/` | Shapes and curves as values, and the tests between them (`intersects`, `contains`). How a shape is drawn is `drawing`'s |
 | `_bytes` | `lib/src/create/_bytes.mojo` | Internal leaf: little-endian integers, C strings, base64 |
 | `_library` | `lib/src/create/_library.mojo` | Internal leaf: how an FFI binding opens a shared library (see [Shared libraries](src/CONTRIBUTING.md#shared-libraries)) |

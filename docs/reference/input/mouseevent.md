@@ -36,7 +36,7 @@ Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`
 - `button: Mouse`: The button that went down or came up, for a press or a release.
 - `movement: Vector`: How far the pointer moved, in screen units, y up, for a move. It keeps counting where `position` stops, as `app.input.mouse_movement` does.
 - `wheel: Vector`: How far the wheel turned: in notches, y up, fractional from a trackpad.
-- `time: Float64`: When it happened, in seconds on the `app.time.real_elapsed` clock: the moment the system saw it, not the moment the frame read it, so it is never later than the frame's `real_elapsed`. It is unaffected by the time scale or pause. One that came while `__init__` was running comes before the clock started, and is negative.
+- `time: Float64`: When it happened, in seconds on the `app.time.real_elapsed()` clock: the moment the system saw it, not the moment the frame read it, so it is never later than the frame's `real_elapsed()`. It is unaffected by the time scale or pause. One that came while `__init__` was running comes before the clock started, and is negative.
 
 ## Methods
 

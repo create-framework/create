@@ -78,9 +78,9 @@ struct MouseEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
     """How far the wheel turned: in notches, y up, fractional
     from a trackpad."""
     var time: Float64
-    """When it happened, in seconds on the `app.time.real_elapsed`
+    """When it happened, in seconds on the `app.time.real_elapsed()`
     clock: the moment the system saw it, not the moment the frame read it,
-    so it is never later than the frame's `real_elapsed`. It is unaffected
+    so it is never later than the frame's `real_elapsed()`. It is unaffected
     by the time scale or pause. One that came while `__init__` was running
     comes before the clock started, and is negative."""
 
