@@ -24,7 +24,8 @@ grows upward, so `top()` is `position.y + height/2` and `bottom()` is
 exactly on an edge is contained, and `closest_point` returns it
 unchanged. A zero `width`/`height` collapses the rectangle to a segment or a
 point; `contains`/`intersects` remain exact for it rather than reporting
-a false containment or overlap. `width`/`height` are assumed non-negative.
+a false containment or overlap. A `width` or `height` below 0
+counts as 0.
 
 `corner_radius` rounds all four corners, as `canvas.rectangle` draws
 them, and every test here sees the rounded shape: a point in a sharp
@@ -143,6 +144,27 @@ def top(self) -> Float64
 
 The y of its top edge; for a rotated rectangle, of `bounds()`, the upright rectangle round it.
 
+### `anchor`
+
+```mojo
+def anchor(self, align: Align) -> Point
+```
+
+One of its nine points, by the name `anchor=` takes when building it: a corner, the midpoint of an edge, or the centre. A turned rectangle's points turn with it, so `TOP_LEFT` is the corner that was top left before it turned. A rounded corner's is where the sharp corner would be.
+
+```mojo
+# In `update`, with a `card: Rectangle` field: a badge on its corner.
+canvas.circle(self.card.anchor(Align.TOP_RIGHT), 8)
+```
+
+### `corners`
+
+```mojo
+def corners(self) -> List[Point]
+```
+
+Its four corners, counter-clockwise from the bottom left one, as it was before it turned: `Polygon(rect.corners())` is the same sharp rectangle. A rounded corner's is where the sharp corner would be.
+
 ### `contains`
 
 ```mojo
@@ -211,14 +233,32 @@ It scaled evenly by `factor` about `about`: its width, height, and corner radius
 ### `with`
 
 ```mojo
-def with(self, *, corner_radius: OptionalNumber = None) -> Self
+def with(
+    self,
+    *,
+    position: Optional[Point] = None,
+    width: OptionalNumber = None,
+    height: OptionalNumber = None,
+    anchor: Align = Align.CENTER,
+    corner_radius: OptionalNumber = None,
+    rotation: OptionalNumber = None,
+) -> Self
 ```
 
-A copy with `corner_radius` changed; left out, it keeps its own.
+A copy with the parts named changed. A part left out keeps its value.
+
+`anchor` says which of its points stays in place as it changes size or
+turns, its centre by default, and which one goes to `position` when
+that is given, as in building a rectangle.
 
 ```mojo
-# In `update`, with a `card: Rectangle` field: drawn rounded.
-canvas.draw(self.card.with(corner_radius=16))
+# In `update`, with a `bar: Rectangle` and a `health` field, from 0 to 1:
+# a health bar that shrinks towards its left end.
+canvas.draw(
+    self.bar.with(
+        width=self.bar.width * self.health, anchor=Align.LEFT
+    )
+)
 ```
 
 ### `inset`
@@ -274,6 +314,19 @@ def columns(self, *, weights: List[Float64], gap: Number = 0) -> List[Self]
 
 The rectangle cut into one column for each weight, the left one first, with `gap` between each column and the next. The columns share the width left after the gaps in proportion to their weights, so `weights=[1, 3]` gives the left column a quarter of it and the right one three quarters.
 
+### `distance`
+
+```mojo
+def distance(self, p: Point) -> Float64
+```
+
+How far `p` is from it: from its `closest_point`, so 0 inside a `Region`. Infinite from one with no points, such as an empty `Shape`.
+
+```mojo
+# In `update`, with a `door: Rectangle` and a `player: Point` field:
+var is_near = self.door.distance(self.player) < 200
+```
+
 ### `intersects`
 
 ```mojo
@@ -287,6 +340,57 @@ def intersects(self, p: Point) -> Bool
 ```
 
 Whether `p` is one of its points: on a curve, or inside a `Region`, its boundary included.
+
+### `intersection_points`
+
+```mojo
+def intersection_points[G: Geometry](self, other: G) -> List[Point]
+```
+
+Where its outline meets the outline of `other`, any shape or curve: each point where the two cross or touch, in order along this one. A curve is its own outline, so on a `Line` the first point is the one nearest its `start`.
+
+```mojo
+# In `update`, with a `wall: Rectangle` field: a laser stopped by it.
+var beam = Line((-400, 0), app.input.mouse_position)
+var hits = beam.intersection_points(self.wall)
+canvas.line(beam.start, hits[0] if hits else beam.end)
+```
+
+Empty where the outlines don't meet, even where one shape lies wholly
+inside the other, which `intersects` counts. Where the two run along
+each other, sharing part of an edge, the points are the two ends of what
+they share.
+
+The points are exact, to rounding, for lines, arcs, and the shapes made
+of them. A `Bezier`, `Spline`, `Path`, `Ellipse`, or `Shape` is followed
+as `intersects` follows it, so a point on one lies within a
+ten-thousandth of its size of the crossing.
+
+### `separation`
+
+```mojo
+def separation[G: Geometry](self, other: G) -> Vector
+```
+
+The shortest move that takes this out of `other`, any shape or curve: moved by it, the two no longer overlap, only touch. Zero where they don't overlap.
+
+```mojo
+# In `update`, with a `player: Circle` and a `wall: Rectangle` field: the
+# wall pushes the player out, and the player slides along it.
+self.player = self.player.move_by(self.player.separation(self.wall))
+```
+
+It points straight out of the surface it pushes against, so
+`separation(...).normalize()` is the direction that surface faces. Where
+two ways out are as short, it is one of them. `other.separation(self)`
+is as long, and for one shortest way out, the opposite way. A hole counts
+as outside, so a shape may be moved into one it fits in.
+
+It is exact, to rounding, between any two of a `Circle`, `Capsule`,
+`Rectangle`, `Triangle`, and `Line`. Every other shape is followed as
+a `Shape`'s tests follow it, within a ten-thousandth of its size, so the
+two may be left overlapping by that much, and costs more the more corners
+it has.
 
 ### `merge`
 
@@ -302,9 +406,10 @@ var keyhole = Circle((0, 40), 40).merge(
 )
 ```
 
-The result's outlines are straight lines: a curved edge is cut
-into short ones, close to within a ten-thousandth of the curve's
-own size, as a `Shape`'s tests follow it.
+The result keeps the curves: each curved edge is the part of the
+curve it came from. A corner where two edges cross is found on the
+curves flattened, as a `Shape`'s tests follow them, so it lies
+within a ten-thousandth of the curve's own size of the crossing.
 
 ### `xor`
 

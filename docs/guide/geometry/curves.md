@@ -13,11 +13,23 @@ along one.
 | `Line` | A straight line between two points | `Line(start, end)` |
 | `Arc` | Part of a circle's edge | `Arc(position, radius, start_angle, sweep_angle)` |
 | `Bezier` | A smooth bend shaped by two control points | `Bezier(start, control1, control2, end)` |
-| `Spline` | A smooth curve through any number of points | `Spline(points, alpha=, closed=)` |
-| `Path` | Straight lines, arcs, and Bézier curves, one after another | `Path(start).line_to(…).bezier_to(…)`, `Path(curve)` |
+| `Spline` | A smooth curve through any number of points | `Spline(point, point, …, alpha=, closed=)` |
+| `Path` | Straight lines, arcs, and Bézier curves, one after another | `Path(start).line_to(…).bezier_to(…)`, `Path(point, point, …)`, `Path(curve)` |
 
 A straight line counts as a curve, as in mathematics: it is a path with no inside, like the others.
 Like the shapes, a curve is a plain value, never changed by its own methods.
+
+**A `Spline`, a `Path`, and a [`Polygon`](shapes.md#polygon) are built from points in the same
+way.** Write the points out one after another, or give a list of them, such as one a program builds
+as it runs:
+
+```mojo
+# In `update`, with a `points: List[Point]` field:
+canvas.draw(Spline((-200, 0), (0, 120), (200, 0)))  # points written out
+canvas.draw(Spline(self.points.copy(), closed=True))  # a list of points
+canvas.draw(Path(self.points))  # straight lines through the same points
+canvas.draw(Polygon(self.points.copy()))  # the same, closed and filled
+```
 
 ## Points along a curve
 
@@ -156,6 +168,8 @@ var road = (
 - **`lines_to(points)`** and **`beziers_to(beziers)`** add a whole list at once. Each call copies
   the path, so a path of many pieces built one call at a time costs more the longer it gets; add a
   long list, such as the points of a generated line, in one call instead.
+- **`Path(point, point, …)`** and **`Path(points)`** make a path of straight lines through points,
+  to draw as it is or to add pieces after.
 - **`Path(curve)`** makes a path of any other curve, to add pieces after it: `Path(spline)` or
   `Path(Line(a, b))`.
 

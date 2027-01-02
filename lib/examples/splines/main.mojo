@@ -93,7 +93,9 @@ struct Splines(Program):
         if app.input.just_pressed(Key.THREE):
             self.alpha = 1
 
-        var spline = Spline(self.points.copy(), self.alpha, self.closed)
+        var spline = Spline(
+            self.points.copy(), alpha=self.alpha, closed=self.closed
+        )
 
         # `at` would move the dot faster along long stretches than short
         # ones; `at_distance` moves it the same distance every second.

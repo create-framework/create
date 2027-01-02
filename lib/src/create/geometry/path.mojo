@@ -64,10 +64,21 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable, _CurveTests):
 
     var _outline: _Outline
 
-    def __init__(out self, start: Point):
-        """A path begun at `start`, with no pieces yet, for the calls after
-        it to add to."""
+    def __init__(out self, start: Point, *points: Point):
+        """A path begun at `start`, with a straight line to each of `points` in
+        turn, such as `Path((0, 0), (50, 0), (50, 80))`. Given `start` alone, it
+        has no pieces yet, for the calls after it to add to."""
         self._outline = _Outline(start)
+        for p in points:
+            self._line_to(p)
+
+    def __init__(out self, points: List[Point]):
+        """A path of straight lines through a list of `points`, in order, such
+        as one built at run time. One of no points is a path of one point, the
+        origin, as a `Spline` of none is."""
+        self._outline = _Outline(points[0] if points else Point(0.0, 0.0))
+        for i in range(1, len(points)):
+            self._line_to(points[i])
 
     def __init__[C: Curve](out self, curve: C):
         """`curve`, any curve, as a path: a `Line` as one straight piece, and
@@ -81,12 +92,6 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable, _CurveTests):
             var l = rebind[Line](curve)
             self = Self(l.start)
             self._line_to(l.end)
-        elif C == Arc:
-            # A negative radius draws nothing, as a radius of 0 does, so it
-            # makes the same path: the arc's centre.
-            var arc = rebind[Arc](curve)
-            arc.radius = max(arc.radius, 0.0)
-            self = Path._from_beziers(arc.to_beziers(), arc.at(0.0))
         else:
             self = Path._from_beziers(curve.to_beziers(), curve.at(0.0))
 

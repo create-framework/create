@@ -1,6 +1,7 @@
 from std.testing import (
     TestSuite,
     assert_equal,
+    assert_false,
     assert_true,
     assert_almost_equal,
 )
@@ -16,11 +17,13 @@ from create.geometry import (
     Polygon,
     Rectangle,
     Sector,
+    Path,
     Region,
+    Shape,
     Spline,
     Triangle,
 )
-from create.math import PI, Point, Vector
+from create.math import PI, Point, Vector, is_infinite
 
 
 # Each helper is generic over one trait, so every shape below reaching it
@@ -80,6 +83,44 @@ def test_every_shape_moves_with_its_bounds() raises -> None:
     )
 
 
+def _measures_to_its_closest_point[S: Geometry](shape: S) raises:
+    for p in [Point(100.0, 50.0), Point(-3.0, 9.0)]:
+        assert_equal(shape.distance(p), p.distance(shape.closest_point(p)))
+        assert_true(shape.distance(p) > 0.0)
+    assert_almost_equal(
+        shape.distance(shape.closest_point((100.0, 50.0))), 0.0, atol=1e-12
+    )
+
+
+def test_every_shape_measures_its_distance_from_a_point() raises -> None:
+    _measures_to_its_closest_point(Rectangle((0.0, 0.0), 4.0, 2.0))
+    _measures_to_its_closest_point(Circle((1.0, 1.0), 2.0))
+    _measures_to_its_closest_point(Ellipse((1.0, 1.0), 6.0, 2.0))
+    _measures_to_its_closest_point(Capsule((0.0, 0.0), (4.0, 3.0), 1.0))
+    _measures_to_its_closest_point(Triangle((0, 0), (4, 0), (1, 3)))
+    _measures_to_its_closest_point(Sector((0.0, 0.0), 3.0, 0.0, PI / 2.0))
+    _measures_to_its_closest_point(Polygon.regular((0, 0), 2.0, sides=5))
+    _measures_to_its_closest_point(Shape(Circle((0.0, 0.0), 2.0)))
+    _measures_to_its_closest_point(Line((0.0, 0.0), (4.0, 3.0)))
+    _measures_to_its_closest_point(Arc((0.0, 0.0), 2.0, 0.0, PI))
+    _measures_to_its_closest_point(Bezier((0, 0), (0, 4), (4, 4), (4, 0)))
+    _measures_to_its_closest_point(Spline((0, 0), (2, 3), (5, 1)))
+    _measures_to_its_closest_point(Path((0, 0), (2, 3), (5, 1)))
+
+
+def test_the_distance_to_a_shape_is_0_inside_it() raises -> None:
+    assert_equal(Circle((0.0, 0.0), 5.0).distance((3.0, 0.0)), 0.0)
+    assert_equal(Circle((0.0, 0.0), 5.0).distance((8.0, 0.0)), 3.0)
+    # A hole is outside, so the distance there is to its edge.
+    var ring = Shape(Rectangle((0, 0), 10, 10)).add(Rectangle((0, 0), 6, 6))
+    assert_equal(ring.distance((0.0, 1.0)), 2.0)
+
+
+def test_the_distance_to_no_points_is_infinite() raises -> None:
+    assert_true(is_infinite(Shape().distance((0.0, 0.0))))
+    assert_true(is_infinite(Polygon(List[Point]()).distance((0.0, 0.0))))
+
+
 def test_every_shape_holds_its_center() raises -> None:
     _holds_its_center(Rectangle((0.0, 0.0), 4.0, 2.0))
     _holds_its_center(Circle((1.0, 1.0), 2.0))
@@ -116,6 +157,54 @@ def test_shapes_contain_a_curve_wholly_inside() raises -> None:
     assert_true(Polygon.regular(Point(0.0, 0.0), 3.0, sides=6).contains(arc))
     assert_true(Sector((0.0, 0.0), 3.0, 0.0, PI).contains(arc))
     assert_equal(Sector((0.0, 0.0), 3.0, 0.0, PI / 2.0).contains(arc), False)
+
+
+def _holds[S: Region, G: Geometry](shape: S, other: G) -> Bool:
+    """`contains` as generic code calls it, knowing only the traits."""
+    return shape.contains(other)
+
+
+def _holds_what_is_small_and_near[S: Region](shape: S) raises:
+    """`shape` covers the square of side 8 about the origin, and not the
+    whole of any shape 30 across."""
+    assert_true(_holds(shape, Rectangle((0, 0), 2, 2)))
+    assert_true(_holds(shape, Circle((0, 0), 1)))
+    assert_true(_holds(shape, Ellipse((0, 0), 2, 1)))
+    assert_true(_holds(shape, Capsule((-1, 0), (1, 0), 1)))
+    assert_true(_holds(shape, Triangle((-1, -1), (1, -1), (0, 1))))
+    assert_true(_holds(shape, Sector((0, 0), 1, 0, PI)))
+    assert_true(_holds(shape, Polygon.regular((0, 0), 1, sides=5)))
+    assert_true(_holds(shape, Shape(Circle((0, 0), 1))))
+    assert_true(_holds(shape, Line((-1, 0), (1, 1))))
+    assert_true(_holds(shape, Arc((0, 0), 1, 0, PI)))
+    assert_true(_holds(shape, Bezier((-1, 0), (0, 1), (1, 1), (1, 0))))
+    assert_true(_holds(shape, Spline((-1, 0), (0, 1), (1, 0))))
+    assert_true(_holds(shape, Path((-1, 0), (0, 1), (1, 0))))
+
+    assert_false(_holds(shape, Rectangle((0, 0), 30, 30)))
+    assert_false(_holds(shape, Circle((0, 0), 15)))
+    assert_false(_holds(shape, Ellipse((0, 0), 30, 1)))
+    assert_false(_holds(shape, Capsule((-15, 0), (15, 0), 1)))
+    assert_false(_holds(shape, Triangle((-15, -1), (15, -1), (0, 1))))
+    assert_false(_holds(shape, Sector((0, 0), 15, 0, PI)))
+    assert_false(_holds(shape, Polygon.regular((0, 0), 15, sides=5)))
+    assert_false(_holds(shape, Shape(Circle((0, 0), 15))))
+    assert_false(_holds(shape, Line((-15, 0), (15, 1))))
+    assert_false(_holds(shape, Arc((0, 0), 15, 0, PI)))
+    assert_false(_holds(shape, Bezier((-15, 0), (0, 1), (1, 1), (15, 0))))
+    assert_false(_holds(shape, Spline((-15, 0), (0, 1), (15, 0))))
+    assert_false(_holds(shape, Path((-15, 0), (0, 1), (15, 0))))
+
+
+def test_generic_code_asks_any_region_what_it_contains() raises -> None:
+    _holds_what_is_small_and_near(Rectangle((0, 0), 10, 10))
+    _holds_what_is_small_and_near(Circle((0, 0), 6))
+    _holds_what_is_small_and_near(Ellipse((0, 0), 14, 12))
+    _holds_what_is_small_and_near(Capsule((-1, 0), (1, 0), 6))
+    _holds_what_is_small_and_near(Triangle((-13, -5), (13, -5), (0, 13)))
+    _holds_what_is_small_and_near(Sector((0, -5), 11, 0, PI))
+    _holds_what_is_small_and_near(Polygon.regular((0, 0), 7, sides=6))
+    _holds_what_is_small_and_near(Shape(Rectangle((0, 0), 10, 10)))
 
 
 def test_a_concave_polygon_rejects_a_curve_across_its_notch() raises -> None:

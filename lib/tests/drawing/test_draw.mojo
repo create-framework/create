@@ -96,6 +96,8 @@ def test_draw_matches_lines_and_curves() raises -> None:
     ]
     drawn.draw(Spline(points.copy()))
     named.spline(points^)
+    drawn.draw(Spline((-50.0, 0.0), (0.0, 20.0), (50.0, 0.0), closed=True))
+    named.spline((-50.0, 0.0), (0.0, 20.0), (50.0, 0.0), closed=True)
     _assert_same(drawn, named, "curves")
 
 

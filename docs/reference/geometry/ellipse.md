@@ -4,7 +4,7 @@
 struct Ellipse
 ```
 
-An ellipse, upright unless turned by `rotation`: `center`, `area`, `bounds`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`.
+An ellipse, upright unless turned by `rotation`: `center`, `area`, `bounds`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`, `with`.
 
 `position` is the centre and `width`/`height` the full width and height,
 as for `Rectangle`: upright, it fills the rectangle of that size.
@@ -17,7 +17,7 @@ and every test agrees with that `Circle`'s.
 the query point itself when it is inside. A zero `width` or `height`
 collapses the ellipse to the segment (or point) along its other side,
 turned with it, and every test treats it as that segment, exactly.
-`width`/`height` are assumed non-negative.
+A `width` or `height` below 0 counts as 0.
 
 An ellipse is a circle stretched along its axes and turned, so a test
 against a shape that undoing the turn and the stretch keeps a shape of
@@ -115,12 +115,6 @@ def contains(self, l: Line) -> Bool
 Whether the whole of the other shape, or the line, lies inside, its boundary included. Rounded corners count, on both.
 
 ```mojo
-def contains[C: Curve](self, curve: C) -> Bool
-```
-
-Whether the whole of `curve` (an `Arc`, `Bezier`, or `Spline`) is inside: every segment of it flattened to within 1e-4 of its size, as `intersects` follows it, so a curve grazing the edge from inside is decided only that closely.
-
-```mojo
 def contains(self, s: Sector) -> Bool
 ```
 
@@ -149,6 +143,21 @@ def contains(self, c: Capsule) -> Bool
 ```
 
 Whether the whole of the other shape, or the line, lies inside, its boundary included. Rounded corners count, on both.
+
+### `with`
+
+```mojo
+def with(
+    self,
+    *,
+    position: Optional[Point] = None,
+    width: OptionalNumber = None,
+    height: OptionalNumber = None,
+    rotation: OptionalNumber = None,
+) -> Self
+```
+
+A copy with its `position`, `width`, `height`, or `rotation` changed. A part left out keeps its value: `ellipse.with(width=80)`.
 
 ### `move_to`
 
@@ -182,6 +191,19 @@ def scale(self, factor: Number, *, about: Point) -> Self
 
 It scaled evenly by `factor` about `about`: its width and height, and its distance from `about`. A factor below 0 scales as 0, collapsing it onto `about`; this one is unchanged.
 
+### `distance`
+
+```mojo
+def distance(self, p: Point) -> Float64
+```
+
+How far `p` is from it: from its `closest_point`, so 0 inside a `Region`. Infinite from one with no points, such as an empty `Shape`.
+
+```mojo
+# In `update`, with a `door: Rectangle` and a `player: Point` field:
+var is_near = self.door.distance(self.player) < 200
+```
+
 ### `intersects`
 
 ```mojo
@@ -195,6 +217,57 @@ def intersects(self, p: Point) -> Bool
 ```
 
 Whether `p` is one of its points: on a curve, or inside a `Region`, its boundary included.
+
+### `intersection_points`
+
+```mojo
+def intersection_points[G: Geometry](self, other: G) -> List[Point]
+```
+
+Where its outline meets the outline of `other`, any shape or curve: each point where the two cross or touch, in order along this one. A curve is its own outline, so on a `Line` the first point is the one nearest its `start`.
+
+```mojo
+# In `update`, with a `wall: Rectangle` field: a laser stopped by it.
+var beam = Line((-400, 0), app.input.mouse_position)
+var hits = beam.intersection_points(self.wall)
+canvas.line(beam.start, hits[0] if hits else beam.end)
+```
+
+Empty where the outlines don't meet, even where one shape lies wholly
+inside the other, which `intersects` counts. Where the two run along
+each other, sharing part of an edge, the points are the two ends of what
+they share.
+
+The points are exact, to rounding, for lines, arcs, and the shapes made
+of them. A `Bezier`, `Spline`, `Path`, `Ellipse`, or `Shape` is followed
+as `intersects` follows it, so a point on one lies within a
+ten-thousandth of its size of the crossing.
+
+### `separation`
+
+```mojo
+def separation[G: Geometry](self, other: G) -> Vector
+```
+
+The shortest move that takes this out of `other`, any shape or curve: moved by it, the two no longer overlap, only touch. Zero where they don't overlap.
+
+```mojo
+# In `update`, with a `player: Circle` and a `wall: Rectangle` field: the
+# wall pushes the player out, and the player slides along it.
+self.player = self.player.move_by(self.player.separation(self.wall))
+```
+
+It points straight out of the surface it pushes against, so
+`separation(...).normalize()` is the direction that surface faces. Where
+two ways out are as short, it is one of them. `other.separation(self)`
+is as long, and for one shortest way out, the opposite way. A hole counts
+as outside, so a shape may be moved into one it fits in.
+
+It is exact, to rounding, between any two of a `Circle`, `Capsule`,
+`Rectangle`, `Triangle`, and `Line`. Every other shape is followed as
+a `Shape`'s tests follow it, within a ten-thousandth of its size, so the
+two may be left overlapping by that much, and costs more the more corners
+it has.
 
 ### `merge`
 
@@ -210,9 +283,10 @@ var keyhole = Circle((0, 40), 40).merge(
 )
 ```
 
-The result's outlines are straight lines: a curved edge is cut
-into short ones, close to within a ten-thousandth of the curve's
-own size, as a `Shape`'s tests follow it.
+The result keeps the curves: each curved edge is the part of the
+curve it came from. A corner where two edges cross is found on the
+curves flattened, as a `Shape`'s tests follow them, so it lies
+within a ten-thousandth of the curve's own size of the crossing.
 
 ### `xor`
 

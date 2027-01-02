@@ -305,5 +305,18 @@ def test_a_region_contains_a_path_only_whole() raises -> None:
     assert_true(ring.contains(path.move_by(Vector(-60, -60))))
 
 
+def test_a_path_through_points_is_straight_lines_through_them() raises -> None:
+    var built = Path((0.0, 0.0)).line_to((10.0, 0.0)).line_to((10.0, 5.0))
+    assert_equal(Path((0.0, 0.0), (10.0, 0.0), (10.0, 5.0)), built)
+    var points: List[Point] = [(0.0, 0.0), (10.0, 0.0), (10.0, 5.0)]
+    assert_equal(Path(points), built)
+    assert_equal(Path(points).close(), Shape(built))
+
+
+def test_a_path_of_a_list_of_one_point_or_none_is_a_point() raises -> None:
+    assert_equal(Path([Point(3.0, 4.0)]), Path((3.0, 4.0)))
+    assert_equal(Path(List[Point]()), Path((0.0, 0.0)))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

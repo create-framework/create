@@ -212,15 +212,15 @@ def _regions_overlap(a: Ellipse, b: Ellipse) -> Bool:
 # A capsule against a curved or concave region: its spine comes within its
 # radius of it (`_spine_distance`).
 def _regions_overlap(a: Capsule, b: Ellipse) -> Bool:
-    return _spine_distance(a._spine(), b) <= a.radius
+    return _spine_distance(a._spine(), b) <= a._radius()
 
 
 def _regions_overlap(a: Capsule, b: Sector) -> Bool:
-    return _spine_distance(a._spine(), b) <= a.radius
+    return _spine_distance(a._spine(), b) <= a._radius()
 
 
 def _regions_overlap(a: Capsule, b: Polygon) -> Bool:
-    return _spine_distance(a._spine(), b) <= a.radius
+    return _spine_distance(a._spine(), b) <= a._radius()
 
 
 # A `Shape` is any number of loops under either fill rule, which may be

@@ -62,11 +62,21 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable, _CurveTests):
     var closed: Bool
 
     def __init__(
+        out self, *points: Point, alpha: Number = 0.5, closed: Bool = False
+    ):
+        """The curve through `points`, in order, such as `Spline((0, 0), (50,
+        80), (100, 0))`."""
+        self = Self([p for p in points], alpha=alpha, closed=closed)
+
+    def __init__(
         out self,
         var points: List[Point],
+        *,
         alpha: Number = 0.5,
         closed: Bool = False,
     ):
+        """The curve through a list of `points`, in order, such as one built at
+        run time."""
         self.points = points^
         self.alpha = Float64(alpha)
         self.closed = closed

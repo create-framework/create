@@ -1,7 +1,7 @@
 from std.math import min, max
 from create.math import PI, Point, Vector
 from create.math import Number, OptionalNumber
-from ._fillet import triangle_corner_radius
+from ._fillet import _Turn, convex_rounded_corners, triangle_corner_radius
 from .bezier import _curve_segments
 from .curve import Curve
 from .geometry import Geometry
@@ -34,7 +34,7 @@ struct Triangle(
     _Collider,
 ):
     """A triangle defined by its three vertices `a`, `b`, `c`: `center`, `area`,
-    `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`.
+    `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`, `with`.
 
     Unlike `Rectangle`/`Circle`, a `Triangle` is not centre-positioned in
     its fields: `center()` (the centroid) is derived, and `move_to`
@@ -262,6 +262,24 @@ struct Triangle(
             return self.contains(e._segment())
         return e._to_unit(self).contains(_UNIT_CIRCLE)
 
+    def `with`(
+        self,
+        *,
+        a: Optional[Point] = None,
+        b: Optional[Point] = None,
+        c: Optional[Point] = None,
+        corner_radius: OptionalNumber = None,
+    ) -> Self:
+        """A copy with a corner, `a`, `b`, or `c`, or its `corner_radius`
+        changed. A part left out keeps its value:
+        `triangle.with(corner_radius=4)`."""
+        var changed = self
+        changed.a = a.or_else(self.a)
+        changed.b = b.or_else(self.b)
+        changed.c = c.or_else(self.c)
+        changed.corner_radius = corner_radius.or_else(self.corner_radius)
+        return changed
+
     def move_by(self, delta: Vector) -> Self:
         """It moved by `delta`; this one is unchanged."""
         var moved = self.copy()
@@ -333,6 +351,15 @@ struct Triangle(
             incentre + (self.b - incentre) * k,
             incentre + (self.c - incentre) * k,
         )
+
+    def _turns(self) -> List[_Turn]:
+        """Its outline as turns: its corners, sharp or rounded."""
+        var r = self._radius()
+        if r > 0.0:
+            return convex_rounded_corners(
+                self._inner()._points(), self._points(), r
+            )
+        return [_Turn.sharp(p) for p in self._points()]
 
     def _outline(self) -> Polygon:
         return _rounded_outline(

@@ -4,7 +4,7 @@
 struct Shape
 ```
 
-The free-form shape, whose outlines mix straight lines and curves, and may have holes: a letter, a keyhole, a ring with a cut-out. `add`, `with`, `merge`, `xor`, `subtract`, `clip`, `cut`, `area`, `bounds`, `center`, `closest_point`, `contains`, `intersects`, `move_to`, `move_by`, `rotate`, `scale`.
+The free-form shape, whose outlines mix straight lines and curves, and may have holes: a letter, a keyhole, a ring with a cut-out. `add`, `with`, `outlines`, `pieces`, `is_empty`, `merge`, `xor`, `subtract`, `clip`, `cut`, `area`, `bounds`, `center`, `closest_point`, `contains`, `intersects`, `move_to`, `move_by`, `rotate`, `scale`.
 
 An outline is built as a `Path` and closed into a shape, and more
 outlines are added to it, so the calls chain:
@@ -90,6 +90,41 @@ def fill_rule(self) -> FillRule
 
 What the outlines enclose where they overlap: `FillRule.EVEN_ODD` or `FillRule.NONZERO`. Change it with `with(fill_rule=)`.
 
+### `is_empty`
+
+```mojo
+def is_empty(self) -> Bool
+```
+
+Whether it has no outlines, as the part of a `cut` with nothing in it, or a `clip` of two shapes that don't overlap, has none.
+
+### `outlines`
+
+```mojo
+def outlines(self) -> List[Path]
+```
+
+Its outlines, in the order they were added, each as the `Path` it was built as. The straight edge closing each one from its end back to its start is left out. `Path.to_beziers` gives the lines and curves an outline is made of, and adding every outline to an empty shape with the same `fill_rule` builds this shape again.
+
+### `pieces`
+
+```mojo
+def pieces(self) -> List[Self]
+```
+
+Its separate pieces, each a shape of its own with the holes in it: the parts that can't be reached from each other without leaving the shape. Pieces that only touch at a corner are separate. What covers no room, such as an outline that runs along a line and back, is left out.
+
+```mojo
+# In `update`, with a `plank: Shape` and a `saw: Path` field: the parts
+# above the cut, each able to fall on its own.
+for part in self.plank.cut(self.saw)[0].pieces():
+    canvas.draw(part)
+```
+
+Together they cover what this shape does, by its fill rule, so where
+its outlines cross or overlap, the pieces' run round the whole. A corner
+where two edges cross is found as `merge` finds it.
+
 ### `area`
 
 ```mojo
@@ -122,6 +157,14 @@ def closest_point(self, p: Point) -> Point
 
 `p` itself when inside, else the nearest point on an outline. A shape with no outlines has no points, and returns `p`.
 
+### `distance`
+
+```mojo
+def distance(self, p: Point) -> Float64
+```
+
+How far `p` is from it: 0 inside. Infinite from a shape with no outlines, which has no points.
+
 ### `contains`
 
 ```mojo
@@ -132,17 +175,6 @@ Whether `p` is inside, by the shape's fill rule, its outlines included.
 
 ```mojo
 def contains(self, l: Line) -> Bool
-```
-
-Whether the whole of the other shape, or the line, lies inside, its boundary included, within the flattening of the shape's curves. Rounded corners count.
-
-```mojo
-def contains[C: Curve](self, curve: C) -> Bool
-```
-
-Whether the whole of `curve` (an `Arc`, `Bezier`, or `Spline`) is inside: every segment of it flattened to within 1e-4 of its size, as `intersects` follows it, so a curve grazing the edge from inside is decided only that closely.
-
-```mojo
 def contains(self, r: Rectangle) -> Bool
 def contains(self, t: Triangle) -> Bool
 def contains(self, c: Circle) -> Bool
@@ -193,6 +225,57 @@ def intersects(self, p: Point) -> Bool
 
 Whether `p` is one of its points: on a curve, or inside a `Region`, its boundary included.
 
+### `intersection_points`
+
+```mojo
+def intersection_points[G: Geometry](self, other: G) -> List[Point]
+```
+
+Where its outline meets the outline of `other`, any shape or curve: each point where the two cross or touch, in order along this one. A curve is its own outline, so on a `Line` the first point is the one nearest its `start`.
+
+```mojo
+# In `update`, with a `wall: Rectangle` field: a laser stopped by it.
+var beam = Line((-400, 0), app.input.mouse_position)
+var hits = beam.intersection_points(self.wall)
+canvas.line(beam.start, hits[0] if hits else beam.end)
+```
+
+Empty where the outlines don't meet, even where one shape lies wholly
+inside the other, which `intersects` counts. Where the two run along
+each other, sharing part of an edge, the points are the two ends of what
+they share.
+
+The points are exact, to rounding, for lines, arcs, and the shapes made
+of them. A `Bezier`, `Spline`, `Path`, `Ellipse`, or `Shape` is followed
+as `intersects` follows it, so a point on one lies within a
+ten-thousandth of its size of the crossing.
+
+### `separation`
+
+```mojo
+def separation[G: Geometry](self, other: G) -> Vector
+```
+
+The shortest move that takes this out of `other`, any shape or curve: moved by it, the two no longer overlap, only touch. Zero where they don't overlap.
+
+```mojo
+# In `update`, with a `player: Circle` and a `wall: Rectangle` field: the
+# wall pushes the player out, and the player slides along it.
+self.player = self.player.move_by(self.player.separation(self.wall))
+```
+
+It points straight out of the surface it pushes against, so
+`separation(...).normalize()` is the direction that surface faces. Where
+two ways out are as short, it is one of them. `other.separation(self)`
+is as long, and for one shortest way out, the opposite way. A hole counts
+as outside, so a shape may be moved into one it fits in.
+
+It is exact, to rounding, between any two of a `Circle`, `Capsule`,
+`Rectangle`, `Triangle`, and `Line`. Every other shape is followed as
+a `Shape`'s tests follow it, within a ten-thousandth of its size, so the
+two may be left overlapping by that much, and costs more the more corners
+it has.
+
 ### `move_to`
 
 ```mojo
@@ -215,9 +298,10 @@ var keyhole = Circle((0, 40), 40).merge(
 )
 ```
 
-The result's outlines are straight lines: a curved edge is cut
-into short ones, close to within a ten-thousandth of the curve's
-own size, as a `Shape`'s tests follow it.
+The result keeps the curves: each curved edge is the part of the
+curve it came from. A corner where two edges cross is found on the
+curves flattened, as a `Shape`'s tests follow them, so it lies
+within a ten-thousandth of the curve's own size of the crossing.
 
 ### `xor`
 

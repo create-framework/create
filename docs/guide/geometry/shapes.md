@@ -28,9 +28,10 @@ leave the one they were called on as it was. So to move a rectangle, write `rect
 rect.move_by(delta)`, and to turn or scale one, see [Moving, turning, and
 scaling](#moving-turning-and-scaling).
 
-When drawing or clipping a shape, a width, height, radius, or corner radius below 0 counts as 0. For
-example, a rectangle whose width drops below 0 has no area, and a negative corner radius leaves its
-corners sharp.
+A width, height, radius, or corner radius below 0 counts as 0, whether a shape is drawn, clipped to,
+or tested against another. For example, a rectangle whose width drops below 0 has no area, and a
+negative corner radius leaves its corners sharp. A circle whose radius drops below 0 is only the
+point at its centre, so it still touches a shape that covers that point, but nothing beside it.
 
 ## Moving, turning, and scaling
 
@@ -78,6 +79,23 @@ draw it inside a `canvas.transform` instead (see [Transforms](../math/transforms
 `v.rotate(angle)` turns it about `(0, 0)`. A shape's `rotate` turns it about its centre. Curves
 move, turn, and scale in the same way (see [Curves](curves.md#moving-turning-and-scaling)).
 
+## Changing part of a shape
+
+**`shape.with(…)` is a copy with some of its parts changed.** It takes the same keywords as building
+the shape does, and a part you leave out keeps its value:
+
+```mojo
+# In `update`, with a `card: Rectangle`, a `coin: Circle`, and a `slice: Sector` field,
+# and a `progress` field from 0 to 1:
+canvas.draw(self.card.with(corner_radius=16))  # the same card, rounded
+canvas.draw(self.coin.with(radius=self.coin.radius + 4))
+canvas.draw(self.slice.with(sweep_angle=PI * self.progress))
+```
+
+A point given to `with` is written out as a `Point`: `coin.with(position=Point(10, 20))`. The parts
+of a `Shape` are its outlines, which you add to with `add`, so its `with` changes only its
+`fill_rule`.
+
 ## Corner radius
 
 A rectangle, triangle, polygon, or sector can have rounded corners. `corner_radius` is the radius of
@@ -124,8 +142,16 @@ which stays at `position`. Either way the rectangle's own `position` is its cent
 **`Rectangle.from_corners(a, b)` builds the upright rectangle between two points,** at opposite
 corners in either order, such as where a drag started and where the mouse is now.
 
-**`rect.with(corner_radius=…)` is the rectangle rounded differently,** and otherwise the same, so a
-rectangle kept for layout can be drawn rounded: `canvas.draw(card.with(corner_radius=16))`.
+**`rect.anchor(align)` reads one of the same nine points,** and **`rect.corners()`** all four
+corners as a list, counter-clockwise from the bottom left. So `rect.anchor(Align.TOP_RIGHT)` is
+where to pin a badge to a card. Both follow a turned rectangle, whose corners turn with it, while
+`left()` and the others describe its bounding box. They give the sharp corners even when the
+rectangle is rounded.
+
+**`rect.with(…)` can change a rectangle from any of its points.** Like every shape, it has a `with`
+(see [Changing part of a shape](#changing-part-of-a-shape)), which takes an `anchor=` too: the point
+that stays where it is while the rest changes. So a health bar that empties towards its left end is
+`bar.with(width=bar.width * health, anchor=Align.LEFT)`.
 
 **A rectangle can be cut into smaller ones,** to lay things out without working out each centre:
 
@@ -204,6 +230,9 @@ radius.
 A polygon is any shape with straight edges. It is built from its corners, its **vertices**, in
 order, and its outline runs from each vertex to the next and from the last back to the first. Its
 edges may point inwards, as a star's do, and may even cross each other.
+
+Write the vertices out, as in `Polygon((0, 0), (50, 0), (50, 80))`, or give a list of them, such as
+one a program builds as it runs: `Polygon(points.copy())`.
 
 Two constructors build the common shapes:
 
@@ -315,6 +344,16 @@ a hollow pentagon in its middle.
 and an ellipse as four Bézier curves. A curve becomes one outline, closed back to its start by a
 straight edge. **`shape.add(shape)`** adds a shape's outline to a shape, so shapes combine into one,
 such as the ring above. Every shape, the `Polygon` included, can be made a shape this way.
+
+### Reading a shape back
+
+- **`shape.outlines()`** is a list of its outlines, each as the `Path` it was built as, without the
+  straight edge that closes it. Draw one to stroke it alone, or follow it with `at_distance`.
+- **`shape.pieces()`** is a list of its separate pieces, each a `Shape` with its own holes: the
+  parts that can't be reached from each other without leaving the shape. Two rings side by side have
+  four outlines, but two pieces.
+- **`shape.is_empty()`** is whether it has no outlines at all, as a [`clip`](#combining-shapes) of
+  two shapes that don't overlap has none.
 
 ### Drawing and testing a shape
 
@@ -438,12 +477,18 @@ lines, and the shape keeps its own curves too, as when combining shapes.
 **A curve that crosses the shape more than once** leaves more than two pieces, but still two shapes:
 each piece goes to the side of the curve it is on, as one of the outlines of that side's shape. A
 wave across a rectangle, in and out through the top, leaves two pieces above it, in the left shape,
-and one below.
+and one below. To let each fall on its own, take them apart with `pieces()`:
+
+```mojo
+# In `update`, with a `plank` shape, a `saw: Path`, and a `falling: List[Shape]` field:
+for piece in self.plank.cut(self.saw)[0].pieces():
+    self.falling.append(piece)
+```
 
 **A curve cuts only as far as it reaches.** A swipe that stops inside the shape, or misses it, cuts
 nothing off, so the shape goes whole to the side of the curve its centre is on, and the other shape
-is empty, with no outlines and an area of 0. The same goes for any piece a curve doesn't cut off,
-such as a ring cut through one wall only, which opens but stays one piece.
+is empty: `is_empty()` is true of it, and its area is 0. The same goes for any piece a curve doesn't
+cut off, such as a ring cut through one wall only, which opens but stays one piece.
 
 **Holes stay where they are.** A line through the middle of a ring cuts it into two arches, and one
 that misses the hole leaves it in the piece it is in.
@@ -460,14 +505,12 @@ ordinary sense; `Region` is the trait they share, and `Shape` is the one free-fo
 which any of the others can become:
 
 - **`Geometry`**, which every shape and curve conforms to: `bounds` (the smallest upright rectangle
-  round it), `closest_point` (its point nearest a given point), `intersects` (whether it shares a
-  point with any other shape or curve), `center` (the point it turns and scales about), and
-  `move_by`, `move_to`, `rotate`, and `scale` (see [Moving, turning, and
-  scaling](#moving-turning-and-scaling)).
-- **`Region`**, which the eight shapes conform to, and which `canvas.clip` takes: `area`,
-  `contains(point)`, `merge`, `xor`, `subtract`, and `clip` (see [Combining
-  shapes](#combining-shapes)), and `cut` (see [Cutting a shape along a
+  round it), `closest_point` (its point nearest a given point), `distance` (how far a given point is
+  from it), `intersects` (whether it shares a point with any other shape or curve),
+  `intersection_points` (where the two outlines meet), `separation` (the shortest move that takes it
+  out of another), `center` (the point it turns and scales about), and `move_by`, `move_to`,
+  `rotate`, and `scale` (see [Moving, turning, and scaling](#moving-turning-and-scaling)).
+- **`Region`**, which the eight shapes conform to, and which `canvas.clip` takes: `area`, `contains`
+  (whether a point, or the whole of another shape or curve, is inside), `merge`, `xor`, `subtract`,
+  and `clip` (see [Combining shapes](#combining-shapes)), and `cut` (see [Cutting a shape along a
   curve](#cutting-a-shape-along-a-curve)).
-
-`contains` for a whole shape or curve, `contains(shape)`, is not a trait method, but one each shape
-has of its own (see [Collisions](collisions.md)).

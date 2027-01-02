@@ -1,13 +1,17 @@
 from std.math import min, max
 from create.math import Number, Point, Vector
-from .bezier import Bezier
+from .bezier import Bezier, _ON_CURVE_PRECISION
 from .spline import Spline
 from .curve import Curve
 from ._curve_tests import _CurveTests
-from ._collider import _Collider, _Core, _overlaps
+from ._collider import (
+    _Collider,
+    _Core,
+    _overlaps,
+    _segment_distance_squared,
+)
 from ._shared import (
     _closest_on_segment,
-    _point_on_segment,
     _segments_meet,
 )
 from .arc import Arc
@@ -42,11 +46,11 @@ struct Line(
     mathematics, with `t` proportional to distance. It has no interior, so
     unlike the `Region`s it has no `area()` or `contains`.
 
-    `intersects` and `_point_on_segment`-based checks treat the endpoints
-    and any touching/collinear-overlapping point as inclusive. A
-    zero-length line (`start == end`) is a degenerate point segment:
-    `intersects` and `closest_point` remain exact for it (a point can
-    still "intersect" the collapsed line if it coincides with it).
+    `intersects` counts the ends, and any touch. It is exact against a
+    shape or another line; a point counts as on the line within a billionth
+    of the line's size, as on every curve, since a point worked out along a
+    line, such as `at(0.3)`, rounds to just beside it. A zero-length line
+    (`start == end`) is the one point, and meets only what covers it.
     """
 
     var start: Point
@@ -147,8 +151,14 @@ struct Line(
     # `Bezier.intersects`); a `Line` or `Arc` hands a test against one back
     # to it.
     def intersects(self, p: Point) -> Bool:
-        """Whether `p` lies on it."""
-        return _point_on_segment(p, self.start, self.end)
+        """Whether `p` lies on it, within a billionth of its size: a point
+        worked out along a line, such as `at(0.3)`, rounds to just beside
+        it."""
+        var along = self.end - self.start
+        var slack = _ON_CURVE_PRECISION * max(abs(along.x), abs(along.y))
+        return (
+            _segment_distance_squared(p, self.start, self.end) <= slack * slack
+        )
 
     def intersects(self, a: Arc) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a

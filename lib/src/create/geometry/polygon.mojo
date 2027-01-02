@@ -1,10 +1,9 @@
-from std.math import min, max
+from std.math import inf, min, max
 from create.math import PI, TAU, Number, Point, Vector
 from create.math import OptionalNumber
-from ._fillet import rounded_vertices
-from .bezier import _curve_segments
-from .curve import Curve
+from ._fillet import _Turn, rounded_corners, rounded_vertices
 from .region import Region
+from ._region_tests import _RegionTests
 from ._shared import _FILLET_STEP, _closed_outline
 from ._rings import (
     _Edges,
@@ -34,10 +33,12 @@ from .sector import Sector
 from .triangle import Triangle
 
 
-struct Polygon(Copyable, Equatable, Movable, Region, Writable, _Edges):
+struct Polygon(
+    Copyable, Equatable, Movable, Region, Writable, _Edges, _RegionTests
+):
     """A polygon through `vertices`, in order, closed back to the first:
     `regular`, `star`, `center`, `area`, `bounds`, `closest_point`, `contains`,
-    `move_to`, `move_by`, `rotate`, `scale`.
+    `move_to`, `move_by`, `rotate`, `scale`, `with`.
 
     Any vertices make a polygon, concave or crossing itself. What is inside
     follows the nonzero rule: a point is inside when the edges wind round
@@ -69,10 +70,9 @@ struct Polygon(Copyable, Equatable, Movable, Region, Writable, _Edges):
     def __init__(
         out self, *vertices: Point, corner_radius: OptionalNumber = 0.0
     ):
-        self.vertices = List[Point](capacity=len(vertices))
-        for v in vertices:
-            self.vertices.append(v)
-        self.corner_radius = corner_radius.or_else(0.0)
+        """The polygon through `vertices`, in order, such as `Polygon((0, 0),
+        (50, 0), (50, 80))`."""
+        self = Self([v for v in vertices], corner_radius=corner_radius)
 
     def __init__(
         out self,
@@ -80,6 +80,8 @@ struct Polygon(Copyable, Equatable, Movable, Region, Writable, _Edges):
         *,
         corner_radius: OptionalNumber = 0.0,
     ):
+        """The polygon through a list of `vertices`, in order, such as one
+        built at run time."""
         self.vertices = vertices^
         self.corner_radius = corner_radius.or_else(0.0)
 
@@ -193,6 +195,13 @@ struct Polygon(Copyable, Equatable, Movable, Region, Writable, _Edges):
             return self._outline().closest_point(p)
         return _closest_point(self, p)
 
+    def distance(self, p: Point) -> Float64:
+        """How far `p` is from it: 0 inside. Infinite from a polygon with no
+        vertices, which has no points."""
+        if len(self.vertices) == 0:
+            return inf[DType.float64]()
+        return p.distance(self.closest_point(p))
+
     def contains(self, p: Point) -> Bool:
         """Whether `p` is inside, its boundary included."""
         if self._is_rounded():
@@ -212,16 +221,6 @@ struct Polygon(Copyable, Equatable, Movable, Region, Writable, _Edges):
         if self._is_rounded():
             return self._outline().contains(l)
         return _contains_line(self, l)
-
-    def contains[C: Curve](self, curve: C) -> Bool:
-        """Whether the whole of `curve` (an `Arc`, `Bezier`, or `Spline`) is
-        inside: every segment of it flattened to within 1e-4 of its size,
-        as `intersects` follows it, so a curve grazing the edge from inside
-        is decided only that closely."""
-        for segment in _curve_segments(curve):
-            if not self.contains(segment):
-                return False
-        return True
 
     def contains(self, r: Rectangle) -> Bool:
         """Whether the whole of the other shape, or the line, lies inside, its
@@ -260,11 +259,11 @@ struct Polygon(Copyable, Equatable, Movable, Region, Writable, _Edges):
         boundary included. Rounded corners count, on both."""
         if self._is_rounded():
             return self._outline().contains(c)
-        var outline = Arc(c.position, c.radius, 0.0, TAU)
+        var outline = Arc(c.position, c._radius(), 0.0, TAU)
         if not self._contains_arc(outline):
             return False
         for p in self._rim([], [outline]):
-            if p.distance_squared(c.position) < c.radius * c.radius:
+            if p.distance_squared(c.position) < c._radius() * c._radius():
                 return False
         return True
 
@@ -334,7 +333,7 @@ struct Polygon(Copyable, Equatable, Movable, Region, Writable, _Edges):
         boundary included. Rounded corners count, on both."""
         if self._is_rounded():
             return self._outline().contains(c)
-        if c.radius <= 0.0:
+        if c._radius() <= 0.0:
             return self.contains(c._spine())
         var sides = c._sides()
         var caps = c._caps()
@@ -348,6 +347,19 @@ struct Polygon(Copyable, Equatable, Movable, Region, Writable, _Edges):
             if c._holds_strictly(p):
                 return False
         return True
+
+    def `with`(
+        self,
+        *,
+        vertices: Optional[List[Point]] = None,
+        corner_radius: OptionalNumber = None,
+    ) -> Self:
+        """A copy with its `vertices` or `corner_radius` changed. A part left
+        out keeps its value: `polygon.with(corner_radius=4)`."""
+        return Polygon(
+            vertices.value().copy() if vertices else self.vertices.copy(),
+            corner_radius=corner_radius.or_else(self.corner_radius),
+        )
 
     def move_by(self, delta: Vector) -> Self:
         """It moved by `delta`; this one is unchanged."""
@@ -377,6 +389,10 @@ struct Polygon(Copyable, Equatable, Movable, Region, Writable, _Edges):
 
     def _is_rounded(self) -> Bool:
         return self.corner_radius > 0.0 and len(self.vertices) >= 3
+
+    def _turns(self) -> List[_Turn]:
+        """Its outline as turns: its vertices, sharp or rounded."""
+        return rounded_corners(self.vertices, self.corner_radius)
 
     def _outline(self) -> Polygon:
         """The rounded polygon as a sharp one, each fillet flattened."""

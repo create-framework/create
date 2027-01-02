@@ -1,8 +1,7 @@
-from std.math import max, min
+from std.math import inf, max, min
 from create.math import PI, TAU, Number, Point, Transform, Vector
 from .arc import Arc
-from .curve import Curve
-from .bezier import Bezier, _INTERSECT_PRECISION, _curve_segments
+from .bezier import Bezier, _INTERSECT_PRECISION
 from .capsule import Capsule
 from .circle import Circle
 from .ellipse import Ellipse
@@ -14,15 +13,11 @@ from .polygon import Polygon
 from .rectangle import Rectangle
 from .sector import Sector
 from .region import Region
+from ._region_tests import _RegionTests
 from .spline import Spline
 from .triangle import Triangle
-from ._fillet import (
-    _SHARP,
-    _Turn,
-    convex_rounded_corners,
-    rounded_corners,
-    rounded_sector_corners,
-)
+from ._fillet import _SHARP, _Turn
+from ._apart import _apart
 from ._measure import _measure
 from ._outline import _Outline, _Segment, _arc, _line
 from ._rings import (
@@ -48,19 +43,20 @@ def _write_path[W: Writer](mut writer: W, outline: _Outline):
 def _holds_circle(region: _Rings, c: Circle) -> Bool:
     """Whether `region` holds the whole of `c`: its circle inside, and no
     rim piece strictly inside it."""
-    var outline = Arc(c.position, c.radius, 0.0, TAU)
+    var outline = Arc(c.position, c._radius(), 0.0, TAU)
     if not _contains_arc(region, outline):
         return False
     for p in _rim(region, [], [outline]):
-        if p.distance_squared(c.position) < c.radius * c.radius:
+        if p.distance_squared(c.position) < c._radius() * c._radius():
             return False
     return True
 
 
-struct Shape(Copyable, Equatable, Movable, Region, Writable):
+struct Shape(Copyable, Equatable, Movable, Region, Writable, _RegionTests):
     """The free-form shape, whose outlines mix straight lines and curves,
     and may have holes: a letter, a keyhole, a ring with a cut-out. `add`,
-    `with`, `merge`, `xor`, `subtract`, `clip`, `cut`, `area`, `bounds`,
+    `with`, `outlines`, `pieces`, `is_empty`, `merge`, `xor`, `subtract`,
+    `clip`, `cut`, `area`, `bounds`,
     `center`, `closest_point`, `contains`, `intersects`, `move_to`,
     `move_by`, `rotate`, `scale`.
 
@@ -179,54 +175,21 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
     def _add_geometry[G: Geometry](mut self, g: G):
         """Add `g`'s outline as new outlines; see `Shape(shape)`."""
         comptime if G == Path:
-            ref path = rebind[Path](g)
-            self._begin_at(path._outline.start)
-            for segment in path._outline.segments:
-                self._add(segment)
+            self._add_outline(rebind[Path](g)._outline)
         elif G == Shape:
             for outline in rebind[Shape](g)._outlines:
-                self._begin_at(outline.start)
-                for segment in outline.segments:
-                    self._add(segment)
+                self._add_outline(outline)
         elif G == Rectangle:
-            var r = rebind[Rectangle](g)
-            var radius = r._radius()
-            if radius > 0.0:
-                self._add_turns(
-                    convex_rounded_corners(
-                        r._inner()._points(), r._points(), radius
-                    )
-                )
-            else:
-                self._add_corners(r._points())
+            self._add_turns(rebind[Rectangle](g)._turns())
         elif G == Triangle:
-            var t = rebind[Triangle](g)
-            var radius = t._radius()
-            if radius > 0.0:
-                self._add_turns(
-                    convex_rounded_corners(
-                        t._inner()._points(), t._points(), radius
-                    )
-                )
-            else:
-                self._add_corners(t._points())
+            self._add_turns(rebind[Triangle](g)._turns())
         elif G == Polygon:
-            ref p = rebind[Polygon](g)
-            self._add_turns(rounded_corners(p.vertices, p.corner_radius))
+            self._add_turns(rebind[Polygon](g)._turns())
         elif G == Sector:
-            var s = rebind[Sector](g)
-            self._add_turns(
-                rounded_sector_corners(
-                    s.position,
-                    max(s.radius, 0.0),
-                    s.start_angle,
-                    s.sweep_angle,
-                    s.corner_radius,
-                )
-            )
+            self._add_turns(rebind[Sector](g)._turns())
         elif G == Circle:
             var c = rebind[Circle](g)
-            var r = max(c.radius, 0.0)
+            var r = c._radius()
             self._begin_at(c.position + Vector(r, 0.0))
             self._arc_to(c.position, TAU)
         elif G == Ellipse:
@@ -234,8 +197,8 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
             var t = Transform(
                 translation=Vector(e.position),
                 rotation=e.rotation,
-                scale_x=max(e.width, 0.0) / 2.0,
-                scale_y=max(e.height, 0.0) / 2.0,
+                scale_x=e._width() / 2.0,
+                scale_y=e._height() / 2.0,
             )
             var curves = List[Bezier]()
             for c in Arc(Point(0.0, 0.0), 1.0, 0.0, TAU).to_beziers():
@@ -250,7 +213,7 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
             self._add_curves(curves)
         elif G == Capsule:
             var c = rebind[Capsule](g)
-            if c.radius <= 0.0:
+            if c._radius() <= 0.0:
                 self._begin_at(c.start)
                 self._line_to(c.end)
             else:
@@ -269,9 +232,7 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
         elif G == Bezier:
             self._add_curves([rebind[Bezier](g)])
         elif G == Arc:
-            # A negative radius draws nothing, as a radius of 0 does.
             var a = rebind[Arc](g)
-            a.radius = max(a.radius, 0.0)
             var curves = a.to_beziers()
             if len(curves) == 0:
                 self._begin_at(a.at(0.0))
@@ -288,12 +249,6 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
             comptime assert (
                 False
             ), "a Shape is made from the library's shapes and curves"
-
-    def _add_corners[N: Int](mut self, corners: Array[Point, N]):
-        """A new outline through `corners`, each sharp."""
-        self._begin_at(corners[0])
-        for i in range(1, N):
-            self._line_to(corners[i])
 
     def _add_turns(mut self, turns: List[_Turn]):
         """A new outline through `turns`: each sharp corner a point, each
@@ -348,7 +303,48 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
         for i in range(1, len(points)):
             self._flat.append_point(points[i])
 
+    def _add_outline(mut self, outline: _Outline):
+        """Add a copy of `outline`."""
+        self._begin_at(outline.start)
+        for segment in outline.segments:
+            self._add(segment)
+
     # What it is.
+
+    def is_empty(self) -> Bool:
+        """Whether it has no outlines, as the part of a `cut` with nothing in
+        it, or a `clip` of two shapes that don't overlap, has none."""
+        return len(self._outlines) == 0
+
+    def outlines(self) -> List[Path]:
+        """Its outlines, in the order they were added, each as the `Path` it
+        was built as. The straight edge closing each one from its end back to
+        its start is left out. `Path.to_beziers` gives the lines and curves an
+        outline is made of, and adding every outline to an empty shape with the
+        same `fill_rule` builds this shape again."""
+        var paths = List[Path](capacity=len(self._outlines))
+        for outline in self._outlines:
+            paths.append(Path(outline.start))
+            paths[len(paths) - 1]._outline = outline.copy()
+        return paths^
+
+    def pieces(self) -> List[Shape]:
+        """Its separate pieces, each a shape of its own with the holes in it:
+        the parts that can't be reached from each other without leaving the
+        shape. Pieces that only touch at a corner are separate. What covers no
+        room, such as an outline that runs along a line and back, is left out.
+
+        ```mojo
+        # In `update`, with a `plank: Shape` and a `saw: Path` field: the parts
+        # above the cut, each able to fall on its own.
+        for part in self.plank.cut(self.saw)[0].pieces():
+            canvas.draw(part)
+        ```
+
+        Together they cover what this shape does, by its fill rule, so where
+        its outlines cross or overlap, the pieces' run round the whole. A corner
+        where two edges cross is found as `merge` finds it."""
+        return _apart(self)
 
     def area(self) -> Float64:
         """How much room it encloses, holes taken out, by its fill rule;
@@ -386,6 +382,13 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
         shape with no outlines has no points, and returns `p`."""
         return _closest_point(self._flat, p)
 
+    def distance(self, p: Point) -> Float64:
+        """How far `p` is from it: 0 inside. Infinite from a shape with no
+        outlines, which has no points."""
+        if len(self._outlines) == 0:
+            return inf[DType.float64]()
+        return p.distance(self.closest_point(p))
+
     def contains(self, p: Point) -> Bool:
         """Whether `p` is inside, by the shape's fill rule, its outlines
         included."""
@@ -399,16 +402,6 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
         its boundary included, within the flattening of the shape's curves.
         Rounded corners count."""
         return _contains_line(self._flat, l)
-
-    def contains[C: Curve](self, curve: C) -> Bool:
-        """Whether the whole of `curve` (an `Arc`, `Bezier`, or `Spline`) is
-        inside: every segment of it flattened to within 1e-4 of its size,
-        as `intersects` follows it, so a curve grazing the edge from inside
-        is decided only that closely."""
-        for segment in _curve_segments(curve):
-            if not self.contains(segment):
-                return False
-        return True
 
     def contains(self, r: Rectangle) -> Bool:
         """Whether the whole of the other shape, or the line, lies inside,
@@ -490,7 +483,7 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
         """Whether the whole of the other shape, or the line, lies inside,
         its boundary included, within the flattening of the shape's curves.
         Rounded corners count."""
-        if c.radius <= 0.0:
+        if c._radius() <= 0.0:
             return self.contains(c._spine())
         var sides = c._sides()
         var caps = c._caps()
