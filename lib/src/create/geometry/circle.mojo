@@ -176,7 +176,7 @@ struct Circle(
         """It turned by `angle` radians, counter-clockwise, about `about`; this
         one is unchanged. Turned about its centre, a circle stays as it is."""
         var moved = self.copy()
-        moved.position = about + (self.position - about).rotate(angle)
+        moved.position = self.position.rotate(angle, about=about)
         return moved^
 
     def scale(self, factor: Number, *, about: Point) -> Self:

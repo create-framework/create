@@ -4,7 +4,7 @@
 struct Vector
 ```
 
-A 2D displacement or direction: arithmetic operators, `magnitude`, `normalize`, `dot`, `cross`, `distance`, `lerp`, the angle helpers `from_angle`, `angle`, and `rotate`, the magnitude helpers `with_magnitude` and `limit`, and an explicit constructor from a `Point`.
+A 2D displacement or direction: arithmetic operators, `magnitude`, `normalize`, `dot`, `cross`, `reflect`, `distance`, `lerp`, `move_towards`, the angle helpers `from_angle`, `angle`, and `rotate`, the magnitude helpers `with_magnitude` and `limit`, and an explicit constructor from a `Point`.
 
 Unlike `Point`, a bare tuple does not convert to one implicitly: a
 displacement literal names its type, `rect.move_by(Vector(3, 4))`.
@@ -148,6 +148,22 @@ def lerp(self, other: Self, t: Number) -> Self
 ```
 
 A new vector `t` of the way from this one to `other`; this one is unchanged. Not clamped: `t` outside 0..1 carries on past either end.
+
+### `move_towards`
+
+```mojo
+def move_towards(self, target: Self, distance: Number) -> Self
+```
+
+A new vector up to `distance` closer to `target`, and `target` itself once that reaches it, so it never goes past: a velocity changing at a steady rate. A `distance` below 0 stops the program.
+
+### `reflect`
+
+```mojo
+def reflect(self, normal: Self) -> Self
+```
+
+This vector bounced off a surface, as a ball off a wall: `normal` points straight out of the surface, and its magnitude doesn't matter. This vector's magnitude is unchanged. The zero vector as `normal` is no surface, and leaves the vector as it is.
 
 ### `angle`
 

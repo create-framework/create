@@ -217,5 +217,21 @@ def test_point32_prints_as_written() raises -> None:
     assert_equal(String(Point32(1, 2)), "Point32(1.0, 2.0)")
 
 
+def test_move_towards_stops_at_the_target() raises -> None:
+    var a = Point(1, 1)
+    var halfway = a.move_towards((7, 9), 5)
+    assert_almost_equal(halfway.x, 4, atol=1e-12)
+    assert_almost_equal(halfway.y, 5, atol=1e-12)
+    assert_equal(a.move_towards((7, 9), 10.5), Point(7, 9))
+    assert_equal(a.move_towards(a, 3), a)
+
+
+def test_rotate_turns_about_a_point() raises -> None:
+    var turned = Point(3, 1).rotate(PI / 2, about=(1, 1))
+    assert_almost_equal(turned.x, 1, atol=1e-12)
+    assert_almost_equal(turned.y, 3, atol=1e-12)
+    assert_equal(Point(3, 1).rotate(2, about=(3, 1)), Point(3, 1))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

@@ -83,10 +83,9 @@ a movement's magnitude is how far it goes, and a velocity's is its speed.
   otherwise: the usual way to cap a speed. A `max` below 0 stops the program.
 
 ```mojo
-# In `update`: move towards the mouse at 200 units a second.
+# In `update`: a push towards the mouse, the same strength from any distance.
 var to_mouse = app.input.mouse_position - self.position
-if to_mouse.magnitude() > 1:
-    self.position = self.position + to_mouse.with_magnitude(200) * app.time.delta
+self.velocity += to_mouse.with_magnitude(200) * app.time.delta
 ```
 
 Distances between points have their own method: `a.distance(b)` is how far apart two points are, the
@@ -106,6 +105,9 @@ x axis (see [Angles](angles.md)):
   you leave it out). `from_angle(0)` is `RIGHT`, and `from_angle(PI / 2)` is `UP`.
 - `v.angle()` is the angle a vector points at.
 - `v.rotate(angle)` is the vector turned by `angle`, counter-clockwise.
+
+A point has no direction to turn, but it can be swung round another point, as the end of a clock's
+hand is round its middle: `p.rotate(angle, about=centre)` is `p` turned by `angle` about `centre`.
 
 ```mojo
 # In `update`: a spaceship that turns with the arrow keys and thrusts forward with Up.
@@ -147,6 +149,31 @@ if facing.cross(to_target) > 0:
     self.heading += 3 * app.time.delta  # the target is to the left
 else:
     self.heading -= 3 * app.time.delta  # the target is to the right
+```
+
+## Bouncing off a surface
+
+`v.reflect(normal)` is the vector after bouncing off a surface, as a ball bounces off a wall. The
+**normal** of a surface is the direction straight out of it: a floor's is `Vector.UP`, and a wall's
+on the right is `Vector.LEFT`. Only its direction counts, so it can have any magnitude. The bounced
+vector keeps its own magnitude, so a velocity keeps its speed:
+
+```mojo
+# In `update`: bounce off a floor at y = -200, on the way down only.
+if self.position.y < -200 and self.velocity.y < 0:
+    self.velocity = self.velocity.reflect(Vector.UP)
+```
+
+## Towards a target
+
+`a.move_towards(b, distance)` is the point, or the vector, `distance` closer to `b`. Once `b` is
+nearer than that, it gives `b` itself, so something moved by it every frame stops exactly at its
+target rather than shaking back and forth across it. A `distance` below 0 stops the program.
+
+```mojo
+# In `update`: move to the mouse at 200 units a second, and stop there.
+var mouse = app.input.mouse_position
+self.position = self.position.move_towards(mouse, 200 * app.time.delta)
 ```
 
 ## Between two values

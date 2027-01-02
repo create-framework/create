@@ -105,5 +105,25 @@ An angle that keeps growing, such as a spinning wheel's, works fine as it is: an
 points the same way as 0, and `5 * TAU` the same way again. To bring an angle back into one turn,
 from 0 up to `TAU`, use `wrap(angle, TAU)` (see [Interpolation](interpolation.md#other-helpers)).
 
+## The short way round
+
+Two angles can be far apart as numbers but close together as directions: 3 and -3 both point almost
+straight left, though subtracting them gives 6, nearly a whole turn. `angle_difference(start, end)`
+gives the turn from one direction to the other the short way round, from `-PI` to `PI`, and positive
+when it is counter-clockwise. `angle_difference(3, -3)` is about 0.28.
+
+With it, something can turn towards a target without ever spinning the long way. Here `clamp` keeps
+each frame's turn small, so the turret turns at a steady speed and stops when it faces the mouse:
+
+```mojo
+# In `update`, with `turret: Point` and `aim: Float64` fields: turn by at most 2
+# radians a second.
+var wanted = self.turret.angle_to(app.input.mouse_position)
+var step = 2 * app.time.delta
+self.aim += clamp(angle_difference(self.aim, wanted), -step, step)
+```
+
+## Other functions
+
 Create also provides `tan`, and the inverse functions `asin` and `acos`. Like `sin` and `cos`, each
 takes any number, an `Int` as well as a `Float64`.

@@ -361,7 +361,7 @@ struct Polygon(Copyable, Equatable, Movable, Region, Writable, _Edges):
         one is unchanged. Every vertex turns."""
         var moved = self.copy()
         for i in range(len(moved.vertices)):
-            moved.vertices[i] = about + (self.vertices[i] - about).rotate(angle)
+            moved.vertices[i] = self.vertices[i].rotate(angle, about=about)
         return moved^
 
     def scale(self, factor: Number, *, about: Point) -> Self:

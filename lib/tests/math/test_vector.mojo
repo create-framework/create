@@ -311,6 +311,31 @@ def test_limit_shortens_only_a_longer_vector() raises -> None:
     assert_equal(Vector(3.0, 4.0).limit(0), Vector.ZERO)
 
 
+def test_move_towards_stops_at_the_target() raises -> None:
+    var a = Vector(1, 1)
+    var b = Vector(7, 9)  # 10 away
+    _assert_close(a.move_towards(b, 5), Vector(4, 5))
+    assert_equal(a.move_towards(b, 10), b)
+    assert_equal(a.move_towards(b, 1000), b)
+    assert_equal(a.move_towards(b, 0), a)
+    assert_equal(a.move_towards(a, 0), a)
+    assert_equal(Vector32(0, 0).move_towards(Vector32(3, 4), 10).y, 4)
+
+
+def test_reflect_bounces_off_a_surface() raises -> None:
+    # Falling to the right onto a floor: it goes on to the right, and up.
+    assert_equal(Vector(3, -4).reflect(Vector.UP), Vector(3, 4))
+    # The normal's side and magnitude make no difference.
+    assert_equal(Vector(3, -4).reflect(Vector.DOWN), Vector(3, 4))
+    assert_equal(Vector(3, -4).reflect(Vector(0, 25)), Vector(3, 4))
+    # Off a wall leaning at 45 degrees, right turns to up.
+    _assert_close(Vector.RIGHT.reflect(Vector(-1, 1)), Vector.UP)
+    # Along the surface, nothing changes; nor does no surface.
+    assert_equal(Vector(3, 0).reflect(Vector.UP), Vector(3, 0))
+    assert_equal(Vector(3, -4).reflect(Vector.ZERO), Vector(3, -4))
+    assert_equal(Vector32(3, -4).reflect(Vector32.UP), Vector32(3, 4))
+
+
 def test_vector32_calculates_in_float32() raises -> None:
     var wave = Float32(0.5)
     # Each only compiles if the result is a Float32.

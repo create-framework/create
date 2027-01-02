@@ -7,6 +7,8 @@ from .util import (
     map,
     inverse_lerp,
     smoothstep,
+    move_towards,
+    angle_difference,
     sign,
     fractional_part,
     wrap,

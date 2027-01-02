@@ -4,7 +4,7 @@
 struct Point
 ```
 
-A location in world space: `distance`, `lerp`, the affine operators, and an explicit constructor from a `Vector` for crossing between the two.
+A location in world space: `distance`, `lerp`, `move_towards`, `rotate` about another point, the affine operators, and an explicit constructor from a `Vector` for crossing between the two.
 
 Every position in the library is one of these
 (`canvas.circle(position, r)`, `Rectangle.center()`, `app.input.mouse_position`), and no
@@ -107,6 +107,22 @@ def lerp(self, other: Self, t: Number) -> Self
 ```
 
 A new point `t` of the way from this one to `other`; this one is unchanged. Not clamped: `t` outside 0..1 carries on past either end.
+
+### `move_towards`
+
+```mojo
+def move_towards(self, target: Self, distance: Number) -> Self
+```
+
+A new point up to `distance` closer to `target`, and `target` itself once that reaches it, so it never goes past: `position.move_towards(goal, speed * app.time.delta)` moves at a steady speed and stops there. A `distance` below 0 stops the program.
+
+### `rotate`
+
+```mojo
+def rotate(self, angle: Number, *, about: Self) -> Self
+```
+
+This point turned by `angle` radians, counter-clockwise, about `about`; its distance from `about` is unchanged.
 
 ### `xy`
 

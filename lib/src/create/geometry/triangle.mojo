@@ -274,9 +274,9 @@ struct Triangle(
         """It turned by `angle` radians, counter-clockwise, about `about`; this
         one is unchanged. All three vertices turn."""
         var moved = self.copy()
-        moved.a = about + (self.a - about).rotate(angle)
-        moved.b = about + (self.b - about).rotate(angle)
-        moved.c = about + (self.c - about).rotate(angle)
+        moved.a = self.a.rotate(angle, about=about)
+        moved.b = self.b.rotate(angle, about=about)
+        moved.c = self.c.rotate(angle, about=about)
         return moved^
 
     def scale(self, factor: Number, *, about: Point) -> Self:

@@ -92,6 +92,29 @@ def test_vector_limit_needs_a_cap_of_0_or_more() raises:
     )
 
 
+def test_move_towards_needs_a_step_of_0_or_more() raises:
+    assert_stops(
+        "stops_math.mojo",
+        "vector-move-towards",
+        "Vector.move_towards: distance must be 0 or more, got -1.0",
+    )
+    assert_stops(
+        "stops_math.mojo",
+        "point-move-towards",
+        "Point.move_towards: distance must be 0 or more, got -1.0",
+    )
+    assert_stops(
+        "stops_math.mojo",
+        "move-towards",
+        "move_towards: amount must be 0 or more, got -1.0",
+    )
+    assert_stops(
+        "stops_math.mojo",
+        "move-towards-32",
+        "move_towards: amount must be 0 or more, got -1.0",
+    )
+
+
 def test_transform_needs_an_affine_matrix() raises:
     assert_stops(
         "stops_math.mojo",

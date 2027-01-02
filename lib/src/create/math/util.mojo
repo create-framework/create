@@ -7,7 +7,10 @@ from ._not_on_gpu import refuse_float64_on_gpu
 from .number import Number, Number32, NumberOf
 from .functions import _clamped
 from std.math import floor
-from .constants import PI
+from std.reflection import call_location
+
+from create._stop import _stop
+from .constants import PI, TAU
 
 
 def lerp(a: Number, b: Number, t: Number) -> Float64:
@@ -112,6 +115,78 @@ def _smoothstep[
         return 1.0
     var t = _clamped((x - start) / (high._value - start), 0.0, 1.0)
     return t * t * (3.0 - 2.0 * t)
+
+
+@always_inline
+def move_towards(value: Number, target: Number, amount: Number) -> Float64:
+    """`value` moved up to `amount` closer to `target`, and `target` itself once
+    that reaches it, so it never goes past: a speed, a volume, or a health bar
+    changing at a steady rate. An `amount` below 0 stops the program."""
+    refuse_float64_on_gpu["move_towards"]()
+    var step = Float64(amount)
+    if step < 0:
+        _stop(
+            "move_towards",
+            String("amount must be 0 or more, got ", step),
+            call_location(),
+        )
+    return _move_towards(Float64(value), Float64(target), step)
+
+
+@always_inline
+def move_towards[
+    _float32: Bool = True
+](value: Number32, target: Number32, amount: Number32) -> Float32:
+    """`move_towards`, calculated in `Float32`."""
+    var step = amount._value
+    if step < 0:
+        _stop(
+            "move_towards",
+            String("amount must be 0 or more, got ", step),
+            call_location(),
+        )
+    return _move_towards(value._value, target._value, step)
+
+
+def _move_towards[
+    dtype: DType, //
+](value: Scalar[dtype], target: Scalar[dtype], step: Scalar[dtype]) -> Scalar[
+    dtype
+]:
+    var gap = target - value
+    if abs(gap) <= step:
+        return target
+    if gap > 0:
+        return value + step
+    if gap < 0:
+        return value - step
+    # NaN, from `value` or `target`: two equal numbers are within any step.
+    return gap + step
+
+
+def angle_difference(start: Number, end: Number) -> Float64:
+    """The turn from the angle `start` to the angle `end` the short way round,
+    in radians, from `-PI` to `PI`: positive counter-clockwise. Whole turns in
+    either angle make no difference, so from just below `PI` to just above
+    `-PI` is a small turn, where subtracting gives nearly a whole one."""
+    refuse_float64_on_gpu["angle_difference"]()
+    return _angle_difference(start, end)
+
+
+def angle_difference[
+    _float32: Bool = True
+](start: Number32, end: Number32) -> Float32:
+    """`angle_difference`, calculated in `Float32`."""
+    return _angle_difference(start, end)
+
+
+def _angle_difference[
+    dtype: DType, //
+](start: NumberOf[dtype], end: NumberOf[dtype]) -> Scalar[dtype]:
+    var turn = end._value - start._value
+    # Taking away the nearest whole number of turns leaves a small difference
+    # as it is, where wrapping it into 0..TAU and back would round it.
+    return turn - round(turn / TAU) * TAU
 
 
 def sign(x: Number) -> Float64:

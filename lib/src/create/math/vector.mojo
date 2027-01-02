@@ -20,7 +20,7 @@ struct VectorOf[dtype: DType](
     Copyable, Equatable, ImplicitlyCopyable, Movable, Writable
 ):
     """A 2D displacement or direction: arithmetic operators, `magnitude`, `normalize`,
-    `dot`, `cross`, `distance`, `lerp`, the angle helpers `from_angle`, `angle`, and
+    `dot`, `cross`, `reflect`, `distance`, `lerp`, `move_towards`, the angle helpers `from_angle`, `angle`, and
     `rotate`, the magnitude helpers `with_magnitude` and `limit`, and an explicit
     constructor from a `Point`.
 
@@ -176,6 +176,38 @@ struct VectorOf[dtype: DType](
         return Self(
             self.x + (other.x - self.x) * u, self.y + (other.y - self.y) * u
         )
+
+    @always_inline
+    def move_towards(
+        self, target: Self, distance: NumberOf[Self.dtype]
+    ) -> Self:
+        """A new vector up to `distance` closer to `target`, and `target`
+        itself once that reaches it, so it never goes past: a velocity
+        changing at a steady rate. A `distance` below 0 stops the program."""
+        var step = distance._value
+        if step < 0:
+            _stop(
+                "Vector.move_towards",
+                String("distance must be 0 or more, got ", step),
+                call_location(),
+            )
+        return self._move_towards(target, step)
+
+    def _move_towards(self, target: Self, step: Scalar[Self.dtype]) -> Self:
+        """`move_towards`, by a `step` already checked."""
+        var gap = target - self
+        var length = gap.magnitude()
+        if length <= step:
+            return target
+        return self + gap * (step / length)
+
+    def reflect(self, normal: Self) -> Self:
+        """This vector bounced off a surface, as a ball off a wall: `normal`
+        points straight out of the surface, and its magnitude doesn't matter.
+        This vector's magnitude is unchanged. The zero vector as `normal` is
+        no surface, and leaves the vector as it is."""
+        var outward = normal.normalize()
+        return self - outward * (2 * self.dot(outward))
 
     @staticmethod
     def from_angle(

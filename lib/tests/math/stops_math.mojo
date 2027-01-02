@@ -45,3 +45,11 @@ def main() raises:
         print(m)
     elif which == "vector-limit":
         print(Vector(3, 4).limit(-1))
+    elif which == "vector-move-towards":
+        print(Vector(3, 4).move_towards(Vector.ZERO, -1))
+    elif which == "point-move-towards":
+        print(Point(3, 4).move_towards((0, 0), -1))
+    elif which == "move-towards":
+        print(move_towards(3, 4, -1))
+    elif which == "move-towards-32":
+        print(move_towards(Float32(3), 4, -1))

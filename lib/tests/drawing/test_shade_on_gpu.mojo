@@ -143,7 +143,7 @@ def test_a_translucent_tint() raises -> None:
     _check("small and tinted", _placed(waves, tint), 0, 0, 9, 5)
 
 
-comptime _FUNCTIONS = 37
+comptime _FUNCTIONS = 44
 
 
 @fieldwise_init
@@ -191,6 +191,13 @@ struct _Maths(Shader):
             Color32(200, 90, 40).to_oklch()[0] * x,
             Vector32.from_angle(x).normalize().x,
             pixel.local.distance((0.3, 0.1)),
+            move_towards(x, 0.5, 0.1),
+            angle_difference(x * 9, 1) / 4,
+            Vector32.from_angle(x).limit(0.5).x,
+            Vector32.from_angle(x).move_towards(Vector32.UP, 0.2).x,
+            Vector32.from_angle(x).reflect(Vector32(1, x)).x,
+            pixel.local.move_towards((0.3, 0.1), 0.2).x,
+            pixel.local.rotate(x, about=(0.5, 0.5)).x,
         ]
         var which = min(Int(pixel.position.x) // 10, _FUNCTIONS + 1)
         if which == _FUNCTIONS:

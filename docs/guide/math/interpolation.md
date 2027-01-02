@@ -142,6 +142,8 @@ A few more small functions come up often enough to have names:
 |---|---|
 | `wrap(value, period)` | Wraps a value round into the range from 0 up to `period`, as a clock's hand wraps round. `wrap(370, 360)` is 10, and `wrap(-10, 360)` is 350. Useful for angles and for scrolling backgrounds that repeat |
 | `fractional_part(x)` | The part after the decimal point: `fractional_part(2.75)` is 0.75. For a negative number it counts up from the whole number below, so `fractional_part(-0.25)` is 0.75 |
+| `move_towards(value, target, amount)` | Moves a value up to `amount` closer to `target`, and stops there: `move_towards(0, 10, 3)` is 3, and `move_towards(9, 10, 3)` is 10. Useful for a speed or a volume that changes at a steady rate. An `amount` below 0 stops the program. Points and vectors have it as a method (see [Points and vectors](points-and-vectors.md#towards-a-target)) |
+| `angle_difference(start, end)` | The turn from one angle to another, the short way round (see [Angles](angles.md#the-short-way-round)) |
 | `sign(x)` | 1 for a positive number, -1 for a negative one, and 0 for zero |
 | `degrees(radians)`, `radians(degrees)` | Convert an angle between radians and degrees (see [Angles](angles.md)) |
 

@@ -9,6 +9,8 @@ from create.math.util import (
     map,
     inverse_lerp,
     smoothstep,
+    move_towards,
+    angle_difference,
     sign,
     fractional_part,
     wrap,
@@ -16,7 +18,7 @@ from create.math.util import (
     radians,
 )
 from std.math import isnan, isinf
-from create.math import PI
+from create.math import PI, TAU
 
 
 def test_lerp_start() raises -> None:
@@ -242,6 +244,38 @@ def test_sign_negative_zero() raises -> None:
     assert_equal(sign(-0.0), 0.0)
 
 
+def test_move_towards_stops_at_the_target() raises -> None:
+    assert_equal(move_towards(0, 10, 3), 3.0)
+    assert_equal(move_towards(10, 0, 3), 7.0)
+    assert_equal(move_towards(9, 10, 3), 10.0)
+    assert_equal(move_towards(1, 0, 3), 0.0)
+    assert_equal(move_towards(5, 5, 0), 5.0)
+    assert_equal(move_towards(Float32(0), 1, 0.25), 0.25)
+
+
+def test_move_towards_passes_nan_through() raises -> None:
+    var zero: Float64 = 0
+    var nan = zero / zero
+    assert_true(isnan(move_towards(nan, 1, 2)))
+    assert_true(isnan(move_towards(0, nan, 2)))
+    assert_true(isnan(move_towards(0, 1, nan)))
+
+
+def test_angle_difference_goes_the_short_way() raises -> None:
+    assert_almost_equal(angle_difference(0, PI / 2), PI / 2, atol=1e-12)
+    assert_almost_equal(angle_difference(PI / 2, 0), -PI / 2, atol=1e-12)
+    # Across the half turn, where subtracting gives nearly a whole turn.
+    assert_almost_equal(angle_difference(PI - 0.1, -PI + 0.1), 0.2, atol=1e-12)
+    assert_almost_equal(angle_difference(-PI + 0.1, PI - 0.1), -0.2, atol=1e-12)
+    # Whole turns make no difference.
+    assert_almost_equal(angle_difference(5 * TAU, 1 - TAU), 1, atol=1e-12)
+    assert_equal(abs(angle_difference(0, PI)), PI)
+    assert_equal(angle_difference(0, 1e-20), 1e-20)
+    assert_almost_equal(
+        angle_difference(Float32(3), -3), Float32(TAU) - 6, atol=1e-6
+    )
+
+
 def _bits(x: Float64) -> Int:
     return 64
 
@@ -256,6 +290,8 @@ def test_a_float32_gives_a_float32() raises -> None:
     assert_equal(_bits(map(x, 0, 1, 0, 10)), 32)
     assert_equal(_bits(inverse_lerp(x, 0, 1)), 32)
     assert_equal(_bits(smoothstep(x, 0, 1)), 32)
+    assert_equal(_bits(move_towards(x, 1, 2)), 32)
+    assert_equal(_bits(angle_difference(x, 1)), 32)
     assert_equal(_bits(sign(x)), 32)
     assert_equal(_bits(fractional_part(x)), 32)
     assert_equal(_bits(wrap(x, 1)), 32)
