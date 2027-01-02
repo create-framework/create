@@ -29,7 +29,7 @@ comptime StyleFill = Variant[Gradient, Pattern, _ShaderPaint]
 a program's own shader."""
 
 
-struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
+struct Style(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """A set of style changes: how something is painted, independent of where
     it goes. Each part is optional, and a part left unset changes nothing.
 
@@ -165,9 +165,9 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         """The stroke's colour or role, if set."""
         return self._parts[].stroke
 
-    def stroke_thickness(self) -> OptionalNumber:
+    def stroke_thickness(self) -> Optional[Float64]:
         """The stroke's thickness, if set."""
-        return self._parts[].stroke_thickness
+        return self._parts[].stroke_thickness._value
 
     def stroke_enabled(self) -> Optional[Bool]:
         """Whether the stroke is switched on or off, if set."""
@@ -189,10 +189,10 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         """How the stroke is broken into dashes, if set."""
         return self._parts[].stroke_dash
 
-    def corner_radius(self) -> OptionalNumber:
+    def corner_radius(self) -> Optional[Float64]:
         """How far the shapes the canvas builds from numbers are rounded, if set.
         """
-        return self._parts[].corner_radius
+        return self._parts[].corner_radius._value
 
     def text_color(self) -> OptionalColor:
         """The colour or role text is drawn in, if set."""
@@ -202,9 +202,9 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         """The face text is drawn in, if set."""
         return self._parts[].font
 
-    def font_size(self) -> OptionalNumber:
+    def font_size(self) -> Optional[Float64]:
         """The size text is drawn at, if set."""
-        return self._parts[].font_size
+        return self._parts[].font_size._value
 
     def font_weight(self) -> Optional[FontWeight]:
         """The weight text is drawn in, if set."""
@@ -214,10 +214,10 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         """Whether text is drawn italic, if set."""
         return self._parts[].italic
 
-    def line_spacing(self) -> OptionalNumber:
+    def line_spacing(self) -> Optional[Float64]:
         """How far apart lines of text are, as a multiple of the font's own
         line height, if set."""
-        return self._parts[].line_spacing
+        return self._parts[].line_spacing._value
 
     def text_alignment(self) -> Optional[Align]:
         """Which point of the text its position anchors, if set."""
@@ -227,9 +227,9 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         """The colour everything drawn is multiplied by, if set."""
         return self._parts[].tint
 
-    def opacity(self) -> OptionalNumber:
+    def opacity(self) -> Optional[Float64]:
         """How opaque what is drawn is, from 0 to 1, if set."""
-        return self._parts[].opacity
+        return self._parts[].opacity._value
 
     def blend_mode(self) -> Optional[BlendMode]:
         """How what is drawn combines with what is under it, if set."""
@@ -243,13 +243,13 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         """How far the shadow is moved from the shape, if set."""
         return self._parts[].shadow_offset
 
-    def shadow_blur(self) -> OptionalNumber:
+    def shadow_blur(self) -> Optional[Float64]:
         """How far the shadow's edge is blurred, if set."""
-        return self._parts[].shadow_blur
+        return self._parts[].shadow_blur._value
 
-    def shadow_spread(self) -> OptionalNumber:
+    def shadow_spread(self) -> Optional[Float64]:
         """How far the shadow grows past the shape, if set."""
-        return self._parts[].shadow_spread
+        return self._parts[].shadow_spread._value
 
     def shadow_inset(self) -> Optional[Bool]:
         """Whether the shadow falls inside the shape, if set."""
@@ -354,6 +354,16 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         ```
         """
         return _layered(self._parts[], base)
+
+    def __eq__(self, other: Style) -> Bool:
+        """Whether the two set the same parts to the same values. A part one
+        of them leaves unset is not the same as that part set to its default.
+        Fonts and images are the same when one is a copy of the other, rather
+        than loaded twice."""
+        return self._parts[] == other._parts[]
+
+    def __ne__(self, other: Style) -> Bool:
+        return not self == other
 
     def write_to[W: Writer](self, mut writer: W):
         # Only the parts that are set, by the constructor's keywords, so the
@@ -597,7 +607,7 @@ def _layered(own: _StyleParts, base: Style) -> Style:
 
 
 @fieldwise_init
-struct _StyleParts(Copyable, Movable):
+struct _StyleParts(Copyable, Equatable, Movable):
     """A `Style`'s parts, which it keeps behind an `ArcPointer`: copying or
     dropping a style then costs a reference count rather than a branch for
     each part, which keeps the code a program compiles small. Never changed
@@ -630,6 +640,37 @@ struct _StyleParts(Copyable, Movable):
     var shadow_inset: Optional[Bool]
     var shadow_follows_transform: Optional[Bool]
     var shadow_enabled: Optional[Bool]
+
+    def __eq__(self, other: Self) -> Bool:
+        return (
+            self.fill == other.fill
+            and self.fill_enabled == other.fill_enabled
+            and self.stroke == other.stroke
+            and self.stroke_thickness._value == other.stroke_thickness._value
+            and self.stroke_enabled == other.stroke_enabled
+            and self.stroke_alignment == other.stroke_alignment
+            and self.stroke_cap == other.stroke_cap
+            and self.stroke_join == other.stroke_join
+            and self.stroke_dash == other.stroke_dash
+            and self.corner_radius._value == other.corner_radius._value
+            and self.text_color == other.text_color
+            and self.font == other.font
+            and self.font_size._value == other.font_size._value
+            and self.font_weight == other.font_weight
+            and self.italic == other.italic
+            and self.line_spacing._value == other.line_spacing._value
+            and self.text_alignment == other.text_alignment
+            and self.tint == other.tint
+            and self.opacity._value == other.opacity._value
+            and self.blend_mode == other.blend_mode
+            and self.shadow == other.shadow
+            and self.shadow_offset == other.shadow_offset
+            and self.shadow_blur._value == other.shadow_blur._value
+            and self.shadow_spread._value == other.shadow_spread._value
+            and self.shadow_inset == other.shadow_inset
+            and self.shadow_follows_transform == other.shadow_follows_transform
+            and self.shadow_enabled == other.shadow_enabled
+        )
 
 
 struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):

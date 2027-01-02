@@ -143,8 +143,13 @@ looks: `highlight.over(card)`. `s.with(...)` is `Style(...).over(s)`.
 
 **A style's parts are read with methods of the same names,** such as `card.corner_radius()` or
 `card.fill()`. Each returns the part as it was given, or `None` when the style leaves it unset, so a
-switch such as `card.stroke_enabled()` is an `Optional[Bool]`. A style never changes once built: to
-change a part, build a new style with `with`, `card = card.with(corner_radius=8)`.
+number such as `card.corner_radius()` is an `Optional[Float64]` and a switch such as
+`card.stroke_enabled()` an `Optional[Bool]`. A style never changes once built: to change a part,
+build a new style with `with`, `card = card.with(corner_radius=8)`.
+
+**Two styles are equal when they set the same parts to the same values**, so `card == selected`
+tells whether two looks differ. A part that one style sets to its default and the other leaves unset
+makes them different, since they change different things.
 
 Printing a style shows only the parts it sets: `print(Style(fill=Color.RED))` prints
 `Style(fill=Color(255, 0, 0, 255))`.
