@@ -70,9 +70,10 @@ Reading works the same on both backends: the frame so far is drawn again on the 
 **An `Image` never changes** once it is made, like every asset (see [Assets and
 playheads](../basics/programs.md#assets-and-playheads)): `image.pixel(x, y)` reads one of its
 pixels, but nothing writes them. To build an image pixel by pixel, start with a `PixelBuffer`, which
-begins transparent, and set its pixels with `set(x, y, color)` (and read them back with `pixel(x,
-y)`). Then turn it into an image with `Image(buffer^)`, which takes the pixels over without copying
-them. The buffer's width and height must each be 0 or more. A negative size stops the program.
+begins transparent, and set its pixels with `set_pixel(x, y, color)` (and read them back with
+`pixel(x, y)`). Then turn it into an image with `Image(buffer^)`, which takes the pixels over
+without copying them. The buffer's width and height must each be 0 or more. A negative size stops
+the program.
 
 ```mojo
 # In `__init__`: an 8 by 8 chessboard.
@@ -80,7 +81,7 @@ var buffer = PixelBuffer(8, 8)
 for y in range(8):
     for x in range(8):
         if (x + y) % 2 == 0:
-            buffer.set(x, y, Color.BLACK)
+            buffer.set_pixel(x, y, Color.BLACK)
 var board = Image(buffer^)
 ```
 

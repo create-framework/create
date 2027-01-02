@@ -16,7 +16,7 @@ def exercise() raises:
     var resized = raw.resize(16, 16)
     print(solid.width(), resized.height(), resized.pixel(1, 1))
     var buffer = PixelBuffer(4, 4)
-    buffer.set(0, 0, Color.GREEN)
+    buffer.set_pixel(0, 0, Color.GREEN)
     print(buffer.pixel(0, 0), buffer.width(), buffer.height())
     if len(argv()) > 99:  # never true: it keeps the loaders compiled, not run
         var loaded = Image.load("player.png")

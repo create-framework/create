@@ -7,7 +7,7 @@ from create.color.color import Color
 struct PixelBuffer(Movable):
     """Pixels being built one at a time, to become an `Image`.
 
-    The mutable half of an image: `set` writes a pixel, `pixel` reads one
+    The mutable half of an image: `set_pixel` writes a pixel, `pixel` reads one
     back, and `Image(buffer^)` takes the pixels over without copying them.
     An `Image` is never changed after that, so this is where an image built
     pixel by pixel is built.
@@ -63,7 +63,7 @@ struct PixelBuffer(Movable):
             self._data[off + 3],
         )
 
-    def set(mut self, x: Int, y: Int, color: Color):
+    def set_pixel(mut self, x: Int, y: Int, color: Color):
         """Replace the pixel in column `x` of row `y`, counted from the
         top-left corner. Outside the buffer it does nothing."""
         if x < 0 or y < 0 or x >= self._width or y >= self._height:

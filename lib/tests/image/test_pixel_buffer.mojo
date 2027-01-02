@@ -18,8 +18,8 @@ def test_a_new_buffer_is_transparent() raises -> None:
 
 def test_set_then_pixel_round_trips() raises -> None:
     var buffer = PixelBuffer(3, 2)
-    buffer.set(2, 1, Color.RED)
-    buffer.set(0, 0, Color(1, 2, 3, 4))
+    buffer.set_pixel(2, 1, Color.RED)
+    buffer.set_pixel(0, 0, Color(1, 2, 3, 4))
     assert_equal(buffer.pixel(2, 1), Color.RED)
     assert_equal(buffer.pixel(0, 0), Color(1, 2, 3, 4))
     assert_equal(buffer.pixel(1, 1), Color.TRANSPARENT)
@@ -29,9 +29,9 @@ def test_off_the_buffer_reads_are_transparent_and_writes_do_nothing() raises -> 
     None
 ):
     var buffer = PixelBuffer(3, 2)
-    buffer.set(-1, 0, Color.RED)
-    buffer.set(3, 0, Color.RED)
-    buffer.set(0, 2, Color.RED)
+    buffer.set_pixel(-1, 0, Color.RED)
+    buffer.set_pixel(3, 0, Color.RED)
+    buffer.set_pixel(0, 2, Color.RED)
     assert_equal(buffer.pixel(-1, 0), Color.TRANSPARENT)
     assert_equal(buffer.pixel(0, 2), Color.TRANSPARENT)
     for y in range(2):
@@ -41,7 +41,7 @@ def test_off_the_buffer_reads_are_transparent_and_writes_do_nothing() raises -> 
 
 def test_an_image_takes_the_buffer_over() raises -> None:
     var buffer = PixelBuffer(3, 2)
-    buffer.set(2, 1, Color.RED)
+    buffer.set_pixel(2, 1, Color.RED)
     var image = Image(buffer^)
     assert_equal(image.width(), 3)
     assert_equal(image.height(), 2)
@@ -62,7 +62,7 @@ struct DrawsABuiltImage(Program):
         var buffer = PixelBuffer(20, 20)
         for y in range(20):
             for x in range(10):
-                buffer.set(x, y, Color.BLUE)
+                buffer.set_pixel(x, y, Color.BLUE)
         self.image = Image(buffer^)
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:

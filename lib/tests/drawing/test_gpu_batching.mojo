@@ -450,7 +450,7 @@ def _striped(width: Int, height: Int) raises -> Image:
     var colors: List[Color] = [Color.RED, Color.GREEN, Color.BLUE, Color.WHITE]
     for y in range(height):
         for x in range(width):
-            pixels.set(x, y, colors[x * 4 // width])
+            pixels.set_pixel(x, y, colors[x * 4 // width])
     return Image(pixels^)
 
 

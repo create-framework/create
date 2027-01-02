@@ -754,10 +754,10 @@ def test_blended_text_in_a_bitmap_font_flattens_what_is_under_it() raises -> (
 def _checks() -> Image:
     """Two pixels by two: red, green, blue, and white."""
     var pixels = PixelBuffer(2, 2)
-    pixels.set(0, 0, Color.RED)
-    pixels.set(1, 0, Color.GREEN)
-    pixels.set(0, 1, Color.BLUE)
-    pixels.set(1, 1, Color.WHITE)
+    pixels.set_pixel(0, 0, Color.RED)
+    pixels.set_pixel(1, 0, Color.GREEN)
+    pixels.set_pixel(0, 1, Color.BLUE)
+    pixels.set_pixel(1, 1, Color.WHITE)
     return Image(pixels^)
 
 

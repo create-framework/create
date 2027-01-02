@@ -49,7 +49,7 @@ def test_tiles_of_a_fractional_size_meet() raises -> None:
 def _ringed() raises -> Image:
     """A 3 x 3 image, transparent black all round an opaque red pixel."""
     var pixels = PixelBuffer(3, 3)
-    pixels.set(1, 1, Color(255, 0, 0))
+    pixels.set_pixel(1, 1, Color(255, 0, 0))
     return Image(pixels^)
 
 

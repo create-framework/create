@@ -2405,7 +2405,7 @@ def _half_opaque() raises -> Image:
     """A 2x2 image whose left column is opaque red, its right transparent."""
     var sp = PixelBuffer(2, 2)
     for row in range(2):
-        sp.set(0, row, Color(255, 0, 0, 255))
+        sp.set_pixel(0, row, Color(255, 0, 0, 255))
     return Image(sp^)
 
 

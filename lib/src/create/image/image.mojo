@@ -864,7 +864,7 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         var buffer = PixelBuffer(64, 64)
         for y in range(64):
             for x in range(64):
-                buffer.set(x, y, Color.hsv(Float64(x + y) * 2.8, 0.6, 1.0))
+                buffer.set_pixel(x, y, Color.hsv(Float64(x + y) * 2.8, 0.6, 1.0))
         Image(buffer^).save("texture.png")
         ```
 

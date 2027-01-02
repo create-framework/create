@@ -15,8 +15,8 @@ def _dot(size: Int, color: Color, background: Color) -> Image:
     var buffer = PixelBuffer(size, size)
     for y in range(size):
         for x in range(size):
-            buffer.set(x, y, background)
-    buffer.set(size // 2, size // 2, color)
+            buffer.set_pixel(x, y, background)
+    buffer.set_pixel(size // 2, size // 2, color)
     return Image(buffer^)
 
 
@@ -116,7 +116,7 @@ def _swatches() -> Image:
     ]
     var buffer = PixelBuffer(len(colors), 1)
     for i in range(len(colors)):
-        buffer.set(i, 0, colors[i])
+        buffer.set_pixel(i, 0, colors[i])
     return Image(buffer^)
 
 
@@ -203,7 +203,7 @@ def _plus(size: Int) -> Image:
             var on = (x == c and abs(y - c) <= 1) or (
                 y == c and abs(x - c) <= 1
             )
-            buffer.set(x, y, Color.WHITE if on else Color.BLACK)
+            buffer.set_pixel(x, y, Color.WHITE if on else Color.BLACK)
     return Image(buffer^)
 
 
@@ -234,7 +234,7 @@ def _square(color: Color, background: Color) -> Image:
     for y in range(7):
         for x in range(7):
             var on = abs(x - 3) <= 1 and abs(y - 3) <= 1
-            buffer.set(x, y, color if on else background)
+            buffer.set_pixel(x, y, color if on else background)
     return Image(buffer^)
 
 
@@ -273,7 +273,7 @@ def test_edges_are_white_along_a_step() raises -> None:
     var buffer = PixelBuffer(6, 3)
     for y in range(3):
         for x in range(6):
-            buffer.set(x, y, Color.WHITE if x >= 3 else Color.BLACK)
+            buffer.set_pixel(x, y, Color.WHITE if x >= 3 else Color.BLACK)
     var edges = Image(buffer^).edges()
     for y in range(3):
         for x in range(6):
@@ -294,7 +294,7 @@ def _filled(width: Int, height: Int, color: Color) -> Image:
     var buffer = PixelBuffer(width, height)
     for y in range(height):
         for x in range(width):
-            buffer.set(x, y, color)
+            buffer.set_pixel(x, y, color)
     return Image(buffer^)
 
 
@@ -303,7 +303,7 @@ def _rainbow() -> Image:
     var buffer = PixelBuffer(4, 4)
     for y in range(4):
         for x in range(4):
-            buffer.set(
+            buffer.set_pixel(
                 x,
                 y,
                 Color(UInt8(x * 60), UInt8(y * 60), 200, UInt8(255 - x * 20)),
@@ -347,8 +347,8 @@ def test_a_mask_scales_alpha_and_keeps_the_colour() raises -> None:
 def test_a_mask_of_another_size_is_stretched() raises -> None:
     # A 1x2 mask, white over black, keeps the top half of a 4x4 image.
     var buffer = PixelBuffer(1, 2)
-    buffer.set(0, 0, Color.WHITE)
-    buffer.set(0, 1, Color.BLACK)
+    buffer.set_pixel(0, 0, Color.WHITE)
+    buffer.set_pixel(0, 1, Color.BLACK)
     var masked = _rainbow().mask(Image(buffer^))
     for y in range(4):
         for x in range(4):
@@ -374,7 +374,7 @@ def _patterned(width: Int, height: Int, seed: Int, alpha: Bool) -> Image:
             var a = 255
             if alpha:
                 a = [0, 64, 128, 200, 255][(x + 2 * y + seed) % 5]
-            buffer.set(
+            buffer.set_pixel(
                 x,
                 y,
                 Color(
@@ -519,7 +519,7 @@ def _noise(width: Int, height: Int) -> Image:
             )
             if x > 0 and rng.int(0, 3) == 0:
                 c = buffer.pixel(x - 1, y)
-            buffer.set(x, y, c)
+            buffer.set_pixel(x, y, c)
     return Image(buffer^)
 
 
@@ -544,7 +544,7 @@ def _picked(image: Image, lightest: Bool) -> Image:
                     best = _pick[True](g, best, at)
                 else:
                     best = _pick[False](g, best, at)
-            out.set(x, y, image.pixel(best % w, best // w))
+            out.set_pixel(x, y, image.pixel(best % w, best // w))
     return Image(out^)
 
 
@@ -571,7 +571,9 @@ def _edged(image: Image) -> Image:
                     _sobel(alphas.unsafe_ptr(), up, row, down, left, x, right),
                 )
             )
-            out.set(x, y, Color(level, level, level, image.pixel(x, y).alpha))
+            out.set_pixel(
+                x, y, Color(level, level, level, image.pixel(x, y).alpha)
+            )
     return Image(out^)
 
 

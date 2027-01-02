@@ -6,7 +6,7 @@ struct PixelBuffer
 
 Pixels being built one at a time, to become an `Image`.
 
-The mutable half of an image: `set` writes a pixel, `pixel` reads one
+The mutable half of an image: `set_pixel` writes a pixel, `pixel` reads one
 back, and `Image(buffer^)` takes the pixels over without copying them.
 An `Image` is never changed after that, so this is where an image built
 pixel by pixel is built.
@@ -53,10 +53,10 @@ def pixel(self, x: Int, y: Int) -> Color
 
 The pixel in column `x` of row `y`, counted from the top-left corner. Outside the buffer it is `Color.TRANSPARENT`.
 
-### `set`
+### `set_pixel`
 
 ```mojo
-def set(mut self, x: Int, y: Int, color: Color)
+def set_pixel(mut self, x: Int, y: Int, color: Color)
 ```
 
 Replace the pixel in column `x` of row `y`, counted from the top-left corner. Outside the buffer it does nothing.

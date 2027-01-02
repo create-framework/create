@@ -729,10 +729,10 @@ def test_a_load_from_another_layout_is_refused() raises -> None:
 def _quarters() raises -> Image:
     """A 2 by 2 image: red, green on the top row; blue, white below."""
     var buffer = PixelBuffer(2, 2)
-    buffer.set(0, 0, Color(255, 0, 0))
-    buffer.set(1, 0, Color(0, 255, 0))
-    buffer.set(0, 1, Color(0, 0, 255))
-    buffer.set(1, 1, Color(255, 255, 255))
+    buffer.set_pixel(0, 0, Color(255, 0, 0))
+    buffer.set_pixel(1, 0, Color(0, 255, 0))
+    buffer.set_pixel(0, 1, Color(0, 0, 255))
+    buffer.set_pixel(1, 1, Color(255, 255, 255))
     return Image(buffer^)
 
 
@@ -812,7 +812,7 @@ def _numbered(width: Int, height: Int) -> Image:
     var buffer = PixelBuffer(width, height)
     for y in range(height):
         for x in range(width):
-            buffer.set(x, y, _at(x, y))
+            buffer.set_pixel(x, y, _at(x, y))
     return Image(buffer^)
 
 
@@ -873,12 +873,12 @@ def _scratch(name: String) raises -> String:
 def _four_colours() -> Image:
     """A 3x2 image of different colours, one of them half transparent."""
     var buffer = PixelBuffer(3, 2)
-    buffer.set(0, 0, Color(255, 0, 0))
-    buffer.set(1, 0, Color(0, 255, 0))
-    buffer.set(2, 0, Color(0, 0, 255, 128))
-    buffer.set(0, 1, Color(10, 20, 30))
-    buffer.set(1, 1, Color(255, 255, 255, 0))
-    buffer.set(2, 1, Color(200, 100, 50))
+    buffer.set_pixel(0, 0, Color(255, 0, 0))
+    buffer.set_pixel(1, 0, Color(0, 255, 0))
+    buffer.set_pixel(2, 0, Color(0, 0, 255, 128))
+    buffer.set_pixel(0, 1, Color(10, 20, 30))
+    buffer.set_pixel(1, 1, Color(255, 255, 255, 0))
+    buffer.set_pixel(2, 1, Color(200, 100, 50))
     return Image(buffer^)
 
 
