@@ -79,10 +79,10 @@ struct Collisions(Program):
         reach(canvas, self.line, mouse)
         reach(canvas, self.arc, mouse)
 
-        with canvas.style(font_size=30, text_alignment=Align.TOP):
+        with canvas.style(font_size=30, text_alignment=TextAlign.TOP):
             canvas.text("Collisions", (0, canvas.top() - 38))
 
-        with canvas.style(font_size=18, text_alignment=Align.TOP):
+        with canvas.style(font_size=18, text_alignment=TextAlign.TOP):
             canvas.text(
                 "Shapes and curves light up as they touch the circle;"
                 + " lines run to the closest point of each",

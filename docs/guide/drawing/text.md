@@ -106,23 +106,23 @@ the slant, as in CSS, so italic text can stick out slightly past the width it re
 
 ## Alignment
 
-`canvas.text_alignment(Align.CENTER)`, the default, centres the text on its position, like every
+`canvas.text_alignment(TextAlign.CENTER)`, the default, centres the text on its position, like every
 shape. Eight other values name the point of the text's box that lands on the position: `TOP`,
 `BOTTOM`, `LEFT`, and `RIGHT` are the middles of its edges, and `TOP_LEFT`, `TOP_RIGHT`,
-`BOTTOM_LEFT`, and `BOTTOM_RIGHT` its corners. So `Align.TOP_LEFT` puts the text's top-left corner
-on the position, and the text hangs below it and to its right.
+`BOTTOM_LEFT`, and `BOTTOM_RIGHT` its corners. So `TextAlign.TOP_LEFT` puts the text's top-left
+corner on the position, and the text hangs below it and to its right.
 
 **To line up text of different sizes, place it by its baseline**, the line its letters stand on. The
 tail of a "g" or a "y" hangs below the baseline, so the bottom of a large word's box is further
 below its letters than the bottom of a small one's, and two words placed by `BOTTOM_LEFT` don't
-stand on one line. `Align.BASELINE_LEFT`, `BASELINE`, and `BASELINE_RIGHT` put the left end, the
+stand on one line. `TextAlign.BASELINE_LEFT`, `BASELINE`, and `BASELINE_RIGHT` put the left end, the
 middle, and the right end of the baseline on the position instead:
 
 ```mojo
 # In `update`, with a `points: Int` field: a large number, and a small
 # word standing on the same line.
 var corner = Point(-100, 0)
-canvas.text_alignment(Align.BASELINE_LEFT)
+canvas.text_alignment(TextAlign.BASELINE_LEFT)
 canvas.font_size(64)
 canvas.text(self.points, corner)
 var end = corner + Vector(canvas.text_width(self.points) + 8, 0)
@@ -148,7 +148,7 @@ last line's lowest:
 # and a line under it.
 var caption = "Level 1\nThe caves"
 var corner = Point(canvas.left() + 20, canvas.top() - 20)
-canvas.text_alignment(Align.TOP_LEFT)
+canvas.text_alignment(TextAlign.TOP_LEFT)
 canvas.text(caption, corner)
 var under = corner.y - canvas.text_height(caption) - 4
 canvas.line((corner.x, under), (corner.x + canvas.text_width(caption), under))
@@ -175,14 +175,14 @@ A tab (`"\t"`) is drawn as four spaces.
 `canvas.text(text, position, width=w)` also wraps each line so that it is at most `w` units wide,
 breaking it at the last space that fits and dropping the spaces at the break. A word wider than `w`
 on its own is broken between its letters. Newlines still start new lines, and every line is still
-aligned on its own. So with `Align.TOP_LEFT` the text hangs from `position`, with a straight left
-edge and a ragged right one. `canvas.text_width(text, width=w)` and `canvas.text_height(text,
+aligned on its own. So with `TextAlign.TOP_LEFT` the text hangs from `position`, with a straight
+left edge and a ragged right one. `canvas.text_width(text, width=w)` and `canvas.text_height(text,
 width=w)` measure the wrapped block:
 
 ```mojo
 # In `update`: a paragraph in a 300-unit column, a panel behind it.
 var story = "The caves run deeper than the old maps show, and nobody who went down came back."
-canvas.text_alignment(Align.TOP_LEFT)
+canvas.text_alignment(TextAlign.TOP_LEFT)
 var corner = Point(canvas.left() + 20, canvas.top() - 20)
 var height = canvas.text_height(story, width=300)
 canvas.fill(Color(0, 0, 0, 160))

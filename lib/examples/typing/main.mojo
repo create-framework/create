@@ -79,7 +79,7 @@ struct Typing(Program):
         # Both lines start at the same left edge, so each typed letter sits
         # under the one it should match.
         canvas.font_size(SIZE)
-        canvas.text_alignment(Align.LEFT)
+        canvas.text_alignment(TextAlign.LEFT)
         var left = -canvas.text_width(self.phrases[self.phrase]) / 2
         canvas.text_color(HINT)
         canvas.text(self.phrases[self.phrase], (left, 60))
@@ -90,7 +90,7 @@ struct Typing(Program):
         # selection fall between the letters drawn below. Given focus every
         # frame, typing keeps going to it, even after a click elsewhere.
         var width = canvas.right() - left
-        self.field.rect = Rectangle((left, 0), width, 40, anchor=Align.LEFT)
+        self.field.rect = Rectangle((left, 0), width, 40, anchor=Anchor.LEFT)
         self.field.enabled = not finished
         self.field.set_focused(not finished)
         self.field.update(app, canvas)
@@ -116,7 +116,7 @@ struct Typing(Program):
             x += canvas.text_width(typed[i])
 
         canvas.font_size(20)
-        canvas.text_alignment(Align.CENTER)
+        canvas.text_alignment(TextAlign.CENTER)
         canvas.text_color(HINT)
 
         if finished:

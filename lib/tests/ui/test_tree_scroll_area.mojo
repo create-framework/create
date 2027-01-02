@@ -405,7 +405,7 @@ def test_a_scroll_area_with_no_size_refits_as_its_stack_changes() raises:
 
 def test_a_capped_scroll_area_leaves_its_widest_widget_its_width() raises:
     var ui = UI()
-    var row = ui.add(Row(align=Align.TOP))
+    var row = ui.add(Row(align=Anchor.TOP))
     # capped by its `max_height`, and by the `height` it is added with
     var capped = ui.add(ScrollArea(max_height=100), row)
     var given = ui.add(ScrollArea(), row, height=100)
@@ -422,7 +422,7 @@ def test_a_scroll_area_grown_past_its_stack_has_no_room_for_a_bar() raises:
     for starts_at_0 in [True, False]:
         var ui = UI()
         var column = ui.add(
-            Column(Rectangle((0, 0), 300, 400), align=Align.LEFT)
+            Column(Rectangle((0, 0), 300, 400), align=Anchor.LEFT)
         )
         var window: WidgetHandle[ScrollArea]
         if starts_at_0:

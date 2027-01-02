@@ -3,7 +3,7 @@ from what is inside it outwards, then its place, from the top level
 inwards. The sums each column, row, panel, and scroll area does are in
 `_layout.mojo`."""
 
-from create.geometry import Align, Rectangle
+from create.geometry import Anchor, Rectangle
 from create.math import Point
 from create.drawing import Canvas
 from ._frame import _from_local, _to_local, _turned, _upright
@@ -421,7 +421,7 @@ def _place_stack(
     index: Int,
     rect: Rectangle,
     frame: Rectangle,
-    align: Optional[Align],
+    align: Optional[Anchor],
     gap: Float64,
     column: Bool,
     clips: List[Rectangle],

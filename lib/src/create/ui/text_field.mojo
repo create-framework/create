@@ -4,10 +4,10 @@ places its caret by."""
 from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 from create.app import App
-from create.geometry import Align, Line, Rectangle
+from create.geometry import Line, Rectangle
 from create.input import Action, Key, Mouse
 from create.math import Point
-from create.drawing import Canvas, Style, Text
+from create.drawing import Canvas, Style, Text, TextAlign
 from create.drawing.style import _ResolvedStyle
 from create.math import OptionalNumber
 from ._frame import _Framed, _pointer_in, _upright
@@ -259,7 +259,7 @@ struct TextField(
                 disabled=not enabled,
             ),
         )
-        var look = _text_look(self._look[].typed, Align.LEFT)
+        var look = _text_look(self._look[].typed, TextAlign.LEFT)
         var left = _upright(self.rect).left() + self.padding
         # the real clock, so the caret blinks in a paused game's menu too
         var now = app.time.real_elapsed
@@ -297,7 +297,7 @@ struct TextField(
         """Measure where the caret and the selection are drawn, and scroll
         the text to keep the caret inside the field while it has focus;
         without focus, show the text from its start."""
-        var look = _text_look(self._look[].typed, Align.LEFT)
+        var look = _text_look(self._look[].typed, TextAlign.LEFT)
         var inner = self.rect.width - 2 * self.padding
         var now = app.time.real_elapsed
         self._caret_x = _measure(canvas, self._buffer.before_caret(), look)
@@ -531,10 +531,10 @@ struct TextField(
                         )
                     )
             if self._buffer.text:
-                with canvas._with_style(_text_look(look.typed, Align.LEFT)):
+                with canvas._with_style(_text_look(look.typed, TextAlign.LEFT)):
                     canvas.draw(Text(self._buffer.text, Point(origin_x, y)))
             elif self.placeholder:
-                with canvas._with_style(_text_look(look.hint, Align.LEFT)):
+                with canvas._with_style(_text_look(look.hint, TextAlign.LEFT)):
                     canvas.draw(Text(self.placeholder, Point(left, y)))
             if self._caret_shown:
                 var x = origin_x + self._caret_x

@@ -36,7 +36,7 @@ def exercise() raises:
     canvas.font_weight(FontWeight.BOLD)
     canvas.enable_italic()
     canvas.text_color(ColorRole.PRIMARY)
-    canvas.text_alignment(Align.TOP_LEFT)
+    canvas.text_alignment(TextAlign.TOP_LEFT)
 
     # Every shape and curve, by its own call.
     canvas.rectangle(origin, 40, 20)

@@ -112,7 +112,7 @@ struct Paths(Program):
             canvas.circle(dot, 9)
 
         canvas.font_size(30)
-        canvas.text_alignment(Align.TOP)
+        canvas.text_alignment(TextAlign.TOP)
         canvas.text("Paths", (0, canvas.top() - 38))
 
         canvas.font_size(18)

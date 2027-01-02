@@ -6,7 +6,7 @@ from std.utils import Variant
 
 from create._native import at, hand_over, layout_of, take
 from create.app import App, Cursor
-from create.geometry import Align, Circle, Rectangle
+from create.geometry import Anchor, Circle, Rectangle
 from create.math import OptionalNumber, Point, Vector
 from create.drawing import Canvas
 from .clickable import Clickable
@@ -268,7 +268,7 @@ struct _Description(Copyable, Movable):
     """Whether it is hit where it is, rather than letting the pointer
     through."""
     var gap: OptionalNumber
-    var align: Optional[Align]
+    var align: Optional[Anchor]
     """Where a column or row sets its children across it: stretched when
     `None`."""
     var amount: OptionalNumber

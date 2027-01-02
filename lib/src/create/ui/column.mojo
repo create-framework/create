@@ -1,6 +1,6 @@
 """`Column`: widgets one under the other in a `UI`."""
 
-from create.geometry import Align, Rectangle
+from create.geometry import Anchor, Rectangle
 from create.math import OptionalNumber
 from ._layout import _UNSIZED
 from ._kind import _Kind
@@ -23,8 +23,8 @@ struct Column(Copyable, Movable, _Kind):
     var quit = ui.add(Button("Quit"), menu)
     ```
 
-    `Column(align=Align.CENTER)` sets each widget at the width it prefers
-    instead, centred; `Align.LEFT` and `Align.RIGHT` set them against a
+    `Column(align=Anchor.CENTER)` sets each widget at the width it prefers
+    instead, centred; `Anchor.LEFT` and `Anchor.RIGHT` set them against a
     side. A widget added with an `align` of its own goes by that instead.
 
     It fills the slot a column, row, panel, or scroll area gives it: in a
@@ -41,7 +41,7 @@ struct Column(Copyable, Movable, _Kind):
     var rect: Rectangle
     """Where it is: given, or set by what it is in. A turned `rect` turns
     everything it places with it."""
-    var align: Optional[Align]
+    var align: Optional[Anchor]
     """Where its widgets sit across it, each as wide as it prefers: at
     the left, centre, or right. Each stretches across it when `None`."""
     var gap: OptionalNumber
@@ -53,7 +53,7 @@ struct Column(Copyable, Movable, _Kind):
         rect: Rectangle = _UNSIZED,
         *,
         gap: OptionalNumber = None,
-        align: Optional[Align] = None,
+        align: Optional[Anchor] = None,
     ):
         self.rect = rect
         self.gap = gap._value

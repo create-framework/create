@@ -219,8 +219,8 @@ def test_text_draws_what_canvas_text_draws() raises -> None:
     var named = _text_canvas()
     drawn.draw(Text("Hello", (0.0, 20.0)))
     named.text("Hello", (0.0, 20.0))
-    drawn.text_alignment(Align.TOP_LEFT)
-    named.text_alignment(Align.TOP_LEFT)
+    drawn.text_alignment(TextAlign.TOP_LEFT)
+    named.text_alignment(TextAlign.TOP_LEFT)
     drawn.draw(Text("one two three four", (-55.0, 0.0), width=60))
     named.text("one two three four", (-55.0, 0.0), width=60)
     _assert_same(drawn, named, "text")
@@ -302,7 +302,11 @@ def _ink_inside(mut canvas: Canvas, bounds: Rectangle, what: String) raises:
 
 
 def test_bounds_cover_the_drawn_text_under_each_alignment() raises -> None:
-    var alignments = [Align.TOP_LEFT, Align.CENTER, Align.BOTTOM_RIGHT]
+    var alignments = [
+        TextAlign.TOP_LEFT,
+        TextAlign.CENTER,
+        TextAlign.BOTTOM_RIGHT,
+    ]
     for align in alignments:
         var canvas = Canvas(120, 100, antialiasing=Antialiasing.OFF)
         canvas.background(Color.TRANSPARENT)
@@ -317,13 +321,13 @@ def test_bounds_cover_the_drawn_text_under_each_alignment() raises -> None:
 def test_bounds_follow_the_alignment() raises -> None:
     var canvas = _text_canvas()
     var text = Text("Hello", (10.0, 20.0))
-    canvas.text_alignment(Align.TOP_LEFT)
+    canvas.text_alignment(TextAlign.TOP_LEFT)
     var corner = canvas.bounds(text)
     assert_equal(corner.left(), 10.0)
     assert_equal(corner.top(), 20.0)
     assert_equal(corner.width, canvas.text_width("Hello"))
     assert_equal(corner.height, canvas.text_height("Hello"))
-    canvas.text_alignment(Align.CENTER)
+    canvas.text_alignment(TextAlign.CENTER)
     assert_equal(canvas.bounds(text).position, Point(10.0, 20.0))
 
 

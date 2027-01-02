@@ -98,7 +98,7 @@ without the score beside it. The rectangle is in screen space, as `snapshot`'s i
 # In `update`, once the frame is drawn: P saves the left half of the screen at twice its size.
 if app.input.just_pressed(Key.P):
     var left_half = Rectangle(
-        (canvas.left(), 0), canvas.width() / 2, canvas.height(), anchor=Align.LEFT
+        (canvas.left(), 0), canvas.width() / 2, canvas.height(), anchor=Anchor.LEFT
     )
     canvas.save_image(left_half, "left-half.png", pixel_scale=2.0)
 ```

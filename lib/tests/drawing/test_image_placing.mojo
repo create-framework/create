@@ -68,7 +68,7 @@ def test_a_size_of_nothing_draws_nothing() raises -> None:
 
 def test_an_anchor_puts_its_point_at_the_position() raises -> None:
     var image = _picture()
-    for anchor in [Align.TOP_LEFT, Align.BOTTOM, Align.RIGHT, Align.CENTER]:
+    for anchor in [Anchor.TOP_LEFT, Anchor.BOTTOM, Anchor.RIGHT, Anchor.CENTER]:
         var drawn = _canvas()
         var reference = _canvas()
         drawn.image(image, (2, 2), 16, 8, anchor=anchor)
@@ -127,10 +127,10 @@ def test_an_animators_frame_takes_the_same_options() raises -> None:
     var drawn = _canvas()
     var reference = _canvas()
     drawn.image(
-        animator, (0, 0), width=16, anchor=Align.TOP, flip_horizontal=True
+        animator, (0, 0), width=16, anchor=Anchor.TOP, flip_horizontal=True
     )
     reference.image(
-        image, (0, 0), width=16, anchor=Align.TOP, flip_horizontal=True
+        image, (0, 0), width=16, anchor=Anchor.TOP, flip_horizontal=True
     )
     _assert_same(drawn.snapshot(), reference.snapshot(), "animator")
 

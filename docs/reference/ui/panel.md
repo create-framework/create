@@ -37,7 +37,7 @@ Implements `Copyable`, `Deinitable`, `Drawable`, `Movable`, `Widget`.
 - `orientation: Orientation`: Which way a `UI` lays out the widgets in it: one under the other, or side by side.
 - `padding: OptionalNumber`: How far inside its edges a `UI` places the widgets in it: twice the `UI`'s `spacing` when `None`.
 - `gap: OptionalNumber`: What a `UI` leaves between each widget in it and the next: the `UI`'s `spacing` when `None`.
-- `align: Optional[Align]`: Where a `UI` sets the widgets in it across it: at the left, centre, or right, each as wide as it prefers, or, when it is horizontal, at the top, centre, or bottom, each as tall as it prefers. Each stretches across it when `None`.
+- `align: Optional[Anchor]`: Where a `UI` sets the widgets in it across it: at the left, centre, or right, each as wide as it prefers, or, when it is horizontal, at the top, centre, or bottom, each as tall as it prefers. Each stretches across it when `None`.
 
 ## Constructors
 
@@ -45,13 +45,13 @@ Implements `Copyable`, `Deinitable`, `Drawable`, `Movable`, `Widget`.
 @staticmethod
 def __init__(
     out self,
-    rect: Rectangle = Rectangle(Point(Number(0), Number(0)), Number(-1.0E-300), Number(-1.0E-300), anchor=Align.CENTER, corner_radius=OptionalNumber(0), rotation=OptionalNumber(0)),
+    rect: Rectangle = Rectangle(Point(Number(0), Number(0)), Number(-1.0E-300), Number(-1.0E-300), anchor=Anchor.CENTER, corner_radius=OptionalNumber(0), rotation=OptionalNumber(0)),
     *,
     style: Style = Style(fill=OptionalFill(None), fill_enabled=Optional(None), stroke=OptionalColor(None), stroke_thickness=OptionalNumber(None), stroke_enabled=Optional(None), stroke_alignment=Optional(None), stroke_cap=Optional(None), stroke_join=Optional(None), stroke_dash=Optional(None), corner_radius=OptionalNumber(None), text_color=OptionalColor(None), font=Optional(None), font_size=OptionalNumber(None), font_weight=Optional(None), italic=Optional(None), line_spacing=OptionalNumber(None), text_alignment=Optional(None), tint=OptionalColor(None), opacity=OptionalNumber(None), blend_mode=Optional(None), shadow=OptionalColor(None), shadow_offset=Optional(None), shadow_blur=OptionalNumber(None), shadow_spread=OptionalNumber(None), shadow_inset=Optional(None), shadow_follows_transform=Optional(None), shadow_enabled=Optional(None)),
     orientation: Orientation = Orientation.VERTICAL,
     padding: OptionalNumber = None,
     gap: OptionalNumber = None,
-    align: Optional[Align] = None,
+    align: Optional[Anchor] = None,
 )
 ```
 

@@ -4,7 +4,7 @@ from create.math import OptionalNumber
 from ._fillet import rect_corner_radius
 from .bezier import _curve_segments
 from .curve import Curve
-from .align import Align
+from .anchor import Anchor
 from .geometry import Geometry
 from .region import Region
 from ._collider import _Collider, _Core, _contains
@@ -86,13 +86,13 @@ struct Rectangle(
         width: Number,
         height: Number,
         *,
-        anchor: Align = Align.CENTER,
+        anchor: Anchor = Anchor.CENTER,
         corner_radius: OptionalNumber = 0.0,
         rotation: OptionalNumber = 0.0,
     ):
         """The `width` by `height` rectangle with its `anchor` point at
         `position`: its centre by default, so `Rectangle((0, 0), 80, 20,
-        anchor=Align.LEFT)` has its left edge's midpoint at the origin and
+        anchor=Anchor.LEFT)` has its left edge's midpoint at the origin and
         reaches to x = 80. A turned rectangle turns about that point, which
         stays at `position`. The rectangle keeps its centre as `position`,
         whichever point placed it."""
@@ -101,7 +101,7 @@ struct Rectangle(
         self.corner_radius = corner_radius.or_else(0.0)
         self.rotation = rotation.or_else(0.0)
         self.position = position
-        if anchor != Align.CENTER:
+        if anchor != Anchor.CENTER:
             var to_center = anchor._to_center(self.width, self.height)
             if self.rotation != 0.0:
                 to_center = to_center.rotate(self.rotation)

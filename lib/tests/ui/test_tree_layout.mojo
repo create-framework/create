@@ -230,7 +230,7 @@ def test_a_sized_horizontal_panel_grows_and_aligns_as_a_row() raises -> None:
             orientation=Orientation.HORIZONTAL,
             padding=10,
             gap=0,
-            align=Align.TOP,
+            align=Anchor.TOP,
         )
     )
     var fixed = ui.add(Slider(0.5, 0, 1), bar, width=100)
@@ -288,7 +288,7 @@ def test_two_columns_in_a_panel_are_stacked_not_overlapped() raises -> None:
 def test_a_panel_s_gap_and_align_set_its_widgets() raises -> None:
     var ui = UI()
     var card = ui.add(
-        Panel(Rectangle((0, 0), 300, 300), gap=20, align=Align.LEFT)
+        Panel(Rectangle((0, 0), 300, 300), gap=20, align=Anchor.LEFT)
     )
     var a = ui.add(Button("A"), card, width=100)
     var b = ui.add(Button("B"), card, width=100)
@@ -335,9 +335,9 @@ def test_a_height_given_to_add_sets_a_row_s_strip() raises -> None:
 
 def test_a_column_aligned_sets_its_widgets_at_their_width() raises -> None:
     var ui = UI()
-    var list = ui.add(Column(Rectangle((0, 0), 200, 300), align=Align.CENTER))
+    var list = ui.add(Column(Rectangle((0, 0), 200, 300), align=Anchor.CENTER))
     var ok = ui.add(Button("OK"), list, width=80)
-    var title = ui.add(Label("Title"), list, align=Align.LEFT)
+    var title = ui.add(Label("Title"), list, align=Anchor.LEFT)
     _laid_out(ui)
     assert_equal(ui[ok].rect.width, 80.0)
     assert_equal(ui[ok].rect.position.x, 0.0)
@@ -347,7 +347,7 @@ def test_a_column_aligned_sets_its_widgets_at_their_width() raises -> None:
 
 def test_a_row_aligned_to_the_bottom_sets_its_widgets_there() raises -> None:
     var ui = UI()
-    var line = ui.add(Row(Rectangle((0, 0), 300, 100), align=Align.BOTTOM))
+    var line = ui.add(Row(Rectangle((0, 0), 300, 100), align=Anchor.BOTTOM))
     var ok = ui.add(Button("OK"), line)
     _laid_out(ui)
     assert_equal(ui[ok].rect.height, _CONTROL)

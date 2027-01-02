@@ -3,11 +3,10 @@
 from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 from create.app import App
-from create.geometry import Align, Rectangle
+from create.geometry import Anchor, Rectangle
 from create.drawing import Canvas, Style
 from create.drawing.style import _ResolvedStyle
 from create.image import Image
-from create.math import Vector
 from ._theme import _Theme, _replace_look
 from ._frame import _Framed
 from ._layout import _UNSIZED
@@ -40,8 +39,8 @@ struct Picture(Copyable, Movable, Widget, _Framed, _Kind, _Looked, _TreeWidget):
     The image is scaled evenly to fit `rect` and centred in it, so a rect
     of another shape than the image's leaves room on one side. `scaling`
     chooses another way to size it, such as `Scaling.COVER` to fill the
-    rect and cut off the rest, and `alignment` places it in the room left,
-    such as `Align.LEFT` against the rect's left edge. A turned `rect` turns
+    rect and cut off the rest, and `anchor` places it in the room left,
+    such as `Anchor.LEFT` against the rect's left edge. A turned `rect` turns
     the image with it. Added to a `UI` with no rect, it takes its image's
     own size. Its `style`'s `tint` and `opacity` tint and fade it, and a
     disabled picture is faded.
@@ -58,14 +57,14 @@ struct Picture(Copyable, Movable, Widget, _Framed, _Kind, _Looked, _TreeWidget):
     """The image drawn."""
     var rect: Rectangle
     """Where the image is drawn: it is sized by `scaling` and placed by
-    `alignment` in it, cut off at its edges, and turned with it."""
+    `anchor` in it, cut off at its edges, and turned with it."""
     var scaling: Scaling
     """How the image is sized in `rect`: fitted, covering it, stretched to
     fill it, or at its own size."""
-    var alignment: Align
-    """Which point of `rect` the image is placed at, when it doesn't fill
-    `rect` exactly: its centre unless told otherwise, or the middle of the
-    edge or the corner `alignment` names."""
+    var anchor: Anchor
+    """Which point of the image goes on the same point of `rect`, when it
+    doesn't fill `rect` exactly: the centre unless told otherwise, or the
+    middle of the edge or the corner `anchor` names."""
     var style: Style
     """Its own style, over what `ui.set_style(picture=)` sets; its `tint`
     and `opacity` are what change how it is drawn."""
@@ -78,13 +77,13 @@ struct Picture(Copyable, Movable, Widget, _Framed, _Kind, _Looked, _TreeWidget):
         rect: Rectangle = _UNSIZED,
         *,
         scaling: Scaling = Scaling.FIT,
-        alignment: Align = Align.CENTER,
+        anchor: Anchor = Anchor.CENTER,
         var style: Style = Style(),
     ):
         self.image = image
         self.rect = rect
         self.scaling = scaling
-        self.alignment = alignment
+        self.anchor = anchor
         self.style = style^
         self._look = _blank_look_through_library[Self]()
         _look_through_library(self)
@@ -135,16 +134,17 @@ struct Picture(Copyable, Movable, Widget, _Framed, _Kind, _Looked, _TreeWidget):
         var size = _scaled_size(self.image, rect, self.scaling)
         var width = size[0]
         var height = size[1]
-        # The image's point named by `alignment` goes on the rect's.
-        var centre = _anchor(rect, self.alignment) - Vector(
-            _anchor(Rectangle((0, 0), width, height), self.alignment)
-        )
+        var position = _anchor(rect, self.anchor)
         with canvas._with_style(self._look[]):
             if width > rect.width or height > rect.height:
                 with canvas.clip(rect):
-                    canvas.image(self.image, centre, width, height)
+                    canvas.image(
+                        self.image, position, width, height, anchor=self.anchor
+                    )
             else:
-                canvas.image(self.image, centre, width, height)
+                canvas.image(
+                    self.image, position, width, height, anchor=self.anchor
+                )
 
 
 def _scaled_size(

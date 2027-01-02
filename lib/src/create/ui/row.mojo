@@ -1,6 +1,6 @@
 """`Row`: widgets side by side in a `UI`."""
 
-from create.geometry import Align, Rectangle
+from create.geometry import Anchor, Rectangle
 from create.math import OptionalNumber
 from ._layout import _UNSIZED
 from ._kind import _Kind
@@ -16,12 +16,12 @@ struct Row(Copyable, Movable, _Kind):
     ```mojo
     # In `__init__`: a label and a slider for it, on one line of a column.
     var line = ui.add(Row(), list)
-    _ = ui.add(Label("Volume", alignment=Align.LEFT), line)
+    _ = ui.add(Label("Volume", alignment=TextAlign.LEFT), line)
     var volume = ui.add(Slider(0.8, 0, 1), line, grow=1)  # the rest
     ```
 
-    `Row(align=Align.CENTER)` sets each widget at the height it prefers
-    instead, centred; `Align.TOP` and `Align.BOTTOM` set them against an
+    `Row(align=Anchor.CENTER)` sets each widget at the height it prefers
+    instead, centred; `Anchor.TOP` and `Anchor.BOTTOM` set them against an
     edge. A widget added with an `align` of its own goes by that instead.
 
     In a column, a panel, or a scroll area it is a strip as tall as its
@@ -35,7 +35,7 @@ struct Row(Copyable, Movable, _Kind):
     var rect: Rectangle
     """Where it is: given, or set by what it is in. A turned `rect` turns
     everything it places with it."""
-    var align: Optional[Align]
+    var align: Optional[Anchor]
     """Where its widgets sit across it, each as tall as it prefers: at
     the top, centre, or bottom. Each stretches across it when `None`."""
     var gap: OptionalNumber
@@ -47,7 +47,7 @@ struct Row(Copyable, Movable, _Kind):
         rect: Rectangle = _UNSIZED,
         *,
         gap: OptionalNumber = None,
-        align: Optional[Align] = None,
+        align: Optional[Anchor] = None,
     ):
         self.rect = rect
         self.gap = gap._value

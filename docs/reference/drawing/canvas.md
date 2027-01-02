@@ -278,7 +278,7 @@ def style(
     font_weight: Optional[FontWeight] = None,
     italic: Optional[Bool] = None,
     line_spacing: OptionalNumber = None,
-    text_alignment: Optional[Align] = None,
+    text_alignment: Optional[TextAlign] = None,
     tint: OptionalColor = None,
     opacity: OptionalNumber = None,
     blend_mode: Optional[BlendMode] = None,
@@ -811,7 +811,7 @@ var quarter = Rectangle(
     (canvas.left(), canvas.top()),
     canvas.width() / 2,
     canvas.height() / 2,
-    anchor=Align.TOP_LEFT,
+    anchor=Anchor.TOP_LEFT,
 )
 canvas.save_image(quarter, "quarter.png")
 ```
@@ -1161,7 +1161,7 @@ def rectangle(
     width: Number,
     height: Number,
     *,
-    anchor: Align = Align.CENTER,
+    anchor: Anchor = Anchor.CENTER,
     corner_radius: OptionalNumber = None,
     rotation: OptionalNumber = 0,
 )
@@ -1454,7 +1454,7 @@ def image(
     width: OptionalNumber = None,
     height: OptionalNumber = None,
     *,
-    anchor: Align = Align.CENTER,
+    anchor: Anchor = Anchor.CENTER,
     flip_horizontal: Bool = False,
     flip_vertical: Bool = False,
 )
@@ -1467,7 +1467,7 @@ kept in proportion; given both, it is stretched to them. A width or
 height of 0 or less draws nothing.
 
 `anchor` names the point of the image that lands on `position`, as a
-`Rectangle`'s does: `Align.BOTTOM` stands it on `position`.
+`Rectangle`'s does: `Anchor.BOTTOM` stands it on `position`.
 `flip_horizontal` swaps its left and right, so a character drawn
 facing right faces left, and `flip_vertical` its top and bottom. A
 flipped image covers the same place, and its shadow still falls the
@@ -1487,7 +1487,7 @@ def image(
     width: OptionalNumber = None,
     height: OptionalNumber = None,
     *,
-    anchor: Align = Align.CENTER,
+    anchor: Anchor = Anchor.CENTER,
     flip_horizontal: Bool = False,
     flip_vertical: Bool = False,
 )
@@ -1674,16 +1674,16 @@ Switch shadows on or off as `enabled` says, for a condition. For a fixed choice,
 ### `text_alignment`
 
 ```mojo
-def text_alignment(mut self, align: Align)
+def text_alignment(mut self, align: TextAlign)
 ```
 
 Anchor the next text at one of the nine points of its box, or at its baseline.
 
-One argument covers both axes: `Align.CENTER` (the default) centres
+One argument covers both axes: `TextAlign.CENTER` (the default) centres
 the text on the position, like every other shape, and
-`Align.TOP_LEFT` hangs it below and to the right of it. The one-word constants name an edge's
-midpoint: `Align.TOP` is top-centre. These are edges of the text box,
-which leaves room for an accent above and a tail below. `Align.BASELINE`,
+`TextAlign.TOP_LEFT` hangs it below and to the right of it. The one-word constants name an edge's
+midpoint: `TextAlign.TOP` is top-centre. These are edges of the text box,
+which leaves room for an accent above and a tail below. `TextAlign.BASELINE`,
 `BASELINE_LEFT`, and `BASELINE_RIGHT` put the line the first line's
 letters stand on at the position instead, so pieces of text in
 different sizes or fonts line up as one.
@@ -1817,7 +1817,7 @@ How wide `text(text, ...)` would render under the current font, size, and weight
 Exact for any prefix of a line too, since glyphs sit advance to
 advance with no kerning, so a caret after a line's first few
 characters goes at the line's left edge plus the width of those
-characters. With the default `Align.CENTER`, that left edge is
+characters. With the default `TextAlign.CENTER`, that left edge is
 `position.x - text_width(line) / 2`.
 
 ### `text_height`
@@ -1875,7 +1875,7 @@ at most `width` units wide. A line breaks at its last space that
 fits, the spaces dropped; a word wider than `width` alone breaks
 between its letters. Newlines still break, and each line is aligned
 on its own, so `text_alignment` both anchors the block and aligns its
-lines: `Align.TOP_LEFT` sets ragged right text hanging from
+lines: `TextAlign.TOP_LEFT` sets ragged right text hanging from
 `position`. Measure the block with `text_width(text, width=...)` and
 `text_height(text, width=...)`.
 

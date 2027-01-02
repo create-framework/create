@@ -5,7 +5,7 @@ from std.reflection import call_location
 
 from create.color import Color
 from create.app import App
-from create.geometry import Align, Rectangle
+from create.geometry import Anchor, Rectangle
 from create.math import OptionalNumber
 from create.drawing.style import _ResolvedStyle
 from create.drawing import Canvas, Style
@@ -69,7 +69,7 @@ struct Panel(Copyable, Movable, Widget, _Framed, _Kind, _Looked):
     var gap: OptionalNumber
     """What a `UI` leaves between each widget in it and the next: the
     `UI`'s `spacing` when `None`."""
-    var align: Optional[Align]
+    var align: Optional[Anchor]
     """Where a `UI` sets the widgets in it across it: at the left, centre,
     or right, each as wide as it prefers, or, when it is horizontal, at the
     top, centre, or bottom, each as tall as it prefers. Each stretches
@@ -85,7 +85,7 @@ struct Panel(Copyable, Movable, Widget, _Framed, _Kind, _Looked):
         orientation: Orientation = Orientation.VERTICAL,
         padding: OptionalNumber = None,
         gap: OptionalNumber = None,
-        align: Optional[Align] = None,
+        align: Optional[Anchor] = None,
     ):
         self.rect = rect
         self.style = style

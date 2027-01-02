@@ -35,7 +35,7 @@ def build(rows: Int) -> UI:
     var panel = ui.add(Panel())
     for i in range(rows):
         var row = ui.add(Row(), panel)
-        _ = ui.add(Label(String("Setting ", i), alignment=Align.LEFT), row)
+        _ = ui.add(Label(String("Setting ", i), alignment=TextAlign.LEFT), row)
         _ = ui.add(Slider(0.5, 0, 1), row)
         _ = ui.add(Checkbox("On"), row)
         _ = ui.add(Button("Reset"), row)

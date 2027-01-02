@@ -91,7 +91,7 @@ struct Game(Program):
 
         with canvas.overlay():
             with canvas.style(
-                text_color=HINT, font_size=20, text_alignment=Align.TOP_LEFT
+                text_color=HINT, font_size=20, text_alignment=TextAlign.TOP_LEFT
             ):
                 canvas.text(
                     "W: Jump \nA: Left\nD: Right",
@@ -107,7 +107,7 @@ def platforms() -> List[Rectangle]:
             (0, GROUND_TOP),
             WORLD_RIGHT - WORLD_LEFT,
             1000,
-            anchor=Align.TOP,
+            anchor=Anchor.TOP,
         )
     ]
 
@@ -132,7 +132,7 @@ def platforms() -> List[Rectangle]:
                 (platform[0], platform[1]),
                 platform[2],
                 PLATFORM_THICKNESS,
-                anchor=Align.TOP,
+                anchor=Anchor.TOP,
                 corner_radius=6,
             )
         )

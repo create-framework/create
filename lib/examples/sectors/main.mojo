@@ -131,7 +131,7 @@ struct Sectors(Program):
             canvas.draw(self.ball)
 
         canvas.font_size(30)
-        canvas.text_alignment(Align.TOP)
+        canvas.text_alignment(TextAlign.TOP)
         canvas.text("Sectors", (0, canvas.top() - 38))
 
         canvas.font_size(18)

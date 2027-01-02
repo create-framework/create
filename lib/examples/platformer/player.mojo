@@ -54,7 +54,7 @@ struct Player(Copyable, Movable):
             (self.position.x, self.feet()),
             Self.WIDTH,
             height,
-            anchor=Align.BOTTOM,
+            anchor=Anchor.BOTTOM,
             corner_radius=10,
         )
 

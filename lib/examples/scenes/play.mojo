@@ -98,13 +98,13 @@ struct Play(Movable):
         with canvas.style(fill=PADDLE, stroke_enabled=False):
             canvas.draw(self.paddle)
 
-        with canvas.style(font_size=24, text_alignment=Align.TOP_LEFT):
+        with canvas.style(font_size=24, text_alignment=TextAlign.TOP_LEFT):
             canvas.text(
                 "Score: " + String(self.score),
                 (canvas.left() + 20, canvas.top() - 20),
             )
 
-        with canvas.style(font_size=24, text_alignment=Align.TOP_RIGHT):
+        with canvas.style(font_size=24, text_alignment=TextAlign.TOP_RIGHT):
             canvas.text(
                 String(Int(ceiling(max(self.time_left, 0)))) + " s",
                 (canvas.right() - 20, canvas.top() - 20),

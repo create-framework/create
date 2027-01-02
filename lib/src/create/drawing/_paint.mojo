@@ -11,7 +11,7 @@ when the command is built, so neither survives into either.
 from std.collections import Optional
 from std.utils import Variant
 
-from create.geometry import Align
+from .text_align import TextAlign
 from .stroke_align import StrokeAlign
 from .stroke_cap import StrokeCap
 from .stroke_join import StrokeJoin
@@ -136,5 +136,5 @@ struct TextStyle(Copyable, ImplicitlyCopyable, Movable):
     var italic: Bool
     var line_spacing: Float64
     """A multiple of the font's own line height."""
-    var text_alignment: Align
+    var text_alignment: TextAlign
     var text_color: Color

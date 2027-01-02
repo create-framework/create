@@ -160,7 +160,7 @@ def test_a_turned_labels_text_starts_at_its_turned_left_end() raises -> None:
     var app = App()
     var canvas = _canvas()
     var label = Label(
-        "WWWW", _UP, Align.LEFT, style=Style(text_color=Color.BLACK)
+        "WWWW", _UP, TextAlign.LEFT, style=Style(text_color=Color.BLACK)
     )
     label.update(app, canvas)
     canvas.draw(label)

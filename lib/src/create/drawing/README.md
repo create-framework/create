@@ -1050,9 +1050,9 @@ nothing is interned. Faces live in `create.text`; `TextRenderer` lays out and ca
   carriage return takes no glyph) and, given a wrap width in pixels, greedily before the last run of
   spaces that fits, or between glyphs in a word wider than the wrap. `layout` aligns each line on
   its own and steps the baseline by the face's line height times the style's `line_spacing`
-  (`_line_metrics`); `Align`'s top and bottom are the whole block's, from the first line's ascent to
-  the last line's descent, which `height` measures, and its baseline is the first line's. `width` is
-  the widest line.
+  (`_line_metrics`); `TextAlign`'s top and bottom are the whole block's, from the first line's
+  ascent to the last line's descent, which `height` measures, and its baseline is the first line's.
+  `width` is the widest line.
 - **Wrapping is decided at replay**, like the rest of the layout: `TextPayload.wrap` is in local
   units (`NO_WRAP` for none), and each replay converts it at the scale it lays the text out at
   (`wrap_pixels`, `pixel_scale`). `canvas.text_width`/`text_height` measure at that same scale, so a

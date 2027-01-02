@@ -130,7 +130,7 @@ struct Animations(Program):
         )
 
         canvas.text_color(HINT)
-        canvas.text_alignment(Align.TOP)
+        canvas.text_alignment(TextAlign.TOP)
         canvas.font_size(20)
         canvas.text(
             "A/D: run   Space: spin   Up/Down: time scale   P: pause",

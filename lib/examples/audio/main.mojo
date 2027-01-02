@@ -108,7 +108,7 @@ struct AudioDemo(Program):
                 (0, -200),
             )
 
-        with canvas.style(font_size=30, text_alignment=Align.TOP):
+        with canvas.style(font_size=30, text_alignment=TextAlign.TOP):
             canvas.text("Audio", (0, canvas.top() - 20))
 
 
@@ -122,12 +122,12 @@ def volume_bar(mut canvas: Canvas, label: String, level: Float64, y: Float64):
             canvas.fill(LEVEL)
             var w = BAR_WIDTH * level
             canvas.rectangle(
-                (left, y), w, 14, anchor=Align.LEFT, corner_radius=7
+                (left, y), w, 14, anchor=Anchor.LEFT, corner_radius=7
             )
 
-    with canvas.style(font_size=18, text_alignment=Align.RIGHT):
+    with canvas.style(font_size=18, text_alignment=TextAlign.RIGHT):
         canvas.text(label, (left - 20, y))
-    with canvas.style(font_size=18, text_alignment=Align.LEFT):
+    with canvas.style(font_size=18, text_alignment=TextAlign.LEFT):
         canvas.text(String(Int(level * 100 + 0.5), "%"), (-left + 20, y))
 
 

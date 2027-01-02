@@ -1,7 +1,7 @@
 from std.collections import Dict, Optional
 from std.memory import ArcPointer
 from std.math import floor, max, min
-from create.geometry import Align
+from .text_align import TextAlign
 from create.color.color import Color
 from create.math import OptionalNumber
 from create.math.point import Point
@@ -194,28 +194,30 @@ def wrap_width(width: OptionalNumber) -> Float64:
     return max(width.value(), 0.0) if width else NO_WRAP
 
 
-def _shift(align: Align) -> Float64:
+def _shift(align: TextAlign) -> Float64:
     """How much of a line's width lies left of the anchor: none, half, or
     all of it."""
-    if align._right():
+    var anchor = align._anchor()
+    if anchor._right():
         return 1.0
-    return 0.0 if align._left() else 0.5
+    return 0.0 if anchor._left() else 0.5
 
 
 def _first_baseline(
-    metrics: Tuple[Int, Int, Int], lines: Int, align: Align
+    metrics: Tuple[Int, Int, Int], lines: Int, align: TextAlign
 ) -> Int:
     """How far below the anchor the first of `lines` baselines lies, in
     pixels, for a face with these vertical `metrics`: `align` anchors the box
     from the first line's ascent to the last line's descent, or the first
     baseline itself."""
-    if align._baseline():
+    if align._is_baseline():
         return 0
     var (ascent, descent, line_height) = metrics
     var block = (lines - 1) * line_height
-    if align._top():
+    var anchor = align._anchor()
+    if anchor._top():
         return ascent
-    if align._bottom():
+    if anchor._bottom():
         return descent - block
     return (ascent + descent - block) // 2
 
@@ -553,7 +555,7 @@ struct TextRenderer(Movable):
         wrap: Float64 = NO_WRAP,
     ) raises -> Int:
         """How tall `layout` makes `s`, in pixels: the top of its first line
-        to the bottom of its last, the box `Align` anchors."""
+        to the bottom of its last, the box `TextAlign` anchors."""
         var size = _pixel_size(style, pixel_scale)
         var face = self._face(style)
         var slot = self._slot(face)
@@ -588,10 +590,10 @@ struct TextRenderer(Movable):
         every glyph is rasterised at that fraction (see `_subpixel_offset`),
         so text drawn at any position lands within an eighth of a pixel of it.
 
-        Glyphs lay out upright in pixel space, y down, so `Align.TOP`/`BOTTOM`
+        Glyphs lay out upright in pixel space, y down, so `TextAlign.TOP`/`BOTTOM`
         mean the top and bottom of the text box: the first line's ascent to
         the last line's descent, lines a face's line height apart, times the
-        style's `line_spacing`. `Align.BASELINE` means the first line's
+        style's `line_spacing`. `TextAlign.BASELINE` means the first line's
         baseline. Each line is aligned horizontally on its own. Under an upright transform the
         caller maps the anchor and the layout is final; under any other it
         lays out around the origin and maps each glyph's rect through

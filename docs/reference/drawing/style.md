@@ -80,7 +80,7 @@ def __init__(
     font_weight: Optional[FontWeight] = None,
     italic: Optional[Bool] = None,
     line_spacing: OptionalNumber = None,
-    text_alignment: Optional[Align] = None,
+    text_alignment: Optional[TextAlign] = None,
     tint: OptionalColor = None,
     opacity: OptionalNumber = None,
     blend_mode: Optional[BlendMode] = None,
@@ -227,7 +227,7 @@ How far apart lines of text are, as a multiple of the font's own line height, if
 ### `text_alignment`
 
 ```mojo
-def text_alignment(self) -> Optional[Align]
+def text_alignment(self) -> Optional[TextAlign]
 ```
 
 Which point of the text its position anchors, if set.
@@ -334,7 +334,7 @@ def with(
     font_weight: Optional[FontWeight] = None,
     italic: Optional[Bool] = None,
     line_spacing: OptionalNumber = None,
-    text_alignment: Optional[Align] = None,
+    text_alignment: Optional[TextAlign] = None,
     tint: OptionalColor = None,
     opacity: OptionalNumber = None,
     blend_mode: Optional[BlendMode] = None,

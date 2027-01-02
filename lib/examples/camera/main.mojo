@@ -149,7 +149,7 @@ struct CameraDemo(Program):
                 ):
                     canvas.draw(DEAD_ZONE)
 
-            with canvas.style(font_size=16, text_alignment=Align.TOP):
+            with canvas.style(font_size=16, text_alignment=TextAlign.TOP):
                 canvas.text(
                     "The arrows move, the wheel zooms, Q/E turn, R turns back",
                     (0, canvas.top() - 12),

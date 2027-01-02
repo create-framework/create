@@ -1,5 +1,5 @@
 """Shapes and curves, the traits they share, and the collision tests: `intersects`,
-between any two of them, and each shape's `contains`. Also `Align`, which
+between any two of them, and each shape's `contains`. Also `Anchor`, which
 point of a box a position names. How they are drawn is `drawing`'s.
 """
 from .rectangle import Rectangle
@@ -19,4 +19,4 @@ from .spline import Spline
 from .curve import Curve
 from .geometry import Geometry
 from .region import Region
-from .align import Align
+from .anchor import Anchor

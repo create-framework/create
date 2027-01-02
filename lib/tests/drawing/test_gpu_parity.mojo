@@ -755,7 +755,7 @@ struct _Parity(Program):
                 canvas.disable_stroke()
                 canvas.text_color(Color.WHITE)
                 canvas.font_size(16)
-                canvas.text_alignment(Align.CENTER)
+                canvas.text_alignment(TextAlign.CENTER)
                 canvas.text("parity", (0, 0))
         elif self.shape == _SHAPE_ITALIC_TEXT:
             with canvas.style(
@@ -1371,7 +1371,7 @@ struct _Parity(Program):
                 stroke_enabled=False,
                 text_color=Color.WHITE,
                 font_size=24,
-                text_alignment=Align.CENTER,
+                text_alignment=TextAlign.CENTER,
             ):
                 with canvas.transform(Transform(rotation=0.5)):
                     canvas.text("parity", (0, 0))

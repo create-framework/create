@@ -1,6 +1,6 @@
 # create.geometry
 
-Shapes and curves, the traits they share, and the collision tests: `intersects`, between any two of them, and each shape's `contains`. Also `Align`, which point of a box a position names. How they are drawn is `drawing`'s.
+Shapes and curves, the traits they share, and the collision tests: `intersects`, between any two of them, and each shape's `contains`. Also `Anchor`, which point of a box a position names. How they are drawn is `drawing`'s.
 
 ## Types
 
@@ -20,7 +20,7 @@ Shapes and curves, the traits they share, and the collision tests: `intersects`,
 | [`FillRule`](fillrule.md) | How a `Shape` decides what its outlines enclose, where they overlap or cross: which places are inside and which are holes. |
 | [`Bezier`](bezier.md) | A cubic Bézier curve from `start` to `end`, shaped by `control1` and `control2`: `at`, `tangent`, `split`, `bounds`, `to_points`, `to_beziers`, `closest_point`, `intersects`, `center`, `move_to`, `move_by`, `rotate`, `scale`. |
 | [`Spline`](spline.md) | A smooth curve through every one of `points`, in order: `at`, `tangent`, `length`, `at_distance`, `bounds`, `to_points`, `to_beziers`, `closest_point`, `intersects`, `center`, `move_to`, `move_by`, `rotate`, `scale`. |
-| [`Align`](align.md) | Which point of a box a position names: one value for both axes. |
+| [`Anchor`](anchor.md) | Which point of a box goes at a position: one value for both axes. |
 
 ## Traits
 

@@ -74,7 +74,7 @@ struct Shapes(Program):
             canvas.draw(cursor)
 
         canvas.font_size(30)
-        canvas.text_alignment(Align.TOP)
+        canvas.text_alignment(TextAlign.TOP)
         canvas.text("Shapes", (0, canvas.top() - 38))
 
         canvas.font_size(18)

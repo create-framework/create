@@ -173,7 +173,7 @@ def test_the_font_metrics_add_up_to_the_height() raises -> None:
 def test_bounds_hold_text_on_its_baseline() raises -> None:
     var canvas = _canvas()
     var text = Text("Hg\nH", (5, 10))
-    with canvas.style(text_alignment=Align.BASELINE_LEFT):
+    with canvas.style(text_alignment=TextAlign.BASELINE_LEFT):
         var box = canvas.bounds(text)
         assert_equal(box.left(), 5.0)
         assert_equal(box.top(), 10 + canvas.text_ascent())
@@ -183,13 +183,13 @@ def test_bounds_hold_text_on_its_baseline() raises -> None:
 def test_wrapped_text_draws_as_its_lines() raises -> None:
     var canvas = _canvas()
     canvas.font_size(12)
-    canvas.text_alignment(Align.TOP_LEFT)
+    canvas.text_alignment(TextAlign.TOP_LEFT)
     var width = canvas.text_width("there")
     canvas.text("Hi there", (-50, 20), width=width)
     var wrapped = canvas.snapshot()
     var reference = _canvas()
     reference.font_size(12)
-    reference.text_alignment(Align.TOP_LEFT)
+    reference.text_alignment(TextAlign.TOP_LEFT)
     reference.text("Hi\nthere", (-50, 20))
     var broken = reference.snapshot()
     assert_equal(_differing_in_half(wrapped, broken, right=False), 0)

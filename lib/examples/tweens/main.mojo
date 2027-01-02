@@ -47,14 +47,14 @@ struct Tweens(Program):
             self.clock.ping_pong()
 
         canvas.font_size(30)
-        canvas.text_alignment(Align.TOP)
+        canvas.text_alignment(TextAlign.TOP)
         canvas.text("Easing and tweens", (0, canvas.top() - 38))
 
         canvas.font_size(18)
         canvas.text_color(HINT)
         canvas.text("Hover over a curve to play it", (0, canvas.top() - 82))
 
-        canvas.text_alignment(Align.LEFT)
+        canvas.text_alignment(TextAlign.LEFT)
         for i in range(len(self.curves)):
             var y = row_y(i)
             var active = i == self.hovered

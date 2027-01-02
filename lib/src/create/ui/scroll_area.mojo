@@ -3,7 +3,7 @@ in a `UI`."""
 
 from std.memory import ArcPointer
 from create.app import App
-from create.geometry import Align, Line, Rectangle
+from create.geometry import Anchor, Line, Rectangle
 from std.math import clamp
 from create.math import OptionalNumber, Point
 from create.drawing.style import _ResolvedStyle
@@ -73,7 +73,7 @@ struct ScrollArea(Copyable, Movable, _Kind, _Looked):
     var gap: OptionalNumber
     """What a `UI` leaves between each widget in it and the next: the
     `UI`'s `spacing` when `None`."""
-    var align: Optional[Align]
+    var align: Optional[Anchor]
     """Where a `UI` sets the widgets in it across it, each as wide as it
     prefers: at the left, centre, or right. Each stretches across it when
     `None`."""
@@ -103,7 +103,7 @@ struct ScrollArea(Copyable, Movable, _Kind, _Looked):
         *,
         max_height: OptionalNumber = None,
         gap: OptionalNumber = None,
-        align: Optional[Align] = None,
+        align: Optional[Anchor] = None,
         track: Style = Style(),
         thumb: Style = Style(),
     ):

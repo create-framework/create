@@ -60,13 +60,13 @@ def __init__(
     width: Number,
     height: Number,
     *,
-    anchor: Align = Align.CENTER,
+    anchor: Anchor = Anchor.CENTER,
     corner_radius: OptionalNumber = 0,
     rotation: OptionalNumber = 0,
 )
 ```
 
-The `width` by `height` rectangle with its `anchor` point at `position`: its centre by default, so `Rectangle((0, 0), 80, 20, anchor=Align.LEFT)` has its left edge's midpoint at the origin and reaches to x = 80. A turned rectangle turns about that point, which stays at `position`. The rectangle keeps its centre as `position`, whichever point placed it.
+The `width` by `height` rectangle with its `anchor` point at `position`: its centre by default, so `Rectangle((0, 0), 80, 20, anchor=Anchor.LEFT)` has its left edge's midpoint at the origin and reaches to x = 80. A turned rectangle turns about that point, which stays at `position`. The rectangle keeps its centre as `position`, whichever point placed it.
 
 ### `from_corners`
 

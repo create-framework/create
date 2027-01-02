@@ -108,7 +108,7 @@ struct Beziers(Program):
                 canvas.circle(self.handles[i], 10 if endpoint else 8)
 
         canvas.font_size(30)
-        canvas.text_alignment(Align.TOP)
+        canvas.text_alignment(TextAlign.TOP)
         canvas.text("Cubic Bézier", (0, canvas.top() - 38))
 
         canvas.font_size(18)

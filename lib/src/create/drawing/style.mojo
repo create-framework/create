@@ -2,7 +2,7 @@ from std.collections import Optional
 from std.memory import ArcPointer
 from std.utils import Variant
 
-from create.geometry import Align
+from .text_align import TextAlign
 from .stroke_align import StrokeAlign
 from .stroke_cap import StrokeCap
 from .stroke_join import StrokeJoin
@@ -104,7 +104,7 @@ struct Style(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         font_weight: Optional[FontWeight] = None,
         italic: Optional[Bool] = None,
         line_spacing: OptionalNumber = None,
-        text_alignment: Optional[Align] = None,
+        text_alignment: Optional[TextAlign] = None,
         tint: OptionalColor = None,
         opacity: OptionalNumber = None,
         blend_mode: Optional[BlendMode] = None,
@@ -219,7 +219,7 @@ struct Style(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         line height, if set."""
         return self._parts[].line_spacing._value
 
-    def text_alignment(self) -> Optional[Align]:
+    def text_alignment(self) -> Optional[TextAlign]:
         """Which point of the text its position anchors, if set."""
         return self._parts[].text_alignment
 
@@ -283,7 +283,7 @@ struct Style(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         font_weight: Optional[FontWeight] = None,
         italic: Optional[Bool] = None,
         line_spacing: OptionalNumber = None,
-        text_alignment: Optional[Align] = None,
+        text_alignment: Optional[TextAlign] = None,
         tint: OptionalColor = None,
         opacity: OptionalNumber = None,
         blend_mode: Optional[BlendMode] = None,
@@ -629,7 +629,7 @@ struct _StyleParts(Copyable, Equatable, Movable):
     var font_weight: Optional[FontWeight]
     var italic: Optional[Bool]
     var line_spacing: OptionalNumber
-    var text_alignment: Optional[Align]
+    var text_alignment: Optional[TextAlign]
     var tint: OptionalColor
     var opacity: OptionalNumber
     var blend_mode: Optional[BlendMode]
@@ -721,7 +721,7 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
     var line_spacing: Float64
     """From one baseline to the next, as a multiple of the font's own line
     height."""
-    var text_alignment: Align
+    var text_alignment: TextAlign
     var tint: Color
     var tint_role: Optional[ColorRole]
     var opacity: Float64
@@ -755,7 +755,7 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
         font_weight: FontWeight = FontWeight.REGULAR,
         italic: Bool = False,
         line_spacing: OptionalNumber = None,
-        text_alignment: Align = Align.CENTER,
+        text_alignment: TextAlign = TextAlign.CENTER,
         tint: Color = Color.WHITE,
         opacity: OptionalNumber = None,
         blend_mode: BlendMode = BlendMode.NORMAL,

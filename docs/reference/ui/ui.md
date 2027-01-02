@@ -72,7 +72,7 @@ def add[W: Copyable, P: Copyable](
     grow: OptionalNumber = None,
     width: OptionalNumber = None,
     height: OptionalNumber = None,
-    align: Optional[Align] = None,
+    align: Optional[Anchor] = None,
     page: Optional[Int] = None,
 ) -> WidgetHandle[W]
 ```

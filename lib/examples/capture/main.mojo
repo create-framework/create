@@ -76,7 +76,7 @@ struct Capture(Program):
 
         with canvas.style(
             font_size=24,
-            text_alignment=Align.TOP,
+            text_alignment=TextAlign.TOP,
         ):
             canvas.text(
                 (
@@ -126,7 +126,7 @@ struct Capture(Program):
             if wide > room:
                 size *= room / wide
         # Anchored by its bottom, so a second line grows upwards.
-        with canvas.style(font_size=size, text_alignment=Align.BOTTOM):
+        with canvas.style(font_size=size, text_alignment=TextAlign.BOTTOM):
             canvas.text(text, (0, canvas.bottom() + 40))
 
     def check_recording(mut self, mut canvas: Canvas) raises:

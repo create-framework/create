@@ -5,7 +5,7 @@ row shares out its length, `_across`, where a node sits across it, and
 `_stack_size` and `_stack`, which measure and place what a column or row
 stacks."""
 
-from create.geometry import Align, Rectangle
+from create.geometry import Anchor, Rectangle
 from create.math import Point
 
 from ._frame import _turned, _upright
@@ -38,7 +38,7 @@ struct _Placement(Copyable, Movable):
     """The width it starts from, in place of the one it prefers."""
     var height: Optional[Float64]
     """The height it starts from, in place of the one it prefers."""
-    var align: Optional[Align]
+    var align: Optional[Anchor]
     """Where it sits across the column or row, in place of the column's or
     row's own `align`."""
     var page: Optional[Int]
@@ -75,7 +75,7 @@ def _shares(
 def _across(
     slot: Rectangle,
     size: Float64,
-    align: Optional[Align],
+    align: Optional[Anchor],
     sized: Bool,
     column: Bool,
 ) -> Rectangle:
@@ -92,21 +92,25 @@ def _across(
     if align:
         var a = align.value()
         if column:
-            if a == Align.LEFT or a == Align.TOP_LEFT or a == Align.BOTTOM_LEFT:
+            if (
+                a == Anchor.LEFT
+                or a == Anchor.TOP_LEFT
+                or a == Anchor.BOTTOM_LEFT
+            ):
                 x = slot.left() + size / 2
             elif (
-                a == Align.RIGHT
-                or a == Align.TOP_RIGHT
-                or a == Align.BOTTOM_RIGHT
+                a == Anchor.RIGHT
+                or a == Anchor.TOP_RIGHT
+                or a == Anchor.BOTTOM_RIGHT
             ):
                 x = slot.right() - size / 2
         else:
-            if a == Align.TOP or a == Align.TOP_LEFT or a == Align.TOP_RIGHT:
+            if a == Anchor.TOP or a == Anchor.TOP_LEFT or a == Anchor.TOP_RIGHT:
                 y = slot.top() - size / 2
             elif (
-                a == Align.BOTTOM
-                or a == Align.BOTTOM_LEFT
-                or a == Align.BOTTOM_RIGHT
+                a == Anchor.BOTTOM
+                or a == Anchor.BOTTOM_LEFT
+                or a == Anchor.BOTTOM_RIGHT
             ):
                 y = slot.bottom() + size / 2
     if column:
@@ -138,7 +142,7 @@ def _stack(
     rect: Rectangle,
     sizes: List[Tuple[Float64, Float64]],
     placements: List[_Placement],
-    align: Optional[Align],
+    align: Optional[Anchor],
     gap: Float64,
     column: Bool,
 ) -> List[Rectangle]:

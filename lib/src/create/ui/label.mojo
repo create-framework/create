@@ -3,9 +3,9 @@
 from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 from create.app import App
-from create.geometry import Align, Rectangle
+from create.geometry import Anchor, Rectangle
 from create.math import Point
-from create.drawing import Canvas, Style, Text
+from create.drawing import Canvas, Style, Text, TextAlign
 from create.drawing.style import _ResolvedStyle
 from create.color.color_scheme import ColorScheme
 from ._theme import _Theme, _replace_look
@@ -27,11 +27,11 @@ from ._standalone import (
 struct Label(Copyable, Movable, Widget, _Framed, _Kind, _Looked, _TreeWidget):
     """Text placed in a rectangle, by an alignment: against its left edge
     unless told otherwise, as text in a form reads, in its centre with
-    `Align.CENTER`, and so on. It reacts to nothing.
+    `TextAlign.CENTER`, and so on. It reacts to nothing.
 
     ```mojo
     # In `__init__`, building the `title` field:
-    var title = Label("Settings", Rectangle((0, 200), 300, 40), Align.CENTER)
+    var title = Label("Settings", Rectangle((0, 200), 300, 40), TextAlign.CENTER)
 
     # In `update`:
     self.title.update(app, canvas)
@@ -50,7 +50,7 @@ struct Label(Copyable, Movable, Widget, _Framed, _Kind, _Looked, _TreeWidget):
     """The text drawn."""
     var rect: Rectangle
     """Where the text is placed. A turned `rect` turns the text with it."""
-    var alignment: Optional[Align]
+    var alignment: Optional[TextAlign]
     """Which point of `rect` the text is anchored to: the style's
     `text_alignment` when `None`, and its left edge when that is unset
     too."""
@@ -63,7 +63,7 @@ struct Label(Copyable, Movable, Widget, _Framed, _Kind, _Looked, _TreeWidget):
         out self,
         text: String,
         rect: Rectangle = _UNSIZED,
-        alignment: Optional[Align] = None,
+        alignment: Optional[TextAlign] = None,
         *,
         var style: Style = Style(),
     ):
@@ -128,11 +128,14 @@ struct Label(Copyable, Movable, Widget, _Framed, _Kind, _Looked, _TreeWidget):
     def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
         with canvas._with_style(self._look[]):
             canvas.draw(
-                Text(self.text, _anchor(rect, self._look[].text_alignment))
+                Text(
+                    self.text,
+                    _anchor(rect, self._look[].text_alignment._anchor()),
+                )
             )
 
 
-def _anchor(rect: Rectangle, alignment: Align) -> Point:
-    """The point of `rect` that text placed by `alignment` is anchored to:
-    its centre, or the middle of the edge or the corner `alignment` names."""
-    return rect.position - alignment._to_center(rect.width, rect.height)
+def _anchor(rect: Rectangle, anchor: Anchor) -> Point:
+    """The point of `rect` that `anchor` names: where a label's text or a
+    picture is placed from."""
+    return rect.position - anchor._to_center(rect.width, rect.height)

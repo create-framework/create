@@ -11,7 +11,7 @@ from std.os import abort
 from std.reflection import SourceLocation, call_location
 
 from create.app import App, Cursor
-from create.geometry import Align, Circle, Rectangle
+from create.geometry import Anchor, Circle, Rectangle
 from create.input import Action, Key, Mouse
 from create.math import Number, OptionalNumber, Point, Vector
 from create.drawing import Canvas, Drawable, Style, Text
@@ -329,7 +329,7 @@ struct UI(Drawable, Movable):
         grow: OptionalNumber = None,
         width: OptionalNumber = None,
         height: OptionalNumber = None,
-        align: Optional[Align] = None,
+        align: Optional[Anchor] = None,
         page: Optional[Int] = None,
     ) -> WidgetHandle[W]:
         """Add `widget` inside `parent`: drawn after it and after what was

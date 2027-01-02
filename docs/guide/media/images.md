@@ -47,7 +47,7 @@ def main() raises:
   draws nothing.
 - **`anchor`** names the point of the image that lands on `position`, when that isn't its centre, as
   a [rectangle's](../geometry/shapes.md) does. `canvas.image(tree, (x, ground),
-  anchor=Align.BOTTOM)` stands a tree on the ground.
+  anchor=Anchor.BOTTOM)` stands a tree on the ground.
 - **`flip_horizontal=True`** swaps the image's left and right, and `flip_vertical=True` its top and
   bottom. The image stays where it is, so a character drawn facing right can face left with no
   second file: `canvas.image(player, position, flip_horizontal=going_left)`.
