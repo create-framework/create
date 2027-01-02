@@ -5,6 +5,7 @@ from create.color.color import Color, _encode, _linear, _luminance
 from create.drawing.canvas import Canvas
 from create.image._filters import _byte, _pick, _sobel, gray_values
 from create.image.image import Image
+from create.math.point import Point
 from create.math.random import Random
 from create.image.pixel_buffer import PixelBuffer
 
@@ -400,14 +401,18 @@ def _patterned(width: Int, height: Int, seed: Int, alpha: Bool) -> Image:
 
 
 def _drawn(
-    base: Image, other: Image, mode: BlendMode, opacity: Float64
+    base: Image,
+    other: Image,
+    mode: BlendMode,
+    opacity: Float64,
+    position: Point = Point(0, 0),
 ) raises -> Image:
     """`other` drawn over `base` on an offscreen canvas of `base`'s size,
-    each centred, with `mode` and `opacity`."""
+    centred on `position`, with `mode` and `opacity`."""
     var canvas = Canvas(base.width(), base.height())
     canvas.image(base, (0, 0))
     with canvas.style(blend_mode=mode, opacity=opacity):
-        canvas.image(other, (0, 0))
+        canvas.image(other, position)
     return canvas.snapshot()
 
 
@@ -460,6 +465,40 @@ def test_blend_centres_the_other_image_as_drawing_does() raises -> None:
         _assert_same_pixels(blended, _drawn(base, other, BlendMode.NORMAL, 1.0))
         assert_equal(blended.width(), size[0])
         assert_equal(blended.height(), size[1])
+
+
+def test_blend_places_the_other_image_as_drawing_does() raises -> None:
+    var base = _patterned(9, 8, 7, alpha=False)
+    var other = _patterned(4, 3, 8, alpha=True)
+    for at in [
+        Point(2, 1),
+        Point(-2, -3),
+        Point(0.5, 0.5),
+        Point(-1.25, 2.75),
+        Point(5, -4),
+        Point(-6.5, 0),
+        Point(40, 0),
+    ]:
+        for mode in [BlendMode.NORMAL, BlendMode.MULTIPLY]:
+            _assert_same_pixels(
+                base.blend(other, mode, position=at),
+                _drawn(base, other, mode, 1.0, at),
+            )
+
+
+def test_blend_measures_its_position_up_from_the_centre() raises -> None:
+    var base = _filled(5, 5, Color.BLACK)
+    var blended = base.blend(_filled(1, 1, Color.RED), position=(2, 1))
+    assert_equal(blended.pixel(4, 1), Color.RED)
+    assert_equal(blended.pixel(2, 2), Color.BLACK)
+
+
+def test_blend_at_no_place_keeps_this_image() raises -> None:
+    var base = _patterned(5, 4, 9, alpha=False)
+    var other = _filled(3, 3, Color.RED)
+    var nan = Float64(0.0) / 0.0
+    for at in [Point(nan, 0), Point(0, nan), Point(1e300, 0), Point(0, -1e300)]:
+        _assert_same_pixels(base.blend(other, position=at), base)
 
 
 def test_blend_outside_the_other_image_keeps_this_one() raises -> None:

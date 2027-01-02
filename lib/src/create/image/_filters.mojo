@@ -18,6 +18,8 @@ from std.memory import unsafe_memcpy
 
 from create.color.blend_mode import BlendMode, _blend_lanes
 from create.color.color import Color, _encode, _linear, _luminance
+from create.math.point import Point
+from ._resample import _image_edge
 from .pixel_buffer import PixelBuffer
 
 
@@ -460,23 +462,34 @@ def blend_rgba[
     other: Pointer[UInt8, oo],
     other_width: Int,
     other_height: Int,
+    position: Point,
     mode: BlendMode,
     opacity: UInt8,
 ) -> PixelBuffer:
     """`src` with `other` blended into it by `mode`, as the canvas's image
     blit blends a texel: its alpha times `opacity` as the canvas fades it,
     then `Color.over` under `NORMAL` and `_blend_lanes` under any other
-    mode. `other` is centred as `canvas.image` centres it, half a pixel
+    mode. `other` is centred on `position`, measured from `src`'s centre with
+    y up, and lands on whole pixels as `canvas.image` places it, half a pixel
     rounding right and down; what of it falls outside `src` is cut off."""
     var out = PixelBuffer(_width=width, _height=height)
     var dst = out._data.unsafe_ptr()
     if width == 0 or height == 0:
         return out^
     unsafe_memcpy(dest=dst, src=src, count=width * height * 4)
-    # Where `other`'s top-left pixel lands, and the rows and columns of
-    # `src` it covers.
-    var left = (width - other_width + 1) // 2
-    var top = (height - other_height + 1) // 2
+    # Where `other`'s top-left corner lands, x across and y down from `src`'s.
+    var corner_x = Float64(width - other_width) / 2.0 + position.x
+    var corner_y = Float64(height - other_height) / 2.0 - position.y
+    # Wholly off `src`: checked before rounding, so that a far or a NaN
+    # position never becomes an `Int`.
+    if not (
+        -Float64(other_width) - 1.0 < corner_x < Float64(width) + 1.0
+        and -Float64(other_height) - 1.0 < corner_y < Float64(height) + 1.0
+    ):
+        return out^
+    # Its top-left pixel, and the rows and columns of `src` it covers.
+    var left = _image_edge(corner_x)
+    var top = _image_edge(corner_y)
     var x_lo = max(left, 0)
     var x_hi = min(left + other_width, width)
     var y_lo = max(top, 0)

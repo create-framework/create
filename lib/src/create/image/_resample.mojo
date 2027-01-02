@@ -1,6 +1,7 @@
-"""Sampling an image at another size, shared by `Image.resize` and the CPU's
-`canvas.image` (`drawing/_raster.mojo`), so a resized image holds the pixels
-that drawing it at that size gives.
+"""Where an image lands and how it is sampled at another size, shared by
+`Image.resize` and `Image.blend` and by `canvas.image` (`drawing/_raster.mojo`
+and `drawing/_image_mapping.mojo`), so each holds the pixels that drawing
+gives.
 
 Along an axis made smaller, each new pixel averages the old ones it covers, so
 detail finer than a pixel blends rather than being skipped. Otherwise each new
@@ -11,6 +12,18 @@ sharp squares.
 from std.math import floor
 
 from .pixel_buffer import PixelBuffer
+
+
+comptime _EDGE_NUDGE = 1e-6
+"""Added to an image's edge before it is rounded, in pixels. The edge two
+tiles share is worked out from each one's own centre and size, so the two
+sums may differ by a rounding error: without the nudge, an edge halfway
+between two pixels could round down for one tile and up for the other."""
+
+
+def _image_edge(position: Float64) -> Int:
+    """The whole pixel nearest to an image's edge at `position`."""
+    return Int(floor(position + 0.5 + _EDGE_NUDGE))
 
 
 def _averaged[

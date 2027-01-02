@@ -202,10 +202,12 @@ Two methods combine an image with a second one, each returning a new image:
 - **`image.blend(other, mode)`** blends `other` into the image by a blend mode, such as
   `BlendMode.SCREEN` for a light leak over a photo or `BlendMode.MULTIPLY` for a paper texture over
   a photo (see [Tint, opacity, and blend modes](../drawing/style.md#tint-opacity-and-blend-modes)
-  for what each mode does). The result has the image's size, with `other` centred on it as
-  `canvas.image` centres an image; outside `other` the image is unchanged, and what of `other`
-  reaches past its edge is cut off. The mode is `BlendMode.NORMAL` if you leave it out, which puts
-  `other` over the image, and `blend(other, mode, opacity=0.5)` blends it half as strongly.
+  for what each mode does). The result has the image's size, with `other` at its centre; outside
+  `other` the image is unchanged, and what of `other` reaches past its edge is cut off. The mode is
+  `BlendMode.NORMAL` if you leave it out, which puts `other` over the image, and `blend(other, mode,
+  opacity=0.5)` blends it half as strongly. `position` puts `other` somewhere else:
+  `photo.blend(logo, position=(100, 50))` centres it 100 pixels right of the image's centre and 50
+  above it, as `canvas.image` would on a canvas of the image's size.
 
 ```mojo
 # In `__init__`, with `portrait` and `lit` fields:

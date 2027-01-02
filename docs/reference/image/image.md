@@ -331,16 +331,20 @@ def blend(
     other: Self,
     mode: BlendMode = BlendMode.NORMAL,
     opacity: Number = 1,
+    position: Point = Point(Number(0), Number(0)),
 ) -> Self
 ```
 
 A copy of this image with `other` blended into it by `mode`, as drawing `other` over this image with that `blend_mode` would combine them. This image is unchanged; the copy is a new image, with its own identity.
 
-The copy is this image's size, and `other` is centred on it, as
-`canvas.image` centres an image on its position. Where the two
-widths differ by an odd number, `other` can't be centred exactly, and
-lies half a pixel right of the centre; likewise for the heights, half
-a pixel below it. Outside `other`, the pixels are this image's; what
+The copy is this image's size, with `other` centred on `position`, as
+`canvas.image(other, position)` places it on an offscreen canvas of
+this image's size: `(0, 0)` is this image's centre, which is where
+`other` goes if `position` is left out, and y increases upwards, in
+pixels. `other` lands on whole pixels, an edge halfway between two
+going right or down, so one that differs from this image's width by
+an odd number lies half a pixel right of the centre. A `position` of
+NaN blends nothing. Outside `other`, the pixels are this image's; what
 of `other` falls outside this image is cut off. Each pixel follows
 `BlendMode`'s formula, the one drawing uses, and `opacity` fades
 `other` as the style's `opacity` fades an image: 1 blends it fully,
@@ -355,6 +359,9 @@ shape: `sprite.blend(paper, mode).mask(sprite.threshold(0))`.
 # In `__init__`: a light leak screened over a photo.
 var photo = Image.load("photo.jpg")
 self.lit = photo.blend(Image.load("light-leak.png"), BlendMode.SCREEN)
+# A logo 100 pixels right of the centre and 50 above it.
+var logo = Image.load("logo.png")
+self.signed = photo.blend(logo, position=(100, 50))
 ```
 
 ### `edges`
