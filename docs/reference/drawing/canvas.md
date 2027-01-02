@@ -292,7 +292,7 @@ Each keyword applied does what the style call named after it does:
 does, and a keyword for one detail of a part, such as `shadow_blur=`,
 what that keyword of the part's call does, `shadow(blur=...)`. The rest
 of the style is kept. `fill=` takes a colour, a role, a `Gradient`, a
-`Pattern`, or an `Image`, as `fill(...)` does. With no keywords it only scopes: for helpers that
+`Pattern`, an `Image`, or a `Shader`, as `fill(...)` does. With no keywords it only scopes: for helpers that
 set style before rendering, where without it a callee's
 `disable_stroke()` silently applies to whatever the caller renders
 next.
@@ -426,7 +426,7 @@ including on an early return or a raise.
 def fill(mut self, color: Color)
 ```
 
-Paint the inside of shapes with `color`, switching the fill on. It replaces any gradient. The fill is *off* by default, so shapes have none until this, a gradient or `enable_fill()` switches it on.
+Paint the inside of shapes with `color`, switching the fill on. It replaces any gradient, pattern, or shader. The fill is *off* by default, so shapes have none until a `fill` call or `enable_fill()` switches it on.
 
 Holds until changed or until the frame ends. Called in `__init__`,
 it holds in every frame: each frame starts from the style `__init__`
@@ -494,7 +494,7 @@ as `fill(pattern)` does. An image with no pixels fills nothing.
 def stroke(mut self, color: Color, thickness: OptionalNumber = None)
 ```
 
-Stroke shapes with `color`, switching the stroke on. A `thickness` left unset keeps the current one. The stroke is *on* by default, in black, 1 unit thick, so a shape drawn without `disable_stroke()` has one.
+Stroke shapes with `color`, switching the stroke on. A `thickness` left unset keeps the current one. The stroke is *on* by default, in the colour scheme's `ColorRole.ON_SURFACE`, 1 unit thick, so a shape drawn without `disable_stroke()` has one.
 
 Thickness is in world units, scaled by autoscale like every other
 coordinate. A thickness of 0 or less draws no stroke. A positive
@@ -518,7 +518,7 @@ Stroke shapes `thickness` world units thick, switching the stroke on and keeping
 def enable_fill(mut self)
 ```
 
-Switch the fill back on, with the colour or gradient it had: white if none was set. `fill(...)` switches it on too.
+Switch the fill back on, with the colour, gradient, pattern, or shader it had: the colour scheme's `ColorRole.PRIMARY` if none was set. `fill(...)` switches it on too.
 
 ### `disable_fill`
 
@@ -526,7 +526,7 @@ Switch the fill back on, with the colour or gradient it had: white if none was s
 def disable_fill(mut self)
 ```
 
-Switch the fill off, so shapes are drawn without one. Its colour and any gradient are kept, so `enable_fill()` brings the same fill back.
+Switch the fill off, so shapes are drawn without one. Its colour and any gradient, pattern, or shader are kept, so `enable_fill()` brings the same fill back.
 
 ### `fill_enabled`
 
@@ -889,7 +889,7 @@ pixels, as the frame did. On the GPU backend the first such read in a
 frame waits for the graphics card to hand them over.
 
 On an offscreen canvas a read replays what was drawn since the last
-one onto the canvas's own pixels, at its own `scale`.
+one onto the canvas's own pixels, at its own `pixel_scale()`.
 
 ### `snapshot`
 
@@ -911,7 +911,7 @@ is read applies.
 def snapshot(mut self, region: Rectangle, pixel_scale: Number = 1) raises -> Image
 ```
 
-What this frame has drawn so far inside `region`, as an `Image` of `region.w * pixel_scale` by `region.h * pixel_scale` pixels.
+What this frame has drawn so far inside `region`, as an `Image` of `region.width * pixel_scale` by `region.height * pixel_scale` pixels.
 
 `region` is in screen space, like `color_at`'s position, so it is always
 upright. A turned region, a scale that is not more than 0, or a size
@@ -1414,7 +1414,7 @@ Draw the animator's current frame centred on `position`, stretched to `width` by
 def text_color(mut self, color: Color)
 ```
 
-Paint glyphs in `color`. Separate from `fill`, so a shape colour and a label colour do not have to be set in turn; a fully transparent one skips the text entirely.
+Paint glyphs in `color`. Separate from `fill`, so a shape colour and a label colour do not have to be set in turn; a fully transparent one skips the text entirely. The colour scheme's `ColorRole.ON_SURFACE` unless set.
 
 ```mojo
 def text_color(mut self, role: ColorRole)

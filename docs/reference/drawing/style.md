@@ -52,8 +52,8 @@ switches it on (a part, not a modifier such as `stroke_alignment`,
 `stroke_cap`, `stroke_join`, `stroke_dash`, or `corner_radius`), unless `fill_enabled`,
 `stroke_enabled`, or `shadow_enabled` says otherwise, so
 `Style(shadow=Color.RED, shadow_enabled=False)` keeps a shadow ready but
-off. `fill` takes a colour, a role, a `Gradient`, a `Pattern`, or an
-`Image`, as `canvas.fill` does.
+off. `fill` takes a colour, a role, a `Gradient`, a `Pattern`, an
+`Image`, or a `Shader`, as `canvas.fill` does.
 
 Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
@@ -101,7 +101,7 @@ def __init__(
 def fill(self) -> OptionalFill
 ```
 
-The fill: a colour, a role, a `Gradient`, or a `Pattern` (an image given as the fill is a covering one), if set.
+The fill: a colour, a role, a `Gradient`, a `Pattern` (an image given as the fill is a covering one), or a shader, if set.
 
 ### `fill_enabled`
 
@@ -229,7 +229,7 @@ Which point of the text its position anchors, if set.
 def tint(self) -> OptionalColor
 ```
 
-The colour images are multiplied by, if set.
+The colour everything drawn is multiplied by, if set.
 
 ### `opacity`
 

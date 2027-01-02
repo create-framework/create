@@ -9,8 +9,8 @@ against a shape's edge, how its ends and corners look and how to break it into d
 `canvas.stroke(color, thickness)` sets the stroke's colour and thickness, in units, and switches it
 on. `canvas.stroke(thickness=3)` changes the thickness alone and keeps the colour.
 `disable_stroke()` switches the stroke off while remembering both, and `enable_stroke()` switches it
-back on. The stroke starts black and 1 unit thick. In `Style` and `canvas.style(...)` the keywords
-are `stroke=` and `stroke_thickness=`.
+back on. The stroke starts in the colour scheme's `ColorRole.ON_SURFACE` and 1 unit thick. In
+`Style` and `canvas.style(...)` the keywords are `stroke=` and `stroke_thickness=`.
 
 **A stroke is never thinner than a pixel.** One that would be, such as a stroke 1 unit thick in a
 window half the design's size, is drawn one pixel thick, so thin lines stay visible.
