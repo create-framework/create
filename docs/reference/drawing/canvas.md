@@ -198,24 +198,30 @@ with canvas.transform():
 ### `rotate`
 
 ```mojo
-def rotate(mut self, angle: Number)
+def rotate(mut self, angle: Number, *, about: Point = Point(Number(0), Number(0)))
 ```
 
-Turn everything drawn after this, until the end of the frame, counter-clockwise by `angle` radians about the current origin, as Processing's `rotate` does. See `translate`.
+Turn everything drawn after this, until the end of the frame, counter-clockwise by `angle` radians about the point `about`: the current origin unless given, as Processing's `rotate` does. See `translate`.
 
 ### `scale`
 
 ```mojo
-def scale(mut self, s: Number)
+def scale(mut self, factor: Number, *, about: Point = Point(Number(0), Number(0)))
 ```
 
-Make everything drawn after this, until the end of the frame, `s` times as big about the current origin, as Processing's `scale` does. See `translate`.
+Make everything drawn after this, until the end of the frame, `factor` times as big about the point `about`, which stays where it is: the current origin unless given, as Processing's `scale` does. See `translate`.
 
 ```mojo
-def scale(mut self, sx: Number, sy: Number)
+def scale(
+    mut self,
+    horizontal: Number,
+    vertical: Number,
+    *,
+    about: Point = Point(Number(0), Number(0)),
+)
 ```
 
-Stretch everything drawn after this, until the end of the frame, by `sx` across and `sy` up and down about the current origin. A negative value mirrors. See `translate`.
+Stretch everything drawn after this, until the end of the frame, by `horizontal` across and `vertical` up and down about the point `about`, which stays where it is: the current origin unless given. A negative value mirrors. See `translate`.
 
 ### `transform`
 
@@ -237,10 +243,10 @@ with canvas.transform():
 ```
 
 ```mojo
-def transform(mut self, t: Transform) -> _TransformGuard[origin_of(self)]
+def transform(mut self, transform: Transform) -> _TransformGuard[origin_of(self)]
 ```
 
-Apply `t` to everything drawn inside a `with` block, on top of the current transform, and restore the current transform when the block ends.
+Apply `transform` to everything drawn inside a `with` block, on top of the current transform, and restore the current transform when the block ends.
 
 ```mojo
 with canvas.transform(Transform(translation=Vector(50, 50))):

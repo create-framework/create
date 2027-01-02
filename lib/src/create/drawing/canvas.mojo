@@ -790,23 +790,43 @@ struct Canvas(Movable, _GeometryTarget):
         """
         self._apply_transform(Transform(translation=Vector(delta.x, delta.y)))
 
-    def rotate(mut self, angle: Number):
+    def rotate(mut self, angle: Number, *, about: Point = Point(0, 0)):
         """Turn everything drawn after this, until the end of the frame,
-        counter-clockwise by `angle` radians about the current origin, as
-        Processing's `rotate` does. See `translate`."""
-        self._apply_transform(Transform(rotation=angle))
+        counter-clockwise by `angle` radians about the point `about`: the
+        current origin unless given, as Processing's `rotate` does. See
+        `translate`."""
+        var around = Vector(about)
+        self._apply_transform(
+            Transform(translation=around - around.rotate(angle), rotation=angle)
+        )
 
-    def scale(mut self, s: Number):
-        """Make everything drawn after this, until the end of the frame, `s`
-        times as big about the current origin, as Processing's `scale` does.
+    def scale(mut self, factor: Number, *, about: Point = Point(0, 0)):
+        """Make everything drawn after this, until the end of the frame,
+        `factor` times as big about the point `about`, which stays where it
+        is: the current origin unless given, as Processing's `scale` does.
         See `translate`."""
-        self._apply_transform(Transform(scale_x=s, scale_y=s))
+        self.scale(factor, factor, about=about)
 
-    def scale(mut self, sx: Number, sy: Number):
+    def scale(
+        mut self,
+        horizontal: Number,
+        vertical: Number,
+        *,
+        about: Point = Point(0, 0),
+    ):
         """Stretch everything drawn after this, until the end of the frame,
-        by `sx` across and `sy` up and down about the current origin. A
+        by `horizontal` across and `vertical` up and down about the point
+        `about`, which stays where it is: the current origin unless given. A
         negative value mirrors. See `translate`."""
-        self._apply_transform(Transform(scale_x=sx, scale_y=sy))
+        var x = Float64(horizontal)
+        var y = Float64(vertical)
+        self._apply_transform(
+            Transform(
+                translation=Vector(about.x * (1 - x), about.y * (1 - y)),
+                scale_x=x,
+                scale_y=y,
+            )
+        )
 
     def transform(mut self) -> _TransformGuard[origin_of(self)]:
         """Keep the current transform for a `with` block, and restore it when
@@ -826,8 +846,10 @@ struct Canvas(Movable, _GeometryTarget):
         self._push_transform(Transform())
         return _TransformGuard[origin_of(self)](_canvas=self)
 
-    def transform(mut self, t: Transform) -> _TransformGuard[origin_of(self)]:
-        """Apply `t` to everything drawn inside a `with` block, on top of the
+    def transform(
+        mut self, transform: Transform
+    ) -> _TransformGuard[origin_of(self)]:
+        """Apply `transform` to everything drawn inside a `with` block, on top of the
         current transform, and restore the current transform when the block
         ends.
 
@@ -839,7 +861,7 @@ struct Canvas(Movable, _GeometryTarget):
         The block restores the transform on exit, including on an early
         return or a raise.
         """
-        self._push_transform(t)
+        self._push_transform(transform)
         return _TransformGuard[origin_of(self)](_canvas=self)
 
     def style(

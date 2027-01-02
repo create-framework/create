@@ -30,8 +30,12 @@ The canvas has one call for each movement. Each one applies to everything drawn 
 |---|---|
 | `canvas.translate(delta)` | Moves it by the vector `delta` |
 | `canvas.rotate(angle)` | Turns it counter-clockwise by `angle` radians, round the origin |
-| `canvas.scale(s)` | Makes it `s` times as big, from the origin |
-| `canvas.scale(sx, sy)` | Stretches it by `sx` across and `sy` up and down; a negative value mirrors |
+| `canvas.scale(factor)` | Makes it `factor` times as big, from the origin |
+| `canvas.scale(x, y)` | Stretches it by `x` across and `y` up and down; a negative value mirrors |
+
+`rotate` and `scale` work from the origin unless you give them another point with `about=`.
+`canvas.rotate(angle, about=corner)` turns the drawing round `corner`, which stays where it is, and
+`canvas.scale(2, about=mouse)` makes it grow out from under the mouse.
 
 A transform set this way lasts until the end of the frame, even in `__init__`. Usually you want it
 to last only while you draw one thing, so wrap the drawing in `with canvas.transform():`. The block
