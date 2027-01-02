@@ -4,22 +4,26 @@
 struct Image
 ```
 
-An RGBA image, row-major, 8 bits per channel: an asset, never changed once made.
+A picture, loaded from a file or made by the program, and drawn with `canvas.image`: an asset, never changed once made. Each of its pixels is a `Color`, and copying an image is cheap, since copies share their pixels.
 
-Decoded once at load (`Image.load` picks a BMP, PNG, or JPEG decoder by
-file extension), and blitted many times afterwards. `Image(buffer^)`
-takes over the pixels of a `PixelBuffer`, the way to build one pixel by
-pixel; `Image.solid` and `Image.from_rgba` build one without a file,
-`resize` returns a resampled copy, `crop` a region of it, and the
-filters (`blur`, `gray`, `mask`, `blend`, …) a filtered copy. `pixel` reads one
-pixel, by its column and row or under a point where the image is drawn,
-and `save` writes the image to a PNG file. Since nothing changes an
-image, a backend's cached copy of one is never stale.
+- **Making one:** `Image.load` reads a PNG, JPEG, or BMP file,
+  `Image.solid` and `Image.from_rgba` make one without a file,
+  `Image(buffer^)` takes over the pixels of a `PixelBuffer`, built one by
+  one, and `canvas.snapshot` gives what a canvas has drawn.
+- **Changing a copy:** `resize`, `crop`, `mask`, `blend`, and the filters
+  (`blur`, `gray`, `erode`, and the rest, and `filter` with a `Shader` of
+  your own) each return a new image and leave this one as it was.
+  `PixelBuffer(image)` copies the pixels to change them one at a time.
+- **Reading one:** `pixel` reads one pixel, by its column and row or under
+  a point where the image is drawn, and `pixel_index` gives the column
+  and row under a point. `save` writes the image to a PNG file.
 
-Deliberately not a render type: `_raster.blit_image` takes a pixel pointer
-with a width and a height rather than this struct, so the image decoders
-stay out of the render path and the rasteriser is written against no layout
-but its own.
+```mojo
+# In `__init__`, with a `hero: Image` field:
+self.hero = Image.load("hero.png").resize(width=128)
+# In `update`:
+canvas.image(self.hero, (0, 0))
+```
 
 Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`.
 

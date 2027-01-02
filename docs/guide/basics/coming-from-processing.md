@@ -131,6 +131,7 @@ These look like Processing but behave differently, and each one catches people o
 | `img.resize(w, h)`, `img.resize(w, 0)` | `img.resize(w, h)`, `img.resize(width=w)`, which return a resized copy (see [Drawing an image](../media/images.md#drawing-an-image)) |
 | `img.get(x, y, w, h)`, `img.copy()` with a region | `img.crop(x, y, w, h)`, counted from the top-left as Processing counts it (see [Cutting out part of an image](../media/images.md#cutting-out-part-of-an-image)) |
 | `img.mask(other)`, `img.blend(src, ..., mode)` | `img.mask(other)`, which reads the mask's brightness and alpha, and `img.blend(other, mode, position=(x, y))`, centred if you leave `position` out (see [Masking and blending](../media/images.md#masking-and-blending)) |
+| `img.loadPixels()`, `img.set(x, y, c)`, `img.updatePixels()` | `PixelBuffer(img)` to copy the pixels, `buffer.set_pixel(x, y, color)`, and `buffer.snapshot()` for an image of them (see [Building an image pixel by pixel](../drawing/pixels.md#building-an-image-pixel-by-pixel)) |
 | `img.save(path)` | `img.save(path)`, PNG only (see [Saving an image](../media/images.md#saving-an-image)) |
 | `loadTable`, `loadJSONObject` | `Table.load`, `JSON.load` (see [Tables](../data/tables.md) and [JSON](../data/json.md)) |
 | `loadXML`, `getChild`, `getChildren`, `getInt`, `setString`, `addChild` | `XML.load`, `child`, `children`, `int`, `set`, `append` (see [XML](../data/xml.md)) |
