@@ -49,3 +49,7 @@ def main() raises:
     elif which == "request-frame-infinite":
         var time = Time()
         time.request_frame(delay=Float64(1.0) / 0.0)
+    elif which == "every-zero":
+        _ = Time().every(0)
+    elif which == "every-since":
+        _ = Time().every(1, since=Float64(0.0) / 0.0)

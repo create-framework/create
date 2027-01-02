@@ -149,5 +149,18 @@ def test_request_frame_needs_a_finite_delay() raises:
     )
 
 
+def test_every_needs_an_interval_and_a_start() raises:
+    assert_stops(
+        "stops_time.mojo",
+        "every-zero",
+        "Time.every: seconds must be more than 0, got 0.0",
+    )
+    assert_stops(
+        "stops_time.mojo",
+        "every-since",
+        "Time.every: since must be a finite number, got nan",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

@@ -68,6 +68,39 @@ def real_elapsed(self) -> Float64
 
 Seconds of real time accumulated since the first frame.
 
+### `every`
+
+```mojo
+def every(
+    self,
+    seconds: Number,
+    *,
+    since: Number = 0,
+    clock: RunClock = RunClock.SCALED,
+) -> Bool
+```
+
+Whether another `seconds` have passed: `True` in one frame out of each `seconds`, and `False` in the frames between.
+
+```mojo
+# In `update`:
+if app.time.every(2):
+    self.add_enemy()
+```
+
+It counts from `since`, a time on the clock it uses, which is the
+start of the run unless given. The first `True` comes `seconds` after
+it, and the rest keep to multiples of `seconds`, so they never
+drift. Pass the time something appeared, such as
+`since=self.appeared_at`, to give it a beat of its own.
+
+It keeps time by `elapsed()`, so it slows and pauses with the
+program's time, unless `clock` is `RunClock.REAL`. It is `True` at
+most once a frame, however many times `seconds` passed in it. It
+doesn't ask for frames in `FrameMode.ON_DEMAND`: use
+`request_frame(delay=...)` there. `seconds` that aren't more than 0,
+or a `since` that isn't finite, stop the program.
+
 ### `scale`
 
 ```mojo

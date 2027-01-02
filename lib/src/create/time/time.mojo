@@ -1,9 +1,10 @@
 from std.memory import ArcPointer
 from std.reflection import call_location
 
-from create.math import Number, is_finite
+from create.math import Number, floor, is_finite
 from create._stop import _stop
 from .frame_mode import FrameMode
+from .run_clock import RunClock
 
 
 comptime _FRAME_RATE_SAMPLE_SECONDS = 0.5
@@ -44,6 +45,11 @@ struct Time(Copyable, Movable, Writable):
     var _elapsed: Float64
     var _real_delta: Float64
     var _real_elapsed: Float64
+    # Both clocks as the frame before read them, for `every`: kept rather
+    # than worked out as `_elapsed - _delta`, which can round to another
+    # number and count an interval twice or not at all.
+    var _previous_elapsed: Float64
+    var _previous_real_elapsed: Float64
 
     var _last: Int
     var _origin: Int
@@ -82,6 +88,8 @@ struct Time(Copyable, Movable, Writable):
         self._elapsed = 0.0
         self._real_delta = 0.0
         self._real_elapsed = 0.0
+        self._previous_elapsed = 0.0
+        self._previous_real_elapsed = 0.0
         self._last = 0
         self._origin = 0
         self._real_nanoseconds = 0
@@ -138,6 +146,62 @@ struct Time(Copyable, Movable, Writable):
     def real_elapsed(self) -> Float64:
         """Seconds of real time accumulated since the first frame."""
         return self._real_elapsed
+
+    @always_inline
+    def every(
+        self,
+        seconds: Number,
+        *,
+        since: Number = 0,
+        clock: RunClock = RunClock.SCALED,
+    ) -> Bool:
+        """Whether another `seconds` have passed: `True` in one frame out of
+        each `seconds`, and `False` in the frames between.
+
+        ```mojo
+        # In `update`:
+        if app.time.every(2):
+            self.add_enemy()
+        ```
+
+        It counts from `since`, a time on the clock it uses, which is the
+        start of the run unless given. The first `True` comes `seconds` after
+        it, and the rest keep to multiples of `seconds`, so they never
+        drift. Pass the time something appeared, such as
+        `since=self.appeared_at`, to give it a beat of its own.
+
+        It keeps time by `elapsed()`, so it slows and pauses with the
+        program's time, unless `clock` is `RunClock.REAL`. It is `True` at
+        most once a frame, however many times `seconds` passed in it. It
+        doesn't ask for frames in `FrameMode.ON_DEMAND`: use
+        `request_frame(delay=...)` there. `seconds` that aren't more than 0,
+        or a `since` that isn't finite, stop the program.
+        """
+        if not Float64(seconds) > 0.0:  # NaN included
+            _stop(
+                "Time.every",
+                String("seconds must be more than 0, got ", Float64(seconds)),
+                call_location(),
+            )
+        if not is_finite(Float64(since)):
+            _stop(
+                "Time.every",
+                String("since must be a finite number, got ", Float64(since)),
+                call_location(),
+            )
+        return self._every(Float64(seconds), Float64(since), clock)
+
+    def _every(self, seconds: Float64, since: Float64, clock: RunClock) -> Bool:
+        """`every()`, for numbers already checked."""
+        var now = self._elapsed
+        var before = self._previous_elapsed
+        if clock == RunClock.REAL:
+            now = self._real_elapsed
+            before = self._previous_real_elapsed
+        # `since` itself is no interval, and neither is any time before it.
+        return floor(max(now - since, 0.0) / seconds) > floor(
+            max(before - since, 0.0) / seconds
+        )
 
     def scale(self) -> Float64:
         """How fast scaled time runs against real time. `1.0` unless set."""
@@ -416,6 +480,8 @@ struct Time(Copyable, Movable, Writable):
         What is left is limited to `_longest_step` before it is scaled, so a
         slow frame is no huge step, and fast motion isn't mistaken for one.
         """
+        self._previous_elapsed = self._elapsed
+        self._previous_real_elapsed = self._real_elapsed
         var nanoseconds = now - self._last
         self._real_nanoseconds += nanoseconds
         self._real_delta = Float64(nanoseconds) / 1e9

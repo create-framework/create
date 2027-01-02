@@ -7,6 +7,7 @@ from std.testing import (
 )
 from create.time.time import Time
 from create.time.frame_mode import FrameMode
+from create.time.run_clock import RunClock
 
 
 def _started(now: Int) raises -> Time:
@@ -427,6 +428,56 @@ def test_a_delayed_request_counts_from_the_frame() raises -> None:
     assert_false(time._wake_time(every_frame=False))
     time._advance(2_100_000_000)
     assert_equal(time._wake_time(every_frame=False).value(), Float64.max)
+
+
+def _count_every(
+    frames: Int, step: Int, seconds: Float64, since: Float64 = 0.0
+) raises -> Int:
+    """How many of `frames` frames, each `step` nanoseconds, `every` is true
+    in."""
+    var time = _started(0)
+    var count = 0
+    for frame in range(1, frames + 1):
+        time._tick(frame * step)
+        if time.every(seconds, since=since):
+            count += 1
+    return count
+
+
+def test_every_is_true_once_an_interval() raises -> None:
+    var time = _started(0)
+    assert_false(time.every(0.1))  # the start is no interval
+    time._tick(60_000_000)
+    assert_false(time.every(0.1))
+    time._tick(120_000_000)
+    assert_true(time.every(0.1))
+    time._tick(180_000_000)
+    assert_false(time.every(0.1))
+    time._tick(240_000_000)
+    assert_true(time.every(0.1))
+
+
+def test_every_never_drifts_or_counts_twice() raises -> None:
+    # An hour at 60 frames a second, whose steps and sums all round.
+    assert_equal(_count_every(216_000, 16_666_667, 0.7), 5142)
+
+
+def test_every_is_true_at_most_once_a_frame() raises -> None:
+    assert_equal(_count_every(10, 50_000_000, 0.001), 10)
+
+
+def test_every_counts_from_since() raises -> None:
+    # 1 s in frames of 0.05 s, from 0.33 s: at 0.63 and 0.93 s.
+    assert_equal(_count_every(20, 50_000_000, 0.3, since=0.33), 2)
+    assert_equal(_count_every(20, 50_000_000, 0.3, since=5.0), 0)
+
+
+def test_every_keeps_to_its_clock() raises -> None:
+    var time = _started(0)
+    time._tick(90_000_000, 0.0)
+    time._tick(120_000_000, 0.0)
+    assert_false(time.every(0.1))
+    assert_true(time.every(0.1, clock=RunClock.REAL))
 
 
 def main() raises:

@@ -2,9 +2,9 @@
 
 Anything that moves on the screen moves over time, and a program needs to know how much time has
 passed to move it at the right speed. This page explains the run's clock and how to move things by
-it, frames and the frame rate, running frames only when something happens, slowing and pausing time,
-and the computer's own clock, for showing the date and time. Moving a value smoothly from one number
-to another is in [Tweens](tweens.md).
+it, doing something every few seconds, frames and the frame rate, running frames only when something
+happens, slowing and pausing time, and the computer's own clock, for showing the date and time.
+Moving a value smoothly from one number to another is in [Tweens](tweens.md).
 
 ## Moving by time
 
@@ -52,6 +52,45 @@ side:
 Every `Animator` and `Tween` keeps time by `elapsed()`, unless it is built on real time (below).
 Nothing needs to update one each frame: each works out where it is from the run's clock whenever it
 is asked.
+
+## Doing something every few seconds
+
+`app.time.every(2)` is `True` in one frame every two seconds, and `False` in all the frames between:
+
+```mojo
+# In `update`:
+if app.time.every(2):
+    self.add_enemy()
+```
+
+Don't count frames for this, as in `app.time.frame_count() % 120 == 0`: how long 120 frames take
+depends on the frame rate.
+
+**The seconds are counted from the start of the run**, so everything that asks for `every(2)` acts
+in the same frame. Pass `since=` to count from another moment, such as the one an enemy appeared at,
+so that each enemy shoots to its own beat. The first `True` comes that many seconds after it:
+
+```mojo
+# In `update`, with a list of `enemies`, each with the `app.time.elapsed()` it `appeared_at`:
+for enemy in self.enemies:
+    if app.time.every(1.5, since=enemy.appeared_at):
+        self.shoot_from(enemy.position)
+```
+
+It slows and pauses with the program's time. Pass `clock=RunClock.REAL` to keep to real time
+instead, such as for saving every minute. It is `True` at most once a frame, so an interval shorter
+than a frame gives `True` in every frame. An interval that isn't more than 0 stops the program.
+
+**To do something once, after a while**, keep the time it is due:
+
+```mojo
+# In `update`, with a `respawn_at: Float64` field:
+if self.just_died():
+    self.respawn_at = app.time.elapsed() + 3
+```
+
+It is due once `app.time.elapsed() >= self.respawn_at`. When something should move or fade
+meanwhile, use a [`Tween`](tweens.md), which also says when it is finished.
 
 ## Frames
 

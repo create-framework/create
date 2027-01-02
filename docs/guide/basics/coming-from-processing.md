@@ -68,6 +68,7 @@ These look like Processing but behave differently, and each one catches people o
 | `fullScreen()` | `run[P](..., mode=WindowMode.FULLSCREEN)` |
 | `width`, `height` | `canvas.width()`, `canvas.height()`, or the edges `canvas.left()` … `canvas.top()` |
 | `frameCount` | `app.time.frame_count()` |
+| `if (frameCount % 120 == 0)` | `if app.time.every(2):`, every two seconds at any frame rate |
 | `frameRate(30)`, `frameRate` | `app.time.set_max_frame_rate(30)`, `app.time.frame_rate()` |
 | `millis()` | `app.time.elapsed()`, in seconds |
 | `exit()` | `app.window.close()` |
