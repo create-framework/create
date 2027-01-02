@@ -1,5 +1,5 @@
 from std.collections import Optional
-from std.math import ceil, floor, nan
+from std.math import ceil, floor, inf, nan
 from std.os import abort
 from std.reflection import SourceLocation, call_location
 from std.sys import size_of
@@ -2691,38 +2691,48 @@ struct Canvas(Movable, _GeometryTarget):
         *,
         width: OptionalNumber = None,
         height: OptionalNumber = None,
+        style: Optional[Style] = None,
     ):
         """Draw `drawing` centred on `position`, sized to `width` or
         `height`, the other kept in proportion; given both, it is
         stretched to them, and given neither, it is its own size. It is
         scaled as a whole, so it stays sharp, and its strokes thicken with
-        it. A size of 0 or less, or a drawing of no size, draws nothing.
+        it. A size of 0 or less draws nothing, and nor does one for a side
+        the drawing has no length along, such as the height of a level line.
+
+        Given a `style`, it is drawn in it, applied over the current style
+        for this call alone. Each shape has the fill and stroke the file
+        gives it, so what shows is the rest, such as `opacity`, `tint`, and
+        the shadow.
 
         ```mojo
         # In `update`, with a `logo: Drawing` field:
         canvas.draw(self.logo, (0, 0), width=300)
+        canvas.draw(self.logo, (0, -200), width=80, style=Style(opacity=0.5))
         ```
         """
-        var w = drawing.width()
-        var h = drawing.height()
         var sx = 1.0
         var sy = 1.0
-        if width and height:
-            sx = width.value() / w
-            sy = height.value() / h
-        elif width:
-            sx = width.value() / w
+        if width:
+            sx = width.value() / drawing.width()
             sy = sx
-        elif height:
-            sy = height.value() / h
-            sx = sy
-        if not (sx > 0.0 and sy > 0.0) or w <= 0.0 or h <= 0.0:
+        if height:
+            sy = height.value() / drawing.height()
+            if not width:
+                sx = sy
+        if not (0.0 < sx < inf[DType.float64]()) or not (
+            0.0 < sy < inf[DType.float64]()
+        ):
             return
+        var saved = self._style
+        if style:
+            self._style.apply(style.value(), self._state.color_scheme)
         with self.transform():
             self.translate(Vector(position))
             self.scale(sx, sy)
             self.translate(-Vector(drawing.center()))
             drawing.draw(self)
+        self._style = saved
         # The drawing may have changed the colour scheme.
         self._style._resolve_roles(self._state.color_scheme)
 

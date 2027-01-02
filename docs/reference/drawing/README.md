@@ -21,7 +21,7 @@ Drawing: `Canvas`, `Drawable`, `Drawing` (vector art from an SVG file), `Text`, 
 | [`Camera`](camera.md) | What part of world space maps onto the screen. |
 | [`Canvas`](canvas.md) | One frame: the geometry and the rendering API. |
 | [`Text`](text.md) | A piece of text placed in the world, to draw with `canvas.draw`. |
-| [`Drawing`](drawing.md) | Vector art loaded from an SVG file: shapes, each with its own fill and stroke, drawn as a whole, sharp at any size. `load`, `parse`, `width`, `height`, `bounds`, `shapes`, `contains`, `move_to`, `move_by`, `rotate`, `scale`. |
+| [`Drawing`](drawing.md) | Vector art loaded from an SVG file: shapes, each with its own fill and stroke, drawn as a whole, sharp at any size. `load`, `parse`, `width`, `height`, `bounds`, `shapes`, `ids`, `has_id`, `trimmed`, `contains`, `move_to`, `move_by`, `rotate`, `scale`. |
 
 ## Traits
 

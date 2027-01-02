@@ -1400,14 +1400,21 @@ def draw(
     *,
     width: OptionalNumber = None,
     height: OptionalNumber = None,
+    style: Optional[Style] = None,
 )
 ```
 
-Draw `drawing` centred on `position`, sized to `width` or `height`, the other kept in proportion; given both, it is stretched to them, and given neither, it is its own size. It is scaled as a whole, so it stays sharp, and its strokes thicken with it. A size of 0 or less, or a drawing of no size, draws nothing.
+Draw `drawing` centred on `position`, sized to `width` or `height`, the other kept in proportion; given both, it is stretched to them, and given neither, it is its own size. It is scaled as a whole, so it stays sharp, and its strokes thicken with it. A size of 0 or less draws nothing, and nor does one for a side the drawing has no length along, such as the height of a level line.
+
+Given a `style`, it is drawn in it, applied over the current style
+for this call alone. Each shape has the fill and stroke the file
+gives it, so what shows is the rest, such as `opacity`, `tint`, and
+the shadow.
 
 ```mojo
 # In `update`, with a `logo: Drawing` field:
 canvas.draw(self.logo, (0, 0), width=300)
+canvas.draw(self.logo, (0, -200), width=80, style=Style(opacity=0.5))
 ```
 
 ### `image`

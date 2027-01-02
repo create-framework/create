@@ -8,7 +8,7 @@ centre, y up. See the `drawing` README's "Drawings" for the whole route.
 """
 
 from std.collections import Dict
-from std.math import sqrt
+from std.math import inf, sqrt
 from create.color import Color
 from create.data import XML
 from create.geometry import FillRule, Path, Rectangle, Shape
@@ -139,6 +139,15 @@ struct _DrawingPart(Copyable, Movable):
         dash._count = n
         dash._offset = self.dash_offset
         return dash
+
+    def paints(self) -> Bool:
+        """Whether it has a fill or a stroke to draw. An editor may add a
+        shape with neither, to hold a place or a margin."""
+        return (
+            Bool(self.fill)
+            or Bool(self.fill_gradient)
+            or (Bool(self.stroke) and self.thickness > 0.0)
+        )
 
     def mapped(self, t: Transform, factor: Float64) -> Self:
         """It with its geometry mapped by `t`, which scales lengths by
@@ -1033,6 +1042,32 @@ def _read_svg(root: XML) raises -> Tuple[List[_DrawingPart], Rectangle]:
     return _centred(parts^)
 
 
+def _edges(
+    parts: List[_DrawingPart], *, painted_only: Bool
+) -> Tuple[Float64, Float64, Float64, Float64]:
+    """The left, bottom, right, and top of the box round the outlines of
+    `parts`, or, with `painted_only`, of those that paint something; all 0
+    for none."""
+    var left = inf[DType.float64]()
+    var bottom = left
+    var right = -left
+    var top = -left
+    for part in parts:
+        if painted_only and not part.paints():
+            continue
+        var boxes: List = [part.shape.bounds()]
+        for path in part.open:
+            boxes.append(path.bounds())
+        for box in boxes:
+            left = min(left, box.left())
+            bottom = min(bottom, box.bottom())
+            right = max(right, box.right())
+            top = max(top, box.top())
+    if left > right:
+        return (0.0, 0.0, 0.0, 0.0)
+    return (left, bottom, right, top)
+
+
 def _centred(
     var parts: List[_DrawingPart],
 ) -> Tuple[List[_DrawingPart], Rectangle]:
@@ -1040,23 +1075,7 @@ def _centred(
     the box round them is centred on the origin, and that box."""
     if len(parts) == 0:
         return (parts^, Rectangle(Point(0, 0), 0, 0))
-    var bounds = parts[0].shape.bounds()
-    var left = bounds.left()
-    var right = bounds.right()
-    var bottom = bounds.bottom()
-    var top = bounds.top()
-    for part in parts:
-        var b = part.shape.bounds()
-        for path in part.open:
-            var o = path.bounds()
-            left = min(left, o.left())
-            right = max(right, o.right())
-            bottom = min(bottom, o.bottom())
-            top = max(top, o.top())
-        left = min(left, b.left())
-        right = max(right, b.right())
-        bottom = min(bottom, b.bottom())
-        top = max(top, b.top())
+    var (left, bottom, right, top) = _edges(parts, painted_only=False)
     var shift = _matrix(
         1, 0, 0, 1, -(left + right) / 2.0, -(bottom + top) / 2.0
     )

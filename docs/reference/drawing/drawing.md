@@ -4,7 +4,7 @@
 struct Drawing
 ```
 
-Vector art loaded from an SVG file: shapes, each with its own fill and stroke, drawn as a whole, sharp at any size. `load`, `parse`, `width`, `height`, `bounds`, `shapes`, `contains`, `move_to`, `move_by`, `rotate`, `scale`.
+Vector art loaded from an SVG file: shapes, each with its own fill and stroke, drawn as a whole, sharp at any size. `load`, `parse`, `width`, `height`, `bounds`, `shapes`, `ids`, `has_id`, `trimmed`, `contains`, `move_to`, `move_by`, `rotate`, `scale`.
 
 Every vector editor (Inkscape, Illustrator, Figma, Affinity) saves SVG,
 so a logo, an icon, or a level's outline drawn in one loads as it was
@@ -137,6 +137,40 @@ def contains(self, point: Point) -> Bool
 
 Whether any of its shapes holds `point`, by the shape's fill rule, whether the shape is filled or not.
 
+### `trimmed`
+
+```mojo
+def trimmed(self) -> Self
+```
+
+It framed by its own shapes: `bounds`, `width`, `height`, and `center` are then those of the smallest upright box round them, rather than the file's view box. This one is unchanged.
+
+Use it on a part, `drawing["id"]`, to place or size the part alone.
+The shapes stay where they are, so `canvas.draw(part)` draws it in
+the same place either way, while `canvas.draw(part, position)`
+centres what is drawn on `position`.
+
+The box is round the shapes' outlines, so a stroke reaches past it by
+half its thickness, as a shape's does. A shape with neither a fill
+nor a stroke isn't counted. A drawing in which no shape paints keeps
+its frame.
+
+### `ids`
+
+```mojo
+def ids(self) -> List[String]
+```
+
+The `id` of every element that holds a shape, each once, in the order the file has them, a group's before those inside it. Each can be given to `drawing[id]`.
+
+### `has_id`
+
+```mojo
+def has_id(self, id: String) -> Bool
+```
+
+Whether an element with the `id` holds a shape, so that `drawing[id]` gives a part rather than raising.
+
 ### `move_to`
 
 ```mojo
@@ -177,4 +211,11 @@ It scaled evenly by `factor` about `about`, its strokes' thickness with it; this
 def __getitem__(self, id: String) raises -> Self
 ```
 
-The part of it the element with the `id` holds: that shape, or every shape in that group, in the same frame, so it draws where it does in the whole drawing. Raises if no element has the `id`.
+The part of it the element with the `id` holds: that shape, or every shape in that group, in the same frame, so it draws where it does in the whole drawing. Its `bounds` are therefore the whole drawing's; `trimmed` frames it by its own shapes. Raises if no element has the `id`, which `has_id` tests.
+
+```mojo
+# In `update`, with a `cards: Drawing` field: one card, drawn where
+# it sits in the file, then on its own, 80 units wide.
+canvas.draw(self.cards["ace"])
+canvas.draw(self.cards["ace"].trimmed(), (0, 0), width=80)
+```
