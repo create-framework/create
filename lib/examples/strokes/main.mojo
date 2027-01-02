@@ -40,11 +40,11 @@ struct Strokes(Program):
         if page == 0:
             draw_caps(canvas)
         elif page == 1:
-            draw_joins(canvas, app.time.elapsed)
+            draw_joins(canvas, app.time.elapsed())
         elif page == 2:
             draw_alignment(canvas)
         else:
-            draw_dashes(canvas, app.time.elapsed)
+            draw_dashes(canvas, app.time.elapsed())
 
 
 def main() raises:

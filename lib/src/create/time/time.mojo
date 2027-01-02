@@ -14,52 +14,43 @@ comptime _LONGEST_STEP = 100_000_000
 `Time._longest_step`)."""
 
 
-struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
+struct Time(Copyable, Movable, Writable):
     """The run's time: the frame clock, ticked once per frame by the run
     loop, its scale and pause, the frame count and rate, and when the loop
     runs a frame.
 
-    Two clocks run side by side. **Scaled time**, `delta` and `elapsed`, is
-    the program's: the time scale slows or speeds it and pausing stops it
-    (`app.time.set_scale`, `app.time.pause()`), and every
-    `Animator` and `Tween` keeps time by it. Move things by `delta` and they
-    slow and pause along with the animations. After a slow frame, such as
+    Two clocks run side by side. **Scaled time**, `delta()` and `elapsed()`,
+    is the program's: the time scale slows or speeds it and pausing stops it
+    (`app.time.set_scale`, `app.time.pause()`), and every `Animator` and
+    `Tween` keeps time by it. Move things by `delta()` and they slow and
+    pause along with the animations. After a slow frame, such as
     one that loads a file, scaled time moves on by at most 0.1 s, so nothing
-    leaps ahead. **Real time**, `real_delta` and `real_elapsed`, is the wall
+    leaps ahead. **Real time**, `real_delta()` and `real_elapsed()`, is the wall
     clock's and ignores all of that, for what must keep going while the
     program's time is paused, like a pause menu.
 
-    Owns the previous tick stamp so the frame delta is derived in one place.
-    `_start` must seed that stamp before the first `_tick`: the window clock
-    counts from process start, not from zero, so an unseeded first frame would
-    report the whole uptime as its delta and spike anything integrating it.
+    A run has one `Time`, `app.time`, and a program reads and sets that one.
+    Assigning it to a variable doesn't compile, since a pause or a scale set
+    on a copy would be lost: write `ref time = app.time` for a shorter name.
     """
 
-    var delta: Float64
-    """Seconds of scaled time since the previous frame: multiply motion by
-    this. Zero while the run's time is paused. A frame longer than 0.1 s
-    counts as 0.1 s, before the time scale, so a slow frame is never one
-    huge step. A `set_max_frame_rate` below 20 raises that limit to the
-    length of two of its frames, so they count in full."""
+    # Owns the previous tick stamp, `_last`, so the frame delta is derived in
+    # one place. `_start` must seed it before the first `_tick`: the window
+    # clock counts from process start, not from zero, so an unseeded first
+    # frame would report the whole uptime as its delta and spike anything
+    # integrating it.
 
-    var elapsed: Float64
-    """Seconds of scaled time accumulated since the first frame: every
-    `delta` added up, so it falls behind `real_elapsed` after a slow
-    frame."""
-
-    var real_delta: Float64
-    """Seconds of real time since the previous frame, whatever the time
-    scale."""
-
-    var real_elapsed: Float64
-    """Seconds of real time accumulated since the first frame."""
+    var _delta: Float64
+    var _elapsed: Float64
+    var _real_delta: Float64
+    var _real_elapsed: Float64
 
     var _last: Int
     var _origin: Int
     """The window clock's reading when `_start` seeded it: where
-    `real_elapsed` counts from."""
+    `real_elapsed()` counts from."""
     var _real_nanoseconds: Int
-    """`real_elapsed` in whole nanoseconds, summed as integers so it never
+    """`real_elapsed()` in whole nanoseconds, summed as integers so it never
     drifts from the window clock."""
     var _scale: Float64
     var _paused: Bool
@@ -87,10 +78,10 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
     var _presents_every_frame: Bool
 
     def __init__(out self):
-        self.delta = 0.0
-        self.elapsed = 0.0
-        self.real_delta = 0.0
-        self.real_elapsed = 0.0
+        self._delta = 0.0
+        self._elapsed = 0.0
+        self._real_delta = 0.0
+        self._real_elapsed = 0.0
         self._last = 0
         self._origin = 0
         self._real_nanoseconds = 0
@@ -112,15 +103,41 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
     def write_to[W: Writer](self, mut writer: W):
         writer.write(
             "Time(delta=",
-            self.delta,
+            self._delta,
             ", elapsed=",
-            self.elapsed,
+            self._elapsed,
             ", real_delta=",
-            self.real_delta,
+            self._real_delta,
             ", real_elapsed=",
-            self.real_elapsed,
+            self._real_elapsed,
             ")",
         )
+
+    def delta(self) -> Float64:
+        """Seconds of scaled time since the previous frame: multiply motion
+        by this.
+
+        Zero while the run's time is paused. A frame longer than 0.1 s counts
+        as 0.1 s, before the time scale, so a slow frame is never one huge
+        step. A `set_max_frame_rate` below 20 raises that limit to the length
+        of two of its frames, so they count in full.
+        """
+        return self._delta
+
+    def elapsed(self) -> Float64:
+        """Seconds of scaled time accumulated since the first frame: every
+        `delta()` added up, so it falls behind `real_elapsed()` after a slow
+        frame."""
+        return self._elapsed
+
+    def real_delta(self) -> Float64:
+        """Seconds of real time since the previous frame, whatever the time
+        scale."""
+        return self._real_delta
+
+    def real_elapsed(self) -> Float64:
+        """Seconds of real time accumulated since the first frame."""
+        return self._real_elapsed
 
     def scale(self) -> Float64:
         """How fast scaled time runs against real time. `1.0` unless set."""
@@ -131,8 +148,8 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
         """Run the program's time at `scale` times real time: `0.5` is slow
         motion, `2.0` double speed.
 
-        Scales `delta` and `elapsed`, and so every `Animator` and `Tween`,
-        which keep time by them; `real_delta` and `real_elapsed` are
+        Scales `delta()` and `elapsed()`, and so every `Animator` and `Tween`,
+        which keep time by them; `real_delta()` and `real_elapsed()` are
         untouched, as are audio and recordings. Applies from the next
         frame's tick: the frame being drawn keeps the delta it was given. A
         negative scale stops the program, since time does not run
@@ -156,9 +173,9 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
     def set_paused(mut self, paused: Bool):
         """Pause the program's time, or let it run on.
 
-        While paused, `delta` is zero and `elapsed` holds, so every
+        While paused, `delta()` is zero and `elapsed()` holds, so every
         `Animator` and `Tween` freezes, and so does anything the program
-        moves by `delta`. Real time runs on, for a pause menu to animate
+        moves by `delta()`. Real time runs on, for a pause menu to animate
         by. Separate from the scale, so resuming returns to the scale that
         was set, slow motion included. Applies from the next frame's tick,
         like `set_scale`. For a fixed choice, `pause()` and `resume()` read
@@ -167,8 +184,8 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
         self._paused = paused
 
     def pause(mut self):
-        """Pause the program's time: from the next frame, `delta` is zero
-        and `elapsed` holds, so every `Animator` and `Tween` freezes. Real
+        """Pause the program's time: from the next frame, `delta()` is zero
+        and `elapsed()` holds, so every `Animator` and `Tween` freezes. Real
         time runs on. See `set_paused`."""
         self._paused = True
 
@@ -187,7 +204,7 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
         real time. The scale and pause do not affect it.
 
         Starts at `0.0` and uses the first measurable rate until the first
-        sample is complete. For one frame's duration, read `real_delta`.
+        sample is complete. For one frame's duration, read `real_delta()`.
         """
         return self._frame_rate
 
@@ -205,8 +222,9 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
         wait after a change of the design size, autoscale, or pixel density,
         which applies from the next frame. A frame whose `update` draws
         nothing keeps the last image on screen, unless `is_redraw_needed()`.
-        The time spent waiting is left out of `delta` and `elapsed`, as a pause
-        is, so no animation jumps ahead after a wait; `real_elapsed` counts it.
+        The time spent waiting is left out of `delta()` and `elapsed()`, as
+        a pause is, so no animation jumps ahead after a wait;
+        `real_elapsed()` counts it.
 
         A running recording runs every frame, whatever the mode, and so does
         a run limited to a number of frames (`RunSettings.frames`).
@@ -258,7 +276,7 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
         return self._frame_mode == FrameMode.ON_DEMAND and self._redraw_needed
 
     def _request_frame_at(mut self, seconds: Float64):
-        """Ask for a frame at `seconds` on the `real_elapsed` clock, such as
+        """Ask for a frame at `seconds` on the `real_elapsed()` clock, such as
         when a caret next blinks; the loop waits until the earliest time
         asked for this frame. A time already past asks for the next frame."""
         if not self._frame_wanted_at or seconds < self._frame_wanted_at.value():
@@ -278,7 +296,7 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
         return self._frame_mode == FrameMode.ON_DEMAND or self._still
 
     def _wake_time(self, every_frame: Bool) -> Optional[Float64]:
-        """When the loop should run the next frame, on the `real_elapsed`
+        """When the loop should run the next frame, on the `real_elapsed()`
         clock: `None` to run it at once, infinity to wait for an event. Read
         once the frame is presented, from what the frame asked for.
         `every_frame` is the loop's own reason to run every frame: a
@@ -320,7 +338,7 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
         self._count_frame()
         self._tick(now, 0.0 if self._paused else self._scale, waited)
         self._frame_rate_sample_frames += 1
-        self._frame_rate_sample_seconds += self.real_delta
+        self._frame_rate_sample_seconds += self._real_delta
         var sample_complete = (
             self._frame_rate_sample_seconds >= _FRAME_RATE_SAMPLE_SECONDS
         )
@@ -337,14 +355,14 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
 
     def _start(mut self, now: Int):
         """Seed the tick stamp so the first frame's delta is a frame, not the
-        window clock's whole history. `now` is also where `real_elapsed`
+        window clock's whole history. `now` is also where `real_elapsed()`
         counts from, which `_seconds_at` measures an event's time against."""
         self._last = now
         self._origin = now
 
     def _seconds_at(self, timestamp: Int) -> Float64:
         """The window clock's `timestamp`, in nanoseconds, as seconds on the
-        `real_elapsed` clock: negative before `_start`. A timestamp of 0, an
+        `real_elapsed()` clock: negative before `_start`. A timestamp of 0, an
         event nothing stamped, is 0."""
         if timestamp == 0:
             return 0.0
@@ -370,16 +388,16 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
         for something to happen. Real time counts them, so it stays the wall
         clock's, which event times are measured on. Scaled time leaves them
         out, as a pause does, so the first frame after a wait has an
-        ordinary `delta` and no animation jumps ahead.
+        ordinary `delta()` and no animation jumps ahead.
 
         What is left is limited to `_longest_step` before it is scaled, so a
         slow frame is no huge step, and fast motion isn't mistaken for one.
         """
         var nanoseconds = now - self._last
         self._real_nanoseconds += nanoseconds
-        self.real_delta = Float64(nanoseconds) / 1e9
-        self.real_elapsed = Float64(self._real_nanoseconds) / 1e9
+        self._real_delta = Float64(nanoseconds) / 1e9
+        self._real_elapsed = Float64(self._real_nanoseconds) / 1e9
         var running = min(max(nanoseconds - waited, 0), self._longest_step())
-        self.delta = Float64(running) / 1e9 * scale
-        self.elapsed += self.delta
+        self._delta = Float64(running) / 1e9 * scale
+        self._elapsed += self._delta
         self._last = now

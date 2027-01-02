@@ -177,7 +177,7 @@ same way; each returns a **guard**, the object the `with` block holds:
 # In `update`:
 with canvas.transform():
     canvas.translate(Vector(100, 0))
-    canvas.rotate(app.time.elapsed)
+    canvas.rotate(app.time.elapsed())
     canvas.rectangle((0, 0), 60, 60)  # spins about (100, 0)
 canvas.rectangle((0, 0), 60, 60)  # upright again
 ```

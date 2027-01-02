@@ -82,14 +82,14 @@ def follow(
 )
 ```
 
-Move towards `target` for `delta` seconds, smoothly: the camera closes half the gap every `half_life` seconds, so it catches up fast when far behind and gently as it closes in, at the same pace at any frame rate. Call it once a frame, with `app.time.delta`; called twice, it moves twice as far.
+Move towards `target` for `delta` seconds, smoothly: the camera closes half the gap every `half_life` seconds, so it catches up fast when far behind and gently as it closes in, at the same pace at any frame rate. Call it once a frame, with `app.time.delta()`; called twice, it moves twice as far.
 
 A `half_life` that is not more than 0, or a negative `delta`, stops
 the program.
 
 ```mojo
 # In `update`:
-canvas.camera.follow(self.player.position, app.time.delta)
+canvas.camera.follow(self.player.position, app.time.delta())
 ```
 
 ```mojo
@@ -109,7 +109,7 @@ Follow `target` as `follow` does, but only once it leaves `dead_zone`, a rectang
 # In `update`:
 canvas.camera.follow(
     self.player.position,
-    app.time.delta,
+    app.time.delta(),
     dead_zone=Rectangle((0, 0), 200, 120),
 )
 ```
@@ -126,7 +126,7 @@ A turned `world` stops the program.
 
 ```mojo
 # In `update`:
-canvas.camera.follow(self.player.position, app.time.delta)
+canvas.camera.follow(self.player.position, app.time.delta())
 canvas.camera.keep_inside(self.level, canvas.bounds())
 ```
 

@@ -15,7 +15,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
     owns one per thing being animated. Nothing ticks it: a tween remembers
     when it was started and works out its value from the run's clock
     whenever it is asked. The clock is the run's scaled time,
-    `app.time.elapsed`, so slowing or pausing the run's time slows or
+    `app.time.elapsed()`, so slowing or pausing the run's time slows or
     stops every tween with it; a tween built with `clock=RunClock.REAL` runs on
     real time instead, as a pause menu's own animation must.
 

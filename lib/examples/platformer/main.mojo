@@ -73,7 +73,7 @@ struct Game(Program):
         # the player jumps from the ground.
         canvas.camera.follow(
             self.player.position - Vector(0, CAMERA_LEAD),
-            app.time.delta,
+            app.time.delta(),
             half_life=0.08,
         )
         canvas.camera.keep_inside(WORLD, canvas.bounds())

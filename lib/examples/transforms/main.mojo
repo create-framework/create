@@ -22,7 +22,7 @@ struct Transforms(Program):
         canvas.disable_stroke()
 
     def update(mut self, mut app: App, mut canvas: Canvas):
-        var elapsed = app.time.elapsed
+        var elapsed = app.time.elapsed()
 
         var planet_angle = elapsed * TAU / 10
         var moon_angle = elapsed * TAU / 3.5

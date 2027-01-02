@@ -43,7 +43,7 @@ struct Controls(Program):
             self.position = self.position + Vector.UP
         if input.just_released("save"):
             print(input.axis("turn"))
-        self.position = self.position + input.vector("move") * app.time.delta
+        self.position = self.position + input.vector("move") * app.time.delta()
 
         if input.is_pressed(Key.LEFT) or input.just_pressed(Key.SPACE):
             print(

@@ -66,7 +66,7 @@ struct WindowDemo(Program):
             self.cursor = (self.cursor + 1) % len(cursors())
             app.window.set_cursor(cursors()[self.cursor])
 
-        self.x += self.dir * 200 * app.time.delta
+        self.x += self.dir * 200 * app.time.delta()
 
         # Set the sign rather than flip it: under EXTEND/OFF a shrinking
         # window can move canvas.right()/left() past the ball between frames,

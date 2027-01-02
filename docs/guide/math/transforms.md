@@ -53,7 +53,7 @@ turned x axis, swings the square round the old origin, like a stone on a string:
 
 ```mojo
 # In `update`:
-var angle = app.time.elapsed
+var angle = app.time.elapsed()
 with canvas.transform():
     canvas.translate(Vector(100, 0))
     canvas.rotate(angle)

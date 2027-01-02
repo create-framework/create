@@ -44,7 +44,7 @@ pixels go.
 1. Seed `App` from `run`'s arguments.
 2. Derive the viewport (`_wait_for_dimensions`, or `_set_viewport` headless).
 3. Run `first_step`: `__init__`, then frame 1's `update` on the same canvas, under that mapping,
-   with `app._count_frame()` and no clock tick, so the first `update`'s `delta` is 0.
+   with `app._count_frame()` and no clock tick, so the first `update`'s `delta()` is 0.
 4. Present frame 1, start the clock, and enter the loop.
 
 **`RenderBackend.AUTO` is resolved before step 1.** `_run` calls `run_gpu_on_hardware`, which opens
@@ -91,11 +91,11 @@ by itself once focus moves on, and `app.input.is_text_input_enabled()` reads the
 The loop owns one `App` for the whole run and writes the frame's readings into it: before each
 `step`, `app._advance_frame` ticks the clock (under the time scale and pause) and counts the frame,
 and `apply_events` writes into the devices. There is no separate input state or clock in a loop, and
-`step` takes only `(program, app, state)`. Each tick, and a new `App`, publishes `time.elapsed` and
-`real_elapsed` to `time`'s process-wide run clock (`_run_clock`), which `Animator` and `Tween` read
-instead of being ticked. Every frame's `Canvas` comes from `app._new_canvas(state^)` and every remap
-from `app.window._set_viewport`, so the settings that map the design onto the window reach `drawing`
-in one place.
+`step` takes only `(program, app, state)`. Each tick, and a new `App`, publishes `time.elapsed()`
+and `real_elapsed()` to `time`'s process-wide run clock (`_run_clock`), which `Animator` and `Tween`
+read instead of being ticked. Every frame's `Canvas` comes from `app._new_canvas(state^)` and every
+remap from `app.window._set_viewport`, so the settings that map the design onto the window reach
+`drawing` in one place.
 
 **Every loop lends the backend the window's last frame before `step`**, so a read or a save made
 with the autoclear off starts from it: the CPU loops with `Backend.lend_window` (the window's or the
@@ -145,7 +145,7 @@ label names as its `_label`, and its `time`), cleared with the edges, which is w
 `_MouseState` records each move, press, release, and scroll as a `MouseEvent`, with the pointer's
 position then, the same way, and each `_GamepadState` each press, release, and axis move as a
 `GamepadEvent`, an unplugged pad's releases included. An event's `time` is its SDL timestamp on the
-`real_elapsed` clock, `app.time._seconds_at(timestamp)`, so `apply_events` passes it to each
+`real_elapsed()` clock, `app.time._seconds_at(timestamp)`, so `apply_events` passes it to each
 device's `_` method, and `FocusLost`'s to the releases `_release_held` adds.
 
 **A key has a position and a label.** SDL gives each press a scancode, its `Key`, and a keycode, the
@@ -159,7 +159,7 @@ run at once: the mode isn't `ON_DEMAND`, the program called `request_frame()`, t
 frame anyway (`every_frame`: a recording runs, or `frames` limits the run, which a wait for an event
 could hold up for ever), the program changed the design size, autoscale, or density during the frame
 (`Window._needs_remap`), which the next frame applies, or the program quit. Otherwise it is the
-earliest time a `_request_frame_at` named, on the `real_elapsed` clock, or infinity for none, and
+earliest time a `_request_frame_at` named, on the `real_elapsed()` clock, or infinity for none, and
 the loop blocks in `win.wait_events(timeout_ms)` until then or an event (`SDL_WaitEventTimeout`,
 which leaves the event for `events()`). The nanoseconds it waited go to `_advance_frame`, and
 `Time._tick` leaves them out of scaled time only, so event times, the caret's blink, and the wake-up
@@ -246,8 +246,8 @@ fullscreen window can rightly stay smaller than the display (below a MacBook's n
 `_wait_for_dimensions` calls it before frame 1, after the CPU loop's renderer is created, since
 creating it recreates the window, and `_apply_window_mode` calls it after each change of mode and
 returns how long the switch and the wait took, which the loop passes to the next frame's clock as
-waited time, so neither reaches `app.time.delta`. The switch can wait too: on X11, `set_mode` waits
-for the title bar before it maximizes a window, for at most a second, or five while the window
+waited time, so neither reaches `app.time.delta()`. The switch can wait too: on X11, `set_mode`
+waits for the title bar before it maximizes a window, for at most a second, or five while the window
 manager has the window hidden to add it. Fullscreen can also fire a bogus `(1, 1)` resize first,
 which `_wait_for_dimensions` pumps past (`_has_size`). In the other modes, 1 by 1 is a real size. A
 size can still settle late (`SDL_SyncWindow` gives up, the 250 ms run out, or an X11 GPU window

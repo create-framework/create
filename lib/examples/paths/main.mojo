@@ -75,7 +75,7 @@ struct Paths(Program):
         # `at_distance` moves the dot the same distance every second, however
         # long each piece of the path is.
         self.travelled = wrap(
-            self.travelled + SPEED * app.time.delta, self.path.length()
+            self.travelled + SPEED * app.time.delta(), self.path.length()
         )
         var dot = self.path.at_distance(self.travelled)
 

@@ -50,7 +50,7 @@ struct Offscreen(Program):
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         var mouse = app.input.mouse_position
-        var t = app.time.elapsed
+        var t = app.time.elapsed()
 
         # The paint swings back and forth between two colours.
         var color = PAINT_FROM.lerp(PAINT_TO, 0.5 + 0.5 * sin(t * 2))

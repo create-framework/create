@@ -17,10 +17,10 @@ from std.os import abort
 
 struct _RunTimes(Movable):
     var scaled: Float64
-    """Seconds of the run's scaled time: `App.time.elapsed`, which the
+    """Seconds of the run's scaled time: `App.time.elapsed()`, which the
     time scale slows and pausing stops."""
     var real: Float64
-    """Seconds of the run's real time: `App.time.real_elapsed`."""
+    """Seconds of the run's real time: `App.time.real_elapsed()`."""
 
     def __init__(out self):
         self.scaled = 0.0

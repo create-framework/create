@@ -69,7 +69,7 @@ struct Beziers(Program):
         # `at` would bunch the dot up wherever the controls pull the curve
         # tight; `at_distance` moves it the same distance every second.
         var length = curve.length()
-        self.travelled += SPEED * app.time.delta
+        self.travelled += SPEED * app.time.delta()
         if self.travelled > length:
             self.travelled = 0
         var dot = curve.at_distance(self.travelled)

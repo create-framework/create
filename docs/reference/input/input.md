@@ -243,7 +243,7 @@ The product name of player `player`'s gamepad, such as "Xbox Series X Controller
 def gamepad_left_stick(self, *, player: Int = Int(0)) -> Vector
 ```
 
-Where the left stick of player `player`'s gamepad points: y up, inside the unit circle, so `position += input.gamepad_left_stick() * speed * time.delta` moves at `speed` at full tilt and never faster on a diagonal. A radial dead zone of `GAMEPAD_STICK_DEAD_ZONE` is cut out and the rest stretched, so a resting stick reads exactly `Vector.ZERO` and still eases up from zero past it. A negative `player` stops the program.
+Where the left stick of player `player`'s gamepad points: y up, inside the unit circle, so `position += input.gamepad_left_stick() * speed * time.delta()` moves at `speed` at full tilt and never faster on a diagonal. A radial dead zone of `GAMEPAD_STICK_DEAD_ZONE` is cut out and the rest stretched, so a resting stick reads exactly `Vector.ZERO` and still eases up from zero past it. A negative `player` stops the program.
 
 ### `gamepad_right_stick`
 

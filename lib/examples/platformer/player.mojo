@@ -13,7 +13,7 @@ struct Player(Copyable, Movable):
     `draw` sets no colour, so the game draws it in the game's style.
     """
 
-    # All rates are per second, integrated with app.time.delta so the feel
+    # All rates are per second, integrated with app.time.delta() so the feel
     # is the same at any frame rate. y grows upward, so gravity is negative and
     # a jump is positive.
     comptime WIDTH = 40.0
@@ -65,7 +65,7 @@ struct Player(Copyable, Movable):
         )
 
     def update(mut self, app: App, platforms: List[Rectangle]):
-        var dt = app.time.delta
+        var dt = app.time.delta()
 
         var run = app.input.axis("run") * Self.SPEED
 

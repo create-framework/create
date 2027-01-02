@@ -218,8 +218,8 @@ run[Game](
 **The first frame is `__init__` followed by the first `update`.** `__init__` runs once, at the start
 of frame 1, like Processing's `setup`, and the first `update` draws frame 1 straight after it, on
 the same canvas. The frame is shown once both have run. In both, `app.time.frame_count()` is 1,
-`app.time.delta` is 0, and no key or button is down. (Read the window's size every frame rather than
-keeping it from `__init__`; see [The window's size](#the-windows-size).)
+`app.time.delta()` is 0, and no key or button is down. (Read the window's size every frame rather
+than keeping it from `__init__`; see [The window's size](#the-windows-size).)
 
 - **Draw in `update`, if the program has one.** It runs in the first frame too, so the program draws
   everything there, fields included, and `__init__` only sets the program up.
@@ -314,7 +314,7 @@ struct Ball(Program):
         self.color = Color.ORANGE
 
     def update(mut self, mut app: App, mut canvas: Canvas):
-        self.position = self.position + self.velocity * app.time.delta
+        self.position = self.position + self.velocity * app.time.delta()
         canvas.fill(self.color)
         canvas.circle(self.position, 20)
 
@@ -395,7 +395,7 @@ Each setting takes effect at one of three points:
   in.
 - Design size, autoscale, pixel density, and window mode change the next frame's size or shape. A
   change to the time scale or pause also applies from the next frame, since the current frame
-  already has its `delta`. Some desktops take an extra frame to report the new size after a change
+  already has its `delta()`. Some desktops take an extra frame to report the new size after a change
   of window mode.
 - The frame-rate cap, the frame mode, `request_frame()`, `close()`, and `rumble()` take effect when
   `update` returns.
@@ -503,7 +503,7 @@ struct Ball(Program):
         self.x = -600  # change it, save, and press Ctrl+Shift+R
 
     def update(mut self, mut app: App, mut canvas: Canvas):
-        self.x += SPEED * app.time.delta
+        self.x += SPEED * app.time.delta()
         canvas.circle((self.x, 0), 20)
 
 

@@ -37,8 +37,8 @@ struct Jumper(Program):
             self.velocity.x -= 300
         if app.input.is_pressed("right"):
             self.velocity.x += 300
-        self.velocity.y -= 1200 * app.time.delta  # gravity
-        self.position = self.position + self.velocity * app.time.delta
+        self.velocity.y -= 1200 * app.time.delta()  # gravity
+        self.position = self.position + self.velocity * app.time.delta()
         if self.position.y < canvas.bottom() + 20:
             self.position.y = canvas.bottom() + 20
             self.velocity.y = 0
@@ -84,7 +84,7 @@ app.input.bind_vector(
 )
 
 # In `update`: move at up to 300 units a second.
-self.position = self.position + app.input.vector("move") * 300 * app.time.delta
+self.position = self.position + app.input.vector("move") * 300 * app.time.delta()
 ```
 
 - **Each key held pulls the vector its way, by 1,** and the stick adds where it points. Opposite
@@ -110,7 +110,7 @@ app.input.bind_axis(
 app.input.bind_axis("throttle", positive=Key.W, gamepad_axis=GamepadAxis.RIGHT_TRIGGER)
 
 # In `update`:
-self.heading -= app.input.axis("turn") * 3 * app.time.delta
+self.heading -= app.input.axis("turn") * 3 * app.time.delta()
 ```
 
 **An action is one kind,** buttons, an axis, or a vector, set by the first call that binds it.

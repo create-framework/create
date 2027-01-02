@@ -16,7 +16,7 @@ struct Animator(Copyable, Movable, Writable):
     Nothing ticks it: an animator remembers when it was started and works out
     its frame from the run's clock whenever it is asked, so it keeps time
     with no call each frame. The clock is the run's scaled time,
-    `app.time.elapsed`, so slowing or pausing the run's time slows or
+    `app.time.elapsed()`, so slowing or pausing the run's time slows or
     stops every animator with it; an animator built with `clock=RunClock.REAL`
     runs on real time instead, as a pause menu's own animation must.
 

@@ -11,7 +11,7 @@ comptime _BUTTON = Rectangle((0, 0), 120, 40)
 def _frame(mut ui: UI, mut app: App, time: Float64) raises:
     """A frame at `time` seconds by the real clock."""
     next_frame(app)
-    app.time.real_elapsed = time
+    app.time._real_elapsed = time
     var canvas = Canvas(400, 300)
     ui.update(app, canvas)
 

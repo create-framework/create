@@ -37,7 +37,7 @@ struct Backends(Program):
         self.angle = 0
 
     def update(mut self, mut app: App, mut canvas: Canvas):
-        self.angle += TURN_SPEED * app.time.delta
+        self.angle += TURN_SPEED * app.time.delta()
 
         # A steps through the antialiasing levels.
         if app.input.just_pressed(Key.A):

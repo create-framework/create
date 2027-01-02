@@ -35,7 +35,7 @@ struct Feedback(Program):
             )
             canvas.background(canvas.color_scheme().background.with(alpha=FADE))
 
-        var t = app.time.elapsed
+        var t = app.time.elapsed()
         var colors: List[Color] = [Color.RED, Color.GREEN, Color.BLUE]
         with canvas.style(stroke_enabled=False):
             for i in range(len(colors)):

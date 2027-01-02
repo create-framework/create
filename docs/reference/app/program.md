@@ -65,7 +65,7 @@ one: the autoscale mode, the clear, `app.window.close()`. `canvas` is where this
 frame is drawn: it is built fresh, rendered on, and dropped before
 presentation, so it must not be stored anywhere. The first `update`
 draws frame 1, on the canvas `__init__` was given, with
-`app.time.frame_count()` 1 and an `app.time.delta` of 0.
+`app.time.frame_count()` 1 and an `app.time.delta()` of 0.
 
 Leave it out for a still picture: what `__init__` drew then stays on
 screen, drawn again at the window's new size when that changes, and

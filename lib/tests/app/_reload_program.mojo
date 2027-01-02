@@ -126,7 +126,7 @@ struct New(Program):
             "frame",
             app.time.frame_count(),
             "at",
-            app.time.real_elapsed,
+            app.time.real_elapsed(),
             "scale",
             app.time.scale(),
             "cursor",

@@ -52,14 +52,14 @@ struct Sectors(Program):
         # A pac-man wider than a half turn: its mouth is the missing wedge,
         # outside it, so the mouse there touches nothing. The mouth is a
         # sector of its own, the rest of the turn.
-        var chew = app.time.elapsed * CHEW
+        var chew = app.time.elapsed() * CHEW
         var gape = 0.4 + 0.35 * abs(sin(chew))
         var pacman = Sector(PACMAN, 150, gape, TAU - 2 * gape)
         var mouth = Sector(pacman.position, pacman.radius, -gape, 2 * gape)
 
         # A swallowed ball comes back home after RESPAWN seconds.
         if self.respawn_in > 0:
-            self.respawn_in -= app.time.delta
+            self.respawn_in -= app.time.delta()
             if self.respawn_in <= 0:
                 self.respawn_in = 0
                 self.ball = self.ball.move_to(BALL_HOME)

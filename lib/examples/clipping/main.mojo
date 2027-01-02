@@ -22,7 +22,7 @@ struct Clipping(Program):
         self.window = Polygon.star((200, 0), 170, 75, 5)
 
     def update(mut self, mut app: App, mut canvas: Canvas):
-        var t = app.time.elapsed
+        var t = app.time.elapsed()
 
         # A list scrolling through a panel: rows enter and leave at its edges.
         canvas.fill(PANEL)

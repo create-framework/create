@@ -12,28 +12,28 @@ How many frames a program draws each second, its **frame rate**, depends on the 
 display: often 60, but 30 on a slow machine, and 144 on a fast display. Something moved 5 units
 every frame would therefore move more than twice as fast on one computer as on another.
 
-So **move things by time, in seconds**, rather than by a fixed step each frame. `app.time.delta` is
-the seconds since the last frame. Multiplying a speed, in units a second, by it gives how far to
+So **move things by time, in seconds**, rather than by a fixed step each frame. `app.time.delta()`
+is the seconds since the last frame. Multiplying a speed, in units a second, by it gives how far to
 move this frame, so things move at the same speed at any frame rate:
 
 ```mojo
 # In `update`:
-self.position = self.position + self.velocity * app.time.delta  # velocity in units a second
+self.position = self.position + self.velocity * app.time.delta()  # velocity in units a second
 ```
 
 **A slow frame counts as at most 0.1 seconds.** Now and then a frame takes far longer than the rest,
-such as one that loads a large file. If `delta` were that long, everything would take one huge step:
-a ball could jump through a wall. So `delta` is never more than 0.1 seconds at normal speed. After a
-slow frame, the program runs slow for a moment, then carries on from where it was. A program whose
-every frame takes longer than that runs in slow motion.
+such as one that loads a large file. If `delta()` were that long, everything would take one huge
+step: a ball could jump through a wall. So `delta()` is never more than 0.1 seconds at normal speed.
+After a slow frame, the program runs slow for a moment, then carries on from where it was. A program
+whose every frame takes longer than that runs in slow motion.
 
-`app.time.elapsed` is the seconds since the run started. Use it for what is worked out afresh from
+`app.time.elapsed()` is the seconds since the run started. Use it for what is worked out afresh from
 the time every frame rather than moved a step at a time, such as an angle that keeps turning:
-`canvas.rotate(app.time.elapsed)`.
+`canvas.rotate(app.time.elapsed())`.
 
 **Every duration in Create is in seconds**, as a `Float64`: the clock's readings, a `Tween`'s
 duration, and a rumble's length alike. To show one in milliseconds, multiply it by 1000:
-`app.time.elapsed * 1000`.
+`app.time.elapsed() * 1000`.
 
 ## The run's clock
 
@@ -41,15 +41,15 @@ The loop advances `app.time` before each `update`. It is zero in `__init__`, and
 advance it a fixed 16 ms a frame, so a test sees the same times every run. It has two clocks side by
 side:
 
-| Field | What it is |
+| Reading | What it is |
 |---|---|
-| `delta`, `elapsed` | **Scaled time**: the program's, which the time scale slows, a pause stops (below), and a slow frame moves on by at most 0.1 seconds |
-| `real_delta`, `real_elapsed` | **Real time**: the seconds that actually passed, whatever the scale or pause |
+| `delta()`, `elapsed()` | **Scaled time**: the program's, which the time scale slows, a pause stops (below), and a slow frame moves on by at most 0.1 seconds |
+| `real_delta()`, `real_elapsed()` | **Real time**: the seconds that actually passed, whatever the scale or pause |
 
-`elapsed` adds up every `delta`, so it falls behind `real_elapsed` after a slow frame. Use
-`real_elapsed` for what has to keep to the clock on the wall, such as a stopwatch.
+`elapsed()` adds up every `delta()`, so it falls behind `real_elapsed()` after a slow frame. Use
+`real_elapsed()` for what has to keep to the clock on the wall, such as a stopwatch.
 
-Every `Animator` and `Tween` keeps time by `elapsed`, unless it is built on real time (below).
+Every `Animator` and `Tween` keeps time by `elapsed()`, unless it is built on real time (below).
 Nothing needs to update one each frame: each works out where it is from the run's clock whenever it
 is asked.
 
@@ -60,12 +60,12 @@ is asked.
 - `app.time.frame_rate()` is the average frames per second, refreshed about every half second of
   real time. It starts at 0 and shows the first measurable rate while the first sample fills. For an
   overlay, `String(Int(round(app.time.frame_rate())), " FPS")` rounds the displayed value to a whole
-  number. For the duration of a single frame, use `app.time.real_delta`.
+  number. For the duration of a single frame, use `app.time.real_delta()`.
 - `app.time.set_max_frame_rate(30)` limits the program to at most 30 frames a second, and `0`, the
   default, removes the limit. Most displays already hold a program to their own refresh rate, often
   60 frames a second, so a limit below that slows the program down to the limit, and one above it
   changes nothing. It applies when `update` returns, and headless runs ignore it. A negative limit
-  stops the program. With fewer than 20 frames a second, `delta` can be as long as two of those
+  stops the program. With fewer than 20 frames a second, `delta()` can be as long as two of those
   frames rather than 0.1 seconds, so things still move at full speed.
 
 ## Running frames only when something happens
@@ -115,11 +115,11 @@ frame nothing shows the tween moving, so it needs `is_waiting()` too. An `Animat
 anyway. Widgets ask for the frames they need by themselves, such as a text field's caret blinking
 (see [Widgets](../ui/widgets.md#running-on-demand)).
 
-- **Time stops while the loop waits.** The time spent waiting is left out of `app.time.delta` and
-  `elapsed`, as a pause leaves it out: the first frame after a wait moves things on only by the time
-  the loop was running, so no tween or animator jumps ahead. `real_delta` and `real_elapsed` count
-  it, since they are the seconds that actually passed. So `app.time.frame_rate()` reads low while
-  little happens, which is true.
+- **Time stops while the loop waits.** The time spent waiting is left out of `app.time.delta()` and
+  `elapsed()`, as a pause leaves it out: the first frame after a wait moves things on only by the
+  time the loop was running, so no tween or animator jumps ahead. `real_delta()` and
+  `real_elapsed()` count it, since they are the seconds that actually passed. So
+  `app.time.frame_rate()` reads low while little happens, which is true.
 - **A change made after drawing shows from the next frame**, which an on-demand loop runs only for
   the next event. Ask for it with `app.time.request_frame()`, or make the change before drawing. A
   `UI` asks for it itself when a widget is clicked or changed, so a change made in response to one
@@ -184,10 +184,10 @@ saves every frame between them.
 
 ## Slowing and pausing time
 
-`delta` and `elapsed` are **scaled time**: `app.time.set_scale(0.5)` runs them at half speed, and
-`app.time.pause()` stops them: `delta` reads zero until `app.time.resume()`. Time doesn't run
+`delta()` and `elapsed()` are **scaled time**: `app.time.set_scale(0.5)` runs them at half speed,
+and `app.time.pause()` stops them: `delta()` reads zero until `app.time.resume()`. Time doesn't run
 backwards, so a negative scale stops the program, and so does an infinite one. What moves by
-`delta`, and every animator and tween, slows and stops together, so slow motion and a pause screen
+`delta()`, and every animator and tween, slows and stops together, so slow motion and a pause screen
 are one call each.
 
 `app.time.set_paused(paused)` takes a condition, so one key can pause and resume:
@@ -196,13 +196,13 @@ are one call each.
 # In `update`:
 if app.input.just_pressed(Key.P):
     app.time.set_paused(not app.time.is_paused())
-self.position = self.position + self.velocity * app.time.delta  # holds while paused
+self.position = self.position + self.velocity * app.time.delta()  # holds while paused
 ```
 
 The pause is separate from the scale, so unpausing returns to the scale that was set, slow motion
-included. Both apply from the next frame. The scale multiplies `delta` after a slow frame has been
-limited, so at double speed `delta` is at most 0.2 seconds. **Real time**, `app.time.real_delta` and
-`real_elapsed`, ignores both, for what must keep moving while the program's time stands still.
+included. Both apply from the next frame. The scale multiplies `delta()` after a slow frame has been
+limited, so at double speed `delta()` is at most 0.2 seconds. **Real time**, `app.time.real_delta()`
+and `real_elapsed()`, ignores both, for what must keep moving while the program's time stands still.
 `app.time.frame_rate()`, recordings, and audio run on real time.
 
 An animator or tween keeps time by scaled time unless it is built on real time, as a pause menu's
@@ -217,7 +217,7 @@ var cursor = Animator(cursor_animation, clock=RunClock.REAL)
 A `Tween` given only a duration, as `blink` is, runs from 0 to 1.
 
 **A `RunClock` can be read on its own too.** `RunClock.SCALED.now()` is the same time as
-`app.time.elapsed`, and `RunClock.REAL.now()` the same as `app.time.real_elapsed`. Use them in a
+`app.time.elapsed()`, and `RunClock.REAL.now()` the same as `app.time.real_elapsed()`. Use them in a
 part of a program that isn't handed the `app`, such as an enemy that works out how long ago it was
 hit.
 

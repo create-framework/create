@@ -77,7 +77,7 @@ test sees it as it is, so a spinning blade is tested against the player at its c
 
 ```mojo
 # In `update`, with a `blade: Capsule` field, a `player: Circle` and a `hurt` method:
-self.blade = self.blade.rotate(3 * app.time.delta)
+self.blade = self.blade.rotate(3 * app.time.delta())
 if self.blade.intersects(player):
     self.hurt()
 ```
@@ -91,7 +91,7 @@ catches the hit:
 ```mojo
 # In `update`, with `position`, `velocity` and `radius` fields:
 var previous = self.position
-self.position = self.position + self.velocity * app.time.delta
+self.position = self.position + self.velocity * app.time.delta()
 if Capsule(previous, self.position, self.radius).intersects(self.wall):
     self.position = previous  # stop where it was, before the wall
     self.velocity = Vector.ZERO

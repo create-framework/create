@@ -98,7 +98,7 @@ struct Splines(Program):
         # `at` would move the dot faster along long stretches than short
         # ones; `at_distance` moves it the same distance every second.
         var length = spline.length()
-        self.travelled += SPEED * app.time.delta
+        self.travelled += SPEED * app.time.delta()
         if self.travelled > length:
             self.travelled = 0
         var dot = spline.at_distance(self.travelled)

@@ -14,7 +14,7 @@ program). A gamepad button is read with the same calls as a key, with `player=` 
 ```mojo
 # In `update`:
 var stick = app.input.gamepad_left_stick()
-self.position = self.position + stick * 300 * app.time.delta
+self.position = self.position + stick * 300 * app.time.delta()
 if app.input.just_pressed(Gamepad.SOUTH):  # Xbox A, PlayStation Cross
     app.input.rumble(0.2)
 if app.input.just_pressed(Gamepad.SOUTH, player=1):  # the second player's pad

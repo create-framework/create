@@ -82,7 +82,7 @@ struct Reloaded(Program):
             for ball in self.balls:
                 names += " " + ball.name
             # A frame counts for at most 0.1 s, which `main` waits longer than.
-            var waited = ", after a wait" if app.time.delta >= 0.1 else ""
+            var waited = ", after a wait" if app.time.delta() >= 0.1 else ""
             var title = app.window.title()
             print(title, " holds", names, waited, sep="", flush=True)
             if BUILD == "last":

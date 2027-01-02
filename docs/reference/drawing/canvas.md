@@ -466,7 +466,7 @@ again. Holds until another `fill` replaces it or the frame ends.
 
 ```mojo
 # In `update`:
-canvas.fill(Ripple(Float32(app.time.elapsed), (0, 0)))
+canvas.fill(Ripple(Float32(app.time.elapsed()), (0, 0)))
 canvas.circle((0, 0), 120)
 ```
 
@@ -712,7 +712,7 @@ canvas. It runs on the graphics card or the CPU as a fill does, as
 ```mojo
 # In `update`, after drawing the scene:
 var mouse = Point32(app.input.mouse_position)
-canvas.filter(Ripple(Float32(app.time.elapsed), mouse))
+canvas.filter(Ripple(Float32(app.time.elapsed()), mouse))
 ```
 
 ### `save_image`

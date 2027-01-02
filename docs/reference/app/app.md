@@ -24,7 +24,7 @@ Implements `Copyable`, `Deinitable`, `Movable`.
 ## Fields
 
 - `window: Window`: The run's window: its settings, such as `app.window.set_autoscale(Autoscale.EXTEND)`, and `close()`.
-- `time: Time`: The run's time: the frame clock, which the run loop ticks before each `update`, its scale and pause, the frame count and rate, and the frame pacing. Read `delta` and `elapsed` here, and set the time's settings through it, such as `app.time.pause()`.
+- `time: Time`: The run's time: the frame clock, which the run loop ticks before each `update`, its scale and pause, the frame count and rate, and the frame pacing. Read `delta()` and `elapsed()` here, and set the time's settings through it, such as `app.time.pause()`.
 - `input: Input`: The run's input: the keyboard, the mouse, every player's gamepad and actions, and the input settings, such as `app.input.lock_mouse()`. The run loop folds each frame's events into it before `update`.
 
 ## Constructors

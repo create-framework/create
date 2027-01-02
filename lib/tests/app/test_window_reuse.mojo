@@ -41,7 +41,7 @@ struct DrawsOverTheLastFrame(Program):
 
     def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         assert_equal(app.time.frame_count(), 1)
-        assert_equal(app.time.real_elapsed, 0.0)
+        assert_equal(app.time.real_elapsed(), 0.0)
         canvas.set_autoclear_enabled(False)
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:

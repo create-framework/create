@@ -160,8 +160,8 @@ def test_the_starting_stroke_is_the_schemes_on_surface() raises -> None:
 
 
 struct CountsFrames(Program):
-    """Green if `__init__` and the first `update` both saw frame 1 at a `delta`
-    of 0, and the second `update` frame 2."""
+    """Green if `__init__` and the first `update` both saw frame 1 with a
+    `delta()` of 0, and the second `update` frame 2."""
 
     var created_on: Int
     var first_update_ok: Bool
@@ -172,7 +172,9 @@ struct CountsFrames(Program):
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         if app.time.frame_count() == 1:
-            self.first_update_ok = self.created_on == 1 and app.time.delta == 0
+            self.first_update_ok = (
+                self.created_on == 1 and app.time.delta() == 0
+            )
         var ok = self.first_update_ok and app.time.frame_count() == 2
         canvas.background(Color.GREEN if ok else Color.RED)
 

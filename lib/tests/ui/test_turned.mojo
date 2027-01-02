@@ -541,15 +541,15 @@ def test_a_turned_picture_in_a_ui_is_drawn_and_tipped_turned() raises -> None:
     assert_equal(canvas.color_at((0, 90)), Color.RED)
     assert_equal(canvas.color_at((90, 0)), Color.WHITE)
     next_frame(app)
-    app.time.real_elapsed = 1.0
+    app.time._real_elapsed = 1.0
     ui.update(app, canvas)
     assert_true(Bool(ui._tip))
     next_frame(app)
     point_at(app, (90, 0))
-    app.time.real_elapsed = 2.0
+    app.time._real_elapsed = 2.0
     ui.update(app, canvas)
     next_frame(app)
-    app.time.real_elapsed = 3.0
+    app.time._real_elapsed = 3.0
     ui.update(app, canvas)
     assert_true(not ui._tip)
 
@@ -881,7 +881,7 @@ def _tipped(var button: Button) raises -> UI:
     var canvas = _canvas()
     ui.update(app, canvas)
     next_frame(app)
-    app.time.real_elapsed = 1.0
+    app.time._real_elapsed = 1.0
     ui.update(app, canvas)
     return ui^
 
@@ -921,7 +921,7 @@ def test_a_turned_tooltips_text_runs_along_its_box() raises -> None:
     canvas.set_color_scheme(ColorScheme.light())  # a dark box
     ui.update(app, canvas)
     next_frame(app)
-    app.time.real_elapsed = 1.0
+    app.time._real_elapsed = 1.0
     ui.update(app, canvas)
     canvas.draw(ui)
     var tip = ui._tip.value().rect

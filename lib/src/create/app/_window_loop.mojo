@@ -268,7 +268,7 @@ def _apply_window_mode[
     """Switch the window's mode if the program changed it, and wait for the
     window to take its new size; return the nanoseconds both took, which the
     loop hands the next frame's clock as waited, so the wait doesn't
-    land in its `delta`. Called after presenting: the frame just shown was
+    land in its `delta()`. Called after presenting: the frame just shown was
     drawn for the old size, and the loop reads the new one at the top of
     the next."""
     var mode = app.window._window_mode

@@ -43,7 +43,7 @@ struct Mover(Program):
 
     def update(mut self, mut app: App, mut canvas: Canvas):
         canvas.background(Color.WHITE)
-        var step = 200 * app.time.delta
+        var step = 200 * app.time.delta()
         if app.input.is_pressed(Key.RIGHT):  # held: moves every frame
             self.position = self.position + Vector(step, 0)
         if app.input.is_pressed(Key.LEFT):
@@ -106,13 +106,13 @@ down or coming up: any at all, as in `event.is_press()`, or the one you name, as
 [Keyboard](keyboard.md#every-key-in-order), [Mouse](mouse.md#the-pointers-whole-path) and
 [Gamepads](gamepads.md#every-press-and-move-in-order) pages describe them.
 
-**Every event has a `time`**, in seconds on the same clock as `app.time.real_elapsed` (see
+**Every event has a `time`**, in seconds on the same clock as `app.time.real_elapsed()` (see
 [Time](../motion/time.md)). It is the moment the system saw the event, not the moment the program
-read it, so it is never later than the frame's `real_elapsed`, and it keeps counting when the
+read it, so it is never later than the frame's `real_elapsed()`, and it keeps counting when the
 program's time is slowed or paused. Compare it with a time of your own, such as when a beat was due:
 
 ```mojo
-# In `update`, with a `beat` field, the `real_elapsed` time the next beat is due:
+# In `update`, with a `beat` field, the `real_elapsed()` time the next beat is due:
 for event in app.input.keyboard_events():
     if event.is_press(Key.SPACE):
         var off_by = abs(event.time - self.beat)

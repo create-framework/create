@@ -60,7 +60,7 @@ struct Settings(Program):
         print(
             app.input.is_mouse_locked(),
             app.time.is_redraw_needed(),
-            app.time.delta,
+            app.time.delta(),
         )
         print(
             Cursor.from_name("crosshair").or_else(Cursor.ARROW),

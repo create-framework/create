@@ -55,7 +55,7 @@ struct CameraDemo(Program):
         canvas.disable_stroke()
 
     def update(mut self, mut app: App, mut canvas: Canvas):
-        var step = PLAYER_SPEED * app.time.delta
+        var step = PLAYER_SPEED * app.time.delta()
         if app.input.is_pressed(Key.RIGHT):
             self.player += Vector(step, 0)
         if app.input.is_pressed(Key.LEFT):
@@ -75,10 +75,10 @@ struct CameraDemo(Program):
         # camera never shows past its edges.
         if self.use_dead_zone:
             canvas.camera.follow(
-                self.player, app.time.delta, dead_zone=DEAD_ZONE
+                self.player, app.time.delta(), dead_zone=DEAD_ZONE
             )
         else:
-            canvas.camera.follow(self.player, app.time.delta)
+            canvas.camera.follow(self.player, app.time.delta())
         if self.keep_inside:
             canvas.camera.keep_inside(WORLD, canvas.bounds())
 
@@ -95,7 +95,7 @@ struct CameraDemo(Program):
             )
 
         # Q and E turn the view about the centre of the screen.
-        var turn = TURN_SPEED * app.time.delta
+        var turn = TURN_SPEED * app.time.delta()
         if app.input.is_pressed(Key.Q):
             canvas.camera.set_rotation(canvas.camera.rotation() + turn)
         if app.input.is_pressed(Key.E):

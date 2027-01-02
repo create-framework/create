@@ -46,7 +46,7 @@ struct Gradients(Program):
     def update(mut self, mut app: App, mut canvas: Canvas):
         canvas.background(self.sky)
 
-        self.angle += 0.5 * app.time.delta
+        self.angle += 0.5 * app.time.delta()
 
         canvas.stroke(OUTLINE, thickness=2)
 

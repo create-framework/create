@@ -262,7 +262,7 @@ struct TextField(
         var look = _text_look(self._look[].typed, Align.LEFT)
         var left = _upright(self.rect).left() + self.padding
         # the real clock, so the caret blinks in a paused game's menu too
-        var now = app.time.real_elapsed
+        var now = app.time.real_elapsed()
 
         # a press places the caret under the pointer
         if self._pointer.just_pressed:
@@ -291,7 +291,7 @@ struct TextField(
         var caret = self._buffer.before_caret()
         self._step = self._buffer.update(app, events_from=events_from)
         if self._buffer.text != before or self._buffer.before_caret() != caret:
-            self._buffer.last_change = app.time.real_elapsed
+            self._buffer.last_change = app.time.real_elapsed()
 
     def _follow_caret(mut self, mut app: App, mut canvas: Canvas) raises:
         """Measure where the caret and the selection are drawn, and scroll
@@ -299,7 +299,7 @@ struct TextField(
         without focus, show the text from its start."""
         var look = _text_look(self._look[].typed, Align.LEFT)
         var inner = self.rect.width - 2 * self.padding
-        var now = app.time.real_elapsed
+        var now = app.time.real_elapsed()
         self._caret_x = _measure(canvas, self._buffer.before_caret(), look)
         ref buffer = self._buffer
         if not self._focused:
