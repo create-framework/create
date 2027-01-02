@@ -118,8 +118,8 @@ the result into an `Int`.
 
 ## `smoothstep`
 
-`smoothstep(edge0, edge1, x)` is like `inverse_lerp`, giving 0 at `edge0` and 1 at `edge1`, with two
-differences: it stays at 0 below `edge0` and at 1 above `edge1`, and it eases in and out at the ends
+`smoothstep(value, low, high)` is like `inverse_lerp`, giving 0 at `low` and 1 at `high`, with two
+differences: it stays at 0 below `low` and at 1 above `high`, and it eases in and out at the ends
 rather than changing at a constant rate. So a change driven by it starts gently, speeds up in the
 middle, and settles gently, with no sudden start or stop:
 
@@ -127,11 +127,11 @@ middle, and settles gently, with no sudden start or stop:
 # In `update`: a hint that fades in as the player walks from 300 to 100 units
 # from a door.
 var distance = self.player.distance(self.door)
-var opacity = smoothstep(300, 100, distance)
+var opacity = smoothstep(distance, 300, 100)
 ```
 
 It is also useful for adding contrast to values that bunch together in the middle, such as
-[noise](noise.md): `smoothstep(0.3, 0.7, value)` spreads the values from 0.3 to 0.7 across the whole
+[noise](noise.md): `smoothstep(value, 0.3, 0.7)` spreads the values from 0.3 to 0.7 across the whole
 range from 0 to 1. For more ways to shape a change from 0 to 1, see [Easing](easing.md).
 
 ## Other helpers

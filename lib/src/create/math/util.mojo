@@ -84,32 +84,33 @@ def inverse_lerp[
     return (value._value - start) / (high._value - start)
 
 
-def smoothstep(edge0: Number, edge1: Number, x: Number) -> Float64:
+def smoothstep(value: Number, low: Number, high: Number) -> Float64:
     """Like `inverse_lerp`, but clamped to 0..1 and eased at both ends: the usual
-    choice for a transition that should not start or stop abruptly. With both
-    edges the same it steps from 0 to 1 there. NaN gives NaN."""
+    choice for a transition that should not start or stop abruptly. With `low`
+    and `high` the same it steps from 0 to 1 there. NaN gives NaN."""
     refuse_float64_on_gpu["smoothstep"]()
-    return _smoothstep(edge0, edge1, x)
+    return _smoothstep(value, low, high)
 
 
 def smoothstep[
     _float32: Bool = True
-](edge0: Number32, edge1: Number32, x: Number32) -> Float32:
+](value: Number32, low: Number32, high: Number32) -> Float32:
     """`smoothstep`, calculated in `Float32`."""
-    return _smoothstep(edge0, edge1, x)
+    return _smoothstep(value, low, high)
 
 
 def _smoothstep[
     dtype: DType, //
-](edge0: NumberOf[dtype], edge1: NumberOf[dtype], x: NumberOf[dtype]) -> Scalar[
-    dtype
-]:
-    var start = edge0._value
-    # Edges in the same place make a step, which has reached 1 at the edge.
+](
+    value: NumberOf[dtype], low: NumberOf[dtype], high: NumberOf[dtype]
+) -> Scalar[dtype]:
+    var x = value._value
+    var start = low._value
+    # Ends in the same place make a step, which has reached 1 there.
     # Dividing gives NaN there, and infinity to either side.
-    if x._value == start and edge1._value == start:
+    if x == start and high._value == start:
         return 1.0
-    var t = _clamped((x._value - start) / (edge1._value - start), 0.0, 1.0)
+    var t = _clamped((x - start) / (high._value - start), 0.0, 1.0)
     return t * t * (3.0 - 2.0 * t)
 
 

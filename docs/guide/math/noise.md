@@ -102,6 +102,6 @@ var rocky = Noise(7, octaves=6, falloff=0.6, feature_size=200)  # craggy, detail
 ```
 
 Adding the layers together evens them out, so noise values gather around 0.5 and seldom reach 0
-or 1. For more contrast, stretch them with `smoothstep`, such as `smoothstep(0.3, 0.7, value)`,
+or 1. For more contrast, stretch them with `smoothstep`, such as `smoothstep(value, 0.3, 0.7)`,
 which spreads the values between 0.3 and 0.7 across the whole range from 0 to 1 (see
 [Interpolation](interpolation.md#smoothstep)).

@@ -41,7 +41,7 @@ def exercise() raises:
 
     # Scalar helpers and the maths functions.
     print(lerp(1, 2, 0.5), map(5, 0, 10, 0, 1), inverse_lerp(3, 0, 10))
-    print(smoothstep(0, 1, x), sign(-y), fractional_part(1.5), wrap(7, 3))
+    print(smoothstep(x, 0, 1), sign(-y), fractional_part(1.5), wrap(7, 3))
     print(degrees(PI), radians(90), clamp(5.0, 0.0, 1.0), sqrt(2.0), TAU)
     print(sin(1.0), cos(1.0), atan2(1.0, 2.0), floor(1.5), exp(1.0))
     print(Point(0, 0).angle_to(Point(1, 2)))
