@@ -91,6 +91,34 @@ origin is the image's top-left pixel, y increases *downwards*, and x and y are w
 a pixel of an image is not a point on the screen. Reading off the image gives transparent, and
 writing off it does nothing.
 
+**To keep changing the pixels while you show them,** keep the `PixelBuffer` in a field and draw
+`buffer.snapshot()`, an image of the pixels so far. `Image(buffer^)` uses the buffer up, while
+`snapshot` copies the pixels and leaves the buffer as it was. Each snapshot is a new image, so take
+one when the pixels have changed and keep it in a field, rather than taking one every frame:
+
+```mojo
+# In `update`, with a `buffer` and a `picture` field, and a `random` field: Space adds a dot.
+if app.input.just_pressed(Key.SPACE):
+    var x = self.random.int(0, self.buffer.width())
+    var y = self.random.int(0, self.buffer.height())
+    self.buffer.set_pixel(x, y, Color.RED)
+    self.picture = self.buffer.snapshot()
+canvas.image(self.picture, (0, 0))
+```
+
+**To change an image's pixels,** such as those of one loaded from a file, copy them into a buffer
+with `PixelBuffer(image)`. The image stays as it was:
+
+```mojo
+# In `__init__`, with a `cutout` field: a picture with its white pixels made transparent.
+var pixels = PixelBuffer(Image.load("assets/hero.png"))
+for y in range(pixels.height()):
+    for x in range(pixels.width()):
+        if pixels.pixel(x, y) == Color.WHITE:
+            pixels.set_pixel(x, y, Color.TRANSPARENT)
+self.cutout = Image(pixels^)
+```
+
 **To read the pixel under the mouse**, give `image.pixel` the point and where you drew the image:
 the same position, width, and height you gave `canvas.image`. It works out the image coordinates for
 you. Off the image the pixel is transparent, so one test covers both an empty pixel and the mouse

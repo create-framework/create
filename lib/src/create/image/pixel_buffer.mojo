@@ -2,15 +2,25 @@ from std.reflection import SourceLocation, call_location
 
 from create._stop import _stop
 from create.color.color import Color
+from .image import Image
 
 
 struct PixelBuffer(Movable):
-    """Pixels being built one at a time, to become an `Image`.
+    """Pixels to change one at a time, and to show as an `Image`.
 
-    The mutable half of an image: `set_pixel` writes a pixel, `pixel` reads one
-    back, and `Image(buffer^)` takes the pixels over without copying them.
-    An `Image` is never changed after that, so this is where an image built
-    pixel by pixel is built.
+    The mutable half of an image: `set_pixel` writes a pixel and `pixel` reads
+    one back. An `Image` never changes, so this is where one is built pixel by
+    pixel, and `PixelBuffer(image)` is where one is changed, in a copy of its
+    pixels. `snapshot` gives the pixels so far as an `Image` and leaves the
+    buffer to be changed further. `Image(buffer^)` takes the pixels over
+    without copying them, for a buffer that is finished with.
+
+    ```mojo
+    # In `__init__`: a picture with its top-left pixel turned red.
+    var pixels = PixelBuffer(Image.load("hero.png"))
+    pixels.set_pixel(0, 0, Color.RED)
+    self.hero = Image(pixels^)
+    ```
 
     Image coordinates, as `Image.pixel`: column `x` of row `y`, counted from
     the top-left corner, y down, not the canvas's screen space. Off the
@@ -32,10 +42,21 @@ struct PixelBuffer(Movable):
         _check_dimensions("PixelBuffer", width, height, call_location())
         self = Self(_width=width, _height=height)
 
+    def __init__(out self, image: Image):
+        """A copy of `image`'s pixels, to change. `image` stays as it is."""
+        self._width = image._width
+        self._height = image._height
+        self._data = image._pixels[].copy()
+
     def __init__(out self, *, _width: Int, _height: Int):
         self._width = _width
         self._height = _height
         self._data = List[UInt8](length=_width * _height * 4, fill=0)
+
+    def __init__(out self, *, _copying: Self):
+        self._width = _copying._width
+        self._height = _copying._height
+        self._data = _copying._data.copy()
 
     def width(self) -> Int:
         """The buffer's width in pixels."""
@@ -44,6 +65,24 @@ struct PixelBuffer(Movable):
     def height(self) -> Int:
         """The buffer's height in pixels."""
         return self._height
+
+    def snapshot(self) -> Image:
+        """The pixels so far as an `Image`, as `canvas.snapshot` gives what is
+        drawn so far. The image has a copy of the pixels, so the buffer can be
+        changed further without changing the image.
+
+        ```mojo
+        # In `update`, with a `pixels: PixelBuffer` and a `picture: Image`
+        # field: Space adds a pixel, shown at once.
+        if app.input.just_pressed(Key.SPACE):
+            self.pixels.set_pixel(8, 8, Color.RED)
+            self.picture = self.pixels.snapshot()
+        canvas.image(self.picture, (0, 0))
+        ```
+
+        Each snapshot copies every pixel. Take one when the pixels have
+        changed, and keep it in a field, rather than one every frame."""
+        return Image(PixelBuffer(_copying=self))
 
     def _take_data(deinit self) -> List[UInt8]:
         """The pixels, consuming the buffer: how `Image` takes them over

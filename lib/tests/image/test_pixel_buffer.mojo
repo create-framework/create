@@ -49,6 +49,39 @@ def test_an_image_takes_the_buffer_over() raises -> None:
     assert_equal(image.pixel(0, 0), Color.TRANSPARENT)
 
 
+def test_a_snapshot_leaves_the_buffer_to_change() raises -> None:
+    var buffer = PixelBuffer(2, 1)
+    buffer.set_pixel(0, 0, Color.RED)
+    var first = buffer.snapshot()
+    buffer.set_pixel(1, 0, Color.BLUE)
+    var second = buffer.snapshot()
+    assert_equal(first.pixel(0, 0), Color.RED)
+    assert_equal(first.pixel(1, 0), Color.TRANSPARENT)
+    assert_equal(second.pixel(0, 0), Color.RED)
+    assert_equal(second.pixel(1, 0), Color.BLUE)
+    # An identity of its own each, so a backend draws the new pixels.
+    assert_true(first._id != second._id)
+
+
+def test_a_buffer_of_an_image_changes_a_copy() raises -> None:
+    var image = Image.from_rgba(2, 1, [1, 2, 3, 4, 5, 6, 7, 0])
+    var buffer = PixelBuffer(image)
+    assert_equal(buffer.width(), 2)
+    assert_equal(buffer.height(), 1)
+    assert_equal(buffer.pixel(0, 0), Color(1, 2, 3, 4))
+    assert_equal(buffer.pixel(1, 0), Color(5, 6, 7, 0))
+    buffer.set_pixel(0, 0, Color.RED)
+    assert_equal(buffer.pixel(0, 0), Color.RED)
+    assert_equal(image.pixel(0, 0), Color(1, 2, 3, 4))
+
+
+def test_an_empty_image_gives_an_empty_buffer() raises -> None:
+    var buffer = PixelBuffer(Image(PixelBuffer(0, 3)))
+    assert_equal(buffer.width(), 0)
+    assert_equal(buffer.height(), 3)
+    assert_equal(buffer.snapshot().height(), 3)
+
+
 def test_each_image_has_its_own_identity() raises -> None:
     var a = Image(PixelBuffer(1, 1))
     var b = Image(PixelBuffer(1, 1))

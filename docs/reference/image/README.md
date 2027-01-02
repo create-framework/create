@@ -7,7 +7,7 @@ Images: `Image` and `PixelBuffer`, and `Shader` and `Pixel`, a program's own per
 | Type | Description |
 |---|---|
 | [`Image`](image.md) | An RGBA image, row-major, 8 bits per channel: an asset, never changed once made. |
-| [`PixelBuffer`](pixelbuffer.md) | Pixels being built one at a time, to become an `Image`. |
+| [`PixelBuffer`](pixelbuffer.md) | Pixels to change one at a time, and to show as an `Image`. |
 | [`Pixel`](pixel.md) | One pixel a `Shader` shades: where it is, and what it is drawn over. |
 
 ## Traits
