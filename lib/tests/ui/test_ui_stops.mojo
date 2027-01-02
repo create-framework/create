@@ -233,6 +233,18 @@ def test_a_number_field_stops_on_a_step_or_range_it_cannot_use() raises:
     )
 
 
+def test_layout_keywords_with_a_rect_stop() raises:
+    for stop in ["grow-by-hand", "align-by-hand"]:
+        assert_stops(
+            "stops_ui.mojo",
+            stop,
+            (
+                "UI.add: grow, width, height, and align are for a widget the UI"
+                " places, and this one has a rect of its own"
+            ),
+        )
+
+
 def test_a_widget_used_on_its_own_without_a_rect_stops() raises:
     for stop in [
         ("no-rect-button", "Button"),

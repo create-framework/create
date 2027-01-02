@@ -303,7 +303,8 @@ inside:
   its widgets.
 
 **How a widget fits in a column, row, panel, or scroll area is set when it is added**, with keywords
-on `ui.add`:
+on `ui.add`. They are for a widget the `UI` places: given with a widget that has a `rect` of its
+own, any but `page=` stops the program.
 
 - **`width=` and `height=` set the size it starts from**, in place of the one it prefers:
   `ui.add(Button("OK"), buttons, width=120)`. Two buttons given the same `width` are as wide as each

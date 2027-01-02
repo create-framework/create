@@ -112,8 +112,9 @@ proportion to it. A `width` of 0 with a `grow` gives exact shares:
 sets where it sits across the column or row, in place of the
 column's or row's own `align`, and a widget given a `width` in a
 column, or a `height` in a row, is centred across it unless aligned.
-A negative or NaN `grow`, `width`,
-or `height` stops the program.
+A negative or NaN `grow`, `width`, or `height` stops the program,
+and so does any of the four given with a widget that has a `rect` of
+its own, which the column or row doesn't place.
 
 Added to `Tabs`, `widget` is the page of the tab `page` counts from
 0 at the left, shown beneath the tabs while that tab is selected and

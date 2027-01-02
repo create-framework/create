@@ -92,6 +92,10 @@ def main() raises:
         var app = App()
         var canvas = Canvas(200, 100)
         ui.update(app, canvas)
+    elif which == "grow-by-hand":
+        _ = ui.add(Button("OK", _RECT), column, grow=1)
+    elif which == "align-by-hand":
+        _ = ui.add(Button("OK", _RECT), column, align=Align.LEFT)
     elif which.startswith("no-rect-"):
         # One for each way the library reads a widget's rect.
         var app = App()

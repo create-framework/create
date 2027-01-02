@@ -379,8 +379,9 @@ struct UI(Drawable, Movable):
         sets where it sits across the column or row, in place of the
         column's or row's own `align`, and a widget given a `width` in a
         column, or a `height` in a row, is centred across it unless aligned.
-        A negative or NaN `grow`, `width`,
-        or `height` stops the program.
+        A negative or NaN `grow`, `width`, or `height` stops the program,
+        and so does any of the four given with a widget that has a `rect` of
+        its own, which the column or row doesn't place.
 
         Added to `Tabs`, `widget` is the page of the tab `page` counts from
         0 at the left, shown beneath the tabs while that tab is selected and
@@ -440,7 +441,19 @@ struct UI(Drawable, Movable):
         var placement = _Placement(
             grow.or_else(0), width._value, height._value, align, page
         )
-        return self._new_node(widget^, inside, placement^)
+        var handle = self._new_node(widget^, inside, placement^)
+        if (grow or width or height or align) and not self._nodes[
+            handle._index
+        ].sized_by_ui:
+            _stop(
+                "UI.add",
+                (
+                    "grow, width, height, and align are for a widget the UI"
+                    " places, and this one has a rect of its own"
+                ),
+                call_location(),
+            )
+        return handle
 
     @always_inline
     def _new_node[
