@@ -162,7 +162,7 @@ for i in range(len(self.items)):
 def is_visible[W: Copyable](self, handle: WidgetHandle[W]) -> Bool
 ```
 
-Whether the tree shows the widget `handle` names, apart from what it is inside: `True` unless set.
+Whether the widget `handle` names is shown: neither it nor anything it is inside is hidden. A page of `Tabs`, with what is inside it, is shown while its tab is selected, as of the tree's last `update`.
 
 ### `set_visible`
 
@@ -200,7 +200,7 @@ Hide the widget `handle` names, and everything inside it: it isn't drawn, takes 
 
 ```mojo
 # In `update`: the menu closes once a choice is made.
-if self.ui[self.start].just_pressed():
+if self.ui[self.start].just_clicked():
     self.ui.hide(self.menu)
 ```
 
@@ -516,7 +516,7 @@ if (
 def is_enabled[W: Copyable](self, handle: WidgetHandle[W]) -> Bool
 ```
 
-Whether the tree lets the widget `handle` names react, apart from its own `enabled`: `True` unless set.
+Whether the tree lets the widget `handle` names react: neither it nor anything it is inside is disabled. The widget's own `enabled`, which it has beside this, isn't counted.
 
 ### `set_enabled`
 

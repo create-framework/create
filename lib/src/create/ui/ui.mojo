@@ -774,11 +774,13 @@ struct UI(Drawable, Movable):
 
     @always_inline
     def is_visible[W: Copyable](self, handle: WidgetHandle[W]) -> Bool:
-        """Whether the tree shows the widget `handle` names, apart from what
-        it is inside: `True` unless set."""
-        return self._nodes[
+        """Whether the widget `handle` names is shown: neither it nor
+        anything it is inside is hidden. A page of `Tabs`, with what is
+        inside it, is shown while its tab is selected, as of the tree's last
+        `update`."""
+        return not self._hidden(
             self._index_of(handle, "UI.is_visible", call_location())
-        ].visible
+        )
 
     @always_inline
     def set_visible[
@@ -822,7 +824,7 @@ struct UI(Drawable, Movable):
 
         ```mojo
         # In `update`: the menu closes once a choice is made.
-        if self.ui[self.start].just_pressed():
+        if self.ui[self.start].just_clicked():
             self.ui.hide(self.menu)
         ```
         """
@@ -1431,11 +1433,12 @@ struct UI(Drawable, Movable):
 
     @always_inline
     def is_enabled[W: Copyable](self, handle: WidgetHandle[W]) -> Bool:
-        """Whether the tree lets the widget `handle` names react, apart from
-        its own `enabled`: `True` unless set."""
-        return self._nodes[
+        """Whether the tree lets the widget `handle` names react: neither it
+        nor anything it is inside is disabled. The widget's own `enabled`,
+        which it has beside this, isn't counted."""
+        return not self._disabled(
             self._index_of(handle, "UI.is_enabled", call_location())
-        ].enabled
+        )
 
     @always_inline
     def set_enabled[

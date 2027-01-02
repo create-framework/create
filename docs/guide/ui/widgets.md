@@ -493,7 +493,8 @@ can't be added to a `UI` yet, which holds only the built-in kinds: keep it in a 
 click or a change, and takes no focus, but still covers what is beneath it, so a click on it doesn't
 fall through. In a `UI`, **`ui.disable(handle)`** disables a widget and everything inside it, such
 as a whole panel, without changing each widget's own `enabled`, and `ui.enable(handle)` lets it
-react again. `ui.set_enabled(handle, enabled)` takes a condition instead:
+react again. `ui.is_enabled(handle)` is false for everything inside a disabled part of the `UI`, and
+leaves the widget's own `enabled` out. `ui.set_enabled(handle, enabled)` takes a condition instead:
 
 ```mojo
 # In `update`: grey the online section out while offline.
@@ -506,9 +507,10 @@ looks switched off.
 ## Hiding and removing widgets
 
 **`ui.hide(handle)` hides a widget and everything inside it** until `ui.show(handle)` shows them
-again, and `ui.set_visible(handle, visible)` takes a condition. A hidden part of the tree isn't
-drawn, reacts to nothing, and takes no focus; a widget that had focus loses it. It takes no room
-either, so the widgets after it in a column or row close up. Each widget keeps its fields while
+again, and `ui.set_visible(handle, visible)` takes a condition. `ui.is_visible(handle)` is false for
+everything inside a hidden part, and for a page whose tab isn't selected. A hidden part of the tree
+isn't drawn, reacts to nothing, and takes no focus; a widget that had focus loses it. It takes no
+room either, so the widgets after it in a column or row close up. Each widget keeps its fields while
 hidden, so a slider comes back at the value it had. The next `ui.update` finds a widget its place,
 so one shown or added after `update` is drawn from the next frame:
 

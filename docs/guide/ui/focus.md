@@ -73,8 +73,9 @@ taking focus away, so the player backs out one step at a time. This holds even w
 it.
 
 A button pressed with a key or the gamepad reports it as `just_clicked()`, as a click does, so one
-`if` handles both. A slider steps by its `step`, or by a twentieth of its range without one, and
-always lands on a whole number of steps from its `minimum`.
+`if` handles both. It reports `just_pressed()` in the same frame, since the press is the whole
+click. A slider steps by its `step`, or by a twentieth of its range without one, and always lands on
+a whole number of steps from its `minimum`.
 
 **The keys and buttons are actions a program can rebind.** Each of the navigation keys above is a
 built-in [action](../interaction/actions.md#built-in-actions), so a program changes them with `bind`

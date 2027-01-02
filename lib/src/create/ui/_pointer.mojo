@@ -96,6 +96,12 @@ struct _Pointer(Copyable, ImplicitlyCopyable, Movable):
             activated=activated,
         )
 
+    def pressed(self) -> Bool:
+        """Whether it was pressed this frame: the button went down over it,
+        or the keyboard or a gamepad pressed it as a click, which is its
+        press and its click at once."""
+        return self.just_pressed or self.activated
+
     def clicked(self) -> Bool:
         """Whether it was clicked this frame: let go over it after being
         pressed on it, or pressed as a click from the keyboard or a
@@ -121,7 +127,7 @@ trait _Clickable(Clickable):
         return self._pointer_state().hovered
 
     def just_pressed(self) -> Bool:
-        return self._pointer_state().just_pressed
+        return self._pointer_state().pressed()
 
     def is_pressed(self) -> Bool:
         return self._pointer_state().held

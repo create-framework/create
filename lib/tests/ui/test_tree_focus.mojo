@@ -18,6 +18,7 @@ from _input import (
     press_key,
     press_pad,
     release,
+    release_key,
 )
 
 
@@ -566,6 +567,27 @@ def test_what_is_typed_after_the_arrow_onto_a_field_is_kept() raises -> None:
     assert_true(ui.is_focused(count))
     assert_equal(ui[count]._field.text(), "57")
     assert_equal(ui[count].value, 5.0)
+
+
+def test_a_key_or_gamepad_press_reads_as_a_press_and_a_click() raises -> None:
+    var ui = UI()
+    var play = ui.add(Button("Play", Rectangle((0, 0), 160, 40)))
+    var app = App()
+    var canvas = Canvas(400, 300)
+    connect_pad(app)
+    ui.focus(play)
+    next_frame(app)
+    press_key(app, Key.ENTER)
+    ui.update(app, canvas)
+    assert_true(ui[play].just_pressed())
+    assert_true(ui[play].just_clicked())
+    release_key(app, Key.ENTER)
+    next_frame(app)
+    ui.update(app, canvas)
+    assert_false(ui[play].just_pressed())
+    press_pad(app, Gamepad.SOUTH)
+    ui.update(app, canvas)
+    assert_true(ui[play].just_pressed())
 
 
 def main() raises:
