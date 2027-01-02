@@ -6,13 +6,22 @@ text over several lines or wrapped to fit a column.
 
 ## Drawing text
 
-`canvas.text(string, position)` draws `string` centred on `position`, in the current text style:
+`canvas.text(text, position)` draws `text` centred on `position`, in the current text style:
 
 ```mojo
 # In `update`:
 canvas.text_color(Color.WHITE)
 canvas.font_size(32)
 canvas.text("Hello", (0, 0))
+```
+
+The text can also be a number, or any other value that can be printed, and is drawn as `print` would
+write it. `canvas.text(score, (0, 0))` draws the value of `score`, and a string written with a `t`
+before it puts values inside text:
+
+```mojo
+# In `update`, with a `score: Int` field:
+canvas.text(t"Score: {self.score}", (0, 100))
 ```
 
 Text has its own colour, set by `text_color`, separate from the fill and the stroke: `fill` never
@@ -126,12 +135,12 @@ A tab (`"\t"`) is drawn as four spaces.
 
 ## Wrapping
 
-`canvas.text(string, position, width)` also wraps each line so that it is at most `width` units
-wide, breaking it at the last space that fits and dropping the spaces at the break. A word wider
-than `width` on its own is broken between its letters. Newlines still start new lines, and every
-line is still aligned on its own. So with `Align.TOP_LEFT` the text hangs from `position`, with a
-straight left edge and a ragged right one. `canvas.text_width(string, width=w)` and
-`canvas.text_height(string, width=w)` measure the wrapped block:
+`canvas.text(text, position, width=w)` also wraps each line so that it is at most `w` units wide,
+breaking it at the last space that fits and dropping the spaces at the break. A word wider than `w`
+on its own is broken between its letters. Newlines still start new lines, and every line is still
+aligned on its own. So with `Align.TOP_LEFT` the text hangs from `position`, with a straight left
+edge and a ragged right one. `canvas.text_width(text, width=w)` and `canvas.text_height(text,
+width=w)` measure the wrapped block:
 
 ```mojo
 # In `update`: a paragraph in a 300-unit column, a panel behind it.
@@ -142,7 +151,7 @@ var height = canvas.text_height(story, width=300)
 canvas.fill(Color(0, 0, 0, 160))
 canvas.rectangle((corner.x + 150, corner.y - height / 2), 300, height)
 canvas.text_color(Color.WHITE)
-canvas.text(story, corner, 300)
+canvas.text(story, corner, width=300)
 ```
 
 Typing text into a program, rather than drawing it, is in [Typing](../interaction/typing.md).

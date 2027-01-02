@@ -222,8 +222,27 @@ def test_text_draws_what_canvas_text_draws() raises -> None:
     drawn.text_alignment(Align.TOP_LEFT)
     named.text_alignment(Align.TOP_LEFT)
     drawn.draw(Text("one two three four", (-55.0, 0.0), width=60))
-    named.text("one two three four", (-55.0, 0.0), 60.0)
+    named.text("one two three four", (-55.0, 0.0), width=60)
     _assert_same(drawn, named, "text")
+
+
+def test_text_takes_any_value_that_prints() raises -> None:
+    var drawn = _text_canvas()
+    var named = _text_canvas()
+    drawn.text(12, (0.0, 30.0))
+    drawn.text(0.5, (0.0, 0.0))
+    drawn.draw(Text(Color.RED, (0.0, -30.0), width=60))
+    named.text("12", (0.0, 30.0))
+    named.text("0.5", (0.0, 0.0))
+    named.text(String(Color.RED), (0.0, -30.0), width=60)
+    _assert_same(drawn, named, "values")
+    var score = 7
+    assert_equal(
+        drawn.text_width(t"Score: {score}"), drawn.text_width("Score: 7")
+    )
+    assert_equal(
+        drawn.text_height(1234, width=8), drawn.text_height("1234", width=8)
+    )
 
 
 def test_text_takes_a_style_of_its_own() raises -> None:

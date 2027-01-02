@@ -71,7 +71,7 @@ from create._path import _caller_relative
 from ._command import RenderCommand
 from ._shape_command import RegionCapture, curves_command, shape_command
 from ._svg_writer import frame_svg
-from ._text import NO_WRAP
+from ._text import NO_WRAP, wrap_width
 from ._transform import pixel_scale
 
 
@@ -3177,10 +3177,14 @@ struct Canvas(Movable, _GeometryTarget):
         """
         self._style.font = font
 
-    def text_width(self, text: String) -> Float64:
+    def text_width[
+        T: Writable
+    ](self, text: T, *, width: OptionalNumber = None) -> Float64:
         """How wide `text(text, ...)` would render under the current font, size,
         and weight, in the units the next render call is positioned in: the
-        width of its widest line.
+        width of its widest line. Given a `width`, the text is wrapped at it
+        first, as `text(text, ..., width=width)` wraps it, so the result is
+        at most `width` unless a single glyph is wider.
 
         Exact for any prefix of a line too, since glyphs sit advance to
         advance with no kerning, so a caret after a line's first few
@@ -3188,29 +3192,19 @@ struct Canvas(Movable, _GeometryTarget):
         characters. With the default `Align.CENTER`, that left edge is
         `position.x - text_width(line) / 2`.
         """
-        return self._measure_width(text, NO_WRAP)
+        return self._measure_width(String(text), wrap_width(width))
 
-    def text_width(self, text: String, *, width: Number) -> Float64:
-        """How wide `text(text, ..., width)` would render: the width of its
-        widest line once wrapped at `width`, at most `width` unless a single
-        glyph is wider.
-        """
-        return self._measure_width(text, max(Float64(width), 0.0))
-
-    def text_height(self, text: String) -> Float64:
+    def text_height[
+        T: Writable
+    ](self, text: T, *, width: OptionalNumber = None) -> Float64:
         """How tall `text(text, ...)` would render under the current font and
         size, in the units the next render call is positioned in: from the
         font's ascent above the first line to its descent below the last, the
         box `text_alignment` anchors. Each line break adds the font's line
-        height.
+        height. Given a `width`, the text is wrapped at it first, and every
+        line it wraps onto is counted.
         """
-        return self._measure_height(text, NO_WRAP)
-
-    def text_height(self, text: String, *, width: Number) -> Float64:
-        """How tall `text(text, ..., width)` would render: its height once
-        wrapped at `width`, every line it wraps onto counted.
-        """
-        return self._measure_height(text, max(Float64(width), 0.0))
+        return self._measure_height(String(text), wrap_width(width))
 
     def _text_scale(self) -> Float64:
         """The pixels per unit text is laid out at under the current
@@ -3279,30 +3273,35 @@ struct Canvas(Movable, _GeometryTarget):
         )
         return Float64(pixels) / scale
 
-    def text(mut self, text: String, position: Point):
+    def text[
+        T: Writable
+    ](mut self, text: T, position: Point, *, width: OptionalNumber = None):
         """Draw `text` at `position` in the current text style, anchored by
-        `text_alignment`.
+        `text_alignment`. `text` is a string, or anything else that can be
+        printed, such as a number, which is drawn as `print` writes it.
 
         A newline starts a new line, the font's line height below; each line
         is aligned on its own, and the alignment's top and bottom are those
         of the whole block (see `text_height`).
+
+        Given a `width`, the text is wrapped onto as many lines as keep each
+        at most `width` units wide. A line breaks at its last space that
+        fits, the spaces dropped; a word wider than `width` alone breaks
+        between its letters. Newlines still break, and each line is aligned
+        on its own, so `text_alignment` both anchors the block and aligns its
+        lines: `Align.TOP_LEFT` sets ragged right text hanging from
+        `position`. Measure the block with `text_width(text, width=...)` and
+        `text_height(text, width=...)`.
+
+        ```mojo
+        # In `update`, with `score: Int` and `story: String` fields:
+        canvas.text(self.score, (0, 100))
+        canvas.text(self.story, (0, 0), width=300)
+        ```
         """
-        self._text(text, position, NO_WRAP)
+        self._text(String(text), position, wrap_width(width))
 
-    def text(mut self, text: String, position: Point, width: Number):
-        """Draw `text` at `position` as `text(text, position)` does, wrapped
-        onto as many lines as keep each at most `width` units wide.
-
-        A line breaks at its last space that fits, the spaces dropped; a word
-        wider than `width` alone breaks between its letters. Newlines still
-        break, and each line is aligned on its own, so `text_alignment` both
-        anchors the block and aligns its lines: `Align.TOP_LEFT` sets ragged
-        right text hanging from `position`. Measure the block with
-        `text_width(text, width=...)` and `text_height(text, width=...)`.
-        """
-        self._text(text, position, max(Float64(width), 0.0))
-
-    def _text(mut self, text: String, position: Point, wrap: Float64):
+    def _text(mut self, var text: String, position: Point, wrap: Float64):
         if self._style.text_color.alpha == 0:
             return
         self._check_camera()
@@ -3316,7 +3315,7 @@ struct Canvas(Movable, _GeometryTarget):
                 self._style,
                 position.x,
                 position.y,
-                text.copy(),
+                text^,
                 wrap,
             )
         )

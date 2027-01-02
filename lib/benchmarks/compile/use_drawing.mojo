@@ -105,7 +105,7 @@ def exercise() raises:
 
     # Text, images, and measuring.
     canvas.text("Hello", origin)
-    canvas.text("A longer paragraph that wraps", origin, 120)
+    canvas.text("A longer paragraph that wraps", origin, width=120)
     canvas.image(image, origin)
     canvas.image(image, origin, 32, 16)
     print(canvas.text_width("Hello"), canvas.text_height("Hello", width=120))

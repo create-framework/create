@@ -74,7 +74,7 @@ struct Tweens(Program):
             canvas.text_color(
                 ACTIVE_LABEL if active else canvas.color_scheme()[HINT]
             )
-            canvas.text(String(self.curves[i]), (canvas.left() + 26, y))
+            canvas.text(self.curves[i], (canvas.left() + 26, y))
 
 
 def row_y(i: Int) -> Float64:

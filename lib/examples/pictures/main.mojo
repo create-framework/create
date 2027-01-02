@@ -83,7 +83,7 @@ struct Pictures(Program):
             canvas.draw(box, style=OUTLINE)
             with canvas.style(text_alignment=Align.CENTER):
                 canvas.text(
-                    String(self.pictures[i].scaling),
+                    self.pictures[i].scaling,
                     (x, -LONG_SIDE / 2 - 40),
                 )
 

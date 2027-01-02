@@ -85,7 +85,7 @@ struct Blending(Program):
         canvas.rectangle((0, canvas.bottom() + 60), 360, 100)
 
         canvas.font_size(28)
-        canvas.text(String(self.mode), (0, canvas.bottom() + 75))
+        canvas.text(self.mode, (0, canvas.bottom() + 75))
         canvas.font_size(18)
         canvas.text("(Space to cycle)", (0, canvas.bottom() + 45))
 

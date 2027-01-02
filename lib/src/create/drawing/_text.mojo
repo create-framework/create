@@ -3,6 +3,7 @@ from std.memory import ArcPointer
 from std.math import floor, max, min
 from create.geometry import Align
 from create.color.color import Color
+from create.math import OptionalNumber
 from create.math.point import Point
 from create.text._glyph_outline import _GlyphOutline
 from create.text.font import (
@@ -182,6 +183,12 @@ struct _Run(Movable):
 
     def end_line(mut self, start: Int, end: Int):
         self.lines.append(_Line(start, end, self.width(start, end)))
+
+
+def wrap_width(width: OptionalNumber) -> Float64:
+    """The width to wrap at for a `width` keyword: `NO_WRAP` when none was
+    given, and 0 for one below it."""
+    return max(width.value(), 0.0) if width else NO_WRAP
 
 
 def _shift(align: Align) -> Float64:
