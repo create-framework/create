@@ -108,7 +108,7 @@ struct Capture(Program):
             self.message = String("Not saved: ", e)
         self.recording = canvas.is_recording()
 
-    def draw_message(self, mut canvas: Canvas) raises:
+    def draw_message(self, mut canvas: Canvas):
         """Draw the last capture's message along the bottom. A failure ends
         with the file's whole path, so it goes on a line of its own, and
         the text shrinks until the longer line fits across the window."""

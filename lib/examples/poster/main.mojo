@@ -34,7 +34,7 @@ struct Poster(Program):
         self.mono = mono
         self.seed = 1
 
-    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+    def update(mut self, mut app: App, mut canvas: Canvas):
         if app.input.just_pressed(Key.SPACE):
             self.seed += 1
 

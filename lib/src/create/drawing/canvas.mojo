@@ -1,5 +1,6 @@
 from std.collections import Optional
 from std.math import ceil, floor, nan
+from std.os import abort
 from std.reflection import SourceLocation, call_location
 from std.sys import size_of
 
@@ -646,7 +647,7 @@ struct Canvas(Movable, _GeometryTarget):
         asks whether something is on the screen."""
         return Rectangle(Point(0.0, 0.0), self._width, self._height)
 
-    def bounds(self, text: Text) raises -> Rectangle:
+    def bounds(self, text: Text) -> Rectangle:
         """The rectangle `text` covers when drawn in the current style: as
         wide as its widest line and as tall as `text_height` measures it,
         placed where `text_alignment` anchors it on `text.position`.
@@ -670,18 +671,14 @@ struct Canvas(Movable, _GeometryTarget):
             text.position, width, height, anchor=self._style.text_alignment
         )
 
-    def bounds(mut self, text: Text, *, style: Style) raises -> Rectangle:
+    def bounds(mut self, text: Text, *, style: Style) -> Rectangle:
         """The rectangle `text` covers when drawn in `style`, applied over the
         current style as `canvas.draw(text, style=style)` applies it."""
         var saved = self._style
         self._style.apply(style, self._state.color_scheme)
-        try:
-            var covered = self.bounds(text)
-            self._style = saved
-            return covered
-        except error:
-            self._style = saved
-            raise error^
+        var covered = self.bounds(text)
+        self._style = saved
+        return covered
 
     def pixel_scale(self) -> Float64:
         """Pixels per screen unit: what font size, stroke thickness, and image
@@ -3180,7 +3177,7 @@ struct Canvas(Movable, _GeometryTarget):
         """
         self._style.font = font
 
-    def text_width(self, text: String) raises -> Float64:
+    def text_width(self, text: String) -> Float64:
         """How wide `text(text, ...)` would render under the current font, size,
         and weight, in the units the next render call is positioned in: the
         width of its widest line.
@@ -3190,36 +3187,28 @@ struct Canvas(Movable, _GeometryTarget):
         characters goes at the line's left edge plus the width of those
         characters. With the default `Align.CENTER`, that left edge is
         `position.x - text_width(line) / 2`.
-
-        Raises only if the default font has to be loaded and cannot be.
         """
         return self._measure_width(text, NO_WRAP)
 
-    def text_width(self, text: String, *, width: Number) raises -> Float64:
+    def text_width(self, text: String, *, width: Number) -> Float64:
         """How wide `text(text, ..., width)` would render: the width of its
         widest line once wrapped at `width`, at most `width` unless a single
         glyph is wider.
-
-        Raises only if the default font has to be loaded and cannot be.
         """
         return self._measure_width(text, max(Float64(width), 0.0))
 
-    def text_height(self, text: String) raises -> Float64:
+    def text_height(self, text: String) -> Float64:
         """How tall `text(text, ...)` would render under the current font and
         size, in the units the next render call is positioned in: from the
         font's ascent above the first line to its descent below the last, the
         box `text_alignment` anchors. Each line break adds the font's line
         height.
-
-        Raises only if the default font has to be loaded and cannot be.
         """
         return self._measure_height(text, NO_WRAP)
 
-    def text_height(self, text: String, *, width: Number) raises -> Float64:
+    def text_height(self, text: String, *, width: Number) -> Float64:
         """How tall `text(text, ..., width)` would render: its height once
         wrapped at `width`, every line it wraps onto counted.
-
-        Raises only if the default font has to be loaded and cannot be.
         """
         return self._measure_height(text, max(Float64(width), 0.0))
 
@@ -3229,28 +3218,33 @@ struct Canvas(Movable, _GeometryTarget):
         where a drawn one does."""
         return pixel_scale(self._current_transform(), self._scale)
 
-    def _measure_width(self, text: String, wrap: Float64) raises -> Float64:
+    def _measure_width(self, text: String, wrap: Float64) -> Float64:
         return self._measure(text, wrap, height=False)
 
-    def _measure_height(self, text: String, wrap: Float64) raises -> Float64:
+    def _measure_height(self, text: String, wrap: Float64) -> Float64:
         return self._measure(text, wrap, height=True)
 
-    def _measure(
-        self, text: String, wrap: Float64, height: Bool
-    ) raises -> Float64:
+    def _measure(self, text: String, wrap: Float64, height: Bool) -> Float64:
         """`text`'s width, or its height, wrapped at `wrap`, through the
-        library, whose text renderer lays it out."""
+        library, whose text renderer lays it out.
+
+        It fails only where the font engine or the packaged fonts can't be
+        opened, which no program can put right, so it ends the program
+        rather than have every `draw` that measures text raise."""
         var result = Slot(0.0)
         var error = Slot(String())
-        var ok = entry[_Measure, "create_canvas_measure"]()(
-            address(self),
-            address(text),
-            wrap,
-            height,
-            result.address(),
-            error.address(),
-        )
-        check(ok, error^)
+        try:
+            var ok = entry[_Measure, "create_canvas_measure"]()(
+                address(self),
+                address(text),
+                wrap,
+                height,
+                result.address(),
+                error.address(),
+            )
+            check(ok, error^)
+        except e:
+            abort(String("create: cannot measure text (", e, ")"))
         return result^.take()
 
     def _measure_width_here(

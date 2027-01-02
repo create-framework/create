@@ -543,9 +543,7 @@ struct TextField(
                     canvas.draw(Line(Point(x, y - half), Point(x, y + half)))
 
 
-def _measure(
-    mut canvas: Canvas, text: String, look: _ResolvedStyle
-) raises -> Float64:
+def _measure(mut canvas: Canvas, text: String, look: _ResolvedStyle) -> Float64:
     """How wide `text` is drawn in `look`'s font, size, and weight."""
     if not text:
         return 0

@@ -112,7 +112,7 @@ def bounds(self) -> Rectangle
 The screen as a rectangle in screen space, `left()` to `right()` and `bottom()` to `top()`: centred on the origin, `width()` by `height()`. What `snapshot` and `clip` take, and what `contains` asks whether something is on the screen.
 
 ```mojo
-def bounds(self, text: Text) raises -> Rectangle
+def bounds(self, text: Text) -> Rectangle
 ```
 
 The rectangle `text` covers when drawn in the current style: as wide as its widest line and as tall as `text_height` measures it, placed where `text_alignment` anchors it on `text.position`.
@@ -130,7 +130,7 @@ and measured at the current transform's scale, so it matches what
 `canvas.draw(text)` draws there.
 
 ```mojo
-def bounds(mut self, text: Text, *, style: Style) raises -> Rectangle
+def bounds(mut self, text: Text, *, style: Style) -> Rectangle
 ```
 
 The rectangle `text` covers when drawn in `style`, applied over the current style as `canvas.draw(text, style=style)` applies it.
@@ -1737,7 +1737,7 @@ face it was drawn with.
 ### `text_width`
 
 ```mojo
-def text_width(self, text: String) raises -> Float64
+def text_width(self, text: String) -> Float64
 ```
 
 How wide `text(text, ...)` would render under the current font, size, and weight, in the units the next render call is positioned in: the width of its widest line.
@@ -1748,33 +1748,25 @@ characters goes at the line's left edge plus the width of those
 characters. With the default `Align.CENTER`, that left edge is
 `position.x - text_width(line) / 2`.
 
-Raises only if the default font has to be loaded and cannot be.
-
 ```mojo
-def text_width(self, text: String, *, width: Number) raises -> Float64
+def text_width(self, text: String, *, width: Number) -> Float64
 ```
 
 How wide `text(text, ..., width)` would render: the width of its widest line once wrapped at `width`, at most `width` unless a single glyph is wider.
 
-Raises only if the default font has to be loaded and cannot be.
-
 ### `text_height`
 
 ```mojo
-def text_height(self, text: String) raises -> Float64
+def text_height(self, text: String) -> Float64
 ```
 
 How tall `text(text, ...)` would render under the current font and size, in the units the next render call is positioned in: from the font's ascent above the first line to its descent below the last, the box `text_alignment` anchors. Each line break adds the font's line height.
 
-Raises only if the default font has to be loaded and cannot be.
-
 ```mojo
-def text_height(self, text: String, *, width: Number) raises -> Float64
+def text_height(self, text: String, *, width: Number) -> Float64
 ```
 
 How tall `text(text, ..., width)` would render: its height once wrapped at `width`, every line it wraps onto counted.
-
-Raises only if the default font has to be loaded and cannot be.
 
 ### `text`
 

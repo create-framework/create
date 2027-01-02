@@ -470,5 +470,29 @@ def test_a_shape_casts_its_shadow_into_its_hole() raises -> None:
     assert_equal(canvas.color_at((30, 0)), Color.RED)
 
 
+struct _Plated(Drawable):
+    """Text on a plate fitted to it, which measures as it draws: `draw`
+    can't raise, so this compiles only while measuring doesn't either."""
+
+    var text: Text
+
+    def __init__(out self, var text: Text):
+        self.text = text^
+
+    def draw(self, mut canvas: Canvas):
+        canvas.draw(canvas.bounds(self.text))
+        canvas.draw(self.text)
+
+
+def test_a_drawable_can_measure_text() raises -> None:
+    var canvas = Canvas(100, 40, antialiasing=Antialiasing.OFF)
+    canvas.fill(Color.BLUE)
+    canvas.disable_stroke()
+    canvas.draw(_Plated(Text("Hi", (0, 0))))
+    var half = canvas.text_width("Hi") / 2
+    assert_equal(canvas.color_at((half - 1, 0)).alpha, 255)
+    assert_equal(canvas.color_at((half + 2, 0)), Color.TRANSPARENT)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
