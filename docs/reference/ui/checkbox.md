@@ -65,7 +65,7 @@ def update(mut self, mut app: App, mut canvas: Canvas) raises
 Read what the mouse did to it this frame, ticking or unticking it on a click, and work out its look: call it before drawing it.
 
 It is drawn in the canvas's colours,
-`canvas.color_scheme()`.
+`canvas.color_scheme()`, its text in the canvas's font.
 
 ### `just_changed`
 

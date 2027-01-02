@@ -239,6 +239,27 @@ def set_color_scheme(mut self, scheme: Optional[ColorScheme])
 
 Draw its widgets in `scheme`, whatever the canvas's is, such as one dark panel on a light screen; `None` follows the canvas's again.
 
+### `font`
+
+```mojo
+def font(self) -> Optional[Font]
+```
+
+The font its widgets' text is drawn in: the one set with `set_font(font)`, or else the canvas's as of its last `update`; `None` for the packaged Noto Sans.
+
+### `set_font`
+
+```mojo
+def set_font(mut self, font: Optional[Font])
+```
+
+Draw its widgets' text in `font`, whatever the canvas's is; `None` follows the canvas's again. A widget's own style, or one set with `set_style`, can still name another.
+
+```mojo
+# In `__init__`, building the `ui` field:
+ui.set_font(Font.load("fonts/Title.ttf"))
+```
+
 ### `corner_radius`
 
 ```mojo

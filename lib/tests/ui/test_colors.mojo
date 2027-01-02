@@ -5,7 +5,7 @@ from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
 from create.color.color_scheme import _contrast
-from create.ui._theme import _body_text, _label_text
+from create.ui._theme import _Theme
 from _input import point_at
 
 
@@ -218,11 +218,12 @@ def test_a_ui_starts_with_the_default_tokens() raises -> None:
 
 
 def test_widgets_draw_their_text_in_the_default_styles() raises -> None:
-    assert_equal(_body_text().font_size().value(), 16.0)
-    assert_equal(_body_text().font_weight().value(), FontWeight.REGULAR)
-    assert_equal(_label_text().font_size().value(), 16.0)
-    assert_equal(_label_text().font_weight().value(), FontWeight.MEDIUM)
-    assert_false(Bool(_body_text().text_color()))  # set where it is drawn
+    var theme = _Theme.default()
+    assert_equal(theme._body_text().font_size().value(), 16.0)
+    assert_equal(theme._body_text().font_weight().value(), FontWeight.REGULAR)
+    assert_equal(theme._label_text().font_size().value(), 16.0)
+    assert_equal(theme._label_text().font_weight().value(), FontWeight.MEDIUM)
+    assert_false(Bool(theme._body_text().text_color()))  # set where it is drawn
 
 
 def main() raises:

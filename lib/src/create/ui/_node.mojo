@@ -128,12 +128,14 @@ def _update_alone(
     location: SourceLocation,
 ) raises:
     """Update the widget of kind `kind` at `widget`, used on its own, in
-    the canvas's colours: the library's half of a widget's public
+    the canvas's colours and font: the library's half of a widget's public
     `update`."""
     comptime for i in range(len(_Widget.Ts)):
         comptime T = _Widget.Ts[i]
         if kind == i:
-            var theme = _Theme.default(canvas.color_scheme())
+            var theme = _Theme.default(
+                canvas.color_scheme(), canvas._style.font
+            )
             comptime if conforms_to(T, _TreeWidget):
                 at[T](widget)._update(
                     app, canvas, theme, free=True, at=location

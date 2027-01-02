@@ -154,7 +154,7 @@ struct NumberField(
         use stops the program.
 
         It is drawn in the canvas's colours,
-        `canvas.color_scheme()`."""
+        `canvas.color_scheme()`, its text in the canvas's font."""
         _update_through_library(self, app, canvas, call_location())
 
     def _update(

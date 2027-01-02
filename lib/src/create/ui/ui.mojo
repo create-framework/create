@@ -15,6 +15,7 @@ from create.geometry import Align, Circle, Rectangle
 from create.input import Action, Key, Mouse
 from create.math import Number, OptionalNumber, Point, Vector
 from create.drawing import Canvas, Drawable, Style, Text
+from create.text import Font
 from create._native import (
     DIFFERENT_VERSION,
     Slot,
@@ -203,6 +204,11 @@ struct UI(Drawable, Movable):
     var _canvas_color_scheme: ColorScheme
     """The canvas's colour scheme at the last `update`, which it draws in
     unless `_color_scheme` is set."""
+    var _font: Optional[Font]
+    """The font set with `set_font`, if any."""
+    var _canvas_font: Optional[Font]
+    """The canvas's font at the last `update`, which it draws its text in
+    unless `_font` is set."""
     var _styles: ArcPointer[_Styles]
     """What `set_style` sets, on the heap: seventeen `Style`s inline made a `UI`
     12 KB, and moving one through a pointer, as `run` moves a program,
@@ -297,6 +303,8 @@ struct UI(Drawable, Movable):
         self._reveal = None
         self._color_scheme = None
         self._canvas_color_scheme = ColorScheme.light()
+        self._font = None
+        self._canvas_font = None
         self._styles = ArcPointer(_Styles())
         self._corner_radius = _CORNER_RADIUS
         self._spacing = _SPACING
@@ -915,6 +923,24 @@ struct UI(Drawable, Movable):
         again."""
         self._color_scheme = scheme
 
+    def font(self) -> Optional[Font]:
+        """The font its widgets' text is drawn in: the one set with
+        `set_font(font)`, or else the canvas's as of its last `update`;
+        `None` for the packaged Noto Sans."""
+        return self._font if self._font else self._canvas_font
+
+    def set_font(mut self, font: Optional[Font]):
+        """Draw its widgets' text in `font`, whatever the canvas's is;
+        `None` follows the canvas's again. A widget's own style, or one set
+        with `set_style`, can still name another.
+
+        ```mojo
+        # In `__init__`, building the `ui` field:
+        ui.set_font(Font.load("fonts/Title.ttf"))
+        ```
+        """
+        self._font = font
+
     def corner_radius(self) -> Float64:
         """How round its controls' corners are: 4 unless set. A panel and
         a popup are rounded twice as much, and a checkbox's box at most
@@ -1221,6 +1247,7 @@ struct UI(Drawable, Movable):
         return _Theme(
             colors=colors,
             styles=self._styles,
+            font=self.font(),
             corner_radius=self._corner_radius,
             spacing=self._spacing,
             control_height=self._control_height,
@@ -1259,6 +1286,7 @@ struct UI(Drawable, Movable):
         if self._claimant == 0:
             self._claimant = app.input._new_claimant()
         self._canvas_color_scheme = canvas.color_scheme()
+        self._canvas_font = canvas._style.font
         var frame = app.time.frame_count()
         self._frame = frame
         self._drawing_request = app.time._drawing_request

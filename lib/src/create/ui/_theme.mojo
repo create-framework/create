@@ -16,7 +16,7 @@ from create._native import layout_of
 from create.color import Color
 from std.math import clamp
 from create.math import Vector
-from create.text import FontWeight
+from create.text import Font, FontWeight
 from create.drawing import StrokeAlign, StrokeCap, StrokeDash, Style
 from create.geometry import Align
 from create.drawing.style import _ResolvedStyle
@@ -316,6 +316,10 @@ struct _Theme(Copyable, Movable):
     """What `ui.set_style` sets, shared rather than copied: the styles are
     large, and a theme is copied for every panel and widget a `UI`
     updates."""
+    var font: Optional[Font]
+    """The font of every widget's text but one whose style names its own:
+    the `UI`'s, or else the canvas's, and `None` for the packaged Noto
+    Sans."""
     var corner_radius: Float64
     var spacing: Float64
     var control_height: Float64
@@ -329,13 +333,17 @@ struct _Theme(Copyable, Movable):
     `on_surface`."""
 
     @staticmethod
-    def default(colors: ColorScheme = ColorScheme.light()) -> Self:
-        """`colors`, the light ones unless given, and the settings.
+    def default(
+        colors: ColorScheme = ColorScheme.light(),
+        font: Optional[Font] = None,
+    ) -> Self:
+        """`colors`, the light ones unless given, `font`, and the settings'
         defaults, outside any panel: what a widget is drawn in on its own.
         """
         return Self(
             colors=colors,
             styles=ArcPointer(_Styles()),
+            font=font,
             corner_radius=_CORNER_RADIUS,
             spacing=_SPACING,
             control_height=_CONTROL_HEIGHT,
@@ -350,6 +358,20 @@ struct _Theme(Copyable, Movable):
         controls' `corner_radius`, so a rounded control inside one sits
         well in its corner."""
         return 2 * self.corner_radius
+
+    def _body_text(self) -> Style:
+        """The text of labels, checkboxes, and text fields, unless
+        styled."""
+        return Style(
+            font=self.font, font_size=16, font_weight=FontWeight.REGULAR
+        )
+
+    def _label_text(self) -> Style:
+        """The text on buttons and tabs, unless styled: as large as the
+        body text beside them, and set apart by its weight."""
+        return Style(
+            font=self.font, font_size=16, font_weight=FontWeight.MEDIUM
+        )
 
     def _step(self, hovered: Bool, pressed: Bool) -> Float64:
         """How far a hovered or pressed widget's lightness steps: 0 when
@@ -372,7 +394,7 @@ struct _Theme(Copyable, Movable):
         """A button `height` tall, styled `call`, in its state."""
         var colors = self.colors
         var look = call.over(self.styles[][_Styles.BUTTON]).over(
-            _BUTTON_FILLED.over(_label_text())
+            _BUTTON_FILLED.over(self._label_text())
         )
         var resolved = _ResolvedStyle()
         resolved.apply(look, self.colors)
@@ -454,7 +476,7 @@ struct _Theme(Copyable, Movable):
         """A label's text styled `call`, aligned by `alignment`, else by its
         style's `text_alignment`, else against its left edge."""
         var look = call.over(self.styles[][_Styles.LABEL]).over(
-            _body_text().with(text_color=self.content)
+            self._body_text().with(text_color=self.content)
         )
         var resolved = _ResolvedStyle()
         resolved.apply(look, self.colors)
@@ -632,7 +654,7 @@ struct _Theme(Copyable, Movable):
         var text = _ResolvedStyle()
         text.apply(
             call_text.over(block[_Styles.SWITCH_TEXT_STYLE]).over(
-                _body_text().with(text_color=self.content)
+                self._body_text().with(text_color=self.content)
             ),
             self.colors,
         )
@@ -703,7 +725,7 @@ struct _Theme(Copyable, Movable):
         var text = _ResolvedStyle()
         text.apply(
             call_text.over(block[_Styles.CHOICE_GROUP_TEXT_STYLE]).over(
-                _body_text().with(text_color=self.content)
+                self._body_text().with(text_color=self.content)
             ),
             self.colors,
         )
@@ -754,7 +776,7 @@ struct _Theme(Copyable, Movable):
                 stroke_enabled=False,
                 corner_radius=self.corner_radius,
                 text_color=colors.on_surface_variant,
-            ).over(_label_text())
+            ).over(self._label_text())
         )
         var tab = _ResolvedStyle()
         tab.apply(tab_look, self.colors)
@@ -829,7 +851,7 @@ struct _Theme(Copyable, Movable):
                 stroke_thickness=1,
                 corner_radius=self.corner_radius,
                 text_color=colors.on_surface,
-            ).over(_body_text())
+            ).over(self._body_text())
         )
         var field = _ResolvedStyle()
         field.apply(field_look, self.colors)
@@ -849,7 +871,7 @@ struct _Theme(Copyable, Movable):
             self.colors,
         )
         var item_look = call_item.over(block[_Styles.DROPDOWN_ITEM]).over(
-            _body_text().with(text_color=colors.on_surface)
+            self._body_text().with(text_color=colors.on_surface)
         )
         var item = _ResolvedStyle()
         item.apply(item_look, self.colors)
@@ -917,6 +939,7 @@ struct _Theme(Copyable, Movable):
                 stroke_enabled=False,
                 corner_radius=self.corner_radius,
                 text_color=colors.surface,
+                font=self.font,
                 font_size=14,
             )
         )
@@ -1040,7 +1063,7 @@ struct _Theme(Copyable, Movable):
         var text = _ResolvedStyle()
         text.apply(
             call_label.over(block[_Styles.CHECKBOX_LABEL_STYLE]).over(
-                _body_text().with(text_color=self.content)
+                self._body_text().with(text_color=self.content)
             ),
             self.colors,
         )
@@ -1081,7 +1104,7 @@ struct _Theme(Copyable, Movable):
         ref block = self.styles[]
         var text_look = call_text.over(
             block[_Styles.TEXT_FIELD_TEXT_STYLE]
-        ).over(_body_text().with(text_color=colors.on_surface))
+        ).over(self._body_text().with(text_color=colors.on_surface))
         var typed = _ResolvedStyle()
         typed.apply(text_look, self.colors)
         var hint = _ResolvedStyle()
@@ -1168,17 +1191,6 @@ struct _Theme(Copyable, Movable):
             stroke_thickness=self.focus_ring.thickness,
             stroke_alignment=StrokeAlign.OUTSIDE,
         )
-
-
-def _body_text() -> Style:
-    """The text of labels, checkboxes, and text fields, unless styled."""
-    return Style(font_size=16, font_weight=FontWeight.REGULAR)
-
-
-def _label_text() -> Style:
-    """The text on buttons and tabs, unless styled: as large as the body
-    text beside them, and set apart by its weight."""
-    return Style(font_size=16, font_weight=FontWeight.MEDIUM)
 
 
 def _text_look(style: _ResolvedStyle, alignment: Align) -> _ResolvedStyle:

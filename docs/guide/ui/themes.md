@@ -113,6 +113,7 @@ and read it by name, such as `ui.set_spacing(12)` and `ui.spacing()`.
 
 | Setting | Default | What it sets |
 |---|---|---|
+| `font` | The canvas's | The font of every widget's text, a `Font` (see [below](#the-font)) |
 | `corner_radius` | 4 | How round the controls' corners are: buttons, fields, dropdowns, the highlight behind a tab, a tooltip. A panel and a dropdown's open list are rounded twice as much, so a control in a panel's corner follows its curve, and a checkbox's box at most 4.5, so it stays a box. `self.ui.set_corner_radius(0)` squares them all |
 | `spacing` | 8 | The gap between the widgets in a column or row. A panel's inside is inset by twice it, and a `Space` leaves twice it empty |
 | `control_height` | 40 | How tall a button, slider, checkbox, or text field is when the `UI` sizes it |
@@ -125,6 +126,21 @@ var ui = UI()
 ui.set_corner_radius(8)  # rounder widgets
 ui.set_spacing(12)  # roomier columns and rows
 ```
+
+### The font
+
+**Widgets draw their text in the canvas's font,** the one `canvas.font` sets, so a game's own font
+set once in `__init__` is in its menus too. **`ui.set_font(font)` gives a `UI` one of its own,** and
+`ui.set_font(None)` follows the canvas's again. A widget's own style can still name another:
+
+```mojo
+# In `__init__`, building the `ui` field: every widget in one font, and a title in another.
+ui.set_font(Font.load("fonts/Body.ttf"))
+_ = ui.add(Label("Settings", style=Style(font=Font.load("fonts/Title.ttf"), font_size=22)))
+```
+
+Only the font follows the canvas: a widget's text keeps the size and weight of its kind unless its
+style sets them.
 
 ## Styling one widget
 
