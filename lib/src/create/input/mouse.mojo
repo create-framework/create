@@ -11,7 +11,7 @@ struct Mouse(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     what anyone guesses (`RIGHT` is 3, not 2). `Mouse(n)` names a
     button past `FORWARD` on a mouse that has one.
 
-    `NONE` is no button, what `Input.mouse_button` reads before any press;
+    `NONE` is no button, what `Input.mouse_button()` reads before any press;
     it is never down.
     """
 

@@ -36,15 +36,15 @@ def test_initial_mouse_not_pressed() raises -> None:
 
 def test_mouse_button_initial() raises -> None:
     var input = Input()
-    assert_equal(input.mouse_button, Mouse.NONE)
+    assert_equal(input.mouse_button(), Mouse.NONE)
 
 
 def test_initial_wheel_and_press_pos_zero() raises -> None:
     var input = Input()
     assert_equal(input.mouse_wheel.x, 0.0)
     assert_equal(input.mouse_wheel.y, 0.0)
-    assert_equal(input.mouse_press_position.x, 0.0)
-    assert_equal(input.mouse_press_position.y, 0.0)
+    assert_equal(input.mouse_press_position().x, 0.0)
+    assert_equal(input.mouse_press_position().y, 0.0)
 
 
 def test_none_is_never_down() raises -> None:
@@ -139,13 +139,29 @@ def test_mouse_is_a_position_and_the_wheel_a_displacement() raises -> None:
     # between two locations, which is a Vector, while the wheel already is
     # one.
     var input = Input()
-    input.mouse_press_position = Point(10.0, 20.0)
+    input._mouse_button_down(Mouse.LEFT, Point(10.0, 20.0))
     input._mouse_move(Point(13.0, 24.0))
-    var drag: Vector = input.mouse_position - input.mouse_press_position
+    var drag: Vector = input.mouse_position - input.mouse_press_position()
     assert_equal(drag, Vector(3.0, 4.0))
-    assert_equal(input.mouse_press_position + drag, input.mouse_position)
+    assert_equal(input.mouse_press_position() + drag, input.mouse_position)
     input.mouse_wheel = Vector(0.0, -1.0)
     assert_equal(input.mouse_wheel.magnitude(), 1.0)
+
+
+def test_another_button_leaves_a_drags_start_alone() raises -> None:
+    var input = Input()
+    input._mouse_button_down(Mouse.LEFT, Point(10, 20))
+    input._mouse_button_down(Mouse.RIGHT, Point(30, 40))
+    assert_equal(input.mouse_press_position(), Point(10, 20))
+    assert_equal(input.mouse_press_position(Mouse.LEFT), Point(10, 20))
+    assert_equal(input.mouse_press_position(Mouse.RIGHT), Point(30, 40))
+    assert_equal(input.mouse_press_position(Mouse.FORWARD), Point(0, 0))
+    assert_equal(input.mouse_press_position(Mouse.NONE), Point(0, 0))
+    assert_equal(input.mouse_button(), Mouse.RIGHT)
+
+    input._mouse_button_up(Mouse.LEFT, Point(50, 60))
+    input._mouse_button_down(Mouse.LEFT, Point(70, 80))
+    assert_equal(input.mouse_press_position(), Point(70, 80))
 
 
 def test_wheel_adds_up_a_frames_scrolls() raises -> None:

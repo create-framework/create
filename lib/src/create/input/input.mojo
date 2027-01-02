@@ -77,9 +77,6 @@ struct Input(Copyable, Movable):
     `GAMEPAD_TRIGGER_PRESS`, so a pull resting near the line stays one
     press."""
 
-    var keyboard_key: Key
-    """The most recent key pressed (`Key.NONE` before any). Kept until the
-    next press; auto-repeat of a held key does not count as one."""
     var typed_text: String
     """The text typed this frame, UTF-8, as characters rather than keys:
     the shift, the keyboard layout, and any input method already applied.
@@ -91,9 +88,6 @@ struct Input(Copyable, Movable):
     It doesn't follow the camera, since the loop reads a frame's events
     before the `Canvas` exists. Convert it with `camera.to_world`, or
     `canvas.to_local` for the frame a shape is drawn in."""
-    var mouse_button: Mouse
-    """The most recent mouse button pressed (`Mouse.NONE` before any).
-    Kept until the next press."""
     var mouse_movement: Vector
     """How far the pointer moved this frame, in screen units, y up: zero on
     a frame it stayed still. It keeps counting where `mouse_position` stops
@@ -102,12 +96,8 @@ struct Input(Copyable, Movable):
     turns by."""
     var mouse_wheel: Vector
     """This frame's scroll, zero on a frame without any."""
-    var mouse_press_position: Point
-    """Where the most recent mouse press happened, in screen space.
-    Captured from the press itself, so a move later in the same frame
-    doesn't overwrite where a click started, and kept until the next press,
-    so a drag is `mouse_position - mouse_press_position` for as long as the
-    button is down."""
+    var _keyboard_key: Key
+    var _mouse_button: Mouse
     var _keyboard: _KeyboardState
     var _mouse: _MouseState
     var _gamepads: _GamepadSlots
@@ -138,13 +128,12 @@ struct Input(Copyable, Movable):
     var _claimants: Int
 
     def __init__(out self):
-        self.keyboard_key = Key.NONE
         self.typed_text = ""
         self.mouse_position = Point(0, 0)
-        self.mouse_button = Mouse.NONE
         self.mouse_movement = Vector(0, 0)
         self.mouse_wheel = Vector(0, 0)
-        self.mouse_press_position = Point(0, 0)
+        self._keyboard_key = Key.NONE
+        self._mouse_button = Mouse.NONE
         self._keyboard = _KeyboardState()
         self._mouse = _MouseState()
         self._gamepads = _GamepadSlots()
@@ -204,7 +193,7 @@ struct Input(Copyable, Movable):
 
     def just_pressed(self, button: Mouse) -> Bool:
         """Whether the mouse's `button` went down this frame: true once per
-        click. `mouse_press_position` is where it happened."""
+        click. `mouse_press_position(button)` is where it happened."""
         return self._mouse.just_pressed(button)
 
     @always_inline
@@ -269,6 +258,38 @@ struct Input(Copyable, Movable):
         With `by_label`, `key` is the key with that label on the user's
         keyboard, rather than the one in its place on a US keyboard."""
         return self._keyboard.just_typed(key, by_label=by_label)
+
+    # Each device's most recent press.
+
+    def keyboard_key(self) -> Key:
+        """The most recent key pressed (`Key.NONE` before any). Kept until
+        the next press; auto-repeat of a held key does not count as one."""
+        return self._keyboard_key
+
+    def mouse_button(self) -> Mouse:
+        """The most recent mouse button pressed (`Mouse.NONE` before any).
+        Kept until the next press."""
+        return self._mouse_button
+
+    def mouse_press_position(self, button: Mouse = Mouse.LEFT) -> Point:
+        """Where the most recent press of the mouse's `button` happened, in
+        screen space: the left button unless another is named, and
+        `Point(0, 0)` before any.
+
+        Taken from the press itself, so a move later in the same frame
+        doesn't change where a click started. Kept until the same button is
+        pressed again, so a drag is
+        `mouse_position - mouse_press_position()` for as long as the button
+        is down, whichever other buttons are pressed meanwhile.
+        """
+        return self._mouse.press_position(button)
+
+    @always_inline
+    def gamepad_button(self, *, player: Int = 0) -> Gamepad:
+        """The most recent button pressed on player `player`'s gamepad
+        (`Gamepad.NONE` before any). Kept until the next press. A
+        negative `player` stops the program."""
+        return self._pad(player, "Input.gamepad_button", call_location()).button
 
     # The devices' event logs.
 
@@ -399,13 +420,6 @@ struct Input(Copyable, Movable):
         return self._pad(
             player, "Input.gamepad_right_trigger", call_location()
         ).right_trigger
-
-    @always_inline
-    def gamepad_button(self, *, player: Int = 0) -> Gamepad:
-        """The most recent button pressed on player `player`'s gamepad
-        (`Gamepad.NONE` before any). Kept until the next press. A
-        negative `player` stops the program."""
-        return self._pad(player, "Input.gamepad_button", call_location()).button
 
     @always_inline
     def rumble(
@@ -813,7 +827,7 @@ struct Input(Copyable, Movable):
         """A key went down, or auto-repeated if it is held already. `keycode`
         is SDL's for it, the label it has on the user's layout, or 0."""
         if key != Key.NONE and not self._keyboard.is_pressed(key):
-            self.keyboard_key = key
+            self._keyboard_key = key
         self._keyboard._key_down(key, keycode, time)
 
     def _key_up(mut self, key: Key, time: Float64 = 0.0):
@@ -836,9 +850,8 @@ struct Input(Copyable, Movable):
     def _mouse_button_down(
         mut self, button: Mouse, position: Point, time: Float64 = 0.0
     ):
-        self.mouse_button = button
+        self._mouse_button = button
         self.mouse_position = position
-        self.mouse_press_position = position
         self._mouse._button_down(button, position, time)
 
     def _mouse_button_up(

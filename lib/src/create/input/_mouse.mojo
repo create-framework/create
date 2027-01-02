@@ -19,6 +19,9 @@ struct _MouseState(Copyable, Movable):
     var _events: List[MouseEvent]
     var _claim: _Claim
     """Which of several readers, such as two `UI`s, has the mouse."""
+    var _press_positions: List[Point]
+    """Where each button's most recent press happened, by `Mouse.value`, as
+    far as the highest button pressed."""
     # Buttons are a handful of small ints (1..5), not the sparse space keys
     # need a set for, so a bitmask is enough.
 
@@ -28,6 +31,13 @@ struct _MouseState(Copyable, Movable):
         self._just_released = 0
         self._events = []
         self._claim = _Claim()
+        self._press_positions = []
+
+    def press_position(self, button: Mouse) -> Point:
+        """Where `button` was last pressed; the origin before it was."""
+        if 0 <= button.value < len(self._press_positions):
+            return self._press_positions[button.value]
+        return Point(0, 0)
 
     def is_pressed(self, button: Mouse) -> Bool:
         """Whether `button` is held right now."""
@@ -80,6 +90,9 @@ struct _MouseState(Copyable, Movable):
     ):
         self._held |= button._bit()
         self._just_pressed |= button._bit()
+        while len(self._press_positions) <= button.value:
+            self._press_positions.append(Point(0, 0))
+        self._press_positions[button.value] = position
         self._events.append(
             MouseEvent(
                 _kind=_MouseEventKind.PRESS,

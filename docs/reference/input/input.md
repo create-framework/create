@@ -42,13 +42,10 @@ Implements `Copyable`, `Deinitable`, `Movable`.
 
 ## Fields
 
-- `keyboard_key: Key`: The most recent key pressed (`Key.NONE` before any). Kept until the next press; auto-repeat of a held key does not count as one.
 - `typed_text: String`: The text typed this frame, UTF-8, as characters rather than keys: the shift, the keyboard layout, and any input method already applied. Empty on most frames, several characters when typing outpaces the frame rate. A windowed run takes typed text while `is_text_input_enabled()`, or while a `TextField` has focus.
 - `mouse_position: Point`: Where the pointer is, in screen space: origin at the centre, y up. It doesn't follow the camera, since the loop reads a frame's events before the `Canvas` exists. Convert it with `camera.to_world`, or `canvas.to_local` for the frame a shape is drawn in.
-- `mouse_button: Mouse`: The most recent mouse button pressed (`Mouse.NONE` before any). Kept until the next press.
 - `mouse_movement: Vector`: How far the pointer moved this frame, in screen units, y up: zero on a frame it stayed still. It keeps counting where `mouse_position` stops (at the screen's edge, and while the pointer is locked with `lock_mouse()`), so it is what a first-person camera or an endless drag turns by.
 - `mouse_wheel: Vector`: This frame's scroll, zero on a frame without any.
-- `mouse_press_position: Point`: Where the most recent mouse press happened, in screen space. Captured from the press itself, so a move later in the same frame doesn't overwrite where a click started, and kept until the next press, so a drag is `mouse_position - mouse_press_position` for as long as the button is down.
 
 ## Constructors
 
@@ -103,7 +100,7 @@ keyboard, rather than the one in its place on a US keyboard.
 def just_pressed(self, button: Mouse) -> Bool
 ```
 
-Whether the mouse's `button` went down this frame: true once per click. `mouse_press_position` is where it happened.
+Whether the mouse's `button` went down this frame: true once per click. `mouse_press_position(button)` is where it happened.
 
 ```mojo
 def just_pressed(self, button: Gamepad, *, player: Int = Int(0)) -> Bool
@@ -156,6 +153,44 @@ Whether `key` went down or auto-repeated this frame: true once per press, then a
 
 With `by_label`, `key` is the key with that label on the user's
 keyboard, rather than the one in its place on a US keyboard.
+
+### `keyboard_key`
+
+```mojo
+def keyboard_key(self) -> Key
+```
+
+The most recent key pressed (`Key.NONE` before any). Kept until the next press; auto-repeat of a held key does not count as one.
+
+### `mouse_button`
+
+```mojo
+def mouse_button(self) -> Mouse
+```
+
+The most recent mouse button pressed (`Mouse.NONE` before any). Kept until the next press.
+
+### `mouse_press_position`
+
+```mojo
+def mouse_press_position(self, button: Mouse = Mouse.LEFT) -> Point
+```
+
+Where the most recent press of the mouse's `button` happened, in screen space: the left button unless another is named, and `Point(0, 0)` before any.
+
+Taken from the press itself, so a move later in the same frame
+doesn't change where a click started. Kept until the same button is
+pressed again, so a drag is
+`mouse_position - mouse_press_position()` for as long as the button
+is down, whichever other buttons are pressed meanwhile.
+
+### `gamepad_button`
+
+```mojo
+def gamepad_button(self, *, player: Int = Int(0)) -> Gamepad
+```
+
+The most recent button pressed on player `player`'s gamepad (`Gamepad.NONE` before any). Kept until the next press. A negative `player` stops the program.
 
 ### `keyboard_events`
 
@@ -268,14 +303,6 @@ def gamepad_right_trigger(self, *, player: Int = Int(0)) -> Float64
 ```
 
 How far the right trigger of player `player`'s gamepad is pulled, from 0 (released) to 1, as `gamepad_left_trigger` reads the left. A negative `player` stops the program.
-
-### `gamepad_button`
-
-```mojo
-def gamepad_button(self, *, player: Int = Int(0)) -> Gamepad
-```
-
-The most recent button pressed on player `player`'s gamepad (`Gamepad.NONE` before any). Kept until the next press. A negative `player` stops the program.
 
 ### `rumble`
 

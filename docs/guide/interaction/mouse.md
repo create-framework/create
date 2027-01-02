@@ -20,15 +20,17 @@ if app.input.is_pressed(Mouse.RIGHT):  # the right button is held
     canvas.camera.position -= app.input.mouse_movement / canvas.camera.zoom()
 ```
 
-`app.input.mouse_button` is the most recently pressed button, or `Mouse.NONE` before any.
+`app.input.mouse_button()` is the most recently pressed button, or `Mouse.NONE` before any.
 
 ## Position and movement
 
 `app.input` holds the mouse's readings:
 
 - `mouse_position`: where the pointer is, as a `Point`.
-- `mouse_press_position`: where the most recent press happened, also a `Point`. It is handy for
-  dragging, where what matters is how far the pointer has moved since the button went down.
+- `mouse_press_position()`: where the left button was last pressed, also a `Point`, or another
+  button, as in `mouse_press_position(Mouse.RIGHT)`. Each button keeps its own, so a drag with the
+  left button is `mouse_position - mouse_press_position()` even if the right one is pressed during
+  it.
 - `mouse_movement`: how far the pointer moved this frame, as a `Vector`, with y increasing upwards
   like everything else.
 - `mouse_wheel`: how far the wheel scrolled this frame, as a `Vector`. Most wheels only scroll up
@@ -94,7 +96,7 @@ def main() raises:
 ```
 
 Two clicks within one frame are two presses, each with its own `position`, while
-`mouse_press_position` holds only the second.
+`mouse_press_position()` holds only the second.
 
 ## What is under the pointer
 

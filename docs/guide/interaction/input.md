@@ -69,7 +69,7 @@ def main() raises:
   true for each of them in that frame. The window can't see a key or button let go while another
   window is in front, so this keeps nothing stuck down. A gamepad that disconnects releases its
   buttons the same way.
-- `app.input.keyboard_key`, `app.input.mouse_button`, and `app.input.gamepad_button()` hold each
+- `app.input.keyboard_key()`, `app.input.mouse_button()`, and `app.input.gamepad_button()` are each
   device's most recent press. Before anything has been pressed, they are `Key.NONE`, `Mouse.NONE`,
   and `Gamepad.NONE`.
 

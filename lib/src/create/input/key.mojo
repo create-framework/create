@@ -21,12 +21,12 @@ struct Key(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     be passed where a key is expected. `Key(scancode)` names any key SDL can
     send, the ones without a constant included.
 
-    `NONE` is no key (SDL's unknown scancode), what `Input.keyboard_key` reads
+    `NONE` is no key (SDL's unknown scancode), what `Input.keyboard_key()` reads
     before any press; it is never down.
 
     `CTRL`, `SHIFT`, `ALT`, and `SUPER` are either side of a modifier: down
     while the left or the right one is. They are queries only, never a key
-    SDL sends, so `Input.keyboard_key` is always the side that was pressed.
+    SDL sends, so `Input.keyboard_key()` is always the side that was pressed.
     """
 
     var value: Int

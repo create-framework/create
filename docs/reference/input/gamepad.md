@@ -15,8 +15,8 @@ the one to confirm with. `BACK`/`START` are the two small centre buttons
 A wrapped button number rather than a bare `Int`, like `Key`, so a stray
 number cannot be passed where a button is expected.
 
-`NONE` is no button, what `Input.gamepad_button` reads before any press (SDL's
-invalid button, since `SOUTH` is 0); it is never down.
+`NONE` is no button, what `Input.gamepad_button()` reads before any press
+(SDL's invalid button, since `SOUTH` is 0); it is never down.
 
 Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 

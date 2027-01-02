@@ -21,7 +21,7 @@ if app.input.just_pressed(Key.SPACE):
     self.jump()
 ```
 
-`app.input.keyboard_key` is the most recently pressed key, or `Key.NONE` before any.
+`app.input.keyboard_key()` is the most recently pressed key, or `Key.NONE` before any.
 
 ## Every key, in order
 
