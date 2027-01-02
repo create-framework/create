@@ -206,6 +206,9 @@ A polygon is any shape with straight edges. It is built from its corners, its **
 order, and its outline runs from each vertex to the next and from the last back to the first. Its
 edges may point inwards, as a star's do, and may even cross each other.
 
+Write the vertices out, as in `Polygon((0, 0), (50, 0), (50, 80))`, or give a list of them, such as
+one a program builds as it runs: `Polygon(points.copy())`.
+
 Two constructors build the common shapes:
 
 - `Polygon.regular(position, radius, sides)` is a regular polygon, with all its sides the same

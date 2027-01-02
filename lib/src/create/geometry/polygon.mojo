@@ -69,10 +69,9 @@ struct Polygon(Copyable, Equatable, Movable, Region, Writable, _Edges):
     def __init__(
         out self, *vertices: Point, corner_radius: OptionalNumber = 0.0
     ):
-        self.vertices = List[Point](capacity=len(vertices))
-        for v in vertices:
-            self.vertices.append(v)
-        self.corner_radius = corner_radius.or_else(0.0)
+        """The polygon through `vertices`, in order, such as `Polygon((0, 0),
+        (50, 0), (50, 80))`."""
+        self = Self([v for v in vertices], corner_radius=corner_radius)
 
     def __init__(
         out self,
@@ -80,6 +79,8 @@ struct Polygon(Copyable, Equatable, Movable, Region, Writable, _Edges):
         *,
         corner_radius: OptionalNumber = 0.0,
     ):
+        """The polygon through a list of `vertices`, in order, such as one
+        built at run time."""
         self.vertices = vertices^
         self.corner_radius = corner_radius.or_else(0.0)
 

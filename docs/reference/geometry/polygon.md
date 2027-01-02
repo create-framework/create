@@ -40,9 +40,16 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `Geometry`, `Movable`, `Region
 ```mojo
 @staticmethod
 def __init__(out self, *vertices: Point, *, corner_radius: OptionalNumber = 0)
+```
+
+The polygon through `vertices`, in order, such as `Polygon((0, 0), (50, 0), (50, 80))`.
+
+```mojo
 @staticmethod
 def __init__(out self, var vertices: List[Point], *, corner_radius: OptionalNumber = 0)
 ```
+
+The polygon through a list of `vertices`, in order, such as one built at run time.
 
 ### `regular`
 

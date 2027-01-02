@@ -2495,8 +2495,16 @@ struct Canvas(Movable, _GeometryTarget):
         self.draw(Bezier(start, control1, control2, end))
 
     def spline(
+        mut self, *points: Point, alpha: Number = 0.5, closed: Bool = False
+    ):
+        """Stroke a smooth curve through every one of `points`, in order:
+        otherwise as the `spline` that takes a list."""
+        self.spline([p for p in points], alpha=alpha, closed=closed)
+
+    def spline(
         mut self,
         var points: List[Point],
+        *,
         alpha: Number = 0.5,
         closed: Bool = False,
     ):
@@ -2515,7 +2523,7 @@ struct Canvas(Movable, _GeometryTarget):
         than two distinct
         points draw nothing.
         """
-        self.draw(Spline(points^, alpha, closed))
+        self.draw(Spline(points^, alpha=alpha, closed=closed))
 
     def arc(
         mut self,

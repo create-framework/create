@@ -377,5 +377,12 @@ def test_write_to() raises -> None:
     )
 
 
+def test_a_spline_takes_its_points_written_out_or_as_a_list() raises -> None:
+    assert_equal(
+        Spline((0.0, 0.0), (10.0, 5.0), (20.0, 0.0), alpha=1.0, closed=True),
+        Spline([(0.0, 0.0), (10.0, 5.0), (20.0, 0.0)], alpha=1.0, closed=True),
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

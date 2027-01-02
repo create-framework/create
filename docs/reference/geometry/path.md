@@ -37,10 +37,17 @@ Implements `Copyable`, `Curve`, `Deinitable`, `Equatable`, `Geometry`, `Movable`
 
 ```mojo
 @staticmethod
-def __init__(out self, start: Point)
+def __init__(out self, start: Point, *points: Point)
 ```
 
-A path begun at `start`, with no pieces yet, for the calls after it to add to.
+A path begun at `start`, with a straight line to each of `points` in turn, such as `Path((0, 0), (50, 0), (50, 80))`. Given `start` alone, it has no pieces yet, for the calls after it to add to.
+
+```mojo
+@staticmethod
+def __init__(out self, points: List[Point])
+```
+
+A path of straight lines through a list of `points`, in order, such as one built at run time. One of no points is a path of one point, the origin, as a `Spline` of none is.
 
 ```mojo
 @staticmethod

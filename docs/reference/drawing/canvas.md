@@ -1268,7 +1268,19 @@ like an image's), and on the GPU uploaded as a texture each frame.
 ### `spline`
 
 ```mojo
-def spline(mut self, var points: List[Point], alpha: Number = 0.5, closed: Bool = False)
+def spline(mut self, *points: Point, *, alpha: Number = 0.5, closed: Bool = False)
+```
+
+Stroke a smooth curve through every one of `points`, in order: otherwise as the `spline` that takes a list.
+
+```mojo
+def spline(
+    mut self,
+    var points: List[Point],
+    *,
+    alpha: Number = 0.5,
+    closed: Bool = False,
+)
 ```
 
 Stroke a smooth curve through every one of `points`, in order, in the stroke colour and thickness: a `Spline`, which is Catmull-Rom.
