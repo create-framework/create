@@ -23,6 +23,7 @@ from ._fillet import (
     rounded_corners,
     rounded_sector_corners,
 )
+from ._apart import _apart
 from ._measure import _measure
 from ._outline import _Outline, _Segment, _arc, _line
 from ._rings import (
@@ -60,7 +61,8 @@ def _holds_circle(region: _Rings, c: Circle) -> Bool:
 struct Shape(Copyable, Equatable, Movable, Region, Writable, _RegionTests):
     """The free-form shape, whose outlines mix straight lines and curves,
     and may have holes: a letter, a keyhole, a ring with a cut-out. `add`,
-    `with`, `merge`, `xor`, `subtract`, `clip`, `cut`, `area`, `bounds`,
+    `with`, `outlines`, `pieces`, `is_empty`, `merge`, `xor`, `subtract`,
+    `clip`, `cut`, `area`, `bounds`,
     `center`, `closest_point`, `contains`, `intersects`, `move_to`,
     `move_by`, `rotate`, `scale`.
 
@@ -179,15 +181,10 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable, _RegionTests):
     def _add_geometry[G: Geometry](mut self, g: G):
         """Add `g`'s outline as new outlines; see `Shape(shape)`."""
         comptime if G == Path:
-            ref path = rebind[Path](g)
-            self._begin_at(path._outline.start)
-            for segment in path._outline.segments:
-                self._add(segment)
+            self._add_outline(rebind[Path](g)._outline)
         elif G == Shape:
             for outline in rebind[Shape](g)._outlines:
-                self._begin_at(outline.start)
-                for segment in outline.segments:
-                    self._add(segment)
+                self._add_outline(outline)
         elif G == Rectangle:
             var r = rebind[Rectangle](g)
             var radius = r._radius()
@@ -346,7 +343,48 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable, _RegionTests):
         for i in range(1, len(points)):
             self._flat.append_point(points[i])
 
+    def _add_outline(mut self, outline: _Outline):
+        """Add a copy of `outline`."""
+        self._begin_at(outline.start)
+        for segment in outline.segments:
+            self._add(segment)
+
     # What it is.
+
+    def is_empty(self) -> Bool:
+        """Whether it has no outlines, as the part of a `cut` with nothing in
+        it, or a `clip` of two shapes that don't overlap, has none."""
+        return len(self._outlines) == 0
+
+    def outlines(self) -> List[Path]:
+        """Its outlines, in the order they were added, each as the `Path` it
+        was built as. The straight edge closing each one from its end back to
+        its start is left out. `Path.to_beziers` gives the lines and curves an
+        outline is made of, and adding every outline to an empty shape with the
+        same `fill_rule` builds this shape again."""
+        var paths = List[Path](capacity=len(self._outlines))
+        for outline in self._outlines:
+            paths.append(Path(outline.start))
+            paths[len(paths) - 1]._outline = outline.copy()
+        return paths^
+
+    def pieces(self) -> List[Shape]:
+        """Its separate pieces, each a shape of its own with the holes in it:
+        the parts that can't be reached from each other without leaving the
+        shape. Pieces that only touch at a corner are separate. What covers no
+        room, such as an outline that runs along a line and back, is left out.
+
+        ```mojo
+        # In `update`, with a `plank: Shape` and a `saw: Path` field: the parts
+        # above the cut, each able to fall on its own.
+        for part in self.plank.cut(self.saw)[0].pieces():
+            canvas.draw(part)
+        ```
+
+        Together they cover what this shape does, by its fill rule, so where
+        its outlines cross or overlap, the pieces' run round the whole. A corner
+        where two edges cross is found as `merge` finds it."""
+        return _apart(self)
 
     def area(self) -> Float64:
         """How much room it encloses, holes taken out, by its fill rule;

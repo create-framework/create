@@ -713,5 +713,95 @@ def test_a_rounded_polygon_with_a_vertex_partway_along_an_edge() raises -> None:
     assert_almost_equal(Shape(extra).area(), Shape(plain).area(), atol=1e-6)
 
 
+def _tile(x: Float64, y: Float64, size: Float64) -> Rectangle:
+    return Rectangle((x, y), size, size)
+
+
+def test_a_shape_with_no_outlines_is_empty() raises -> None:
+    assert_true(Shape().is_empty())
+    assert_true(Shape(_tile(0, 0, 2)).clip(_tile(9, 0, 2)).is_empty())
+    assert_false(Shape(_tile(0, 0, 2)).is_empty())
+    # It covers no room, but it has a point.
+    assert_false(Path((0, 0)).close().is_empty())
+
+
+def test_a_shapes_outlines_are_the_paths_it_was_built_of() raises -> None:
+    var tab = (
+        Path((-50, 0))
+        .line_to((50, 0))
+        .bezier_to((50, 90), (-50, 90), (-50, 40))
+    )
+    var hole = Path((-10, 5), (10, 5), (0, 20))
+    var shape = Shape(tab, fill_rule=FillRule.NONZERO).add(hole)
+    var outlines = shape.outlines()
+    assert_equal(len(outlines), 2)
+    assert_equal(outlines[0], tab)
+    assert_equal(outlines[1], hole)
+    assert_equal(len(Shape().outlines()), 0)
+
+
+def test_a_shapes_outlines_build_it_again() raises -> None:
+    var ring = Shape(Circle((0, 0), 80)).add(
+        Rectangle((0, 0), 40, 40, corner_radius=5)
+    )
+    var again = Shape(fill_rule=ring.fill_rule())
+    for outline in ring.outlines():
+        again = again.add(outline)
+    assert_equal(again, ring)
+
+
+def test_a_shapes_pieces_are_apart_each_with_its_holes() raises -> None:
+    # A frame with an island in its hole, the island with a hole of its own,
+    # and a tile beside them all.
+    var shape = (
+        Shape(_tile(0, 0, 10))
+        .add(_tile(0, 0, 8))
+        .add(_tile(0, 0, 6))
+        .add(_tile(0, 0, 2))
+        .add(_tile(20, 0, 3))
+    )
+    var pieces = shape.pieces()
+    assert_equal(len(pieces), 3)
+    var areas = [piece.area() for piece in pieces]
+    sort(areas)
+    assert_almost_equal(areas[0], 9.0, atol=1e-6)
+    assert_almost_equal(areas[1], 32.0, atol=1e-6)
+    assert_almost_equal(areas[2], 36.0, atol=1e-6)
+    for p in [Point(0, 4.5), Point(0, 2), Point(20, 0)]:
+        var holding = 0
+        for piece in pieces:
+            holding += 1 if piece.contains(p) else 0
+        assert_equal(holding, 1)
+    for piece in pieces:
+        assert_false(piece.contains((0, 0)))
+        assert_false(piece.contains((0, 3.5)))
+
+
+def test_a_shapes_pieces_join_where_it_overlaps_itself() raises -> None:
+    var both = Shape(_tile(0, 0, 4), fill_rule=FillRule.NONZERO).add(
+        _tile(2, 0, 4)
+    )
+    assert_equal(len(both.pieces()), 1)
+    assert_almost_equal(both.pieces()[0].area(), 24.0, atol=1e-6)
+    # Under the even-odd rule their overlap is a gap between two pieces.
+    assert_equal(len(both.with(fill_rule=FillRule.EVEN_ODD).pieces()), 2)
+
+
+def test_shapes_touching_at_a_corner_are_separate_pieces() raises -> None:
+    var shape = Shape(_tile(0, 0, 2)).add(_tile(2, 2, 2))
+    assert_equal(len(shape.pieces()), 2)
+
+
+def test_a_shape_covering_no_room_has_no_pieces() raises -> None:
+    assert_equal(len(Shape().pieces()), 0)
+    assert_equal(len(Path((0, 0), (5, 5)).close().pieces()), 0)
+
+
+def test_a_shapes_pieces_keep_its_curves() raises -> None:
+    var piece = Shape(Circle((0, 0), 50)).pieces()[0].copy()
+    # Eight curves, rather than the many lines its tests follow.
+    assert_equal(len(piece.outlines()[0].to_beziers()), 8)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

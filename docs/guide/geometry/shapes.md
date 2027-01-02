@@ -345,6 +345,16 @@ and an ellipse as four Bézier curves. A curve becomes one outline, closed back 
 straight edge. **`shape.add(shape)`** adds a shape's outline to a shape, so shapes combine into one,
 such as the ring above. Every shape, the `Polygon` included, can be made a shape this way.
 
+### Reading a shape back
+
+- **`shape.outlines()`** is a list of its outlines, each as the `Path` it was built as, without the
+  straight edge that closes it. Draw one to stroke it alone, or follow it with `at_distance`.
+- **`shape.pieces()`** is a list of its separate pieces, each a `Shape` with its own holes: the
+  parts that can't be reached from each other without leaving the shape. Two rings side by side have
+  four outlines, but two pieces.
+- **`shape.is_empty()`** is whether it has no outlines at all, as a [`clip`](#combining-shapes) of
+  two shapes that don't overlap has none.
+
 ### Drawing and testing a shape
 
 - **Drawing.** Its stroke runs along every outline, a hole's included, and a dashed stroke starts
@@ -467,12 +477,18 @@ lines, and the shape keeps its own curves too, as when combining shapes.
 **A curve that crosses the shape more than once** leaves more than two pieces, but still two shapes:
 each piece goes to the side of the curve it is on, as one of the outlines of that side's shape. A
 wave across a rectangle, in and out through the top, leaves two pieces above it, in the left shape,
-and one below.
+and one below. To let each fall on its own, take them apart with `pieces()`:
+
+```mojo
+# In `update`, with a `plank` shape, a `saw: Path`, and a `falling: List[Shape]` field:
+for piece in self.plank.cut(self.saw)[0].pieces():
+    self.falling.append(piece)
+```
 
 **A curve cuts only as far as it reaches.** A swipe that stops inside the shape, or misses it, cuts
 nothing off, so the shape goes whole to the side of the curve its centre is on, and the other shape
-is empty, with no outlines and an area of 0. The same goes for any piece a curve doesn't cut off,
-such as a ring cut through one wall only, which opens but stays one piece.
+is empty: `is_empty()` is true of it, and its area is 0. The same goes for any piece a curve doesn't
+cut off, such as a ring cut through one wall only, which opens but stays one piece.
 
 **Holes stay where they are.** A line through the middle of a ring cuts it into two arches, and one
 that misses the hole leaves it in the piece it is in.

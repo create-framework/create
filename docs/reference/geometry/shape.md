@@ -4,7 +4,7 @@
 struct Shape
 ```
 
-The free-form shape, whose outlines mix straight lines and curves, and may have holes: a letter, a keyhole, a ring with a cut-out. `add`, `with`, `merge`, `xor`, `subtract`, `clip`, `cut`, `area`, `bounds`, `center`, `closest_point`, `contains`, `intersects`, `move_to`, `move_by`, `rotate`, `scale`.
+The free-form shape, whose outlines mix straight lines and curves, and may have holes: a letter, a keyhole, a ring with a cut-out. `add`, `with`, `outlines`, `pieces`, `is_empty`, `merge`, `xor`, `subtract`, `clip`, `cut`, `area`, `bounds`, `center`, `closest_point`, `contains`, `intersects`, `move_to`, `move_by`, `rotate`, `scale`.
 
 An outline is built as a `Path` and closed into a shape, and more
 outlines are added to it, so the calls chain:
@@ -89,6 +89,41 @@ def fill_rule(self) -> FillRule
 ```
 
 What the outlines enclose where they overlap: `FillRule.EVEN_ODD` or `FillRule.NONZERO`. Change it with `with(fill_rule=)`.
+
+### `is_empty`
+
+```mojo
+def is_empty(self) -> Bool
+```
+
+Whether it has no outlines, as the part of a `cut` with nothing in it, or a `clip` of two shapes that don't overlap, has none.
+
+### `outlines`
+
+```mojo
+def outlines(self) -> List[Path]
+```
+
+Its outlines, in the order they were added, each as the `Path` it was built as. The straight edge closing each one from its end back to its start is left out. `Path.to_beziers` gives the lines and curves an outline is made of, and adding every outline to an empty shape with the same `fill_rule` builds this shape again.
+
+### `pieces`
+
+```mojo
+def pieces(self) -> List[Self]
+```
+
+Its separate pieces, each a shape of its own with the holes in it: the parts that can't be reached from each other without leaving the shape. Pieces that only touch at a corner are separate. What covers no room, such as an outline that runs along a line and back, is left out.
+
+```mojo
+# In `update`, with a `plank: Shape` and a `saw: Path` field: the parts
+# above the cut, each able to fall on its own.
+for part in self.plank.cut(self.saw)[0].pieces():
+    canvas.draw(part)
+```
+
+Together they cover what this shape does, by its fill rule, so where
+its outlines cross or overlap, the pieces' run round the whole. A corner
+where two edges cross is found as `merge` finds it.
 
 ### `area`
 
