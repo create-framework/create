@@ -17,7 +17,7 @@ and every test agrees with that `Circle`'s.
 the query point itself when it is inside. A zero `width` or `height`
 collapses the ellipse to the segment (or point) along its other side,
 turned with it, and every test treats it as that segment, exactly.
-`width`/`height` are assumed non-negative.
+A `width` or `height` below 0 counts as 0.
 
 An ellipse is a circle stretched along its axes and turned, so a test
 against a shape that undoing the turn and the stretch keeps a shape of

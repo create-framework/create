@@ -260,11 +260,11 @@ struct Polygon(Copyable, Equatable, Movable, Region, Writable, _Edges):
         boundary included. Rounded corners count, on both."""
         if self._is_rounded():
             return self._outline().contains(c)
-        var outline = Arc(c.position, c.radius, 0.0, TAU)
+        var outline = Arc(c.position, c._radius(), 0.0, TAU)
         if not self._contains_arc(outline):
             return False
         for p in self._rim([], [outline]):
-            if p.distance_squared(c.position) < c.radius * c.radius:
+            if p.distance_squared(c.position) < c._radius() * c._radius():
                 return False
         return True
 
@@ -334,7 +334,7 @@ struct Polygon(Copyable, Equatable, Movable, Region, Writable, _Edges):
         boundary included. Rounded corners count, on both."""
         if self._is_rounded():
             return self._outline().contains(c)
-        if c.radius <= 0.0:
+        if c._radius() <= 0.0:
             return self.contains(c._spine())
         var sides = c._sides()
         var caps = c._caps()

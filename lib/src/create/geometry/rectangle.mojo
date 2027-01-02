@@ -9,6 +9,7 @@ from .geometry import Geometry
 from .region import Region
 from ._collider import _Collider, _Core, _contains
 from ._shared import (
+    _clamped,
     _rounded_closest,
     _rounded_outline,
 )
@@ -53,7 +54,8 @@ struct Rectangle(
     exactly on an edge is contained, and `closest_point` returns it
     unchanged. A zero `width`/`height` collapses the rectangle to a segment or a
     point; `contains`/`intersects` remain exact for it rather than reporting
-    a false containment or overlap. `width`/`height` are assumed non-negative.
+    a false containment or overlap. A `width` or `height` below 0
+    counts as 0.
 
     `corner_radius` rounds all four corners, as `canvas.rectangle` draws
     them, and every test here sees the rounded shape: a point in a sharp
@@ -102,7 +104,7 @@ struct Rectangle(
         self.rotation = rotation.or_else(0.0)
         self.position = position
         if anchor != Align.CENTER:
-            var to_center = anchor._to_center(self.width, self.height)
+            var to_center = anchor._to_center(self._width(), self._height())
             if self.rotation != 0.0:
                 to_center = to_center.rotate(self.rotation)
             self.position = position + to_center
@@ -154,7 +156,7 @@ struct Rectangle(
         """How much room it covers: its width times its height, less what
         its rounded corners cut off."""
         var r = self._radius()
-        return self.width * self.height - (4.0 - PI) * r * r
+        return self._width() * self._height() - (4.0 - PI) * r * r
 
     def bounds(self) -> Rectangle:
         """The tightest axis-aligned rectangle around this one: upright,
@@ -171,8 +173,8 @@ struct Rectangle(
             return _rounded_closest(self._inner().closest_point(p), p, r)
         if self.rotation != 0.0:
             var q = self._to_local(p)
-            var half_w = self.width / 2.0
-            var half_h = self.height / 2.0
+            var half_w = self._width() / 2.0
+            var half_h = self._height() / 2.0
             if abs(q.x) <= half_w and abs(q.y) <= half_h:
                 return p
             return self._from_local(
@@ -214,7 +216,8 @@ struct Rectangle(
         if self.rotation != 0.0:
             var q = self._to_local(p)
             return (
-                abs(q.x) <= self.width / 2.0 and abs(q.y) <= self.height / 2.0
+                abs(q.x) <= self._width() / 2.0
+                and abs(q.y) <= self._height() / 2.0
             )
         return (
             self.left() <= p.x <= self.right()
@@ -343,8 +346,8 @@ struct Rectangle(
         ```
         """
         var inset = self.copy()
-        inset.width = max(self.width - 2.0 * Float64(amount), 0.0)
-        inset.height = max(self.height - 2.0 * Float64(amount), 0.0)
+        inset.width = max(self._width() - 2.0 * Float64(amount), 0.0)
+        inset.height = max(self._height() - 2.0 * Float64(amount), 0.0)
         return inset^
 
     def rows(self, count: Int, *, gap: Number = 0.0) -> List[Rectangle]:
@@ -367,12 +370,12 @@ struct Rectangle(
         left after the gaps in proportion to their weights, so `weights=[1, 3]`
         gives the top row a quarter of it and the bottom one three quarters.
         """
-        var heights = _shares(self.height, weights, Float64(gap))
+        var heights = _shares(self._height(), weights, Float64(gap))
         var pieces = List[Rectangle](capacity=len(heights))
-        var top = self.height / 2.0
+        var top = self._height() / 2.0
         for height in heights:
             var centre = Vector(0.0, top - height / 2.0)
-            pieces.append(self._piece(centre, self.width, height))
+            pieces.append(self._piece(centre, self._width(), height))
             top -= height + Float64(gap)
         return pieces^
 
@@ -397,12 +400,12 @@ struct Rectangle(
         `weights=[1, 3]` gives the left column a quarter of it and the right one
         three quarters.
         """
-        var widths = _shares(self.width, weights, Float64(gap))
+        var widths = _shares(self._width(), weights, Float64(gap))
         var pieces = List[Rectangle](capacity=len(widths))
-        var left = -self.width / 2.0
+        var left = -self._width() / 2.0
         for width in widths:
             var centre = Vector(left + width / 2.0, 0.0)
-            pieces.append(self._piece(centre, width, self.height))
+            pieces.append(self._piece(centre, width, self._height()))
             left += width + Float64(gap)
         return pieces^
 
@@ -418,6 +421,14 @@ struct Rectangle(
             rotation=self.rotation,
         )
 
+    def _width(self) -> Float64:
+        """The width as drawn: below 0, it is 0."""
+        return _clamped(self.width)
+
+    def _height(self) -> Float64:
+        """The height as drawn: below 0, it is 0."""
+        return _clamped(self.height)
+
     comptime _corner_count = 4
 
     def _core(self) -> _Core[Self._corner_count]:
@@ -429,7 +440,9 @@ struct Rectangle(
 
     def _radius(self) -> Float64:
         """The corner radius as drawn: clamped to half the shorter side."""
-        return rect_corner_radius(self.corner_radius, self.width, self.height)
+        return rect_corner_radius(
+            self.corner_radius, self._width(), self._height()
+        )
 
     def _is_plain(self) -> Bool:
         """Whether the rectangle is sharp and upright: its own bounds."""
@@ -441,8 +454,8 @@ struct Rectangle(
         var r = self._radius()
         return Rectangle(
             self.position,
-            self.width - 2.0 * r,
-            self.height - 2.0 * r,
+            self._width() - 2.0 * r,
+            self._height() - 2.0 * r,
             rotation=self.rotation,
         )
 
@@ -461,12 +474,12 @@ struct Rectangle(
         """Half the width and height of the bounding box: the inner
         rectangle's, turned, grown by the corner radius."""
         if self.rotation == 0.0:
-            return (self.width / 2.0, self.height / 2.0)
+            return (self._width() / 2.0, self._height() / 2.0)
         var r = self._radius()
         var c = abs(cos(self.rotation))
         var s = abs(sin(self.rotation))
-        var half_w = self.width / 2.0 - r
-        var half_h = self.height / 2.0 - r
+        var half_w = self._width() / 2.0 - r
+        var half_h = self._height() / 2.0 - r
         return (half_w * c + half_h * s + r, half_w * s + half_h * c + r)
 
     def _to_local(self, p: Point) -> Vector:
@@ -481,9 +494,9 @@ struct Rectangle(
         """The corners, counter-clockwise from the upright rectangle's
         bottom left."""
         if self.rotation != 0.0:
-            var u = Vector.from_angle(self.rotation, self.width / 2.0)
+            var u = Vector.from_angle(self.rotation, self._width() / 2.0)
             var v = Vector.from_angle(
-                self.rotation + PI / 2.0, self.height / 2.0
+                self.rotation + PI / 2.0, self._height() / 2.0
             )
             return [
                 self.position - u - v,
@@ -503,7 +516,10 @@ struct Rectangle(
         boundary."""
         if self.rotation != 0.0:
             var q = self._to_local(p)
-            return abs(q.x) < self.width / 2.0 and abs(q.y) < self.height / 2.0
+            return (
+                abs(q.x) < self._width() / 2.0
+                and abs(q.y) < self._height() / 2.0
+            )
         return (
             self.left() < p.x < self.right()
             and self.bottom() < p.y < self.top()

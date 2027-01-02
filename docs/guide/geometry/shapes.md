@@ -28,9 +28,10 @@ leave the one they were called on as it was. So to move a rectangle, write `rect
 rect.move_by(delta)`, and to turn or scale one, see [Moving, turning, and
 scaling](#moving-turning-and-scaling).
 
-When drawing or clipping a shape, a width, height, radius, or corner radius below 0 counts as 0. For
-example, a rectangle whose width drops below 0 has no area, and a negative corner radius leaves its
-corners sharp.
+A width, height, radius, or corner radius below 0 counts as 0, whether a shape is drawn, clipped to,
+or tested against another. For example, a rectangle whose width drops below 0 has no area, and a
+negative corner radius leaves its corners sharp. A circle whose radius drops below 0 is only the
+point at its centre, so it still touches a shape that covers that point, but nothing beside it.
 
 ## Moving, turning, and scaling
 

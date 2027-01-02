@@ -21,7 +21,7 @@ rounded rectangles and triangles included. A shape inside it only needs
 its corners (or its ends' discs) inside, since a capsule is convex.
 Holding a `Sector`'s arc or an `Ellipse`, it follows them as a curve is
 followed, within 1e-4 of their size, and a rounded polygon or sector is
-tested as its outline, as everywhere. `radius` is assumed non-negative.
+tested as its outline, as everywhere. A `radius` below 0 counts as 0.
 
 Implements `Copyable`, `Deinitable`, `Equatable`, `Geometry`, `ImplicitlyCopyable`, `Movable`, `Region`, `Writable`.
 

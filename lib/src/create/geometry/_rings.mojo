@@ -463,7 +463,7 @@ def _rim[
         for l in lines:
             _cut_at_line(e, l, cuts)
         for a in arcs:
-            _cut_at_circle(e, a.position, a.radius, cuts)
+            _cut_at_circle(e, a.position, a._radius(), cuts)
         for middle in _segment_middles(e, cuts^):
             if not _wound_beside(region, i, middle) and not _runs_along(
                 e, middle, lines
@@ -722,7 +722,7 @@ def _contains_arc[E: _Edges](region: E, a: Arc) -> Bool:
         return False
     var crossings = List[Point]()
     for i in range(region._edge_count()):
-        _circle_crossings(region._edge(i), a.position, a.radius, crossings)
+        _circle_crossings(region._edge(i), a.position, a._radius(), crossings)
     for middle in _arc_middles(a, crossings):
         if not _contains_point(region, middle):
             return False

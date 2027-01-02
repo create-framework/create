@@ -3,7 +3,7 @@ from create.math import PI, TAU, Number, OptionalNumber, Point, Vector
 from .bezier import _curve_segments
 from .curve import Curve
 from .region import Region
-from ._shared import _swapped
+from ._shared import _clamped, _swapped
 from .capsule import Capsule
 from .circle import Circle
 from .line import Line
@@ -114,7 +114,7 @@ struct Ellipse(
     the query point itself when it is inside. A zero `width` or `height`
     collapses the ellipse to the segment (or point) along its other side,
     turned with it, and every test treats it as that segment, exactly.
-    `width`/`height` are assumed non-negative.
+    A `width` or `height` below 0 counts as 0.
 
     An ellipse is a circle stretched along its axes and turned, so a test
     against a shape that undoing the turn and the stretch keeps a shape of
@@ -177,17 +177,17 @@ struct Ellipse(
     def area(self) -> Float64:
         """How much room it covers: π times half its width times half its
         height."""
-        return PI * self.width * self.height / 4.0
+        return PI * self._width() * self._height() / 4.0
 
     def bounds(self) -> Rectangle:
         """The tightest axis-aligned rectangle around the ellipse, turned or
         not."""
         if self.rotation == 0.0:
-            return Rectangle(self.position, self.width, self.height)
+            return Rectangle(self.position, self._width(), self._height())
         var c = cos(self.rotation)
         var s = sin(self.rotation)
-        var a = max(self.width, 0.0) / 2.0
-        var b = max(self.height, 0.0) / 2.0
+        var a = self._width() / 2.0
+        var b = self._height() / 2.0
         return Rectangle(
             self.position,
             2.0 * sqrt(a * a * c * c + b * b * s * s),
@@ -233,7 +233,7 @@ struct Ellipse(
         if not self.contains(c.position):
             return False
         var edge = self._closest_on_boundary(c.position)
-        return edge.distance_squared(c.position) >= c.radius * c.radius
+        return edge.distance_squared(c.position) >= c._radius() * c._radius()
 
     def contains(self, t: Triangle) -> Bool:
         """Whether the whole of the other shape, or the line, lies inside, its
@@ -351,15 +351,23 @@ struct Ellipse(
         moved.height = self.height * f
         return moved^
 
+    def _width(self) -> Float64:
+        """The width as drawn: below 0, it is 0."""
+        return _clamped(self.width)
+
+    def _height(self) -> Float64:
+        """The height as drawn: below 0, it is 0."""
+        return _clamped(self.height)
+
     def _is_flat(self) -> Bool:
         """Whether the ellipse has collapsed to a segment or a point."""
-        return self.width <= 0.0 or self.height <= 0.0
+        return self._width() <= 0.0 or self._height() <= 0.0
 
     def _closest_on_boundary(self, p: Point) -> Point:
         """The point of the curve nearest `p`, from inside or out. Not
         flat."""
         var near = _closest_on_ellipse(
-            self.width / 2.0, self.height / 2.0, Point(self._unturn(p))
+            self._width() / 2.0, self._height() / 2.0, Point(self._unturn(p))
         )
         return self.position + self._turn(Vector(near))
 
@@ -369,8 +377,8 @@ struct Ellipse(
         width: the outline polygon's vertices. A multiple of four lands one
         on each end of both axes, so upright their bounds are the
         ellipse's."""
-        var a = self.width / 2.0
-        var b = self.height / 2.0
+        var a = self._width() / 2.0
+        var b = self._height() / 2.0
         var points = List[Point](capacity=segments)
         for i in range(segments):
             var t = TAU * Float64(i) / Float64(segments)
@@ -405,10 +413,10 @@ struct Ellipse(
         every shape and curve can be tested against. Only for a flat
         ellipse."""
         var half: Vector
-        if self.width >= self.height:
-            half = self._turn(Vector(max(self.width, 0.0) / 2.0, 0.0))
+        if self._width() >= self._height():
+            half = self._turn(Vector(self._width() / 2.0, 0.0))
         else:
-            half = self._turn(Vector(0.0, max(self.height, 0.0) / 2.0))
+            half = self._turn(Vector(0.0, self._height() / 2.0))
         return Capsule(self.position - half, self.position + half, 0.0)
 
     # The map taking this ellipse onto the unit circle about the origin: a
@@ -417,7 +425,7 @@ struct Ellipse(
     # an ellipse. Only for an ellipse that is not flat, and a sharp shape.
     def _to_unit(self, p: Point) -> Point:
         var v = self._unturn(p)
-        return Point(v.x * 2.0 / self.width, v.y * 2.0 / self.height)
+        return Point(v.x * 2.0 / self._width(), v.y * 2.0 / self._height())
 
     def _to_unit(self, l: Line) -> Line:
         return Line(self._to_unit(l.start), self._to_unit(l.end))
@@ -427,8 +435,8 @@ struct Ellipse(
         turn leaves it upright, so it stays a rectangle."""
         return Rectangle(
             self._to_unit(r.position),
-            r.width * 2.0 / self.width,
-            r.height * 2.0 / self.height,
+            r._width() * 2.0 / self._width(),
+            r._height() * 2.0 / self._height(),
         )
 
     def _to_unit(self, r: Rectangle) -> Polygon:
@@ -460,17 +468,17 @@ struct Ellipse(
         angle, found here in closed form. Turned alike, they stay upright
         relative to each other, and the map is the plain scale."""
         var centre = self._to_unit(e.position)
-        var sx = 2.0 / self.width
-        var sy = 2.0 / self.height
+        var sx = 2.0 / self._width()
+        var sy = 2.0 / self._height()
         var turn = e.rotation - self.rotation
         if turn == 0.0:
-            return Ellipse(centre, e.width * sx, e.height * sy)
+            return Ellipse(centre, e._width() * sx, e._height() * sy)
         var c = cos(turn)
         var s = sin(turn)
-        var m00 = sx * c * e.width / 2.0
-        var m01 = -sx * s * e.height / 2.0
-        var m10 = sy * s * e.width / 2.0
-        var m11 = sy * c * e.height / 2.0
+        var m00 = sx * c * e._width() / 2.0
+        var m01 = -sx * s * e._height() / 2.0
+        var m10 = sy * s * e._width() / 2.0
+        var m11 = sy * c * e._height() / 2.0
         var mean = (m00 + m11) / 2.0
         var skew = (m00 - m11) / 2.0
         var shear = (m10 + m01) / 2.0

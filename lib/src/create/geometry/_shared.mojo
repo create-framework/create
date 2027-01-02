@@ -31,6 +31,12 @@ rounded shape's outline polygon. The chords sit inside the arc by at most
 `r * (1 - cos(step / 2))`, about 0.1% of the corner radius."""
 
 
+def _clamped(size: Float64) -> Float64:
+    """A radius, width, or height as every shape and curve reads its own: one
+    below 0 counts as 0, as it does drawn. NaN stays NaN."""
+    return 0.0 if size < 0.0 else size
+
+
 def _closest_on_segment(p: Point, a: Point, b: Point) -> Point:
     var ab = b - a
     var len_sq = ab.dot(ab)
@@ -214,7 +220,7 @@ def _arc_middles(a: Arc, crossings: List[Point]) -> List[Point]:
     var middles = List[Point]()
     for i in range(len(cuts) - 1):
         var middle = s[0] + (cuts[i] + cuts[i + 1]) / 2.0
-        middles.append(a.position + Vector.from_angle(middle, a.radius))
+        middles.append(a.position + Vector.from_angle(middle, a._radius()))
     return middles^
 
 

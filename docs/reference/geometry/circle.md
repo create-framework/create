@@ -15,7 +15,7 @@ own coordinates.
 inside or exactly at the centre, rather than an arbitrary point on the
 circumference. A zero `radius` collapses the circle to a point; `contains`
 then holds only for that exact point, and `intersects` remains exact
-rather than always-false. `radius` is assumed non-negative.
+rather than always-false. A `radius` below 0 counts as 0, as it draws.
 
 Implements `Copyable`, `Deinitable`, `Equatable`, `Geometry`, `ImplicitlyCopyable`, `Movable`, `Region`, `Writable`.
 

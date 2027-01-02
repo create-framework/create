@@ -81,12 +81,6 @@ struct Path(Copyable, Curve, Equatable, Movable, Writable, _CurveTests):
             var l = rebind[Line](curve)
             self = Self(l.start)
             self._line_to(l.end)
-        elif C == Arc:
-            # A negative radius draws nothing, as a radius of 0 does, so it
-            # makes the same path: the arc's centre.
-            var arc = rebind[Arc](curve)
-            arc.radius = max(arc.radius, 0.0)
-            self = Path._from_beziers(arc.to_beziers(), arc.at(0.0))
         else:
             self = Path._from_beziers(curve.to_beziers(), curve.at(0.0))
 

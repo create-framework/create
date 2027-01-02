@@ -15,8 +15,8 @@ centroid. `contains` treats the boundary as inside, within the slack
 `Arc.intersects` allows, so points found on the sector's own arc count;
 `closest_point` returns the query point itself when it is inside. A sweep wider than a
 half turn is not convex. A zero `radius` collapses the sector to its tip,
-and a zero sweep to the one radius at `start_angle`. `radius` is assumed
-non-negative.
+and a zero sweep to the one radius at `start_angle`. A `radius` below 0
+counts as 0.
 
 `corner_radius` rounds the tip and both ends of the arc, as
 `canvas.sector` draws them, and every test here sees the rounded shape.

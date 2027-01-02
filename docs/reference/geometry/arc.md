@@ -17,7 +17,7 @@ Like `Line` and `Bezier`, an arc is a curve with no interior: there is
 no `area` or `contains` for it. `position` is the circle's
 centre, which the arc passes through only when `radius` is zero, and
 `move_to` moves that centre. A zero `radius` or sweep collapses the arc to a
-point.
+point, and a `radius` below 0 counts as 0.
 
 Implements `Copyable`, `Curve`, `Deinitable`, `Equatable`, `Geometry`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 

@@ -10,6 +10,7 @@ from ._shared import (
     _RADIUS_EPSILON,
     _arc_middles,
     _circle_crossings,
+    _clamped,
     _closest_on_segment,
     _cut_at_circle,
     _cut_at_line,
@@ -46,8 +47,8 @@ struct Sector(
     `Arc.intersects` allows, so points found on the sector's own arc count;
     `closest_point` returns the query point itself when it is inside. A sweep wider than a
     half turn is not convex. A zero `radius` collapses the sector to its tip,
-    and a zero sweep to the one radius at `start_angle`. `radius` is assumed
-    non-negative.
+    and a zero sweep to the one radius at `start_angle`. A `radius` below 0
+    counts as 0.
 
     `corner_radius` rounds the tip and both ends of the arc, as
     `canvas.sector` draws them, and every test here sees the rounded shape.
@@ -120,12 +121,12 @@ struct Sector(
         """How much room it covers, its rounded corners taken into account."""
         if self._is_rounded():
             return self._outline().area()
-        return 0.5 * self.radius * self.radius * abs(self.arc()._sweep())
+        return 0.5 * self._radius() * self._radius() * abs(self.arc()._sweep())
 
     def arc(self) -> Arc:
         """The curved edge of the sector, running the same way round."""
         return Arc(
-            self.position, self.radius, self.start_angle, self.sweep_angle
+            self.position, self._radius(), self.start_angle, self.sweep_angle
         )
 
     def bounds(self) -> Rectangle:
@@ -166,7 +167,7 @@ struct Sector(
         # boundaries get an arc's slack: the sector holds its own edge.
         if self._is_rounded():
             return self._outline().contains(p)
-        var reach = self.radius * (1.0 + _RADIUS_EPSILON)
+        var reach = self._radius() * (1.0 + _RADIUS_EPSILON)
         if p.distance_squared(self.position) > reach * reach:
             return False
         return self.arc()._spans(p)
@@ -199,7 +200,7 @@ struct Sector(
         boundary included. Rounded corners count, on both."""
         if self._is_rounded():
             return self._outline().contains(c)
-        return self._contains_arc(Arc(c.position, c.radius, 0.0, TAU))
+        return self._contains_arc(Arc(c.position, c._radius(), 0.0, TAU))
 
     def contains(self, other: Sector) -> Bool:
         """Whether the whole of the other shape, or the line, lies inside, its
@@ -230,7 +231,7 @@ struct Sector(
         var cuts = List[Float64]()
         for radius in self._radii():
             _cut_at_line(l, radius, cuts)
-        _cut_at_circle(l, self.position, self.radius, cuts)
+        _cut_at_circle(l, self.position, self._radius(), cuts)
         for middle in _segment_middles(l, cuts^):
             if not self.contains(middle):
                 return False
@@ -251,18 +252,20 @@ struct Sector(
             return False
         var crossings = List[Point]()
         for radius in self._radii():
-            _circle_crossings(radius, a.position, a.radius, crossings)
+            _circle_crossings(radius, a.position, a._radius(), crossings)
         var between = self.position - a.position
         var d = between.magnitude()
         if (
             d > 0.0
-            and d <= a.radius + self.radius
-            and d >= abs(a.radius - self.radius)
+            and d <= a._radius() + self._radius()
+            and d >= abs(a._radius() - self._radius())
         ):
             var along = (
-                d * d + a.radius * a.radius - self.radius * self.radius
+                d * d
+                + a._radius() * a._radius()
+                - self._radius() * self._radius()
             ) / (2.0 * d)
-            var h = sqrt(max(0.0, a.radius * a.radius - along * along))
+            var h = sqrt(max(0.0, a._radius() * a._radius() - along * along))
             var u = between * (1.0 / d)
             var mid = a.position + u * along
             var side = Vector(-u.y, u.x) * h
@@ -298,11 +301,15 @@ struct Sector(
                 return False
         return True
 
+    def _radius(self) -> Float64:
+        """The radius as drawn: below 0, it is 0."""
+        return _clamped(self.radius)
+
     def _is_rounded(self) -> Bool:
         if self.corner_radius <= 0.0:
             return False
         var radii = sector_corner_radii(
-            self.radius, self.sweep_angle, self.corner_radius
+            self._radius(), self.sweep_angle, self.corner_radius
         )
         return radii[0] > 0.0 or radii[1] > 0.0
 
@@ -311,7 +318,7 @@ struct Sector(
         return Polygon(
             rounded_sector_vertices(
                 self.position,
-                self.radius,
+                self._radius(),
                 self.start_angle,
                 self.sweep_angle,
                 self.corner_radius,
@@ -362,7 +369,7 @@ struct Sector(
         # straight edges and two half circles.
         if self._is_rounded():
             return self._outline().contains(c)
-        if c.radius <= 0.0:
+        if c._radius() <= 0.0:
             return self.contains(c._spine())
         for side in c._sides():
             if not self.contains(side):
@@ -408,7 +415,7 @@ struct Sector(
     def _holds_strictly(self, p: Point) -> Bool:
         """Whether everything close round `p` is inside: inside, and off the
         boundary, which gets its usual slack, taken inward."""
-        var reach = self.radius * (1.0 - _RADIUS_EPSILON)
+        var reach = self._radius() * (1.0 - _RADIUS_EPSILON)
         if p.distance_squared(self.position) >= reach * reach:
             return False
         var sweep = _normalized_sweep(self.start_angle, self.sweep_angle)

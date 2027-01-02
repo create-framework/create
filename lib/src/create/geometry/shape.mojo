@@ -48,11 +48,11 @@ def _write_path[W: Writer](mut writer: W, outline: _Outline):
 def _holds_circle(region: _Rings, c: Circle) -> Bool:
     """Whether `region` holds the whole of `c`: its circle inside, and no
     rim piece strictly inside it."""
-    var outline = Arc(c.position, c.radius, 0.0, TAU)
+    var outline = Arc(c.position, c._radius(), 0.0, TAU)
     if not _contains_arc(region, outline):
         return False
     for p in _rim(region, [], [outline]):
-        if p.distance_squared(c.position) < c.radius * c.radius:
+        if p.distance_squared(c.position) < c._radius() * c._radius():
             return False
     return True
 
@@ -218,7 +218,7 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
             self._add_turns(
                 rounded_sector_corners(
                     s.position,
-                    max(s.radius, 0.0),
+                    s._radius(),
                     s.start_angle,
                     s.sweep_angle,
                     s.corner_radius,
@@ -226,7 +226,7 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
             )
         elif G == Circle:
             var c = rebind[Circle](g)
-            var r = max(c.radius, 0.0)
+            var r = c._radius()
             self._begin_at(c.position + Vector(r, 0.0))
             self._arc_to(c.position, TAU)
         elif G == Ellipse:
@@ -234,8 +234,8 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
             var t = Transform(
                 translation=Vector(e.position),
                 rotation=e.rotation,
-                scale_x=max(e.width, 0.0) / 2.0,
-                scale_y=max(e.height, 0.0) / 2.0,
+                scale_x=e._width() / 2.0,
+                scale_y=e._height() / 2.0,
             )
             var curves = List[Bezier]()
             for c in Arc(Point(0.0, 0.0), 1.0, 0.0, TAU).to_beziers():
@@ -250,7 +250,7 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
             self._add_curves(curves)
         elif G == Capsule:
             var c = rebind[Capsule](g)
-            if c.radius <= 0.0:
+            if c._radius() <= 0.0:
                 self._begin_at(c.start)
                 self._line_to(c.end)
             else:
@@ -269,9 +269,7 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
         elif G == Bezier:
             self._add_curves([rebind[Bezier](g)])
         elif G == Arc:
-            # A negative radius draws nothing, as a radius of 0 does.
             var a = rebind[Arc](g)
-            a.radius = max(a.radius, 0.0)
             var curves = a.to_beziers()
             if len(curves) == 0:
                 self._begin_at(a.at(0.0))
@@ -490,7 +488,7 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
         """Whether the whole of the other shape, or the line, lies inside,
         its boundary included, within the flattening of the shape's curves.
         Rounded corners count."""
-        if c.radius <= 0.0:
+        if c._radius() <= 0.0:
             return self.contains(c._spine())
         var sides = c._sides()
         var caps = c._caps()

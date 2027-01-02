@@ -5,7 +5,7 @@ from .curve import Curve
 from .geometry import Geometry
 from .region import Region
 from ._collider import _Collider, _Core, _contains
-from ._shared import _RADIUS_EPSILON
+from ._shared import _RADIUS_EPSILON, _clamped
 from .capsule import Capsule
 from .ellipse import Ellipse
 from .line import Line
@@ -37,7 +37,7 @@ struct Circle(
     inside or exactly at the centre, rather than an arbitrary point on the
     circumference. A zero `radius` collapses the circle to a point; `contains`
     then holds only for that exact point, and `intersects` remains exact
-    rather than always-false. `radius` is assumed non-negative.
+    rather than always-false. A `radius` below 0 counts as 0, as it draws.
     """
 
     var position: Point
@@ -64,11 +64,11 @@ struct Circle(
 
     def area(self) -> Float64:
         """How much room it covers: π times its radius squared."""
-        return PI * self.radius * self.radius
+        return PI * self._radius() * self._radius()
 
     def diameter(self) -> Float64:
         """How wide it is across: twice its radius."""
-        return self.radius * 2.0
+        return self._radius() * 2.0
 
     def bounds(self) -> Rectangle:
         """The tightest axis-aligned rectangle around the circle."""
@@ -81,14 +81,16 @@ struct Circle(
         var distance_squared = d.magnitude_squared()
         if (
             distance_squared == 0.0
-            or distance_squared <= self.radius * self.radius
+            or distance_squared <= self._radius() * self._radius()
         ):
             return p
-        return self.position + d * (self.radius / sqrt(distance_squared))
+        return self.position + d * (self._radius() / sqrt(distance_squared))
 
     def contains(self, p: Point) -> Bool:
         """Whether `p` is inside, its boundary included."""
-        return p.distance_squared(self.position) <= self.radius * self.radius
+        return (
+            p.distance_squared(self.position) <= self._radius() * self._radius()
+        )
 
     # A `Circle`, `Capsule`, `Rectangle`, or `Triangle`, rounded or not, or
     # a `Line`, is a convex core grown by a radius, and is held exactly when
@@ -127,7 +129,7 @@ struct Circle(
         if not self.contains(s.position):
             return False
         var far = s.arc()._furthest_along(s.position - self.position)
-        var reach = self.radius * (1.0 + _RADIUS_EPSILON)
+        var reach = self._radius() * (1.0 + _RADIUS_EPSILON)
         return far.distance_squared(self.position) <= reach * reach
 
     def contains(self, p: Polygon) -> Bool:
@@ -189,8 +191,12 @@ struct Circle(
         moved.radius = self.radius * f
         return moved^
 
+    def _radius(self) -> Float64:
+        """The radius as drawn: below 0, it is 0."""
+        return _clamped(self.radius)
+
     comptime _corner_count = 1
 
     def _core(self) -> _Core[Self._corner_count]:
         """The centre, grown by the radius."""
-        return _Core[1]([self.position], self.radius)
+        return _Core[1]([self.position], self._radius())

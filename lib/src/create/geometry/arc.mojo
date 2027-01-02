@@ -8,6 +8,7 @@ from ._shared import (
     _MAX_ARC_BEZIER_ANGLE,
     _MAX_ARC_FLATTEN_SEGMENTS,
     _RADIUS_EPSILON,
+    _clamped,
     _in_sweep,
     _normalized_sweep,
 )
@@ -50,7 +51,7 @@ struct Arc(
     no `area` or `contains` for it. `position` is the circle's
     centre, which the arc passes through only when `radius` is zero, and
     `move_to` moves that centre. A zero `radius` or sweep collapses the arc to a
-    point.
+    point, and a `radius` below 0 counts as 0.
     """
 
     var position: Point
@@ -98,12 +99,16 @@ struct Arc(
         """`start_angle + sweep_angle`: where the arc ends, as an angle."""
         return self.start_angle + self.sweep_angle
 
+    def _radius(self) -> Float64:
+        """The radius as drawn: below 0, it is 0."""
+        return _clamped(self.radius)
+
     def _sweep(self) -> Float64:
         """The signed sweep, clamped to a full turn either way."""
         return max(-TAU, min(self.sweep_angle, TAU))
 
     def _point_at_angle(self, angle: Float64) -> Point:
-        return self.position + Vector.from_angle(angle, self.radius)
+        return self.position + Vector.from_angle(angle, self._radius())
 
     def at(self, t: Number) -> Point:
         """The point at parameter `t`: 0 at the start, 1 at the end, and
@@ -119,11 +124,11 @@ struct Arc(
         everywhere). Zero for a collapsed arc."""
         var sweep = self._sweep()
         var angle = self.start_angle + sweep * Float64(t)
-        return Vector(-sin(angle), cos(angle)) * (self.radius * sweep)
+        return Vector(-sin(angle), cos(angle)) * (self._radius() * sweep)
 
     def length(self) -> Float64:
         """The distance along the arc from start to end. Exact."""
-        return self.radius * abs(self._sweep())
+        return self._radius() * abs(self._sweep())
 
     def at_distance(self, distance: Number) -> Point:
         """The point `distance` along the arc from its start, clamped to the
@@ -145,8 +150,8 @@ struct Arc(
         var u = Float64(t)
         var cut = self.start_angle + sweep * u
         return (
-            Arc(self.position, self.radius, self.start_angle, sweep * u),
-            Arc(self.position, self.radius, cut, sweep * (1.0 - u)),
+            Arc(self.position, self._radius(), self.start_angle, sweep * u),
+            Arc(self.position, self._radius(), cut, sweep * (1.0 - u)),
         )
 
     def bounds(self) -> Rectangle:
@@ -158,13 +163,13 @@ struct Arc(
         var lo = Point(min(a.x, b.x), min(a.y, b.y))
         var hi = Point(max(a.x, b.x), max(a.y, b.y))
         if _in_sweep(Vector(1.0, 0.0), s[0], s[1]):
-            hi.x = self.position.x + self.radius
+            hi.x = self.position.x + self._radius()
         if _in_sweep(Vector(0.0, 1.0), s[0], s[1]):
-            hi.y = self.position.y + self.radius
+            hi.y = self.position.y + self._radius()
         if _in_sweep(Vector(-1.0, 0.0), s[0], s[1]):
-            lo.x = self.position.x - self.radius
+            lo.x = self.position.x - self._radius()
         if _in_sweep(Vector(0.0, -1.0), s[0], s[1]):
-            lo.y = self.position.y - self.radius
+            lo.y = self.position.y - self._radius()
         return Rectangle(lo.lerp(hi, 0.5), hi.x - lo.x, hi.y - lo.y)
 
     def to_points(self, *, tolerance: Number) -> List[Point]:
@@ -178,10 +183,10 @@ struct Arc(
         var sweep = abs(self._sweep())
         var stray = Float64(tolerance)
         var n = 1
-        if stray > 0.0 and stray < self.radius and sweep > 0.0:
+        if stray > 0.0 and stray < self._radius() and sweep > 0.0:
             # A chord spanning angle `a` strays r * (1 - cos(a / 2)) from
             # the circle at its middle.
-            var widest = 2.0 * acos(1.0 - stray / self.radius)
+            var widest = 2.0 * acos(1.0 - stray / self._radius())
             n = Int(ceil(sweep / widest))
             n = max(1, min(n, _MAX_ARC_FLATTEN_SEGMENTS))
         var points = List[Point](capacity=n + 1)
@@ -197,13 +202,13 @@ struct Arc(
         """
         var curves = List[Bezier]()
         var sweep = self._sweep()
-        if self.radius == 0.0 or sweep == 0.0:
+        if self._radius() == 0.0 or sweep == 0.0:
             return curves^
         var n = Int(ceil(abs(sweep) / _MAX_ARC_BEZIER_ANGLE))
         var step = sweep / Float64(n)
         # Each control sits on the tangent at its end, this far out along
         # it: the length that makes the cubic's midpoint land on the circle.
-        var reach = self.radius * 4.0 / 3.0 * tan(step / 4.0)
+        var reach = self._radius() * 4.0 / 3.0 * tan(step / 4.0)
         var first = self.at(0.0)
         var start = first
         for i in range(n):
@@ -232,7 +237,7 @@ struct Arc(
             return self.at(0.0)
         var s = _normalized_sweep(self.start_angle, self.sweep_angle)
         if _in_sweep(v, s[0], s[1]):
-            return self.position + v * (self.radius / v.magnitude())
+            return self.position + v * (self._radius() / v.magnitude())
         var a = self.at(0.0)
         var b = self.at(1.0)
         return a if p.distance_squared(a) <= p.distance_squared(b) else b
@@ -245,7 +250,7 @@ struct Arc(
             self.position + direction
         ):
             return self.position + direction * (
-                self.radius / direction.magnitude()
+                self._radius() / direction.magnitude()
             )
         var a = self.at(0.0)
         var b = self.at(1.0)
@@ -260,8 +265,8 @@ struct Arc(
     # The `intersects` family is documented above `Line.intersects`.
     def intersects(self, p: Point) -> Bool:
         """Whether `p` lies on it."""
-        var off = abs((p - self.position).magnitude() - self.radius)
-        return off <= _RADIUS_EPSILON * self.radius and self._spans(p)
+        var off = abs((p - self.position).magnitude() - self._radius())
+        return off <= _RADIUS_EPSILON * self._radius() and self._spans(p)
 
     def intersects(self, l: Line) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
@@ -278,10 +283,12 @@ struct Arc(
         # after rounding still gets its one touching point.
         var length = sqrt(len_sq)
         var h = abs(d.cross(f)) / length
-        if h > self.radius * (1.0 + _RADIUS_EPSILON):
+        if h > self._radius() * (1.0 + _RADIUS_EPSILON):
             return False
         var t_near = -f.dot(d) / len_sq
-        var half = sqrt(max(0.0, self.radius * self.radius - h * h)) / length
+        var half = (
+            sqrt(max(0.0, self._radius() * self._radius() - h * h)) / length
+        )
         var t0 = max(0.0, min(t_near - half, 1.0))
         var t1 = max(0.0, min(t_near + half, 1.0))
         return self.intersects(l.start + d * t0) or self.intersects(
@@ -291,17 +298,17 @@ struct Arc(
     def intersects(self, other: Arc) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        if self.radius == 0.0:
+        if self._radius() == 0.0:
             return other.intersects(self.position)
-        if other.radius == 0.0:
+        if other._radius() == 0.0:
             return self.intersects(other.position)
         var between = other.position - self.position
         var d = between.magnitude()
-        var slack = _RADIUS_EPSILON * (self.radius + other.radius)
+        var slack = _RADIUS_EPSILON * (self._radius() + other._radius())
         if d <= slack:
             # One circle: the arcs meet where their sweeps overlap, which
             # is exactly when one holds an end of the other.
-            if abs(self.radius - other.radius) > slack:
+            if abs(self._radius() - other._radius()) > slack:
                 return False
             return (
                 self._spans(other.at(0.0))
@@ -310,16 +317,18 @@ struct Arc(
                 or other._spans(self.at(1.0))
             )
         if (
-            d > self.radius + other.radius + slack
-            or d < abs(self.radius - other.radius) - slack
+            d > self._radius() + other._radius() + slack
+            or d < abs(self._radius() - other._radius()) - slack
         ):
             return False
         # The circles cross on the chord `along` from this centre towards
         # the other, `h` either side of the line between them.
         var along = (
-            d * d + self.radius * self.radius - other.radius * other.radius
+            d * d
+            + self._radius() * self._radius()
+            - other._radius() * other._radius()
         ) / (2.0 * d)
-        var h = sqrt(max(0.0, self.radius * self.radius - along * along))
+        var h = sqrt(max(0.0, self._radius() * self._radius() - along * along))
         var u = between * (1.0 / d)
         var mid = self.position + u * along
         var side = Vector(-u.y, u.x) * h
@@ -337,7 +346,7 @@ struct Arc(
     def intersects(self, c: Capsule) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        return _spine_distance(c._spine(), self) <= c.radius
+        return _spine_distance(c._spine(), self) <= c._radius()
 
     def intersects(self, e: Ellipse) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a

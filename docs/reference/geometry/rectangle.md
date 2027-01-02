@@ -24,7 +24,8 @@ grows upward, so `top()` is `position.y + height/2` and `bottom()` is
 exactly on an edge is contained, and `closest_point` returns it
 unchanged. A zero `width`/`height` collapses the rectangle to a segment or a
 point; `contains`/`intersects` remain exact for it rather than reporting
-a false containment or overlap. `width`/`height` are assumed non-negative.
+a false containment or overlap. A `width` or `height` below 0
+counts as 0.
 
 `corner_radius` rounds all four corners, as `canvas.rectangle` draws
 them, and every test here sees the rounded shape: a point in a sharp

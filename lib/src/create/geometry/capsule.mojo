@@ -5,6 +5,7 @@ from .curve import Curve
 from .geometry import Geometry
 from .region import Region
 from ._collider import _Collider, _Core, _contains
+from ._shared import _clamped
 from .arc import Arc
 from .circle import Circle
 from .ellipse import Ellipse
@@ -45,7 +46,7 @@ struct Capsule(
     its corners (or its ends' discs) inside, since a capsule is convex.
     Holding a `Sector`'s arc or an `Ellipse`, it follows them as a curve is
     followed, within 1e-4 of their size, and a rounded polygon or sector is
-    tested as its outline, as everywhere. `radius` is assumed non-negative.
+    tested as its outline, as everywhere. A `radius` below 0 counts as 0.
     """
 
     var start: Point
@@ -86,8 +87,8 @@ struct Capsule(
         """How much room it covers: the rectangle along its spine and the
         half circle at each end."""
         return (
-            2.0 * self.radius * self._spine().length()
-            + PI * self.radius * self.radius
+            2.0 * self._radius() * self._spine().length()
+            + PI * self._radius() * self._radius()
         )
 
     def bounds(self) -> Rectangle:
@@ -95,8 +96,8 @@ struct Capsule(
         segment's, grown by `radius` all round."""
         return Rectangle(
             self.center(),
-            abs(self.end.x - self.start.x) + 2.0 * self.radius,
-            abs(self.end.y - self.start.y) + 2.0 * self.radius,
+            abs(self.end.x - self.start.x) + 2.0 * self._radius(),
+            abs(self.end.y - self.start.y) + 2.0 * self._radius(),
         )
 
     def closest_point(self, p: Point) -> Point:
@@ -105,14 +106,14 @@ struct Capsule(
         var q = self._spine().closest_point(p)
         var d = p - q
         var distance_squared = d.magnitude_squared()
-        if distance_squared <= self.radius * self.radius:
+        if distance_squared <= self._radius() * self._radius():
             return p
-        return q + d * (self.radius / sqrt(distance_squared))
+        return q + d * (self._radius() / sqrt(distance_squared))
 
     def contains(self, p: Point) -> Bool:
         """Whether `p` is inside, its boundary included."""
         return self._spine().closest_point(p).distance_squared(p) <= (
-            self.radius * self.radius
+            self._radius() * self._radius()
         )
 
     # A `Circle`, `Capsule`, `Rectangle`, or `Triangle`, rounded or not, or
@@ -201,11 +202,15 @@ struct Capsule(
         moved.radius = self.radius * f
         return moved^
 
+    def _radius(self) -> Float64:
+        """The radius as drawn: below 0, it is 0."""
+        return _clamped(self.radius)
+
     comptime _corner_count = 2
 
     def _core(self) -> _Core[Self._corner_count]:
         """The spine, grown by the radius."""
-        return _Core[2]([self.start, self.end], self.radius)
+        return _Core[2]([self.start, self.end], self._radius())
 
     def _spine(self) -> Line:
         """The segment the capsule is the points within `radius` of."""
@@ -214,7 +219,10 @@ struct Capsule(
     def _ends(self) -> Array[Circle, 2]:
         """The discs at either end, whose hull the capsule is: a convex
         region holds the capsule when it holds both."""
-        return [Circle(self.start, self.radius), Circle(self.end, self.radius)]
+        return [
+            Circle(self.start, self._radius()),
+            Circle(self.end, self._radius()),
+        ]
 
     def _direction(self) -> Vector:
         """The unit direction from `start` to `end`, +x when they meet."""
@@ -227,7 +235,7 @@ struct Capsule(
     def _sides(self) -> List[Line]:
         """The two straight edges, counter-clockwise round the capsule."""
         var u = self._direction()
-        var n = Vector(-u.y, u.x) * self.radius
+        var n = Vector(-u.y, u.x) * self._radius()
         return [
             Line(self.start - n, self.end - n),
             Line(self.end + n, self.start + n),
@@ -239,8 +247,8 @@ struct Capsule(
         var u = self._direction()
         var angle = atan2(u.y, u.x)
         return [
-            Arc(self.end, self.radius, angle - PI / 2.0, PI),
-            Arc(self.start, self.radius, angle + PI / 2.0, PI),
+            Arc(self.end, self._radius(), angle - PI / 2.0, PI),
+            Arc(self.start, self._radius(), angle + PI / 2.0, PI),
         ]
 
     def _vertices(self, steps: Int) -> List[Point]:
@@ -252,19 +260,19 @@ struct Capsule(
         var points = List[Point](capacity=2 * steps + 2)
         for i in range(steps + 1):
             var t = angle - PI / 2.0 + PI * Float64(i) / Float64(steps)
-            points.append(self.end + Vector.from_angle(t, self.radius))
+            points.append(self.end + Vector.from_angle(t, self._radius()))
         var first = 1 if self.start == self.end else 0
         var last = steps - 1 if self.start == self.end else steps
         for i in range(first, last + 1):
             var t = angle + PI / 2.0 + PI * Float64(i) / Float64(steps)
-            points.append(self.start + Vector.from_angle(t, self.radius))
+            points.append(self.start + Vector.from_angle(t, self._radius()))
         return points^
 
     def _holds_strictly(self, p: Point) -> Bool:
         """Whether everything close round `p` is inside: inside, and off the
         boundary."""
         return self._spine().closest_point(p).distance_squared(p) < (
-            self.radius * self.radius
+            self._radius() * self._radius()
         )
 
 
@@ -314,7 +322,7 @@ def _spine_distance(l: Line, a: Arc) -> Float64:
     var along = l.end - l.start
     var length = along.magnitude()
     if length > 0.0:
-        var n = Vector(-along.y, along.x) * (a.radius / length)
+        var n = Vector(-along.y, along.x) * (a._radius() / length)
         for k in range(2):
             var p = a.position + (n if k == 0 else -n)
             if a._spans(p):
@@ -333,8 +341,8 @@ def _spine_distance(l: Line, e: Ellipse) -> Float64:
     )
     # The segment's direction in the ellipse's own upright frame.
     var along = e._unturn(l.end) - e._unturn(l.start)
-    var a = e.width / 2.0
-    var b = e.height / 2.0
+    var a = e._width() / 2.0
+    var b = e._height() / 2.0
     # The points of the curve whose normal is the segment's: the support
     # points across it, `(a^2 nx, b^2 ny)` scaled onto the curve, then
     # turned back with the ellipse.
