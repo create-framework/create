@@ -2,7 +2,8 @@
 
 A game needs to know when things touch: when the player reaches a coin, when a ball hits a wall,
 when a laser crosses an enemy. Create's shapes answer this with tests that say yes or no. This page
-explains the two tests, how exact they are, and a few ways to use them.
+explains the two tests and how exact they are, and then how to find where two outlines meet, push
+overlapping shapes apart, and measure a distance.
 
 ## The two tests
 
@@ -120,6 +121,33 @@ canvas.line(beam.start, hits[0] if hits else beam.end)
   the two ends of that stretch.
 - The points are exact for a `Line`, an `Arc`, and the shapes made of straight edges and arcs. On an
   `Ellipse`, a `Shape`, or another curve, a point is within a ten-thousandth of that shape's size.
+
+## Pushing shapes apart
+
+Knowing that the player has walked into a wall is half the work; the other half is getting them out.
+**`a.separation(b)`** is the shortest move that takes `a` out of `b`, as a `Vector`, and zero when
+they don't overlap. Move `a` by it and the two only touch:
+
+```mojo
+# In `update`, with a `player: Circle`, a `velocity: Vector`, and a `walls: List[Rectangle]` field:
+self.player = self.player.move_by(self.velocity * app.time.delta)
+for wall in self.walls:
+    self.player = self.player.move_by(self.player.separation(wall))
+```
+
+Only the part of the movement that went into the wall is undone, so a player pressed against a wall
+at an angle slides along it. Two bodies that can both move share it: move one by half of
+`a.separation(b)`, and the other by half of it the other way.
+
+- **It points straight out of the surface,** so `a.separation(b).normalize()` is the direction the
+  surface faces, which is what a ball needs to bounce off it.
+- **It works between any two shapes or curves,** holes and notches included: a ball inside a ring's
+  wall is pushed out to whichever side is nearer.
+- **It is exact** between any two of a `Circle`, `Capsule`, `Rectangle`, `Triangle`, and `Line`. Any
+  other shape is followed by short straight lines, so the two may be left overlapping by a
+  ten-thousandth of its size.
+- **It costs more the more corners the two have,** unless they are among the five it is exact for.
+  For a large level, test smaller shapes one by one rather than one `Shape` of them all.
 
 ## Distances
 

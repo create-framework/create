@@ -507,9 +507,9 @@ which any of the others can become:
 - **`Geometry`**, which every shape and curve conforms to: `bounds` (the smallest upright rectangle
   round it), `closest_point` (its point nearest a given point), `distance` (how far a given point is
   from it), `intersects` (whether it shares a point with any other shape or curve),
-  `intersection_points` (where the two outlines meet), `center` (the point it turns and scales
-  about), and `move_by`, `move_to`, `rotate`, and `scale` (see [Moving, turning, and
-  scaling](#moving-turning-and-scaling)).
+  `intersection_points` (where the two outlines meet), `separation` (the shortest move that takes it
+  out of another), `center` (the point it turns and scales about), and `move_by`, `move_to`,
+  `rotate`, and `scale` (see [Moving, turning, and scaling](#moving-turning-and-scaling)).
 - **`Region`**, which the eight shapes conform to, and which `canvas.clip` takes: `area`, `contains`
   (whether a point, or the whole of another shape or curve, is inside), `merge`, `xor`, `subtract`,
   and `clip` (see [Combining shapes](#combining-shapes)), and `cut` (see [Cutting a shape along a

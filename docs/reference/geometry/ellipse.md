@@ -243,6 +243,32 @@ of them. A `Bezier`, `Spline`, `Path`, `Ellipse`, or `Shape` is followed
 as `intersects` follows it, so a point on one lies within a
 ten-thousandth of its size of the crossing.
 
+### `separation`
+
+```mojo
+def separation[G: Geometry](self, other: G) -> Vector
+```
+
+The shortest move that takes this out of `other`, any shape or curve: moved by it, the two no longer overlap, only touch. Zero where they don't overlap.
+
+```mojo
+# In `update`, with a `player: Circle` and a `wall: Rectangle` field: the
+# wall pushes the player out, and the player slides along it.
+self.player = self.player.move_by(self.player.separation(self.wall))
+```
+
+It points straight out of the surface it pushes against, so
+`separation(...).normalize()` is the direction that surface faces. Where
+two ways out are as short, it is one of them. `other.separation(self)`
+is as long, and for one shortest way out, the opposite way. A hole counts
+as outside, so a shape may be moved into one it fits in.
+
+It is exact, to rounding, between any two of a `Circle`, `Capsule`,
+`Rectangle`, `Triangle`, and `Line`. Every other shape is followed as
+a `Shape`'s tests follow it, within a ten-thousandth of its size, so the
+two may be left overlapping by that much, and costs more the more corners
+it has.
+
 ### `merge`
 
 ```mojo
