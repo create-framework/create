@@ -2,6 +2,7 @@ from create.math.vector import Vector
 from .gamepad_axis import GamepadAxis
 from .gamepad import Gamepad
 from .gamepad_event import GamepadEvent, _GamepadEventKind
+from .stick import Stick
 
 
 struct _GamepadState(Copyable, Movable):
@@ -12,7 +13,7 @@ struct _GamepadState(Copyable, Movable):
 
     comptime STICK_DEAD_ZONE = 0.2
     """How far a stick moves before it reads anything, as a fraction of full
-    tilt. A resting stick sits up to about a quarter of the way off centre on
+    tilt, until a program sets another. A resting stick sits up to about a quarter of the way off centre on
     a worn pad; 0.2 hides that on most without making small moves sluggish.
     """
 
@@ -48,6 +49,7 @@ struct _GamepadState(Copyable, Movable):
     var _id: Int
     # Stick positions as reported, before the dead zone, y up. The dead zone
     # needs both axes of a stick and each event brings one.
+    var _dead_zone: Float64
     var _left_raw: Vector
     var _right_raw: Vector
     # 26 buttons and the two triggers, one bit each.
@@ -70,6 +72,7 @@ struct _GamepadState(Copyable, Movable):
         self.right_trigger = 0.0
         self.button = Gamepad.NONE
         self._id = -1
+        self._dead_zone = Self.STICK_DEAD_ZONE
         self._left_raw = Vector.ZERO
         self._right_raw = Vector.ZERO
         self._held_buttons = 0
@@ -101,6 +104,10 @@ struct _GamepadState(Copyable, Movable):
     def just_released(self, button: Gamepad) -> Bool:
         """Whether `button` came up this frame: true once per release."""
         return (self._just_released_buttons & button._bit()) != 0
+
+    def _stick(self, stick: Stick) -> Vector:
+        """Where `stick` points."""
+        return self.right_stick if stick == Stick.RIGHT else self.left_stick
 
     def _new_frame(mut self):
         self._just_pressed_buttons = 0
@@ -210,22 +217,26 @@ struct _GamepadState(Copyable, Movable):
         elif axis == GamepadAxis.RIGHT_TRIGGER.value:
             self.right_trigger = reading
             self._trigger_as_button(reading, Gamepad.RIGHT_TRIGGER, time)
-        self.left_stick = _dead_zone(self._left_raw)
-        self.right_stick = _dead_zone(self._right_raw)
+        self._read_sticks()
+
+    def _set_dead_zone(mut self, dead_zone: Float64):
+        """Read the sticks with `dead_zone` from now on."""
+        self._dead_zone = dead_zone
+        self._read_sticks()
+
+    def _read_sticks(mut self):
+        self.left_stick = _without_dead_zone(self._left_raw, self._dead_zone)
+        self.right_stick = _without_dead_zone(self._right_raw, self._dead_zone)
 
 
-def _dead_zone(raw: Vector) -> Vector:
-    """`raw` with the inner `STICK_DEAD_ZONE` cut out and the rest stretched
+def _without_dead_zone(raw: Vector, dead_zone: Float64) -> Vector:
+    """`raw` with the inner `dead_zone` cut out and the rest stretched
     back over 0..1, capped at the unit circle: a square-gated stick reaches
     past it on the diagonals."""
     var length = raw.magnitude()
-    if length <= _GamepadState.STICK_DEAD_ZONE:
+    if length <= dead_zone:
         return Vector.ZERO
-    var scaled = min(
-        (length - _GamepadState.STICK_DEAD_ZONE)
-        / (1.0 - _GamepadState.STICK_DEAD_ZONE),
-        1.0,
-    )
+    var scaled = min((length - dead_zone) / (1.0 - dead_zone), 1.0)
     return raw * (scaled / length)
 
 
@@ -243,9 +254,18 @@ struct _GamepadSlots(Copyable, Movable):
     """
 
     var _slots: List[_GamepadState]
+    var _dead_zone: Float64
+    """The sticks' dead zone, for a pad that connects."""
 
     def __init__(out self):
         self._slots = []
+        self._dead_zone = _GamepadState.STICK_DEAD_ZONE
+
+    def _set_dead_zone(mut self, dead_zone: Float64):
+        """Read every pad's sticks with `dead_zone` from now on."""
+        self._dead_zone = dead_zone
+        for ref pad in self._slots:
+            pad._set_dead_zone(dead_zone)
 
     def _new_frame(mut self):
         for i in range(len(self._slots)):
@@ -289,6 +309,7 @@ struct _GamepadSlots(Copyable, Movable):
         pad.connected_this_frame = True
         pad.name = name
         pad._id = id
+        pad._dead_zone = self._dead_zone
         var connected = GamepadEvent(
             _kind=_GamepadEventKind.CONNECT, _time=time
         )

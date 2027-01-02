@@ -120,6 +120,7 @@ def test_labels_of_buttons() raises:
     var input = Input()
     assert_equal(input.label(Mouse.LEFT), "Left Mouse Button")
     assert_equal(input.label(Mouse(8)), "Mouse Button 8")
+    assert_equal(input.label(Mouse.WHEEL_UP), "Mouse Wheel Up")
     assert_equal(input.label(Gamepad.SOUTH), "Gamepad South")
     assert_equal(input.label(Gamepad.DPAD_LEFT), "Gamepad D-pad Left")
     assert_equal(input.label(Key.NONE), "None")

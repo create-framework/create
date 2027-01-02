@@ -37,6 +37,13 @@ if app.input.is_pressed(Mouse.RIGHT):  # the right button is held
   and down, in `mouse_wheel.y`; touchpads and tilting wheels also scroll sideways, in
   `mouse_wheel.x`.
 
+The wheel is also four buttons, `Mouse.WHEEL_UP`, `WHEEL_DOWN`, `WHEEL_LEFT`, and `WHEEL_RIGHT`, for
+when a notch should do one thing, such as choosing the next item.
+`app.input.just_pressed(Mouse.WHEEL_UP)` is true in a frame the wheel turned a whole notch, and the
+small scrolls of a touchpad add up to one. A notch is over as soon as it happens, so `is_pressed` is
+never true of the wheel. It is an `is_wheel()` event, not a press, and `mouse_button()` leaves it
+out.
+
 The positions are in screen space, in the same units as everything else, measured from the centre of
 the screen with y increasing upwards (see [Coordinates](../basics/coordinates.md)), and they don't
 move with the camera.

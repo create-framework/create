@@ -16,6 +16,12 @@ number cannot be passed where a button is expected: the numbering is not
 what anyone guesses (`RIGHT` is 3, not 2). `Mouse(n)` names a
 button past `FORWARD` on a mouse that has one.
 
+The wheel is a button too, one for each way it turns: `WHEEL_UP`,
+`WHEEL_DOWN`, `WHEEL_LEFT`, and `WHEEL_RIGHT`. Each goes down and comes up
+again in the frame the wheel turns a whole notch, so it is pressed but
+never held. Bound to an axis or a vector, it pulls by how far the wheel
+turned.
+
 `NONE` is no button, what `Input.mouse_button()` reads before any press;
 it is never down.
 
@@ -29,6 +35,10 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 - `RIGHT = Mouse(Int(3))`
 - `BACK = Mouse(Int(4))`
 - `FORWARD = Mouse(Int(5))`
+- `WHEEL_UP = Mouse(Int(-1))`: The wheel turned away from the user: `mouse_wheel.y` above 0.
+- `WHEEL_DOWN = Mouse(Int(-2))`
+- `WHEEL_LEFT = Mouse(Int(-3))`: The wheel tilted left, or a trackpad scrolled left.
+- `WHEEL_RIGHT = Mouse(Int(-4))`
 
 ## Fields
 

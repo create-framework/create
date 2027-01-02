@@ -75,9 +75,9 @@ struct Input(Copyable, Movable):
 
     comptime GAMEPAD_STICK_DEAD_ZONE = _GamepadState.STICK_DEAD_ZONE
     """How far a gamepad's stick moves before it reads anything, as a
-    fraction of full tilt. A resting stick sits up to about a quarter of
-    the way off centre on a worn pad; 0.2 hides that on most without making
-    small moves sluggish."""
+    fraction of full tilt, until `set_gamepad_stick_dead_zone` changes it. A
+    resting stick sits up to about a quarter of the way off centre on a worn
+    pad; 0.2 hides that on most without making small moves sluggish."""
     comptime GAMEPAD_TRIGGER_PRESS = _GamepadState.TRIGGER_PRESS
     """How far a gamepad's trigger is pulled before it reads as its button
     down."""
@@ -427,7 +427,7 @@ struct Input(Copyable, Movable):
         inside the unit circle, so
         `position += input.gamepad_left_stick() * speed * time.delta` moves
         at `speed` at full tilt and never faster on a diagonal. A radial dead
-        zone of `GAMEPAD_STICK_DEAD_ZONE` is cut out and the rest stretched,
+        zone, `gamepad_stick_dead_zone()`, is cut out and the rest stretched,
         so a resting stick reads exactly `Vector.ZERO` and still eases up
         from zero past it. With `player=None`, it is the left stick pushed
         furthest of anyone's. A negative `player` stops the program."""
@@ -447,6 +447,19 @@ struct Input(Copyable, Movable):
         return self._pad(
             player.value(), "Input.gamepad_right_stick", call_location()
         ).right_stick
+
+    @always_inline
+    def gamepad_stick(
+        self, stick: Stick, *, player: Optional[Int] = 0
+    ) -> Vector:
+        """Where `stick` of player `player`'s gamepad points: what
+        `gamepad_left_stick` or `gamepad_right_stick` reads, for a stick the
+        player chose. A negative `player` stops the program."""
+        if not player:
+            return self._gamepads._merged()._stick(stick)
+        return self._pad(
+            player.value(), "Input.gamepad_stick", call_location()
+        )._stick(stick)
 
     @always_inline
     def gamepad_left_trigger(self, *, player: Optional[Int] = 0) -> Float64:
@@ -564,8 +577,10 @@ struct Input(Copyable, Movable):
     ):
         """Bind player `player`'s `action` as an axis, read with `axis` as a
         number from -1 to 1: `negative` held reads -1, `positive` held reads
-        1, and `gamepad_axis` adds how far a stick is pushed or a trigger
-        pulled. Each is optional, and a call adds to what `action` already
+        1, and `gamepad_axis` adds how far a stick is pushed. A trigger as
+        `negative` or `positive` reads how far it is pulled, so two of them
+        are opposites, and the mouse's wheel, such as `Mouse.WHEEL_UP`, how
+        many notches it turned this frame. Each is optional, and a call adds to what `action` already
         has, so a second call binds more keys. An action bound as buttons or
         a vector stops the program: unbind it first. So does a built-in
         action, which is always bound as buttons.
@@ -574,6 +589,10 @@ struct Input(Copyable, Movable):
         # In `__init__`: Q and E, or the right stick's sideways push, turn.
         app.input.bind_axis(
             "turn", negative=Key.Q, positive=Key.E, gamepad_axis=GamepadAxis.RIGHT_X
+        )
+        # The left trigger brakes as the right one accelerates.
+        app.input.bind_axis(
+            "drive", negative=Gamepad.LEFT_TRIGGER, positive=Gamepad.RIGHT_TRIGGER
         )
         ```
         """
@@ -701,6 +720,34 @@ struct Input(Copyable, Movable):
         ).value
 
     # The input settings.
+
+    def gamepad_stick_dead_zone(self) -> Float64:
+        """How far a gamepad's stick moves before it reads anything, as a
+        fraction of full tilt: `GAMEPAD_STICK_DEAD_ZONE` unless the program
+        set another."""
+        return self._gamepads._dead_zone
+
+    @always_inline
+    def set_gamepad_stick_dead_zone(mut self, dead_zone: Number):
+        """Set how far every gamepad's sticks move before they read anything,
+        as a fraction of full tilt: 0 reads the smallest move, and a worn pad
+        whose sticks drift needs more. Past it, a stick still eases up from
+        zero and still reaches 1 at full tilt. A `dead_zone` below 0, of 1 or
+        more, or NaN stops the program.
+
+        The sticks read with it at once, and an action bound to one from the
+        next frame. `GamepadEvent`s leave every dead zone out.
+        """
+        var value = Float64(dead_zone)
+        if not 0 <= value < 1:
+            _stop(
+                "Input.set_gamepad_stick_dead_zone",
+                String(
+                    "dead_zone must be 0 or more and less than 1, got ", value
+                ),
+                call_location(),
+            )
+        self._gamepads._set_dead_zone(value)
 
     def is_mouse_locked(self) -> Bool:
         """Whether the program has asked to lock the mouse pointer. Starts

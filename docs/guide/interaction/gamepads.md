@@ -65,7 +65,12 @@ stick's length is 1.
 A stick at rest seldom sits exactly at its centre, which would make a character drift on its own. So
 a small dead zone round the centre (`Input.GAMEPAD_STICK_DEAD_ZONE`, the inner 0.2 of the way out)
 reads as zero. Past it, the reading starts again from zero and still reaches 1 at the rim, so a
-slight push gives a slight value rather than a jump.
+slight push gives a slight value rather than a jump. `app.input.set_gamepad_stick_dead_zone(0.1)`
+sets another for every pad, such as from a slider on a settings screen: a smaller one for fine
+aiming, or a larger one for a worn pad that drifts.
+
+`gamepad_stick(Stick.LEFT)` and `gamepad_stick(Stick.RIGHT)` read the same two sticks by value, for
+a program that lets the player choose which one to aim with.
 
 To read a stick together with keys, so a player can move with either, bind both to one action (see
 [Axes and vectors](actions.md#axes-and-vectors)).

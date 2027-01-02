@@ -1,6 +1,7 @@
 """The calls in `input` that stop the program, one case each, run by
 test_input_stops.mojo (see lib/tests/README.md)."""
 
+from std.math import nan
 from std.sys import argv
 
 from create import *
@@ -77,3 +78,9 @@ def main() raises:
         _ = input.is_pressed("jupm", player=None)
     elif which == "axis-anyone":
         _ = input.axis("jump", player=None)
+    elif which == "gamepad-stick":
+        _ = input.gamepad_stick(Stick.LEFT, player=-1)
+    elif which == "dead-zone":
+        input.set_gamepad_stick_dead_zone(1)
+    elif which == "dead-zone-nan":
+        input.set_gamepad_stick_dead_zone(nan[DType.float64]())

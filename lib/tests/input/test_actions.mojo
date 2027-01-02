@@ -731,5 +731,47 @@ def test_no_player_reads_everyones_actions() raises:
     assert_true(app.input.just_released("jump", player=None))
 
 
+def test_opposite_triggers_pull_an_axis_by_how_far() raises:
+    var app = App()
+    app.input._gamepads._connect(1, "Pad 1")
+    app.input.bind_axis(
+        "drive", negative=Gamepad.LEFT_TRIGGER, positive=Gamepad.RIGHT_TRIGGER
+    )
+    _next_frame(app)
+    app.input._gamepads._axis_moved(1, GamepadAxis.RIGHT_TRIGGER.value, 0.25)
+    _read(app)
+    assert_equal(app.input.axis("drive"), 0.25)
+
+    _next_frame(app)
+    app.input._gamepads._axis_moved(1, GamepadAxis.LEFT_TRIGGER.value, 1.0)
+    _read(app)
+    assert_equal(app.input.axis("drive"), -0.75)
+
+
+def test_the_wheel_binds_to_buttons_and_axes() raises:
+    var app = App()
+    app.input.bind("next", Mouse.WHEEL_DOWN)
+    app.input.bind_axis(
+        "zoom", negative=Mouse.WHEEL_DOWN, positive=Mouse.WHEEL_UP
+    )
+    _next_frame(app)
+    app.input._mouse_scroll(Vector(0, -0.5))
+    _read(app)
+    assert_false(app.input.just_pressed("next"))
+    assert_equal(app.input.axis("zoom"), -0.5)
+
+    _next_frame(app)
+    app.input._mouse_scroll(Vector(0, -0.5))
+    _read(app)
+    assert_true(app.input.just_pressed("next"))
+    assert_true(app.input.just_released("next"))
+    assert_false(app.input.is_pressed("next"))
+
+    _next_frame(app)
+    _read(app)
+    assert_false(app.input.just_pressed("next"))
+    assert_equal(app.input.axis("zoom"), 0.0)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

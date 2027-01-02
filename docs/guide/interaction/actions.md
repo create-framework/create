@@ -99,19 +99,30 @@ self.position = self.position + app.input.vector("move") * 300 * app.time.delta
 
 **An axis is the same in one dimension.** `bind_axis` binds a `negative` and a `positive` key and a
 `gamepad_axis`, and `axis` reads them as a number from -1 to 1. A gamepad axis is one direction of a
-stick, such as `GamepadAxis.LEFT_X`, its sideways push, or a trigger, which reads from 0 to 1:
+stick, such as `GamepadAxis.LEFT_X`, its sideways push. A trigger bound as `negative` or `positive`
+counts by how far it is pulled, so the two triggers can be opposites:
 
 ```mojo
 # In `__init__`: Q and E, or the right stick pushed sideways, turn the ship.
 app.input.bind_axis(
     "turn", negative=Key.Q, positive=Key.E, gamepad_axis=GamepadAxis.RIGHT_X
 )
-# The right trigger, or W, accelerates.
-app.input.bind_axis("throttle", positive=Key.W, gamepad_axis=GamepadAxis.RIGHT_TRIGGER)
+# The right trigger accelerates, and the left one brakes, each by how far it is pulled.
+app.input.bind_axis(
+    "drive", negative=Gamepad.LEFT_TRIGGER, positive=Gamepad.RIGHT_TRIGGER
+)
+# W and S do the same, all the way or not at all.
+app.input.bind_axis("drive", negative=Key.S, positive=Key.W)
 
 # In `update`:
 self.heading -= app.input.axis("turn") * 3 * app.time.delta
 ```
+
+**The mouse's wheel binds too,** as `Mouse.WHEEL_UP`, `WHEEL_DOWN`, `WHEEL_LEFT`, and `WHEEL_RIGHT`.
+To an axis, it adds how many notches it turned this frame, so `bind_axis("zoom",
+negative=Mouse.WHEEL_DOWN, positive=Mouse.WHEEL_UP)` zooms smoothly on a trackpad as well. The axis
+still stops at 1, so a faster turn than one notch a frame reads as one notch; read `mouse_wheel` for
+the whole turn. With `bind`, each whole notch is one press, such as to switch to the next weapon.
 
 **An action is one kind,** buttons, an axis, or a vector, set by the first call that binds it.
 Reading it the wrong way, such as `is_pressed("move")`, stops the program and names the read to use.

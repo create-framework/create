@@ -21,7 +21,9 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     they are: `bind("jump", Key.SPACE, Gamepad.SOUTH)`.
 
     A trigger is bound as its button, `Gamepad.RIGHT_TRIGGER`, which
-    is held while the trigger is pulled past `Input.GAMEPAD_TRIGGER_PRESS`.
+    is held while the trigger is pulled past `Input.GAMEPAD_TRIGGER_PRESS`,
+    and the wheel as `Mouse.WHEEL_UP` and the other ways it turns. In an axis
+    or a vector, both pull by how far they are pulled or turned.
 
     A key binding can need modifiers held with it, a shortcut such as
     Ctrl+S: `Binding(Key.S, ctrl=True, by_label=True)`. Each modifier is
@@ -290,6 +292,19 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         if self._kind == _MOUSE_BUTTON:
             return mouse.is_pressed(Mouse(self._code))
         return pad.is_pressed(Gamepad(self._code))
+
+    def _pull(
+        self, keyboard: _KeyboardState, mouse: _MouseState, pad: _GamepadState
+    ) -> Float64:
+        """How hard it pulls an axis or a vector: how far a trigger is pulled
+        or the wheel turned this frame, and 1 for anything else held."""
+        if self == Binding(Gamepad.LEFT_TRIGGER):
+            return pad.left_trigger
+        if self == Binding(Gamepad.RIGHT_TRIGGER):
+            return pad.right_trigger
+        if self._kind == _MOUSE_BUTTON and Mouse(self._code)._is_wheel():
+            return mouse.wheel_turn(Mouse(self._code))
+        return 1.0 if self._is_pressed(keyboard, mouse, pad) else 0.0
 
     def _is_gamepad(self) -> Bool:
         return self._kind == _GAMEPAD_BUTTON

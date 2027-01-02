@@ -396,12 +396,14 @@ struct _ActionMapState(Copyable, Movable):
                     not just_pressed
                     and binding._just_released(keyboard, mouse, pad)
                 )
-                if held:
-                    value = value + self._actions[a].pulls[i]
+                if self._actions[a].kind != _BUTTONS:
+                    value = value + self._actions[a].pulls[i] * binding._pull(
+                        keyboard, mouse, pad
+                    )
             ref state = self._actions[a]
             for analog in state.analogs:
                 if state.kind == _VECTOR:
-                    value = value + _stick(pad, analog)
+                    value = value + pad._stick(Stick(analog))
                 else:
                     value = value + Vector(_gamepad_axis(pad, analog), 0)
             if state.kind == _AXIS:
@@ -510,11 +512,6 @@ struct _ActionMapState(Copyable, Movable):
                 ):
                     return True
         return False
-
-
-def _stick(pad: _GamepadState, stick: Int) -> Vector:
-    """Where the stick numbered as `Stick.value` points."""
-    return pad.right_stick if stick == Stick.RIGHT.value else pad.left_stick
 
 
 def _gamepad_axis(pad: _GamepadState, axis: Int) -> Float64:

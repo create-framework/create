@@ -21,6 +21,7 @@ from create.app._platform.event import (
     GamepadRemoved,
     FocusLost,
 )
+from create.input.stick import Stick
 from create.math.vector import Vector
 
 
@@ -320,6 +321,52 @@ def test_no_player_reads_every_pad_as_one() raises -> None:
     assert_true(app.input.just_released(Gamepad.START, player=None))
     assert_true(app.input.gamepad_just_disconnected(player=None))
     assert_true(app.input.is_gamepad_connected(player=None))
+
+
+def test_gamepad_stick_reads_the_stick_named() raises -> None:
+    var app = App()
+    _frame(
+        app,
+        [
+            Event(GamepadAdded(1, "Pad 1")),
+            Event(GamepadAxisMoved(1, 0, 1.0)),
+            Event(GamepadAxisMoved(1, 2, -1.0)),
+        ],
+    )
+    assert_equal(app.input.gamepad_stick(Stick.LEFT), Vector.RIGHT)
+    assert_equal(app.input.gamepad_stick(Stick.RIGHT), Vector.LEFT)
+    assert_equal(app.input.gamepad_stick(Stick.LEFT, player=1), Vector.ZERO)
+    assert_equal(app.input.gamepad_stick(Stick.RIGHT, player=None), Vector.LEFT)
+
+
+def test_the_stick_dead_zone_can_be_set() raises -> None:
+    var app = App()
+    assert_equal(
+        app.input.gamepad_stick_dead_zone(), Input.GAMEPAD_STICK_DEAD_ZONE
+    )
+    _frame(
+        app,
+        [
+            Event(GamepadAdded(1, "Pad 1")),
+            Event(GamepadAxisMoved(1, 0, 0.1)),
+        ],
+    )
+    assert_equal(app.input.gamepad_left_stick(), Vector.ZERO)
+
+    # A stick already pushed reads with it, and so does a pad that joins.
+    app.input.set_gamepad_stick_dead_zone(0)
+    assert_equal(app.input.gamepad_stick_dead_zone(), 0.0)
+    assert_almost_equal(app.input.gamepad_left_stick().x, 0.1)
+    app.input.set_gamepad_stick_dead_zone(0.5)
+    _frame(
+        app,
+        [
+            Event(GamepadAdded(2, "Pad 2")),
+            Event(GamepadAxisMoved(2, 0, 0.75)),
+        ],
+    )
+    assert_equal(app.input.gamepad_left_stick(), Vector.ZERO)
+    assert_almost_equal(app.input.gamepad_left_stick(player=1).x, 0.5)
 
 
 def test_rumble_queues_for_a_connected_pad_only() raises -> None:

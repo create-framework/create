@@ -138,6 +138,25 @@ def test_reading_an_action_no_player_has_stops() raises:
     )
 
 
+def test_a_dead_zone_out_of_range_stops() raises:
+    assert_stops(
+        "stops_input.mojo",
+        "dead-zone",
+        (
+            "Input.set_gamepad_stick_dead_zone: dead_zone must be 0 or more"
+            " and less than 1, got 1.0"
+        ),
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "dead-zone-nan",
+        (
+            "Input.set_gamepad_stick_dead_zone: dead_zone must be 0 or more"
+            " and less than 1, got nan"
+        ),
+    )
+
+
 def test_every_gamepad_reading_stops_on_a_negative_player() raises:
     assert_stops(
         "stops_input.mojo",
@@ -168,6 +187,11 @@ def test_every_gamepad_reading_stops_on_a_negative_player() raises:
         "stops_input.mojo",
         "gamepad-right-stick",
         "Input.gamepad_right_stick: player must be 0 or more, got -1",
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "gamepad-stick",
+        "Input.gamepad_stick: player must be 0 or more, got -1",
     )
     assert_stops(
         "stops_input.mojo",

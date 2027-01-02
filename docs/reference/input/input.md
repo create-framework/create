@@ -37,7 +37,7 @@ Implements `Copyable`, `Deinitable`, `Movable`.
 
 ## Constants
 
-- `GAMEPAD_STICK_DEAD_ZONE = _GamepadState.STICK_DEAD_ZONE`: How far a gamepad's stick moves before it reads anything, as a fraction of full tilt. A resting stick sits up to about a quarter of the way off centre on a worn pad; 0.2 hides that on most without making small moves sluggish.
+- `GAMEPAD_STICK_DEAD_ZONE = _GamepadState.STICK_DEAD_ZONE`: How far a gamepad's stick moves before it reads anything, as a fraction of full tilt, until `set_gamepad_stick_dead_zone` changes it. A resting stick sits up to about a quarter of the way off centre on a worn pad; 0.2 hides that on most without making small moves sluggish.
 - `GAMEPAD_TRIGGER_PRESS = _GamepadState.TRIGGER_PRESS`: How far a gamepad's trigger is pulled before it reads as its button down.
 - `GAMEPAD_TRIGGER_RELEASE = _GamepadState.TRIGGER_RELEASE`: How far a trigger falls back before its button reads up again: below `GAMEPAD_TRIGGER_PRESS`, so a pull resting near the line stays one press.
 
@@ -293,7 +293,7 @@ The product name of player `player`'s gamepad, such as "Xbox Series X Controller
 def gamepad_left_stick(self, *, player: Optional[Int] = Int(0)) -> Vector
 ```
 
-Where the left stick of player `player`'s gamepad points: y up, inside the unit circle, so `position += input.gamepad_left_stick() * speed * time.delta` moves at `speed` at full tilt and never faster on a diagonal. A radial dead zone of `GAMEPAD_STICK_DEAD_ZONE` is cut out and the rest stretched, so a resting stick reads exactly `Vector.ZERO` and still eases up from zero past it. With `player=None`, it is the left stick pushed furthest of anyone's. A negative `player` stops the program.
+Where the left stick of player `player`'s gamepad points: y up, inside the unit circle, so `position += input.gamepad_left_stick() * speed * time.delta` moves at `speed` at full tilt and never faster on a diagonal. A radial dead zone, `gamepad_stick_dead_zone()`, is cut out and the rest stretched, so a resting stick reads exactly `Vector.ZERO` and still eases up from zero past it. With `player=None`, it is the left stick pushed furthest of anyone's. A negative `player` stops the program.
 
 ### `gamepad_right_stick`
 
@@ -302,6 +302,14 @@ def gamepad_right_stick(self, *, player: Optional[Int] = Int(0)) -> Vector
 ```
 
 Where the right stick of player `player`'s gamepad points, as `gamepad_left_stick` reads the left. A negative `player` stops the program.
+
+### `gamepad_stick`
+
+```mojo
+def gamepad_stick(self, stick: Stick, *, player: Optional[Int] = Int(0)) -> Vector
+```
+
+Where `stick` of player `player`'s gamepad points: what `gamepad_left_stick` or `gamepad_right_stick` reads, for a stick the player chose. A negative `player` stops the program.
 
 ### `gamepad_left_trigger`
 
@@ -398,12 +406,16 @@ def bind_axis(
 )
 ```
 
-Bind player `player`'s `action` as an axis, read with `axis` as a number from -1 to 1: `negative` held reads -1, `positive` held reads 1, and `gamepad_axis` adds how far a stick is pushed or a trigger pulled. Each is optional, and a call adds to what `action` already has, so a second call binds more keys. An action bound as buttons or a vector stops the program: unbind it first. So does a built-in action, which is always bound as buttons.
+Bind player `player`'s `action` as an axis, read with `axis` as a number from -1 to 1: `negative` held reads -1, `positive` held reads 1, and `gamepad_axis` adds how far a stick is pushed. A trigger as `negative` or `positive` reads how far it is pulled, so two of them are opposites, and the mouse's wheel, such as `Mouse.WHEEL_UP`, how many notches it turned this frame. Each is optional, and a call adds to what `action` already has, so a second call binds more keys. An action bound as buttons or a vector stops the program: unbind it first. So does a built-in action, which is always bound as buttons.
 
 ```mojo
 # In `__init__`: Q and E, or the right stick's sideways push, turn.
 app.input.bind_axis(
     "turn", negative=Key.Q, positive=Key.E, gamepad_axis=GamepadAxis.RIGHT_X
+)
+# The left trigger brakes as the right one accelerates.
+app.input.bind_axis(
+    "drive", negative=Gamepad.LEFT_TRIGGER, positive=Gamepad.RIGHT_TRIGGER
 )
 ```
 
@@ -502,6 +514,25 @@ def vector(self, action: Action, *, player: Optional[Int] = Int(0)) -> Vector
 ```
 
 The vector player `player`'s `action` reads this frame: the keys held and the sticks added up, and shortened to a magnitude of 1 if longer, so two keys held on a diagonal move no faster than one. Use it as a velocity's direction: `position + app.input.vector("move") * speed * delta`. With `player=None`, it is the longest of anyone's. An action never bound, or not bound as a vector, stops the program.
+
+### `gamepad_stick_dead_zone`
+
+```mojo
+def gamepad_stick_dead_zone(self) -> Float64
+```
+
+How far a gamepad's stick moves before it reads anything, as a fraction of full tilt: `GAMEPAD_STICK_DEAD_ZONE` unless the program set another.
+
+### `set_gamepad_stick_dead_zone`
+
+```mojo
+def set_gamepad_stick_dead_zone(mut self, dead_zone: Number)
+```
+
+Set how far every gamepad's sticks move before they read anything, as a fraction of full tilt: 0 reads the smallest move, and a worn pad whose sticks drift needs more. Past it, a stick still eases up from zero and still reaches 1 at full tilt. A `dead_zone` below 0, of 1 or more, or NaN stops the program.
+
+The sticks read with it at once, and an action bound to one from the
+next frame. `GamepadEvent`s leave every dead zone out.
 
 ### `is_mouse_locked`
 

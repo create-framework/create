@@ -182,6 +182,48 @@ def test_wheel_adds_up_a_frames_scrolls() raises -> None:
     assert_equal(app.input.mouse_wheel, Vector(0.0, 0.0))
 
 
+def _scroll(mut app: App, x: Float64, y: Float64):
+    var events: List[Event] = [MouseWheel(x, y)]
+    _ = apply_events(events, Viewport(), app)
+
+
+def test_a_notch_of_the_wheel_is_a_press_of_its_button() raises -> None:
+    var app = App()
+    _scroll(app, 0, 1)
+    assert_true(app.input.just_pressed(Mouse.WHEEL_UP))
+    assert_true(app.input.just_released(Mouse.WHEEL_UP))
+    assert_false(app.input.is_pressed(Mouse.WHEEL_UP))
+    assert_false(app.input.just_pressed(Mouse.WHEEL_DOWN))
+    # The turn is the event, and no button was pressed.
+    assert_equal(len(app.input.mouse_events()), 1)
+    assert_equal(app.input.mouse_button(), Mouse.NONE)
+
+    _scroll(app, 0, -2)
+    assert_true(app.input.just_pressed(Mouse.WHEEL_DOWN))
+    _scroll(app, 1, 0)
+    assert_true(app.input.just_pressed(Mouse.WHEEL_RIGHT))
+    _scroll(app, -1, 0)
+    assert_true(app.input.just_pressed(Mouse.WHEEL_LEFT))
+    _ = apply_events([], Viewport(), app)
+    assert_false(app.input.just_pressed(Mouse.WHEEL_LEFT))
+
+
+def test_a_trackpads_small_scrolls_add_up_to_a_notch() raises -> None:
+    var app = App()
+    for _ in range(3):
+        _scroll(app, 0, 0.25)
+        assert_false(app.input.just_pressed(Mouse.WHEEL_UP))
+    _scroll(app, 0, 0.25)
+    assert_true(app.input.just_pressed(Mouse.WHEEL_UP))
+
+    # Turning back starts afresh.
+    _scroll(app, 0, 0.75)
+    _scroll(app, 0, -0.5)
+    _scroll(app, 0, 0.5)
+    assert_false(app.input.just_pressed(Mouse.WHEEL_UP))
+    assert_false(app.input.just_pressed(Mouse.WHEEL_DOWN))
+
+
 def test_position_keeps_its_fraction() raises -> None:
     var app = App()
     var events: List[Event] = [MouseMoved(10.5, 20.25)]
