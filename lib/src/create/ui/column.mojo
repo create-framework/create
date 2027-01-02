@@ -1,12 +1,14 @@
 """`Column`: widgets one under the other in a `UI`."""
 
-from create.geometry import Anchor, Rectangle
+from create.geometry import Rectangle
 from create.math import OptionalNumber
 from ._layout import _UNSIZED
 from ._kind import _Kind
+from .container import Container
+from .column_align import ColumnAlign
 
 
-struct Column(Copyable, Movable, _Kind):
+struct Column(Container, Copyable, Movable, _Kind):
     """Widgets one under the other, from the top down, each across the
     column's whole width and as tall as it prefers, or as the `height` it
     was added with: a button or a slider the `UI`'s `control_height`, a
@@ -23,9 +25,9 @@ struct Column(Copyable, Movable, _Kind):
     var quit = ui.add(Button("Quit"), menu)
     ```
 
-    `Column(align=Anchor.CENTER)` sets each widget at the width it prefers
-    instead, centred; `Anchor.LEFT` and `Anchor.RIGHT` set them against a
-    side. A widget added with an `align` of its own goes by that instead.
+    `Column(align=ColumnAlign.CENTER)` sets each widget at the width it
+    prefers instead, centred; `ColumnAlign.LEFT` and `ColumnAlign.RIGHT` set
+    them against a side. A widget added with an `align` of its own goes by that instead.
 
     It fills the slot a column, row, panel, or scroll area gives it: in a
     column, a panel, or a scroll area, a strip across it as tall as what is
@@ -37,13 +39,15 @@ struct Column(Copyable, Movable, _Kind):
 
     comptime _KIND = 13
     """Its kind's number (see `_Kind`)."""
+    comptime Align = ColumnAlign
+    """What its `align` is, and that of a widget added inside it."""
 
     var rect: Rectangle
     """Where it is: given, or set by what it is in. A turned `rect` turns
     everything it places with it."""
-    var align: Optional[Anchor]
-    """Where its widgets sit across it, each as wide as it prefers: at
-    the left, centre, or right. Each stretches across it when `None`."""
+    var align: ColumnAlign
+    """Where its widgets sit across it: at the left, centre, or right, each
+    as wide as it prefers, or stretched across it."""
     var gap: OptionalNumber
     """What is left between each widget and the next: the `UI`'s `spacing`
     when `None`."""
@@ -53,7 +57,7 @@ struct Column(Copyable, Movable, _Kind):
         rect: Rectangle = _UNSIZED,
         *,
         gap: OptionalNumber = None,
-        align: Optional[Anchor] = None,
+        align: ColumnAlign = ColumnAlign.STRETCH,
     ):
         self.rect = rect
         self.gap = gap._value

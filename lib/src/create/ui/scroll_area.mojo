@@ -3,7 +3,7 @@ in a `UI`."""
 
 from std.memory import ArcPointer
 from create.app import App
-from create.geometry import Anchor, Line, Rectangle
+from create.geometry import Line, Rectangle
 from std.math import clamp
 from create.math import OptionalNumber, Point
 from create.drawing.style import _ResolvedStyle
@@ -13,6 +13,8 @@ from ._frame import _frame_transform, _pointer_in, _upright
 from ._pointer import _Pointer
 from ._theme import _ScrollAreaLook, _Theme, _replace_look
 from ._kind import _Kind
+from .container import Container
+from .column_align import ColumnAlign
 from ._standalone import (
     _Looked,
     _blank_look_through_library,
@@ -20,7 +22,7 @@ from ._standalone import (
 )
 
 
-struct ScrollArea(Copyable, Movable, _Kind, _Looked):
+struct ScrollArea(Container, Copyable, Movable, _Kind, _Looked):
     """A window onto widgets stacked as a column, showing the part that
     fits.
 
@@ -60,6 +62,8 @@ struct ScrollArea(Copyable, Movable, _Kind, _Looked):
 
     comptime _KIND = 16
     """Its kind's number (see `_Kind`)."""
+    comptime Align = ColumnAlign
+    """What its `align` is, and that of a widget added inside it."""
 
     var rect: Rectangle
     """Where the window is: given, or set by what it is in. A turned `rect`
@@ -73,10 +77,9 @@ struct ScrollArea(Copyable, Movable, _Kind, _Looked):
     var gap: OptionalNumber
     """What a `UI` leaves between each widget in it and the next: the
     `UI`'s `spacing` when `None`."""
-    var align: Optional[Anchor]
-    """Where a `UI` sets the widgets in it across it, each as wide as it
-    prefers: at the left, centre, or right. Each stretches across it when
-    `None`."""
+    var align: ColumnAlign
+    """Where a `UI` sets the widgets in it across it: at the left, centre, or
+    right, each as wide as it prefers, or stretched across it."""
     var track: Style
     """The line the thumb runs along: its stroke is its colour and
     thickness."""
@@ -103,7 +106,7 @@ struct ScrollArea(Copyable, Movable, _Kind, _Looked):
         *,
         max_height: OptionalNumber = None,
         gap: OptionalNumber = None,
-        align: Optional[Anchor] = None,
+        align: ColumnAlign = ColumnAlign.STRETCH,
         track: Style = Style(),
         thumb: Style = Style(),
     ):

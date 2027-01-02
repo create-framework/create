@@ -39,7 +39,11 @@ The bar has two parts, each a line drawn in a style of its own:
 shows how much of the stack the window shows. The stroke of each is
 its colour and thickness.
 
-Implements `Copyable`, `Deinitable`, `Movable`.
+Implements `Container`, `Copyable`, `Deinitable`, `Movable`.
+
+## Constants
+
+- `Align = ColumnAlign`: What its `align` is, and that of a widget added inside it.
 
 ## Fields
 
@@ -47,7 +51,7 @@ Implements `Copyable`, `Deinitable`, `Movable`.
 - `offset: Float64`: How far down its stack the window shows, from 0 at the top. Each layout keeps it between 0 and as far as the stack goes.
 - `max_height: OptionalNumber`: The tallest it grows to fit its stack, with no `rect` of its own: as tall as the stack when `None`.
 - `gap: OptionalNumber`: What a `UI` leaves between each widget in it and the next: the `UI`'s `spacing` when `None`.
-- `align: Optional[Anchor]`: Where a `UI` sets the widgets in it across it, each as wide as it prefers: at the left, centre, or right. Each stretches across it when `None`.
+- `align: ColumnAlign`: Where a `UI` sets the widgets in it across it: at the left, centre, or right, each as wide as it prefers, or stretched across it.
 - `track: Style`: The line the thumb runs along: its stroke is its colour and thickness.
 - `thumb: Style`: The line whose length shows how much of the stack the window shows: its stroke is its colour and thickness.
 
@@ -61,7 +65,7 @@ def __init__(
     *,
     max_height: OptionalNumber = None,
     gap: OptionalNumber = None,
-    align: Optional[Anchor] = None,
+    align: ColumnAlign = ColumnAlign.STRETCH,
     track: Style = Style(fill=OptionalFill(None), fill_enabled=Optional(None), stroke=OptionalColor(None), stroke_thickness=OptionalNumber(None), stroke_enabled=Optional(None), stroke_alignment=Optional(None), stroke_cap=Optional(None), stroke_join=Optional(None), stroke_dash=Optional(None), corner_radius=OptionalNumber(None), text_color=OptionalColor(None), font=Optional(None), font_size=OptionalNumber(None), font_weight=Optional(None), italic=Optional(None), line_spacing=OptionalNumber(None), text_alignment=Optional(None), tint=OptionalColor(None), opacity=OptionalNumber(None), blend_mode=Optional(None), shadow=OptionalColor(None), shadow_offset=Optional(None), shadow_blur=OptionalNumber(None), shadow_spread=OptionalNumber(None), shadow_inset=Optional(None), shadow_follows_transform=Optional(None), shadow_enabled=Optional(None)),
     thumb: Style = Style(fill=OptionalFill(None), fill_enabled=Optional(None), stroke=OptionalColor(None), stroke_thickness=OptionalNumber(None), stroke_enabled=Optional(None), stroke_alignment=Optional(None), stroke_cap=Optional(None), stroke_join=Optional(None), stroke_dash=Optional(None), corner_radius=OptionalNumber(None), text_color=OptionalColor(None), font=Optional(None), font_size=OptionalNumber(None), font_weight=Optional(None), italic=Optional(None), line_spacing=OptionalNumber(None), text_alignment=Optional(None), tint=OptionalColor(None), opacity=OptionalNumber(None), blend_mode=Optional(None), shadow=OptionalColor(None), shadow_offset=Optional(None), shadow_blur=OptionalNumber(None), shadow_spread=OptionalNumber(None), shadow_inset=Optional(None), shadow_follows_transform=Optional(None), shadow_enabled=Optional(None)),
 )

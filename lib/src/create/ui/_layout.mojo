@@ -1,11 +1,11 @@
 """What every widget and layout node shares about its size: `_UNSIZED`,
 the size a widget leaves for its `UI` to choose, `_sized`, `_Placement`,
-how a node fits in the column or row it is in, `_shares`, how a column or
-row shares out its length, `_across`, where a node sits across it, and
-`_stack_size` and `_stack`, which measure and place what a column or row
-stacks."""
+how a node fits in the column or row it is in, `_CrossAlign`, which side of
+it a node is set at, `_shares`, how a column or row shares out its length,
+`_across`, where a node sits across it, and `_stack_size` and `_stack`, which
+measure and place what a column or row stacks."""
 
-from create.geometry import Anchor, Rectangle
+from create.geometry import Rectangle
 from create.math import Point
 
 from ._frame import _turned, _upright
@@ -27,6 +27,29 @@ def _sized(rect: Rectangle) -> Bool:
 
 
 @fieldwise_init
+struct _CrossAlign(Equatable, ImplicitlyCopyable, Movable):
+    """Where a node sits across the column or row it is in, whichever that
+    is: what a `ColumnAlign` and a `RowAlign` both come down to."""
+
+    var value: Int
+
+    comptime START = _CrossAlign(0)
+    # the left of a column, the top of a row
+    comptime CENTER = _CrossAlign(1)
+    comptime END = _CrossAlign(2)
+    # the right of a column, the bottom of a row
+    comptime STRETCH = _CrossAlign(3)
+
+
+trait _SetsAcross(Deinitable, ImplicitlyCopyable, Movable):
+    """A `ColumnAlign` or a `RowAlign`."""
+
+    def _across(self) -> _CrossAlign:
+        """Where it sets a node, in either kind of container."""
+        ...
+
+
+@fieldwise_init
 struct _Placement(Copyable, Movable):
     """How a node fits in the column or row it is in, as `ui.add` was told:
     the size it starts from along each axis, how much of the room left over
@@ -38,7 +61,7 @@ struct _Placement(Copyable, Movable):
     """The width it starts from, in place of the one it prefers."""
     var height: Optional[Float64]
     """The height it starts from, in place of the one it prefers."""
-    var align: Optional[Anchor]
+    var align: Optional[_CrossAlign]
     """Where it sits across the column or row, in place of the column's or
     row's own `align`."""
     var page: Optional[Int]
@@ -75,44 +98,28 @@ def _shares(
 def _across(
     slot: Rectangle,
     size: Float64,
-    align: Optional[Anchor],
+    align: _CrossAlign,
     sized: Bool,
     column: Bool,
 ) -> Rectangle:
     """Where a node goes in `slot`, the strip of a column (`column`) or the
-    slot of a row it is given. Placed by `align`, it is `size` across, at
-    the side `align` names: a column reads its left or right, and a row its
-    top or bottom, so `TOP_LEFT` in a column is its left. With no `align`,
-    it stretches across the whole slot, unless it was `sized` across by
-    `ui.add`, when it is centred."""
-    if not align and not sized:
+    slot of a row it is given: `size` across at the side `align` names, or
+    stretched across the whole slot. One `sized` across by `ui.add` keeps
+    that size, and is centred rather than stretched."""
+    if align == _CrossAlign.STRETCH and not sized:
         return slot
     var x = slot.position.x
     var y = slot.position.y
-    if align:
-        var a = align.value()
+    if align == _CrossAlign.START:
         if column:
-            if (
-                a == Anchor.LEFT
-                or a == Anchor.TOP_LEFT
-                or a == Anchor.BOTTOM_LEFT
-            ):
-                x = slot.left() + size / 2
-            elif (
-                a == Anchor.RIGHT
-                or a == Anchor.TOP_RIGHT
-                or a == Anchor.BOTTOM_RIGHT
-            ):
-                x = slot.right() - size / 2
+            x = slot.left() + size / 2
         else:
-            if a == Anchor.TOP or a == Anchor.TOP_LEFT or a == Anchor.TOP_RIGHT:
-                y = slot.top() - size / 2
-            elif (
-                a == Anchor.BOTTOM
-                or a == Anchor.BOTTOM_LEFT
-                or a == Anchor.BOTTOM_RIGHT
-            ):
-                y = slot.bottom() + size / 2
+            y = slot.top() - size / 2
+    elif align == _CrossAlign.END:
+        if column:
+            x = slot.right() - size / 2
+        else:
+            y = slot.bottom() + size / 2
     if column:
         return Rectangle(Point(x, y), size, slot.height)
     return Rectangle(Point(x, y), slot.width, size)
@@ -142,7 +149,7 @@ def _stack(
     rect: Rectangle,
     sizes: List[Tuple[Float64, Float64]],
     placements: List[_Placement],
-    align: Optional[Anchor],
+    align: _CrossAlign,
     gap: Float64,
     column: Bool,
 ) -> List[Rectangle]:
@@ -191,7 +198,7 @@ def _stack(
                 _across(
                     slot,
                     sizes[i][0] if column else sizes[i][1],
-                    placement.align if placement.align else align,
+                    placement.align.or_else(align),
                     Bool(placement.width) if column else Bool(placement.height),
                     column,
                 ),

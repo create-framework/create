@@ -28,9 +28,8 @@ content colour.
 A widget added with no `rect` of its own is sized by the tree every
 frame, to the size it prefers, unless what it is in places it: a
 `Column` stacks what is inside it, a `Row` sets it side by side, a
-`Panel` stacks it down its inside as a column does, or sets it side by
-side as a row does with `orientation=Orientation.HORIZONTAL`, and a
-`ScrollArea` stacks it as a column does and shows the part that fits. A
+`Panel` stacks it down its inside as a column does, and a `ScrollArea`
+stacks it as a column does and shows the part that fits. A
 panel with no size fits round what is inside it. Where widgets overlap, only the
 topmost under the pointer reacts to it, and a `Panel` covers what is
 beneath it.
@@ -64,7 +63,7 @@ def add[W: Copyable](mut self, var widget: W) -> WidgetHandle[W]
 Add `widget` at the top level, drawn above everything added before it. It is a `Button`, `Checkbox`, `Switch`, `ChoiceGroup`, `Tabs`, `Label`, `Panel`, `Slider`, `NumberField`, `Dropdown`, `TextField`, `Picture`, `ProgressBar`, `Column`, `Row`, `Space`, or `ScrollArea`; anything else doesn't compile.
 
 ```mojo
-def add[W: Copyable, P: Copyable](
+def add[W: Copyable, P: Container](
     mut self,
     var widget: W,
     parent: WidgetHandle[P],
@@ -72,12 +71,12 @@ def add[W: Copyable, P: Copyable](
     grow: OptionalNumber = None,
     width: OptionalNumber = None,
     height: OptionalNumber = None,
-    align: Optional[Anchor] = None,
+    align: Optional[P.Align] = None,
     page: Optional[Int] = None,
 ) -> WidgetHandle[W]
 ```
 
-Add `widget` inside `parent`: drawn after it and after what was added inside it before, and in the look of what it sits on. Only a `Panel`, `Column`, `Row`, `ScrollArea`, or `Tabs` can be a parent; anything else doesn't compile.
+Add `widget` inside `parent`: drawn after it and after what was added inside it before, and in the look of what it sits on. Only a `Panel`, `Column`, `Row`, `ScrollArea`, or `Tabs` can be a parent; anything else doesn't compile (see `Container`).
 
 A widget added with a `rect` of its own is placed by hand, and its
 `rect` is measured from `parent`: its position is how far it is from
@@ -109,9 +108,10 @@ The room a column or row has left over, once each widget has the
 size it starts from, goes to the widgets added with a `grow`, in
 proportion to it. A `width` of 0 with a `grow` gives exact shares:
 `grow=1` and `grow=3` take a quarter and three quarters. `align`
-sets where it sits across the column or row, in place of the
-column's or row's own `align`, and a widget given a `width` in a
-column, or a `height` in a row, is centred across it unless aligned.
+sets where it sits across `parent`, in place of `parent`'s own
+`align`: a `RowAlign` in a `Row`, and a `ColumnAlign` in anything
+else. A widget given a `width` in a column, or a `height` in a row,
+keeps it, so it is centred rather than stretched.
 A negative or NaN `grow`, `width`,
 or `height` stops the program.
 

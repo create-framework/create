@@ -18,6 +18,8 @@ from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _Changing, _TreeWidget
 from ._kind import _Kind
+from .column_align import ColumnAlign
+from .container import Container
 from ._standalone import (
     _blank_look_through_library,
     _look_through_library,
@@ -32,6 +34,7 @@ comptime _TAB_PADDING = 24.0
 
 struct Tabs(
     Clickable,
+    Container,
     Copyable,
     Movable,
     Widget,
@@ -70,6 +73,8 @@ struct Tabs(
 
     comptime _KIND = 4
     """Its kind's number (see `_Kind`)."""
+    comptime Align = ColumnAlign
+    """What the `align` of a page added to it is."""
 
     var options: List[String]
     """The tabs' text, the first at the left."""

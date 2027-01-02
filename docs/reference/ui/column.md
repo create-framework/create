@@ -14,9 +14,9 @@ var resume = ui.add(Button("Resume"), menu)
 var quit = ui.add(Button("Quit"), menu)
 ```
 
-`Column(align=Anchor.CENTER)` sets each widget at the width it prefers
-instead, centred; `Anchor.LEFT` and `Anchor.RIGHT` set them against a
-side. A widget added with an `align` of its own goes by that instead.
+`Column(align=ColumnAlign.CENTER)` sets each widget at the width it
+prefers instead, centred; `ColumnAlign.LEFT` and `ColumnAlign.RIGHT` set
+them against a side. A widget added with an `align` of its own goes by that instead.
 
 It fills the slot a column, row, panel, or scroll area gives it: in a
 column, a panel, or a scroll area, a strip across it as tall as what is
@@ -25,12 +25,16 @@ Elsewhere, with no `rect` of its own, it is as big as what is inside
 it, centred on its `rect`'s position. It draws nothing itself, and the
 pointer passes through it.
 
-Implements `Copyable`, `Deinitable`, `Movable`.
+Implements `Container`, `Copyable`, `Deinitable`, `Movable`.
+
+## Constants
+
+- `Align = ColumnAlign`: What its `align` is, and that of a widget added inside it.
 
 ## Fields
 
 - `rect: Rectangle`: Where it is: given, or set by what it is in. A turned `rect` turns everything it places with it.
-- `align: Optional[Anchor]`: Where its widgets sit across it, each as wide as it prefers: at the left, centre, or right. Each stretches across it when `None`.
+- `align: ColumnAlign`: Where its widgets sit across it: at the left, centre, or right, each as wide as it prefers, or stretched across it.
 - `gap: OptionalNumber`: What is left between each widget and the next: the `UI`'s `spacing` when `None`.
 
 ## Constructors
@@ -42,6 +46,6 @@ def __init__(
     rect: Rectangle = Rectangle(Point(Number(0), Number(0)), Number(-1.0E-300), Number(-1.0E-300), anchor=Anchor.CENTER, corner_radius=OptionalNumber(0), rotation=OptionalNumber(0)),
     *,
     gap: OptionalNumber = None,
-    align: Optional[Anchor] = None,
+    align: ColumnAlign = ColumnAlign.STRETCH,
 )
 ```

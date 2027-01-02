@@ -16,9 +16,11 @@ from .picture import Picture
 from .scaling import Scaling
 from .column import Column
 from .row import Row
+from .container import Container
+from .column_align import ColumnAlign
+from .row_align import RowAlign
 from .space import Space
 from .scroll_area import ScrollArea
-from .orientation import Orientation
 from .panel import Panel
 from .slider import Slider
 from .progress_bar import ProgressBar

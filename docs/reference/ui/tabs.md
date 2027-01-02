@@ -27,7 +27,11 @@ unset from `tab`; `indicator` is the line beneath the selected tab, so
 its stroke is its colour and thickness; and `divider` is a faint line
 beneath them all, which the indicator sits on.
 
-Implements `Clickable`, `Copyable`, `Deinitable`, `Drawable`, `Hoverable`, `Movable`, `Widget`.
+Implements `Clickable`, `Container`, `Copyable`, `Deinitable`, `Drawable`, `Hoverable`, `Movable`, `Widget`.
+
+## Constants
+
+- `Align = ColumnAlign`: What the `align` of a page added to it is.
 
 ## Fields
 

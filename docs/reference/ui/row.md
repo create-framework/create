@@ -16,20 +16,24 @@ _ = ui.add(Label("Volume", alignment=TextAlign.LEFT), line)
 var volume = ui.add(Slider(0.8, 0, 1), line, grow=1)  # the rest
 ```
 
-`Row(align=Anchor.CENTER)` sets each widget at the height it prefers
-instead, centred; `Anchor.TOP` and `Anchor.BOTTOM` set them against an
-edge. A widget added with an `align` of its own goes by that instead.
+`Row(align=RowAlign.CENTER)` sets each widget at the height it prefers
+instead, centred; `RowAlign.TOP` and `RowAlign.BOTTOM` set them against
+an edge. A widget added with an `align` of its own goes by that instead.
 
 In a column, a panel, or a scroll area it is a strip as tall as its
 tallest widget, or the `height` it was added with. Elsewhere, with no
 `rect` of its own, it is as big as what is inside it.
 
-Implements `Copyable`, `Deinitable`, `Movable`.
+Implements `Container`, `Copyable`, `Deinitable`, `Movable`.
+
+## Constants
+
+- `Align = RowAlign`: What its `align` is, and that of a widget added inside it.
 
 ## Fields
 
 - `rect: Rectangle`: Where it is: given, or set by what it is in. A turned `rect` turns everything it places with it.
-- `align: Optional[Anchor]`: Where its widgets sit across it, each as tall as it prefers: at the top, centre, or bottom. Each stretches across it when `None`.
+- `align: RowAlign`: Where its widgets sit across it: at the top, centre, or bottom, each as tall as it prefers, or stretched across it.
 - `gap: OptionalNumber`: What is left between each widget and the next: the `UI`'s `spacing` when `None`.
 
 ## Constructors
@@ -41,6 +45,6 @@ def __init__(
     rect: Rectangle = Rectangle(Point(Number(0), Number(0)), Number(-1.0E-300), Number(-1.0E-300), anchor=Anchor.CENTER, corner_radius=OptionalNumber(0), rotation=OptionalNumber(0)),
     *,
     gap: OptionalNumber = None,
-    align: Optional[Anchor] = None,
+    align: RowAlign = RowAlign.STRETCH,
 )
 ```

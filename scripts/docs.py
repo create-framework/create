@@ -536,7 +536,11 @@ def render_declaration(item: dict, traits: dict) -> str:
     if constants:
         out.append("## Constants\n")
         out.extend(
-            member_line(f"{c['name']} = {constant_value(c['value'])}", c)
+            # a trait's is left for each type to give, so it has no value
+            member_line(
+                f"{c['name']} = {constant_value(c['value'])}" if c["value"] else c["name"],
+                c,
+            )
             for c in constants
         )
         out.append("")

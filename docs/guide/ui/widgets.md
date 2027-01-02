@@ -252,9 +252,8 @@ inside:
   `gap` and an `align` as a column does, and `grow` and `Space` work in it the same way. A column or
   row added inside it is one widget among the others, as tall as what is in it; add it with `grow=1`
   to fill the rest of the panel's height.
-- **A horizontal panel sets them side by side instead, as a row does**, from the left of its inside:
-  `Panel(orientation=Orientation.HORIZONTAL)` suits a toolbar. Its `align`, and `grow` and `Space`
-  in it, then work as they do in a row.
+- **Only a row sets widgets side by side.** Every other container stacks them from the top down, so
+  for a panel, or a part of one, that runs sideways, such as a toolbar, add a `Row` inside it.
 - **A widget added with a `rect` is placed by hand.** At the top level, its `rect` is where it is.
   Inside a column, row, panel, or scroll area, its `rect` is measured from that container: its
   position is how far it is from the container's centre, as if the container were upright. So it
@@ -294,12 +293,14 @@ on `ui.add`:
   left over, nothing grows.
 - **A `Space` that grows is a spring.** `ui.add(Space(), column, grow=1)` pushes what comes after it
   to the bottom of the column; one before and one after a widget centre it.
-- **`align=` sets it at the width it prefers across a column, or the height across a row**, rather
-  than stretched. `Column(align=Anchor.CENTER)` does so for every widget in the column, centring
-  each, and `Anchor.LEFT` or `Anchor.RIGHT` sets them against a side; a row reads `Anchor.TOP`,
-  `CENTER`, or `BOTTOM` the same way. `align=` on `ui.add` sets one widget apart from the rest:
-  `ui.add(Button("Back"), column, align=Anchor.LEFT)`. A widget given a `width` in a column, or a
-  `height` in a row, is centred unless it is aligned.
+- **`align=` says where it sits across what it is in.** Across a column, a panel, or a scroll area
+  it is a `ColumnAlign`: `LEFT`, `CENTER`, or `RIGHT`, each at the width the widget prefers, or
+  `STRETCH`, across the whole width. Across a row it is a `RowAlign`: `TOP`, `CENTER`, or `BOTTOM`,
+  each at the height the widget prefers, or `STRETCH`. Given to the container,
+  `Column(align=ColumnAlign.CENTER)`, it goes for every widget in it, and is `STRETCH` unless you
+  set it. Given to `ui.add`, it sets one widget apart from the rest: `ui.add(Button("Back"), column,
+  align=ColumnAlign.LEFT)`. A widget given a `width` in a column, or a `height` in a row, keeps it,
+  so it is centred rather than stretched.
 
 ```mojo
 # In `__init__`, building the `ui` field: a card of settings.
@@ -315,13 +316,25 @@ var ok = ui.add(Button("OK"), buttons, width=100)
 var cancel = ui.add(Button("Cancel"), buttons, width=100)
 ```
 
-A toolbar is a horizontal panel, with its buttons straight inside it:
+A toolbar is a panel with a row of buttons inside it:
 
 ```mojo
 # In `__init__`, building the `ui` field: a toolbar.
-var toolbar = ui.add(Panel(orientation=Orientation.HORIZONTAL))
+var toolbar = ui.add(Row(), ui.add(Panel()))
 var open = ui.add(Button("Open"), toolbar)
 var save = ui.add(Button("Save"), toolbar)
+```
+
+A function that adds widgets to any kind of container takes a `WidgetHandle[P]`, where `P` is a
+`Container`:
+
+```mojo
+# At the top level of the file: a labelled slider, in whatever `parent` is.
+def add_volume[
+    P: Container
+](mut ui: UI, parent: WidgetHandle[P]) -> WidgetHandle[Slider]:
+    _ = ui.add(Label("Volume"), parent)
+    return ui.add(Slider(0.8, 0, 1), parent)
 ```
 
 Columns and rows nest, so a row of columns is a grid. The `UI` lays out again every frame, before it
