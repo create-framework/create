@@ -1,10 +1,12 @@
 from std.testing import (
     TestSuite,
     assert_equal,
+    assert_false,
     assert_true,
     assert_almost_equal,
     assert_raises,
 )
+from create.color import Alpha
 from create.color.color import Color, Color32
 
 
@@ -463,13 +465,13 @@ def test_with_takes_another_colours_channel() raises -> None:
 
 
 def test_with_rounds_and_keeps_a_channel_from_0_to_255() raises -> None:
-    assert_equal(Color.BLACK.with(alpha=0.5 * 255), Color(0, 0, 0, 128))
+    assert_equal(Color.BLACK.with(red=0.5 * 255), Color(128, 0, 0))
     assert_equal(Color.BLACK.with(red=300, green=-5), Color(255, 0, 0))
 
 
 def test_with_gives_a_nan_channel_0() raises -> None:
     var nan = Float64(0) / Float64(0)
-    assert_equal(Color.WHITE.with(red=nan, alpha=nan), Color(0, 255, 255, 0))
+    assert_equal(Color.WHITE.with(red=nan), Color(0, 255, 255))
 
 
 def _close(actual: Float64, expected: Float64, within: Float64) -> Bool:
@@ -577,8 +579,7 @@ def test_color32_makes_the_same_colours() raises -> None:
             Color.oklch(x, 0.1, x * 360),
         )
         _assert_close(
-            Color(Color32.RED.`with`(alpha=y * 255)),
-            Color.RED.`with`(alpha=x * 255),
+            Color(Color32.RED.with_opacity(y)), Color.RED.with_opacity(x)
         )
 
 
@@ -624,13 +625,11 @@ def test_a_calculated_channel_is_rounded_and_clamped() raises -> None:
     assert_equal(
         Color32(glow * 255, -glow * 255, glow * 999), Color32(128, 0, 255)
     )
-    assert_equal(Color32(1, 2, 3, glow * 100), Color32(1, 2, 3, 50))
+    assert_equal(Color32(glow * 100, 2, 3, 50), Color32(50, 2, 3, 50))
     assert_equal(Color32(glow * -9), Color32(0))
     var level = 0.5
     var count = 300
-    assert_equal(
-        Color(level * 255, count, -count, level), Color(128, 255, 0, 1)
-    )
+    assert_equal(Color(level * 255, count, -count, count), Color(128, 255, 0))
     assert_equal(Color(level * 100), Color(50))
     # Numbers written out too, which a `UInt8` would wrap round.
     assert_equal(Color(300, -1, 0.6), Color(255, 0, 1))
@@ -655,19 +654,35 @@ def test_with_opacity_sets_the_alpha_from_a_fraction() raises -> None:
     )
 
 
-def test_with_takes_an_alpha_of_every_kind() raises -> None:
-    # An alpha written out on its own has an overload, which refuses a
-    # fraction; the others reach the one for a calculated number.
+def test_an_alpha_is_any_whole_number() raises -> None:
     var expected = Color(255, 0, 0, 60)
     var whole = 60
     assert_equal(Color.RED.with(alpha=60), expected)
-    assert_equal(Color.RED.with(alpha=60.0), expected)
     assert_equal(Color.RED.with(alpha=whole), expected)
-    assert_equal(Color.RED.with(alpha=Float64(whole)), expected)
     assert_equal(Color.RED.with(alpha=expected.alpha), expected)
-    assert_equal(Color.RED.with(alpha=0.0), Color(255, 0, 0, 0))
-    assert_equal(Color.RED.with(alpha=1.0), Color(255, 0, 0, 1))
-    assert_equal(Color32.RED.with(alpha=60.0), Color32(expected))
+    assert_equal(Color.RED.with(alpha=UInt16(60)), expected)
+    assert_equal(Color(255.0, 0, 0, whole), expected)
+    assert_equal(Color32.RED.with(alpha=whole), Color32(expected))
+
+
+def test_an_alpha_may_be_left_out() raises -> None:
+    var none: Alpha = None
+    assert_false(Bool(none))
+    assert_equal(none.or_else(7), 7)
+    assert_equal(Color(1, 2, 3, 4).with(alpha=none), Color(1, 2, 3, 4))
+    assert_equal(String(none), "Alpha(None)")
+    var half: Alpha = 128
+    assert_true(Bool(half))
+    assert_equal(half.or_else(7), 128)
+    assert_equal(String(half), "Alpha(128)")
+
+
+def test_an_alpha_is_kept_from_0_to_255() raises -> None:
+    var far = 300
+    assert_equal(Color.RED.with(alpha=far), Color.RED)
+    assert_equal(Color.RED.with(alpha=-far), Color(255, 0, 0, 0))
+    assert_equal(Color(255.0, 0, 0, far), Color.RED)
+    assert_equal(Color(255.0, 0, 0, -5), Color(255, 0, 0, 0))
 
 
 def test_contrast_is_the_wcag_ratio() raises -> None:

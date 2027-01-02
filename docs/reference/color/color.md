@@ -44,10 +44,13 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 
 ```mojo
 @staticmethod
-def __init__(out self, red: Number, green: Number, blue: Number, alpha: Number = 255)
+def __init__(out self, red: Number, green: Number, blue: Number, alpha: Alpha = 255)
 ```
 
 A colour from channels written out or calculated, each rounded to a whole number and kept from 0 to 255: `Color(glow * 255, 0, 0)` is black for a `glow` below 0 and full red for one above 1.
+
+An alpha is a whole number, so `Color(255, 0, 0, 0.5)` doesn't compile:
+`Color(255, 0, 0).with_opacity(0.5)` is half transparent.
 
 Prefer it to `UInt8(glow * 255)`, which gives an unrelated number for
 one outside 0 to 255.
@@ -203,7 +206,7 @@ def with(
     red: OptionalNumber = None,
     green: OptionalNumber = None,
     blue: OptionalNumber = None,
-    alpha: OptionalNumber = None,
+    alpha: Alpha = None,
 ) -> Self
 ```
 
@@ -211,15 +214,9 @@ This colour with the channels named changed, and the rest kept.
 
 `Color.RED.with(alpha=128)` is red, half transparent, and
 `base.with(red=200)` is `base` with more red. A channel is rounded to
-a whole number and kept from 0 to 255. An alpha is from 0 to 255 too,
-not a fraction: `with_opacity(0.5)` takes one from 0 to 1, and
-`with(alpha=0.5)` doesn't compile.
-
-```mojo
-def with(self, *, alpha: FloatLiteral) -> Self
-```
-
-This colour with the alpha written out, such as `with(alpha=128.0)`. One between 0 and 1 doesn't compile, since it would be invisible: use `with_opacity(0.5)`.
+a whole number and kept from 0 to 255. An alpha is a whole number, kept
+from 0 to 255 too. A fractional one doesn't compile: `with_opacity(0.5)`
+takes a fraction from 0 to 1.
 
 ### `with_opacity`
 

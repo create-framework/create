@@ -4,9 +4,9 @@ from std.reflection import call_location
 
 from create._stop import _stop
 from create.math.number import Number
-from create.math.optional_number import OptionalNumber
 
-from .color import _rounded, _whole_alpha
+from .alpha import Alpha
+from .color import _rounded
 
 
 struct ColorRole(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
@@ -91,34 +91,24 @@ struct ColorRole(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         without the alpha it was given."""
         return self._value
 
-    def `with`(self, *, alpha: OptionalNumber = None) -> Self:
+    def `with`(self, *, alpha: Alpha = None) -> Self:
         """This role with its colour's alpha changed, from 0 (invisible) to
         255 (opaque): `ColorRole.PRIMARY.with(alpha=128)` is the scheme's
         primary colour, half transparent.
 
-        The alpha is rounded to a whole number and kept from 0 to 255. It is
-        not a fraction: `with_opacity(0.5)` takes one from 0 to 1, and
-        `with(alpha=0.5)` doesn't compile.
+        The alpha is a whole number, kept from 0 to 255. A fractional one
+        doesn't compile: `with_opacity(0.5)` takes a fraction from 0 to 1.
         """
         var changed = self
         if alpha:
-            changed._alpha = _rounded(alpha.value())
-        return changed
-
-    @always_inline
-    def `with`(self, *, alpha: FloatLiteral) -> Self:
-        """This role with the alpha written out, such as `with(alpha=128.0)`.
-        One between 0 and 1 doesn't compile, since it would be invisible: use
-        `with_opacity(0.5)`."""
-        var changed = self
-        changed._alpha = _whole_alpha(alpha)
+            changed._alpha = alpha.value()
         return changed
 
     def with_opacity(self, opacity: Number) -> Self:
         """This role with its colour's alpha set from a fraction: 0 is
         invisible, 1 opaque. An `opacity` outside them gives the nearer of the
         two, and NaN gives 0."""
-        return self.`with`(alpha=OptionalNumber(Float64(opacity) * 255))
+        return self.`with`(alpha=_rounded(Float64(opacity) * 255))
 
     def __eq__(self, other: ColorRole) -> Bool:
         return self._value == other._value and self._alpha == other._alpha

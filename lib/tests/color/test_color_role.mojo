@@ -132,7 +132,11 @@ def test_a_role_takes_an_alpha() raises -> None:
             scheme[ColorRole.ON_SURFACE.with_opacity(0.5)],
             scheme.on_surface.with(alpha=128),
         )
-    assert_equal(ColorRole.PRIMARY.with(alpha=40.0), faint)
+    assert_equal(ColorRole.PRIMARY.with(alpha=UInt8(40)), faint)
+    var far = 300
+    assert_equal(
+        ColorRole.PRIMARY.with(alpha=far), ColorRole.PRIMARY.with(alpha=255)
+    )
     assert_equal(faint.with(), faint)
     assert_true(faint != ColorRole.PRIMARY)
     assert_true(faint != ColorRole.SECONDARY.with(alpha=40))

@@ -86,20 +86,13 @@ The role's number, which `ColorRole(value)` turns back into it, without the alph
 ### `with`
 
 ```mojo
-def with(self, *, alpha: OptionalNumber = None) -> Self
+def with(self, *, alpha: Alpha = None) -> Self
 ```
 
 This role with its colour's alpha changed, from 0 (invisible) to 255 (opaque): `ColorRole.PRIMARY.with(alpha=128)` is the scheme's primary colour, half transparent.
 
-The alpha is rounded to a whole number and kept from 0 to 255. It is
-not a fraction: `with_opacity(0.5)` takes one from 0 to 1, and
-`with(alpha=0.5)` doesn't compile.
-
-```mojo
-def with(self, *, alpha: FloatLiteral) -> Self
-```
-
-This role with the alpha written out, such as `with(alpha=128.0)`. One between 0 and 1 doesn't compile, since it would be invisible: use `with_opacity(0.5)`.
+The alpha is a whole number, kept from 0 to 255. A fractional one
+doesn't compile: `with_opacity(0.5)` takes a fraction from 0 to 1.
 
 ### `with_opacity`
 

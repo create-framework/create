@@ -1277,7 +1277,7 @@ def _faded(color: Color, opacity: Float64) -> Color:
     """`color` at `opacity` of its own alpha, `opacity` kept between 0 and 1,
     so a `StateLayers` set past either end can't wrap the alpha round."""
     var kept = clamp(opacity, 0.0, 1.0)
-    return color.with(alpha=Float64(color.alpha) * kept)
+    return color.with_opacity(Float64(color.alpha) / 255 * kept)
 
 
 def _content_on(colors: ColorScheme, color: Color) -> Color:

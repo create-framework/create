@@ -117,7 +117,7 @@ struct Shadows(Program):
 
         ref ui = self.ui
         with canvas.style(
-            shadow=SHADOW.with(alpha=ui.get(self.darkness).value),
+            shadow=SHADOW.with(alpha=Int(ui.get(self.darkness).value)),
             shadow_offset=Vector(
                 ui.get(self.offset_x).value, ui.get(self.offset_y).value
             ),

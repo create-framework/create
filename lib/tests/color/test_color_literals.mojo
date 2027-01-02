@@ -1,5 +1,4 @@
-"""Colours written out in a program that don't compile, since the compiler can
-see the mistake. Each is a small program of its own, built here to read the
+"""Mistakes with a colour that don't compile. Each is a small program of its own, built here to read the
 error. They are built at once, since each build takes a few seconds."""
 from std.os import getenv
 from std.reflection import call_location
@@ -7,12 +6,18 @@ from std.subprocess import run
 from std.testing import TestSuite, assert_true
 
 
-def test_a_mistake_written_out_is_refused() raises -> None:
-    comptime FRACTION = "alpha is from 0 to 255: for a fraction from 0 to 1"
+def test_a_mistake_is_refused() raises -> None:
+    comptime FRACTION = "alpha is a whole number from 0 to 255: for a fraction"
     var cases: List[Tuple[String, String]] = [
         ("Color.RED.with(alpha=0.5)", FRACTION),
         ("Color32.RED.with(alpha=0.5)", FRACTION),
         ("ColorRole.PRIMARY.with(alpha=0.5)", FRACTION),
+        ("Color.RED.with(red=9, alpha=0.5)", FRACTION),
+        ("Color(255, 0, 0, 0.5)", FRACTION),
+        ("Color(0.5, 0, 0, alpha=half)", FRACTION),
+        ("Color.RED.with(alpha=half)", FRACTION),
+        ("Color32.RED.with(alpha=Float32(half))", FRACTION),
+        ("ColorRole.PRIMARY.with(alpha=half)", FRACTION),
     ]
     cases.append(('Color.hex("#12345")', "must have 3, 4, 6 or 8 hex digits"))
     cases.append(('Color.hex("#12345g")', "must contain only hex digits"))
@@ -20,7 +25,10 @@ def test_a_mistake_written_out_is_refused() raises -> None:
     for case_ in cases:
         programs.append(
             String(
-                "from create import *\ndef main() raises:\n    print(",
+                (
+                    "from create import *\ndef main() raises:\n    var half ="
+                    " 0.5\n    _ = half\n    print("
+                ),
                 case_[0],
                 ")\n",
             )

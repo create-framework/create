@@ -3,6 +3,8 @@ from create.math._not_on_gpu import refuse_on_gpu
 from create.math.number import NumberOf, _name
 from create.math.optional_number import OptionalNumberOf
 
+from .alpha import Alpha
+
 
 def _channel[dtype: DType, //](v: Scalar[dtype]) -> UInt8:
     """Round a 0..1 channel to a byte, clamped."""
@@ -167,19 +169,6 @@ struct _Byte(ImplicitlyCopyable, Movable, TrivialRegisterPassable):
 
 
 @always_inline
-def _whole_alpha(alpha: FloatLiteral) -> UInt8:
-    """An alpha written out, rounded as it compiles, refusing to compile one between 0 and 1: it would
-    round to an invisible 0 or 1 out of 255, where a fraction was meant."""
-    comptime number = Float64(FloatLiteral[alpha.value]())
-    comptime assert not (0.0 < number < 1.0), (
-        "alpha is from 0 to 255: for a fraction from 0 to 1, use"
-        " with_opacity, as in `color.with_opacity(0.5)`"
-    )
-    comptime rounded = _rounded(number)
-    return rounded
-
-
-@always_inline
 def _multiplied(c: UInt8, t: UInt8) -> UInt8:
     """One channel `c` scaled by `t / 255`, rounded; exact for `t == 255`."""
     return UInt8((UInt32(c) * UInt32(t) + 127) // 255)
@@ -255,11 +244,14 @@ struct ColorOf[dtype: DType](
         red: NumberOf[Self.dtype],
         green: NumberOf[Self.dtype],
         blue: NumberOf[Self.dtype],
-        alpha: NumberOf[Self.dtype] = 255,
+        alpha: Alpha = 255,
     ):
         """A colour from channels written out or calculated, each rounded to a
         whole number and kept from 0 to 255: `Color(glow * 255, 0, 0)` is black for a
         `glow` below 0 and full red for one above 1.
+
+        An alpha is a whole number, so `Color(255, 0, 0, 0.5)` doesn't compile:
+        `Color(255, 0, 0).with_opacity(0.5)` is half transparent.
 
         Prefer it to `UInt8(glow * 255)`, which gives an unrelated number for
         one outside 0 to 255."""
@@ -267,7 +259,7 @@ struct ColorOf[dtype: DType](
         self.red = _rounded(red._value)
         self.green = _rounded(green._value)
         self.blue = _rounded(blue._value)
-        self.alpha = _rounded(alpha._value)
+        self.alpha = alpha.or_else(255)
 
     def __init__[_number: Bool = True](out self, gray: NumberOf[Self.dtype]):
         """A grey from a channel written out or calculated, rounded to a whole
@@ -329,7 +321,7 @@ struct ColorOf[dtype: DType](
             Scalar[Self.dtype](Int(self.red)) * scale._value,
             Scalar[Self.dtype](Int(self.green)) * scale._value,
             Scalar[Self.dtype](Int(self.blue)) * scale._value,
-            Scalar[Self.dtype](Int(self.alpha)),
+            self.alpha,
         )
 
     def __rmul__(self, scale: NumberOf[Self.dtype]) -> Self:
@@ -467,31 +459,22 @@ struct ColorOf[dtype: DType](
         red: OptionalNumberOf[Self.dtype] = None,
         green: OptionalNumberOf[Self.dtype] = None,
         blue: OptionalNumberOf[Self.dtype] = None,
-        alpha: OptionalNumberOf[Self.dtype] = None,
+        alpha: Alpha = None,
     ) -> Self:
         """This colour with the channels named changed, and the rest kept.
 
         `Color.RED.with(alpha=128)` is red, half transparent, and
         `base.with(red=200)` is `base` with more red. A channel is rounded to
-        a whole number and kept from 0 to 255. An alpha is from 0 to 255 too,
-        not a fraction: `with_opacity(0.5)` takes one from 0 to 1, and
-        `with(alpha=0.5)` doesn't compile.
+        a whole number and kept from 0 to 255. An alpha is a whole number, kept
+        from 0 to 255 too. A fractional one doesn't compile: `with_opacity(0.5)`
+        takes a fraction from 0 to 1.
         """
         return Self(
             _byte(red, self.red),
             _byte(green, self.green),
             _byte(blue, self.blue),
-            _byte(alpha, self.alpha),
+            alpha.or_else(self.alpha),
         )
-
-    @always_inline
-    def `with`(self, *, alpha: FloatLiteral) -> Self:
-        """This colour with the alpha written out, such as `with(alpha=128.0)`.
-        One between 0 and 1 doesn't compile, since it would be invisible: use
-        `with_opacity(0.5)`."""
-        var changed = self
-        changed.alpha = _whole_alpha(alpha)
-        return changed
 
     def with_opacity(self, opacity: NumberOf[Self.dtype]) -> Self:
         """This colour with its alpha set from a fraction: 0 is invisible, 1
@@ -501,9 +484,7 @@ struct ColorOf[dtype: DType](
         `opacity` below 0 or above 1 gives the nearer of the two, and NaN
         gives 0.
         """
-        return self.`with`(
-            alpha=OptionalNumberOf[Self.dtype](opacity._value * 255)
-        )
+        return self.`with`(alpha=_rounded(opacity._value * 255))
 
     @staticmethod
     @always_inline
@@ -576,7 +557,7 @@ struct ColorOf[dtype: DType](
             red._value * 255,
             green._value * 255,
             blue._value * 255,
-            alpha._value * 255,
+            _rounded(alpha._value * 255),
         )
 
     def to_fractions(

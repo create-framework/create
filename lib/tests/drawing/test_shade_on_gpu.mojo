@@ -54,7 +54,9 @@ struct _Glow(Shader):
 
     def color(self, pixel: Pixel) -> Color32:
         var glow = 1 - pixel.local.distance((0.3, 0.2)) * 6
-        return Color32(glow * 255, glow * 999, -glow * 99, glow * 400)
+        return Color32(glow * 255, glow * 999, -glow * 99).with_opacity(
+            glow * 1.5
+        )
 
 
 @fieldwise_init
