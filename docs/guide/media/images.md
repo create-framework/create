@@ -130,10 +130,10 @@ little first, so the black and white has smoother edges. The filters are:
 - **`image.posterize(levels)`** rounds each of red, green, and blue to the nearest of `levels`
   evenly spaced values, for the flat colours of a screen-printed poster: `posterize(2)` leaves each
   channel only 0 or 255. `levels` must be from 2 to 256, or the program stops.
-- **`image.erode()`** shrinks the light parts of the image by one pixel: each pixel becomes the
-  darkest of itself and its four neighbours. **`image.dilate()`** grows them instead, taking the
-  lightest. Both take a neighbour's pixel whole, alpha included, so no new colour appears. Call
-  either again to shrink or grow further.
+- **`image.erode(radius)`** shrinks the light parts of the image by `radius` pixels, one if you
+  leave it out: each pixel becomes the darkest of those at most `radius` steps from it, left, right,
+  up, or down. **`image.dilate(radius)`** grows them instead, taking the lightest. Both take a pixel
+  whole, alpha included, so no new colour appears. A radius of 0 or less changes nothing.
 - **`image.edges()`** draws the edges in the image: white where the brightness or the opacity
   changes sharply, such as at an outline or around a sprite, and black where both are even.
 

@@ -594,30 +594,38 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
             )
         )
 
-    def erode(self) -> Image:
-        """A copy of this image with its light parts shrunk by a pixel: each
-        pixel becomes the darkest of itself and its four neighbours, by its
-        gray as `gray` makes it times its alpha, so a transparent pixel counts
-        as dark whatever its colour. The neighbour is taken whole, alpha
-        included, so no new colour appears, and a sprite on a transparent
-        background shrinks. Past the image's edge, the neighbour is the edge
-        pixel itself. Call it again to shrink further. This image is unchanged; the copy is a new image,
-        with its own identity."""
+    def erode(self, radius: Int = 1) -> Image:
+        """A copy of this image with its light parts shrunk by `radius` pixels:
+        each pixel becomes the darkest of those at most `radius` steps from
+        it, a step being one pixel left, right, up, or down. So `erode(3)` is
+        `erode()` three times over, and a radius of 0 or less changes nothing.
+
+        Pixels are compared by their gray as `gray` makes it times their
+        alpha, so a transparent pixel counts as dark whatever its colour. The
+        darkest is taken whole, alpha included, so no new colour appears, and
+        a sprite on a transparent background shrinks. This image is unchanged;
+        the copy is a new image, with its own identity."""
         return Image(
-            erode_rgba(self._pixels[].unsafe_ptr(), self._width, self._height)
+            erode_rgba(
+                self._pixels[].unsafe_ptr(), self._width, self._height, radius
+            )
         )
 
-    def dilate(self) -> Image:
-        """A copy of this image with its light parts grown by a pixel: each
-        pixel becomes the lightest of itself and its four neighbours, by its
-        gray as `gray` makes it times its alpha, so a transparent pixel counts
-        as dark whatever its colour. The neighbour is taken whole, alpha
-        included, so no new colour appears, and a sprite on a transparent
-        background grows. Past the image's edge, the neighbour is the edge
-        pixel itself. Call it again to grow further. This image is unchanged; the copy is a new image,
-        with its own identity."""
+    def dilate(self, radius: Int = 1) -> Image:
+        """A copy of this image with its light parts grown by `radius` pixels:
+        each pixel becomes the lightest of those at most `radius` steps from
+        it, a step being one pixel left, right, up, or down. So `dilate(3)` is
+        `dilate()` three times over, and a radius of 0 or less changes nothing.
+
+        Pixels are compared by their gray as `gray` makes it times their
+        alpha, so a transparent pixel counts as dark whatever its colour. The
+        lightest is taken whole, alpha included, so no new colour appears, and
+        a sprite on a transparent background grows. This image is unchanged;
+        the copy is a new image, with its own identity."""
         return Image(
-            dilate_rgba(self._pixels[].unsafe_ptr(), self._width, self._height)
+            dilate_rgba(
+                self._pixels[].unsafe_ptr(), self._width, self._height, radius
+            )
         )
 
     def mask(self, mask: Image) -> Image:

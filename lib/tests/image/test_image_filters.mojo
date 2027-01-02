@@ -228,6 +228,39 @@ def test_erode_and_dilate_copy_whole_pixels() raises -> None:
             assert_true(found)
 
 
+def test_a_radius_erodes_and_dilates_as_repeating_does() raises -> None:
+    # Wide enough for the rows taken four pixels at a time.
+    var image = _patterned(13, 6, 3, alpha=True)
+    var eroded = image
+    var dilated = image
+    for radius in range(1, 5):
+        eroded = eroded.erode()
+        dilated = dilated.dilate()
+        _assert_same_pixels(image.erode(radius), eroded)
+        _assert_same_pixels(image.dilate(radius), dilated)
+
+
+def test_a_radius_of_zero_or_less_changes_nothing() raises -> None:
+    var image = _patterned(6, 3, 4, alpha=True)
+    for radius in [0, -1, Int.min]:
+        _assert_same_pixels(image.erode(radius), image)
+        _assert_same_pixels(image.dilate(radius), image)
+
+
+def test_a_radius_past_the_image_gives_one_colour() raises -> None:
+    # The dot in a corner reaches the corner across from it.
+    var buffer = PixelBuffer(6, 4)
+    for y in range(4):
+        for x in range(6):
+            buffer.set_pixel(x, y, Color.BLACK)
+    buffer.set_pixel(0, 0, Color.WHITE)
+    var image = Image(buffer^)
+    _assert_same_pixels(image.dilate(Int.max), _filled(6, 4, Color.WHITE))
+    _assert_same_pixels(image.erode(Int.max), _filled(6, 4, Color.BLACK))
+    assert_equal(image.dilate(7).pixel(5, 3), Color.BLACK)
+    assert_equal(Image(PixelBuffer(0, 4)).dilate(3).height(), 4)
+
+
 def _square(color: Color, background: Color) -> Image:
     """A 7 x 7 image of `background` with a 3 x 3 square of `color` at its
     centre."""
