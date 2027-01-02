@@ -56,9 +56,9 @@ app.time.delta)` closes the gap at the same rate however often it runs. A camera
 `canvas.camera.follow(target, app.time.delta)` (see
 [Coordinates](../basics/coordinates.md#following)).
 
-`lerp` for numbers doesn't stop at 0 and 1: a `t` of 2 goes as far past `b` again, and -1 as far
-before `a`. That is sometimes what you want, but if not, keep `t` in range with `clamp` (below). A
-colour's `lerp` always keeps `t` between 0 and 1.
+`lerp` doesn't stop at 0 and 1: a `t` of 2 goes as far past `b` again, and -1 as far before `a`.
+That is sometimes what you want, but if not, keep `t` in range with `clamp` (below). A colour's
+`lerp` carries on too, until a channel reaches 0 or 255.
 
 ## `inverse_lerp`
 

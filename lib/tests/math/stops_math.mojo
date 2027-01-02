@@ -45,3 +45,7 @@ def main() raises:
         print(m)
     elif which == "vector-limit":
         print(Vector(3, 4).limit(-1))
+    elif which == "easing-low":
+        print(Easing(-1))
+    elif which == "easing-high":
+        print(Easing(22))

@@ -8,7 +8,14 @@ from create import *
 
 def main() raises:
     var which = String(argv()[1])
-    if which == "hex-alpha":
-        _ = Color.hex(0x336699FF)
-    elif which == "hex-negative":
-        _ = Color.hex(-1)
+    if which == "blend-mode":
+        print(BlendMode(5))
+    elif which == "blend-mode-negative":
+        print(BlendMode(-1))
+    elif which == "no-color":
+        var nothing: OptionalColor = None
+        print(nothing.resolve(ColorScheme.light()))
+    elif which == "color-role":
+        print(ColorRole(31))
+    elif which == "color-role-negative":
+        print(ColorRole(-1))

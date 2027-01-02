@@ -23,6 +23,9 @@ tool: it maps a *range* onto an eased 0..1, where `ease` reshapes a fraction
 that is already normalised.
 """
 
+from std.reflection import call_location
+
+from create._stop import _stop
 from ._not_on_gpu import refuse_float64_on_gpu
 from .number import Number, Number32, NumberOf
 from .functions import _clamped
@@ -40,7 +43,7 @@ struct Easing(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     "quad", and `EXPONENTIAL` their "expo".
     """
 
-    var value: Int
+    var _value: Int
 
     comptime LINEAR = Easing(0)
     """No easing: the fraction passes through unchanged."""
@@ -73,14 +76,28 @@ struct Easing(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     comptime OUT_BOUNCE = Easing(20)
     comptime IN_OUT_BOUNCE = Easing(21)
 
+    @always_inline
     def __init__(out self, value: Int):
-        self.value = value
+        """The curve numbered `value`, from 0 to 21 in the order of the
+        constants, such as to step through them all. Any other number stops
+        the program."""
+        if not (0 <= value <= 21):
+            _stop(
+                "Easing",
+                String("value must be from 0 to 21, got ", value),
+                call_location(),
+            )
+        self._value = value
+
+    def value(self) -> Int:
+        """The curve's number, which `Easing(value)` turns back into it."""
+        return self._value
 
     def __eq__(self, other: Easing) -> Bool:
-        return self.value == other.value
+        return self._value == other._value
 
     def __ne__(self, other: Easing) -> Bool:
-        return self.value != other.value
+        return self._value != other._value
 
     def write_to[W: Writer](self, mut writer: W):
         if self == Easing.LINEAR:
@@ -125,10 +142,8 @@ struct Easing(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             writer.write("Easing.IN_BOUNCE")
         elif self == Easing.OUT_BOUNCE:
             writer.write("Easing.OUT_BOUNCE")
-        elif self == Easing.IN_OUT_BOUNCE:
-            writer.write("Easing.IN_OUT_BOUNCE")
         else:
-            writer.write("Easing(", self.value, ")")
+            writer.write("Easing.IN_OUT_BOUNCE")
 
 
 # Overshoot constant for the BACK curves, and its IN_OUT variant: the amount
@@ -271,7 +286,5 @@ def _ease[dtype: DType, //](curve: Easing, t: NumberOf[dtype]) -> Scalar[dtype]:
             return (1.0 - _out_bounce(1.0 - 2.0 * x)) / 2.0
         return (1.0 + _out_bounce(2.0 * x - 1.0)) / 2.0
 
-    # Unknown curve: an `Easing` built from a raw number outside the named
-    # set. Pass the fraction through rather than raising: a wrong curve should
-    # look wrong, not stop the frame.
+    # Every curve has returned by now.
     return x

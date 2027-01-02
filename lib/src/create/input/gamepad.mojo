@@ -1,3 +1,8 @@
+from std.reflection import call_location
+
+from create._stop import _stop
+
+
 struct Gamepad(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """A gamepad button, for `Input.is_pressed`/`just_pressed`/`just_released`.
 
@@ -14,7 +19,7 @@ struct Gamepad(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     invalid button, since `SOUTH` is 0); it is never down.
     """
 
-    var value: Int
+    var _value: Int
 
     comptime NONE = Gamepad(-1)
     comptime SOUTH = Gamepad(0)
@@ -53,14 +58,28 @@ struct Gamepad(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     comptime RIGHT_TRIGGER = Gamepad(27)
     """The right trigger pulled past halfway, like `LEFT_TRIGGER`."""
 
+    @always_inline
     def __init__(out self, value: Int):
-        self.value = value
+        """The button numbered `value`, from -1 to 27 in the order of the
+        constants, where -1 is `NONE`. Any other number stops the
+        program."""
+        if not (-1 <= value <= 27):
+            _stop(
+                "Gamepad",
+                String("value must be from -1 to 27, got ", value),
+                call_location(),
+            )
+        self._value = value
+
+    def value(self) -> Int:
+        """The button's number, which `Gamepad(value)` turns back into it."""
+        return self._value
 
     def __eq__(self, other: Gamepad) -> Bool:
-        return self.value == other.value
+        return self._value == other._value
 
     def __ne__(self, other: Gamepad) -> Bool:
-        return self.value != other.value
+        return self._value != other._value
 
     def write_to[W: Writer](self, mut writer: W):
         comptime for i in range(len(_NAMED_BUTTONS)):
@@ -68,7 +87,6 @@ struct Gamepad(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             if self == entry[0]:
                 writer.write("Gamepad.", entry[1])
                 return
-        writer.write("Gamepad(", self.value, ")")
 
     @staticmethod
     def from_name(name: String) -> Optional[Gamepad]:
@@ -85,10 +103,8 @@ struct Gamepad(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
     def _bit(self) -> Int:
         """This button's bit in a gamepad's button masks; 0, never set, for
-        `NONE` and for a number no mask can hold."""
-        if 0 <= self.value < 64:
-            return 1 << self.value
-        return 0
+        `NONE`."""
+        return 0 if self == Gamepad.NONE else 1 << self._value
 
 
 # Every `Gamepad` constant with its name, for printing and `from_name`.

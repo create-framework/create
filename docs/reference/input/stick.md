@@ -16,10 +16,6 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 - `LEFT = Stick(Int(0))`
 - `RIGHT = Stick(Int(1))`
 
-## Fields
-
-- `value: Int`
-
 ## Constructors
 
 ```mojo
@@ -27,7 +23,17 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 def __init__(out self, value: Int)
 ```
 
+The stick numbered `value`, from 0 to 1 in the order of the constants, such as to step through them all. Any other number stops the program.
+
 ## Methods
+
+### `value`
+
+```mojo
+def value(self) -> Int
+```
+
+The stick's number, which `Stick(value)` turns back into it.
 
 ### `from_name`
 

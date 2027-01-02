@@ -7,7 +7,7 @@ struct Gradient
 A smooth run of colours across a shape's fill, or across the background.
 
 ```mojo
-var sky = Gradient.linear(Color.hex(0x0B1D3A), Color.hex(0xF4A261))
+var sky = Gradient.linear(Color.hex("#0B1D3A"), Color.hex("#F4A261"))
 canvas.background(sky)
 canvas.fill(Gradient.radial(Color.WHITE, Color.WHITE.with(alpha=0)))
 canvas.circle((0, 0), 80)

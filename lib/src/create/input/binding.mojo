@@ -68,7 +68,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         label on the user's keyboard, rather than the one in its place on a
         US keyboard."""
         self._kind = _KEY
-        self._code = key.value
+        self._code = key._value
         self._modifiers = (
             (_CTRL if ctrl else 0)
             | (_SHIFT if shift else 0)
@@ -81,7 +81,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     def __init__(out self, button: Mouse):
         """A binding to a mouse button."""
         self._kind = _MOUSE_BUTTON
-        self._code = button.value
+        self._code = button._value
         self._modifiers = 0
         self._by_label = False
 
@@ -90,7 +90,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         """A binding to a gamepad button, on the pad of the player whose
         map holds it."""
         self._kind = _GAMEPAD_BUTTON
-        self._code = button.value
+        self._code = button._value
         self._modifiers = 0
         self._by_label = False
 

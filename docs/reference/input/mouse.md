@@ -30,10 +30,6 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 - `BACK = Mouse(Int(4))`
 - `FORWARD = Mouse(Int(5))`
 
-## Fields
-
-- `value: Int`
-
 ## Constructors
 
 ```mojo
@@ -41,7 +37,17 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 def __init__(out self, value: Int)
 ```
 
+The button numbered `value`, from 0 to 255, the most a mouse can have. Any other number stops the program.
+
 ## Methods
+
+### `value`
+
+```mojo
+def value(self) -> Int
+```
+
+The button's number, which `Mouse(value)` turns back into it.
 
 ### `from_name`
 

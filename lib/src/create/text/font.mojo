@@ -753,11 +753,11 @@ struct _FontFaces(Movable):
     def __init__(
         out self, source: _FontSource, italic_source: Optional[_FontSource]
     ) raises:
-        self.upright = _Face(source, 16, FontWeight.REGULAR.value)
+        self.upright = _Face(source, 16, FontWeight.REGULAR._value)
         self.italic = None
         if italic_source:
             self.italic = _Face(
-                italic_source.value(), 16, FontWeight.REGULAR.value
+                italic_source.value(), 16, FontWeight.REGULAR._value
             )
         self.upright_id = _next_font_id()
         self.italic_id = _next_font_id()
@@ -772,7 +772,7 @@ struct _FontFaces(Movable):
             return self.upright
         if not self.italic:
             self.italic = _Face(
-                self.source, 16, FontWeight.REGULAR.value, slanted=True
+                self.source, 16, FontWeight.REGULAR._value, slanted=True
             )
         return self.italic.value()
 

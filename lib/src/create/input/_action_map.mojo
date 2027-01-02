@@ -44,8 +44,8 @@ struct _ActionState(Copyable, Movable):
 
     `pulls` runs beside `bindings`: the way each binding pulls an axis or a
     vector action while held, `Vector.ZERO` for a button action's. An
-    axis's pulls lie along x. `analogs` are the sticks (`Stick.value`) of a
-    vector action, or the axes (`GamepadAxis.value`) of an axis action."""
+    axis's pulls lie along x. `analogs` are the sticks (`Stick.value()`) of a
+    vector action, or the axes (`GamepadAxis.value()`) of an axis action."""
 
     var action: Action
     var kind: Int
@@ -176,7 +176,7 @@ struct _ActionMapState(Copyable, Movable):
         state.add(negative, Vector.LEFT)
         state.add(positive, Vector.RIGHT)
         if gamepad_axis:
-            state.add_analog(gamepad_axis.value().value)
+            state.add_analog(gamepad_axis.value()._value)
 
     def _bind_vector(
         mut self,
@@ -196,7 +196,7 @@ struct _ActionMapState(Copyable, Movable):
         state.add(down, Vector.DOWN)
         state.add(up, Vector.UP)
         if stick:
-            state.add_analog(stick.value().value)
+            state.add_analog(stick.value()._value)
 
     def _unbind(mut self, action: Action):
         """Remove every binding from `action`; see `Input.unbind`."""
@@ -484,22 +484,22 @@ struct _ActionMapState(Copyable, Movable):
 
 
 def _stick(pad: _GamepadState, stick: Int) -> Vector:
-    """Where the stick numbered as `Stick.value` points."""
-    return pad.right_stick if stick == Stick.RIGHT.value else pad.left_stick
+    """Where the stick numbered as `Stick.value()` points."""
+    return pad.right_stick if stick == Stick.RIGHT._value else pad.left_stick
 
 
 def _gamepad_axis(pad: _GamepadState, axis: Int) -> Float64:
-    """The reading of the axis numbered as `GamepadAxis.value`."""
-    if axis == GamepadAxis.LEFT_X.value:
+    """The reading of the axis numbered as `GamepadAxis.value()`."""
+    if axis == GamepadAxis.LEFT_X._value:
         return pad.left_stick.x
-    if axis == GamepadAxis.LEFT_Y.value:
+    if axis == GamepadAxis.LEFT_Y._value:
         return pad.left_stick.y
-    if axis == GamepadAxis.RIGHT_X.value:
+    if axis == GamepadAxis.RIGHT_X._value:
         return pad.right_stick.x
-    if axis == GamepadAxis.RIGHT_Y.value:
+    if axis == GamepadAxis.RIGHT_Y._value:
         return pad.right_stick.y
-    if axis == GamepadAxis.LEFT_TRIGGER.value:
+    if axis == GamepadAxis.LEFT_TRIGGER._value:
         return pad.left_trigger
-    if axis == GamepadAxis.RIGHT_TRIGGER.value:
+    if axis == GamepadAxis.RIGHT_TRIGGER._value:
         return pad.right_trigger
     return 0.0

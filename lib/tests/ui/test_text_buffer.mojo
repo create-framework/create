@@ -30,10 +30,10 @@ comptime _WORD = Key.LEFT_ALT if _MACOS else Key.LEFT_CTRL
 def _with(modifier: Key, key: Key, label: Int = 0) -> List[Event]:
     """`key` typed with `modifier` held, then both let go."""
     return [
-        KeyDown(modifier.value),
-        KeyDown(key.value, label),
-        KeyUp(key.value),
-        KeyUp(modifier.value),
+        KeyDown(modifier.value()),
+        KeyDown(key.value(), label),
+        KeyUp(key.value()),
+        KeyUp(modifier.value()),
     ]
 
 
@@ -53,7 +53,7 @@ def test_update_appends_typed_text() raises -> None:
 
 def test_typing_mid_string_inserts_at_the_caret() raises -> None:
     var field = _TextBuffer("ac")
-    _type(field, [KeyDown(Key.LEFT.value)])
+    _type(field, [KeyDown(Key.LEFT.value())])
     _type(field, [TextInput("b")])
     assert_equal(field.text, "abc")
     assert_equal(field.before_caret(), "ab")
@@ -61,7 +61,7 @@ def test_typing_mid_string_inserts_at_the_caret() raises -> None:
 
 def test_backspace_removes_a_whole_character() raises -> None:
     var field = _TextBuffer("Zoë")
-    _type(field, [KeyDown(Key.BACKSPACE.value)])
+    _type(field, [KeyDown(Key.BACKSPACE.value())])
     assert_equal(field.text, "Zo")
     field.delete_backward()
     field.delete_backward()
@@ -71,11 +71,11 @@ def test_backspace_removes_a_whole_character() raises -> None:
 
 def test_delete_removes_the_character_after_the_caret() raises -> None:
     var field = _TextBuffer("éa")
-    _type(field, [KeyDown(Key.HOME.value)])
-    _type(field, [KeyDown(Key.DELETE.value)])
+    _type(field, [KeyDown(Key.HOME.value())])
+    _type(field, [KeyDown(Key.DELETE.value())])
     assert_equal(field.text, "a")
     assert_equal(field.before_caret(), "")
-    _type(field, [KeyDown(Key.END.value)])
+    _type(field, [KeyDown(Key.END.value())])
     field.delete_forward()
     assert_equal(field.text, "a")
 
@@ -119,7 +119,7 @@ def test_held_backspace_keeps_deleting() raises -> None:
     var field = _TextBuffer("abc")
     var app = App()
     for _ in range(2):
-        var events: List[Event] = [KeyDown(Key.BACKSPACE.value)]
+        var events: List[Event] = [KeyDown(Key.BACKSPACE.value())]
         _ = apply_events(events, Viewport(), app)
         _ = field.update(app)
     assert_equal(field.text, "a")
@@ -139,7 +139,7 @@ def test_a_frames_typing_lands_in_the_order_it_came() raises -> None:
     # "a", Left, "b" within one frame: b goes before a, as typed — not after
     # it, as applying all the text before all the keys would put it.
     var field = _TextBuffer()
-    _type(field, [TextInput("a"), KeyDown(Key.LEFT.value), TextInput("b")])
+    _type(field, [TextInput("a"), KeyDown(Key.LEFT.value()), TextInput("b")])
     assert_equal(field.text, "ba")
     assert_equal(field.before_caret(), "b")
 
@@ -149,10 +149,10 @@ def test_shift_extends_a_selection_that_typing_replaces() raises -> None:
     _type(
         field,
         [
-            KeyDown(Key.LEFT_SHIFT.value),
-            KeyDown(Key.LEFT.value),
-            KeyDown(Key.LEFT.value),
-            KeyUp(Key.LEFT_SHIFT.value),
+            KeyDown(Key.LEFT_SHIFT.value()),
+            KeyDown(Key.LEFT.value()),
+            KeyDown(Key.LEFT.value()),
+            KeyUp(Key.LEFT_SHIFT.value()),
         ],
     )
     assert_equal(field.selected_text(), "lo")
@@ -177,7 +177,7 @@ def test_backspace_and_delete_take_the_selection() raises -> None:
     var field = _TextBuffer("abcd")
     field.move_left(select=True)
     field.move_left(select=True)
-    _type(field, [KeyDown(Key.BACKSPACE.value)])
+    _type(field, [KeyDown(Key.BACKSPACE.value())])
     assert_equal(field.text, "ab")
     field.move_to_start(select=True)
     field.delete_forward()
@@ -212,9 +212,9 @@ def test_home_and_end_with_shift_select() raises -> None:
     _type(
         field,
         [
-            KeyDown(Key.LEFT_SHIFT.value),
-            KeyDown(Key.HOME.value),
-            KeyUp(Key.LEFT_SHIFT.value),
+            KeyDown(Key.LEFT_SHIFT.value()),
+            KeyDown(Key.HOME.value()),
+            KeyUp(Key.LEFT_SHIFT.value()),
         ],
     )
     assert_equal(field.selected_text(), "abc")

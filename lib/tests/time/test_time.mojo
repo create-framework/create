@@ -336,7 +336,8 @@ def test_max_frame_rate_zero_lifts_the_cap() raises -> None:
 def test_frame_mode_prints_by_name() raises -> None:
     assert_equal(String(FrameMode.CONTINUOUS), "FrameMode.CONTINUOUS")
     assert_equal(String(FrameMode.ON_DEMAND), "FrameMode.ON_DEMAND")
-    assert_equal(String(FrameMode(7)), "FrameMode(7)")
+    for i in range(0, 2):
+        assert_equal(FrameMode(i).value(), i)
 
 
 def test_frame_mode_is_continuous_until_set() raises -> None:
@@ -349,15 +350,6 @@ def test_frame_mode_is_continuous_until_set() raises -> None:
 def test_a_continuous_run_wakes_at_once() raises -> None:
     var time = Time()
     assert_false(time._wake_time(every_frame=False))
-
-
-def test_a_mode_other_than_on_demand_wakes_at_once() raises -> None:
-    # An unnamed mode runs as `CONTINUOUS` does, in the wait as in keeping
-    # the last image.
-    var time = Time()
-    time.set_frame_mode(FrameMode(7))
-    assert_false(time._wake_time(every_frame=False))
-    assert_false(time._keeps_last_image(drew=False, recording=False))
 
 
 def test_an_idle_on_demand_run_waits_for_an_event() raises -> None:

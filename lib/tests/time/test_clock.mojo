@@ -13,7 +13,8 @@ def test_each_clock_reads_its_own_time() raises -> None:
 def test_clock_writes_its_constant_name() raises -> None:
     assert_equal(String(Clock.SCALED), "Clock.SCALED")
     assert_equal(String(Clock.REAL), "Clock.REAL")
-    assert_equal(String(Clock(7)), "Clock(7)")
+    for i in range(0, 2):
+        assert_equal(Clock(i).value(), i)
 
 
 def main() raises:

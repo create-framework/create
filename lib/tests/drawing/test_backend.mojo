@@ -739,7 +739,6 @@ def test_a_rotated_rect_replays_identically_to_canvas() raises -> None:
 def test_render_backend_writes_its_constant_name() raises -> None:
     assert_equal(String(RenderBackend.CPU), "RenderBackend.CPU")
     assert_equal(String(RenderBackend.GPU), "RenderBackend.GPU")
-    assert_equal(String(RenderBackend(99)), "RenderBackend(99)")
 
 
 def _shadowed(fill: Color, shadow: Color) -> _ResolvedStyle:

@@ -136,5 +136,31 @@ def test_timestamp_needs_a_year_the_calendar_holds() raises:
     )
 
 
+def test_a_clock_outside_its_numbers_stops() raises:
+    assert_stops(
+        "stops_time.mojo",
+        "clock-low",
+        "Clock: value must be from 0 to 1, got -1",
+    )
+    assert_stops(
+        "stops_time.mojo",
+        "clock-high",
+        "Clock: value must be from 0 to 1, got 2",
+    )
+
+
+def test_a_frame_mode_outside_its_numbers_stops() raises:
+    assert_stops(
+        "stops_time.mojo",
+        "frame-mode-low",
+        "FrameMode: value must be from 0 to 1, got -1",
+    )
+    assert_stops(
+        "stops_time.mojo",
+        "frame-mode-high",
+        "FrameMode: value must be from 0 to 1, got 2",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

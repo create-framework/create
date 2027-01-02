@@ -101,23 +101,25 @@ def test_a_glyph_renders() raises -> None:
 
 
 def test_font_weights_are_design_space_values() raises -> None:
-    assert_equal(FontWeight.REGULAR.value, 400)
-    assert_equal(FontWeight.BOLD.value, 700)
+    assert_equal(FontWeight.REGULAR.value(), 400)
+    assert_equal(FontWeight.BOLD.value(), 700)
     assert_equal(String(FontWeight.BOLD), "FontWeight.BOLD")
     assert_equal(String(FontWeight(600)), "FontWeight.SEMI_BOLD")
     assert_equal(String(FontWeight(450)), "FontWeight(450)")
+    for i in range(100, 901):
+        assert_equal(FontWeight(i).value(), i)
 
 
 def test_an_upright_face_does_not_lean() raises -> None:
-    var face = _Face(_noto_sans(), 48, FontWeight.REGULAR.value)
+    var face = _Face(_noto_sans(), 48, FontWeight.REGULAR.value())
     assert_equal(_lean(face.render(ord("I"), 48)), 0)
     assert_true(not face.sheared)
 
 
 def test_a_face_without_an_italic_is_sheared() raises -> None:
-    var upright = _Face(_noto_sans(), 48, FontWeight.REGULAR.value)
+    var upright = _Face(_noto_sans(), 48, FontWeight.REGULAR.value())
     var slanted = _Face(
-        _noto_sans(), 48, FontWeight.REGULAR.value, slanted=True
+        _noto_sans(), 48, FontWeight.REGULAR.value(), slanted=True
     )
     assert_true(slanted.sheared)
     var g = slanted.render(ord("I"), 48)
@@ -131,12 +133,12 @@ def test_a_slnt_axis_is_the_italic_of_its_own_file() raises -> None:
     var upright = _Face(
         _FontSource.file(source_path(_SLNT_FIXTURE)),
         48,
-        FontWeight.REGULAR.value,
+        FontWeight.REGULAR.value(),
     )
     var slanted = _Face(
         _FontSource.file(source_path(_SLNT_FIXTURE)),
         48,
-        FontWeight.REGULAR.value,
+        FontWeight.REGULAR.value(),
         slanted=True,
     )
     assert_true(not slanted.sheared, "the axis, not a transform")
@@ -144,23 +146,23 @@ def test_a_slnt_axis_is_the_italic_of_its_own_file() raises -> None:
     assert_true(_lean(slanted.render(ord("I"), 48)) >= 4)
     # The weight is solved together with the slant, so changing it keeps
     # the lean.
-    slanted._set_weight(FontWeight.BOLD.value)
+    slanted._set_weight(FontWeight.BOLD.value())
     assert_true(_lean(slanted.render(ord("I"), 48)) >= 4)
 
 
 def test_the_packaged_italic_is_variable_in_weight() raises -> None:
-    var face = _Face(_noto_sans_italic(), 48, FontWeight.REGULAR.value)
+    var face = _Face(_noto_sans_italic(), 48, FontWeight.REGULAR.value())
     var regular = face.render(ord("l"), 48).width
-    face._set_weight(FontWeight.BLACK.value)
+    face._set_weight(FontWeight.BLACK.value())
     assert_true(face.render(ord("l"), 48).width > regular)
 
 
 def test_the_packaged_italic_is_a_true_italic() raises -> None:
     # A real italic redraws the letter rather than leaning it: a true italic
     # "a" is not the upright one sheared.
-    var true_italic = _Face(_noto_sans_italic(), 48, FontWeight.REGULAR.value)
+    var true_italic = _Face(_noto_sans_italic(), 48, FontWeight.REGULAR.value())
     var sheared = _Face(
-        _noto_sans(), 48, FontWeight.REGULAR.value, slanted=True
+        _noto_sans(), 48, FontWeight.REGULAR.value(), slanted=True
     )
     assert_true(not true_italic.sheared)
     var a = true_italic.render(ord("a"), 48)
@@ -337,7 +339,7 @@ def _bounds(outline: _GlyphOutline) -> Tuple[Point, Point]:
 
 def test_a_glyphs_outline_is_the_fonts_own_curves() raises -> None:
     # An "o" is a ring: an outer contour and a hole, in ems.
-    var face = _Face(_noto_sans(), 16, FontWeight.REGULAR.value)
+    var face = _Face(_noto_sans(), 16, FontWeight.REGULAR.value())
     var o = face.outline(ord("o"))
     assert_equal(len(o.contours), 2)
     assert_equal(o.advance, 0.605)
@@ -350,7 +352,7 @@ def test_a_glyphs_outline_is_the_fonts_own_curves() raises -> None:
 
 
 def test_an_outline_lies_where_the_glyph_is_drawn() raises -> None:
-    var face = _Face(_noto_sans(), 200, FontWeight.REGULAR.value)
+    var face = _Face(_noto_sans(), 200, FontWeight.REGULAR.value())
     var drawn = face.render(ord("A"), 200)
     var (low, high) = _bounds(face.outline(ord("A")))
     assert_true(abs(low.x * 200 - Float64(drawn.bearing_x)) <= 1.0)
@@ -359,9 +361,9 @@ def test_an_outline_lies_where_the_glyph_is_drawn() raises -> None:
 
 
 def test_an_outline_has_its_faces_weight() raises -> None:
-    var face = _Face(_noto_sans(), 16, FontWeight.REGULAR.value)
+    var face = _Face(_noto_sans(), 16, FontWeight.REGULAR.value())
     var regular = face.outline(ord("o"))
-    face._set_weight(FontWeight.EXTRA_BOLD.value)
+    face._set_weight(FontWeight.EXTRA_BOLD.value())
     var bold = face.outline(ord("o"))
     assert_equal(bold.advance, 0.63)
     assert_true(_bounds(bold)[1].x > _bounds(regular)[1].x)
@@ -400,7 +402,7 @@ def test_an_italic_outline_leans() raises -> None:
 
 
 def test_a_spaces_outline_only_advances() raises -> None:
-    var face = _Face(_noto_sans(), 16, FontWeight.REGULAR.value)
+    var face = _Face(_noto_sans(), 16, FontWeight.REGULAR.value())
     var space = face.outline(ord(" "))
     assert_equal(len(space.contours), 0)
     assert_equal(space.advance, 0.26)
@@ -485,7 +487,7 @@ def _bitmap_face(
     var path = String(folder, "/", name, ".bdf")
     with open(path, "w") as file:
         file.write(bdf)
-    return _Face(_FontSource.file(path), size, FontWeight.REGULAR.value)
+    return _Face(_FontSource.file(path), size, FontWeight.REGULAR.value())
 
 
 def test_a_one_bit_glyph_is_unpacked() raises -> None:

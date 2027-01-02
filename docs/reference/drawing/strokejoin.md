@@ -44,16 +44,24 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 - `ROUND = StrokeJoin(Int(1))`
 - `BEVEL = StrokeJoin(Int(2))`
 
-## Fields
-
-- `value: Int`
-
 ## Constructors
 
 ```mojo
 @staticmethod
 def __init__(out self, value: Int)
 ```
+
+The join numbered `value`, from 0 to 2 in the order of the constants, such as to step through them all. Any other number stops the program.
+
+## Methods
+
+### `value`
+
+```mojo
+def value(self) -> Int
+```
+
+The join's number, which `StrokeJoin(value)` turns back into it.
 
 ## Special methods
 

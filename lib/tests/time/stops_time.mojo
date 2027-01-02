@@ -43,3 +43,11 @@ def main() raises:
         _ = DateTime(2026, 1, 1, 0, 0, -1, 0).time_of_day()
     elif which == "time-of-day-millisecond":
         _ = DateTime(2026, 1, 1, 0, 0, 0, 1000).time_of_day()
+    elif which == "clock-low":
+        print(Clock(-1))
+    elif which == "clock-high":
+        print(Clock(2))
+    elif which == "frame-mode-low":
+        print(FrameMode(-1))
+    elif which == "frame-mode-high":
+        print(FrameMode(2))

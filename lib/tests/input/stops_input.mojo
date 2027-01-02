@@ -73,3 +73,23 @@ def main() raises:
         input.unbind("jump", player=-1)
     elif which == "is-down-gamepad":
         _ = input.is_pressed(Gamepad.SOUTH, player=-1)
+    elif which == "key-low":
+        print(Key(-5))
+    elif which == "key-high":
+        print(Key(512))
+    elif which == "mouse-low":
+        print(Mouse(-1))
+    elif which == "mouse-high":
+        print(Mouse(256))
+    elif which == "gamepad-low":
+        print(Gamepad(-2))
+    elif which == "gamepad-high":
+        print(Gamepad(28))
+    elif which == "gamepad-axis-low":
+        print(GamepadAxis(-2))
+    elif which == "gamepad-axis-high":
+        print(GamepadAxis(6))
+    elif which == "stick-low":
+        print(Stick(-1))
+    elif which == "stick-high":
+        print(Stick(2))

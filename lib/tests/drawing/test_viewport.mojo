@@ -285,7 +285,8 @@ def test_pixel_to_screen_corners_under_extend() raises -> None:
 def test_autoscale_writes_its_constant_name() raises -> None:
     assert_equal(String(Autoscale.OFF), "Autoscale.OFF")
     assert_equal(String(Autoscale.EXTEND), "Autoscale.EXTEND")
-    assert_equal(String(Autoscale(99)), "Autoscale(99)")
+    for i in range(0, 3):
+        assert_equal(Autoscale(i).value(), i)
 
 
 def test_a_design_of_one_unit_or_less_is_kept() raises -> None:

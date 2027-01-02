@@ -137,7 +137,7 @@ struct _GamepadState(Copyable, Movable):
 
     def _release_events(mut self, buttons: Int, time: Float64):
         """A release event for each button in the mask `buttons`."""
-        for value in range(64):
+        for value in range(Gamepad.RIGHT_TRIGGER._value + 1):
             var button = Gamepad(value)
             if buttons & button._bit():
                 self._events.append(
@@ -184,8 +184,8 @@ struct _GamepadState(Copyable, Movable):
         the trigger's press or release it causes."""
         var reading = value
         if (
-            axis == GamepadAxis.LEFT_Y.value
-            or axis == GamepadAxis.RIGHT_Y.value
+            axis == GamepadAxis.LEFT_Y._value
+            or axis == GamepadAxis.RIGHT_Y._value
         ):
             reading = -value
         self._events.append(
@@ -196,18 +196,18 @@ struct _GamepadState(Copyable, Movable):
                 _time=time,
             )
         )
-        if axis == GamepadAxis.LEFT_X.value:
+        if axis == GamepadAxis.LEFT_X._value:
             self._left_raw.x = reading
-        elif axis == GamepadAxis.LEFT_Y.value:
+        elif axis == GamepadAxis.LEFT_Y._value:
             self._left_raw.y = reading
-        elif axis == GamepadAxis.RIGHT_X.value:
+        elif axis == GamepadAxis.RIGHT_X._value:
             self._right_raw.x = reading
-        elif axis == GamepadAxis.RIGHT_Y.value:
+        elif axis == GamepadAxis.RIGHT_Y._value:
             self._right_raw.y = reading
-        elif axis == GamepadAxis.LEFT_TRIGGER.value:
+        elif axis == GamepadAxis.LEFT_TRIGGER._value:
             self.left_trigger = reading
             self._trigger_as_button(reading, Gamepad.LEFT_TRIGGER, time)
-        elif axis == GamepadAxis.RIGHT_TRIGGER.value:
+        elif axis == GamepadAxis.RIGHT_TRIGGER._value:
             self.right_trigger = reading
             self._trigger_as_button(reading, Gamepad.RIGHT_TRIGGER, time)
         self.left_stick = _dead_zone(self._left_raw)
@@ -293,6 +293,10 @@ struct _GamepadSlots(Copyable, Movable):
     def _axis_moved(
         mut self, id: Int, axis: Int, value: Float64, time: Float64 = 0.0
     ):
+        """Record an axis reading. An axis without a `GamepadAxis`, which a
+        newer SDL could send, is left out."""
+        if not 0 <= axis <= GamepadAxis.RIGHT_TRIGGER._value:
+            return
         var slot = self._slot(id)
         if slot != -1:
             self._slots[slot]._set_axis(axis, value, time)

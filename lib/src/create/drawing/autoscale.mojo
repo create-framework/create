@@ -1,3 +1,8 @@
+from std.reflection import call_location
+
+from create._stop import _stop
+
+
 struct Autoscale(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """How the program's design size maps onto the window.
 
@@ -35,7 +40,7 @@ struct Autoscale(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     entity toggles it every frame forever instead of correcting it.
     """
 
-    var value: Int
+    var _value: Int
 
     comptime OFF = Autoscale(0)
     # the window is the world; a resize moves the extent
@@ -44,21 +49,33 @@ struct Autoscale(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     comptime EXTEND = Autoscale(2)
     # same scale as FIT, no bars: leftover becomes extra world
 
+    @always_inline
     def __init__(out self, value: Int):
-        self.value = value
+        """The mode numbered `value`, from 0 to 2 in the order of the
+        constants, such as to step through them all. Any other number stops
+        the program."""
+        if not (0 <= value <= 2):
+            _stop(
+                "Autoscale",
+                String("value must be from 0 to 2, got ", value),
+                call_location(),
+            )
+        self._value = value
+
+    def value(self) -> Int:
+        """The mode's number, which `Autoscale(value)` turns back into it."""
+        return self._value
 
     def __eq__(self, other: Autoscale) -> Bool:
-        return self.value == other.value
+        return self._value == other._value
 
     def __ne__(self, other: Autoscale) -> Bool:
-        return self.value != other.value
+        return self._value != other._value
 
     def write_to[W: Writer](self, mut writer: W):
         if self == Autoscale.OFF:
             writer.write("Autoscale.OFF")
         elif self == Autoscale.FIT:
             writer.write("Autoscale.FIT")
-        elif self == Autoscale.EXTEND:
-            writer.write("Autoscale.EXTEND")
         else:
-            writer.write("Autoscale(", self.value, ")")
+            writer.write("Autoscale.EXTEND")

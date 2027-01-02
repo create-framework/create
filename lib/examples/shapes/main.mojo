@@ -9,7 +9,7 @@ of it, and blue while it only overlaps one.
 
 from create import *
 
-comptime HOVERED = ColorRole.ON_SURFACE
+comptime HOVERED = ColorRole.ON_SURFACE.with(alpha=150)
 comptime CURSOR = ColorRole.ON_SURFACE
 comptime TAB = Color.CYAN
 comptime RING = Color.MAGENTA
@@ -52,10 +52,13 @@ struct Shapes(Program):
         var overlapping = False
         for i in range(len(shapes)):
             ref shape = shapes[i]
-            var fill = colors[i].with(alpha=110)
-            if shape.contains(mouse):
-                fill = canvas.color_scheme()[HOVERED].with(alpha=150)
-            with canvas.style(fill=fill, stroke=colors[i], stroke_thickness=4):
+            with canvas.style(
+                fill=colors[i].with(alpha=110),
+                stroke=colors[i],
+                stroke_thickness=4,
+            ):
+                if shape.contains(mouse):
+                    canvas.fill(HOVERED)
                 canvas.draw(shape)
 
             if shape.contains(cursor):

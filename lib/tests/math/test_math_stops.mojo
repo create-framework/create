@@ -113,5 +113,18 @@ def test_a_nan_that_would_be_kept_stops() raises:
     )
 
 
+def test_an_easing_outside_its_numbers_stops() raises:
+    assert_stops(
+        "stops_math.mojo",
+        "easing-low",
+        "Easing: value must be from 0 to 21, got -1",
+    )
+    assert_stops(
+        "stops_math.mojo",
+        "easing-high",
+        "Easing: value must be from 0 to 21, got 22",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

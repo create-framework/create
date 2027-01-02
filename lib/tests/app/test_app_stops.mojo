@@ -117,5 +117,31 @@ def test_run_checks_its_settings() raises:
     )
 
 
+def test_a_cursor_outside_its_numbers_stops() raises:
+    assert_stops(
+        "stops_app.mojo",
+        "cursor-low",
+        "Cursor: value must be from 0 to 12, got -1",
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "cursor-high",
+        "Cursor: value must be from 0 to 12, got 13",
+    )
+
+
+def test_a_window_mode_outside_its_numbers_stops() raises:
+    assert_stops(
+        "stops_app.mojo",
+        "window-mode-low",
+        "WindowMode: value must be from 0 to 3, got -1",
+    )
+    assert_stops(
+        "stops_app.mojo",
+        "window-mode-high",
+        "WindowMode: value must be from 0 to 3, got 4",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

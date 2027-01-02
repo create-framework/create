@@ -100,10 +100,10 @@ def test_a_raised_surface_is_lighter_than_the_surface() raises -> None:
     var schemes = [
         ColorScheme.light(),
         ColorScheme.dark(),
-        ColorScheme.from_seed(Color.hex(0xE07A2E)),
-        ColorScheme.from_seed(Color.hex(0xE07A2E), dark=True),
-        ColorScheme.light(surface=Color.hex(0xF0E8D8)),
-        ColorScheme.dark(surface=Color.hex(0x202830)),
+        ColorScheme.from_seed(Color.hex("#E07A2E")),
+        ColorScheme.from_seed(Color.hex("#E07A2E"), dark=True),
+        ColorScheme.light(surface=Color.hex("#F0E8D8")),
+        ColorScheme.dark(surface=Color.hex("#202830")),
     ]
     for scheme in schemes:
         assert_true(
@@ -113,9 +113,34 @@ def test_a_raised_surface_is_lighter_than_the_surface() raises -> None:
     assert_equal(String(ColorRole.SURFACE_RAISED), "ColorRole.SURFACE_RAISED")
 
 
-def test_a_role_with_no_colour_gets_on_surface() raises -> None:
+def test_every_role_has_a_number_a_name_and_a_colour() raises -> None:
     var scheme = ColorScheme.dark()
-    assert_equal(scheme[ColorRole(99)], scheme.on_surface)
+    var names = List[String]()
+    for i in range(31):
+        var role = ColorRole(i)
+        assert_equal(role.value(), i)
+        assert_false(String(role) in names)
+        names.append(String(role))
+        _ = scheme[role]
+
+
+def test_a_role_takes_an_alpha() raises -> None:
+    var faint = ColorRole.PRIMARY.with(alpha=40)
+    for scheme in [ColorScheme.light(), ColorScheme.dark()]:
+        assert_equal(scheme[faint], scheme.primary.with(alpha=40))
+        assert_equal(
+            scheme[ColorRole.ON_SURFACE.with_opacity(0.5)],
+            scheme.on_surface.with(alpha=128),
+        )
+    assert_equal(ColorRole.PRIMARY.with(alpha=UInt8(40)), faint)
+    var far = 300
+    assert_equal(
+        ColorRole.PRIMARY.with(alpha=far), ColorRole.PRIMARY.with(alpha=255)
+    )
+    assert_equal(faint.with(), faint)
+    assert_true(faint != ColorRole.PRIMARY)
+    assert_true(faint != ColorRole.SECONDARY.with(alpha=40))
+    assert_equal(String(faint), "ColorRole.PRIMARY.with(alpha=40)")
 
 
 def test_a_role_prints_its_name() raises -> None:
@@ -134,6 +159,9 @@ def test_an_optional_colour_takes_a_colour_a_role_or_nothing() raises -> None:
     assert_equal(role.resolve(scheme), scheme.secondary)
     assert_equal(role.role().value(), ColorRole.SECONDARY)
     assert_false(Bool(color.role()))
+    assert_equal(color.color().value(), Color.RED)
+    assert_false(Bool(role.color()))
+    assert_false(Bool(nothing.color()))
     assert_equal(nothing.or_else(Color.BLUE, scheme), Color.BLUE)
     assert_equal(String(color), "Color(255, 0, 0, 255)")
     assert_equal(String(role), "ColorRole.SECONDARY")

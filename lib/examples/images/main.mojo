@@ -120,7 +120,7 @@ def color_wheel() raises -> Image:
             var color = Color.hsv(degrees(offset.angle()), distance / radius, 1)
             # The outermost cell fades out, so the rim is smooth.
             var edge = clamp(radius - distance, 0, 1)
-            buffer.set(x, y, color.with(alpha=edge * 255))
+            buffer.set(x, y, color.with_opacity(edge))
 
     # The buffer is handed over, not copied: it can't be used after this.
     return Image(buffer^)
@@ -135,7 +135,7 @@ def soft_circle() -> Image:
             var offset = Vector(Float64(x) + 0.5 - 50, 50 - Float64(y) - 0.5)
             # Opaque within 30 pixels of the centre, gone at 50.
             var kept = clamp((50 - offset.magnitude()) / 20, 0, 1)
-            buffer.set(x, y, Color.WHITE.with(alpha=kept * 255))
+            buffer.set(x, y, Color.WHITE.with_opacity(kept))
     return Image(buffer^)
 
 

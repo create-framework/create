@@ -17,7 +17,8 @@ anything wider in one step, since Mojo makes only one conversion.
 
 Read it as you would an `Optional`: it is true when a colour or a role
 was given. `resolve(scheme)` is the colour, with a role looked up in
-`scheme`; `role()` is the role, if one was given.
+`scheme`; `color()` and `role()` are the colour and the role, if that one
+was given.
 
 Implements `Boolable`, `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
@@ -36,6 +37,14 @@ def __init__(out self, none: None)
 
 ## Methods
 
+### `color`
+
+```mojo
+def color(self) -> Optional[Color]
+```
+
+The colour given, or `None` when a role, or nothing, was.
+
 ### `role`
 
 ```mojo
@@ -50,7 +59,7 @@ The role given, or `None` when a colour, or nothing, was.
 def resolve(self, scheme: ColorScheme) -> Color
 ```
 
-The colour: the one given, or `scheme`'s colour for the role given. Only call it when one of them was given.
+The colour: the one given, or `scheme`'s colour for the role given. Stops the program when neither was: check first, or give a default with `or_else`.
 
 ### `or_else`
 

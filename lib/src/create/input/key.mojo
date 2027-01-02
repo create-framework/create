@@ -1,3 +1,8 @@
+from std.reflection import call_location
+
+from create._stop import _stop
+
+
 struct Key(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """A key by its position on the keyboard, what `Input`'s presses
     take: `app.input.is_pressed(Key.UP)`.
@@ -29,7 +34,7 @@ struct Key(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     SDL sends, so `Input.keyboard_key` is always the side that was pressed.
     """
 
-    var value: Int
+    var _value: Int
 
     comptime NONE = Key(0)
 
@@ -183,14 +188,28 @@ struct Key(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     comptime NUMPAD_PERIOD = Key(99)
     comptime NUMPAD_EQUALS = Key(103)
 
+    @always_inline
     def __init__(out self, value: Int):
-        self.value = value
+        """The key numbered `value`, from -4 to 511: an SDL scancode, or
+        a number below 0 for either side of a modifier. Any other number stops
+        the program."""
+        if not (-4 <= value <= 511):
+            _stop(
+                "Key",
+                String("value must be from -4 to 511, got ", value),
+                call_location(),
+            )
+        self._value = value
+
+    def value(self) -> Int:
+        """The key's number, which `Key(value)` turns back into it."""
+        return self._value
 
     def __eq__(self, other: Key) -> Bool:
-        return self.value == other.value
+        return self._value == other._value
 
     def __ne__(self, other: Key) -> Bool:
-        return self.value != other.value
+        return self._value != other._value
 
     def write_to[W: Writer](self, mut writer: W):
         comptime for i in range(len(_NAMED_KEYS)):
@@ -198,7 +217,7 @@ struct Key(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             if self == entry[0]:
                 writer.write("Key.", entry[1])
                 return
-        writer.write("Key(", self.value, ")")
+        writer.write("Key(", self._value, ")")
 
     @staticmethod
     def from_name(name: String) -> Optional[Key]:
@@ -240,9 +259,9 @@ struct Key(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         another layout can put that label on another key. Any other key,
         such as `UP`, is the same key by its label as by its position."""
         return (
-            Key.A.value <= self.value <= Key.ZERO.value
-            or Key.MINUS.value <= self.value <= Key.BACKSLASH.value
-            or Key.SEMICOLON.value <= self.value <= Key.SLASH.value
+            Key.A._value <= self._value <= Key.ZERO._value
+            or Key.MINUS._value <= self._value <= Key.BACKSLASH._value
+            or Key.SEMICOLON._value <= self._value <= Key.SLASH._value
         )
 
     def _labelled(self, keycode: Int) -> Key:
@@ -264,7 +283,7 @@ struct Key(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         ):
             return Key.NONE if self._has_label() else self
         if ord("a") <= keycode <= ord("z"):
-            return Key(Key.A.value + keycode - ord("a"))
+            return Key(Key.A._value + keycode - ord("a"))
         return _character_key(keycode).or_else(Key.NONE)
 
 
@@ -426,7 +445,7 @@ def _character_key(character: Int) -> Optional[Key]:
     """The key that types `character`, a code point that isn't a letter,
     unshifted on a US layout."""
     if ord("1") <= character <= ord("9"):
-        return Key(Key.ONE.value + character - ord("1"))
+        return Key(Key.ONE._value + character - ord("1"))
     comptime for i in range(len(_CHARACTER_KEYS)):
         comptime entry = _CHARACTER_KEYS[i]
         if character == entry[0]:

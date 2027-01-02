@@ -114,3 +114,11 @@ def main() raises:
             _ = ui.is_focused(button)
     elif which == "fine":
         _ = ui.add(Button("OK"), column, grow=1)
+    elif which == "orientation-low":
+        print(Orientation(-1))
+    elif which == "orientation-high":
+        print(Orientation(2))
+    elif which == "scaling-low":
+        print(Scaling(-1))
+    elif which == "scaling-high":
+        print(Scaling(4))

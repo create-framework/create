@@ -165,7 +165,8 @@ def test_scaling_prints_as_written() raises -> None:
     assert_equal(String(Scaling.COVER), "Scaling.COVER")
     assert_equal(String(Scaling.STRETCH), "Scaling.STRETCH")
     assert_equal(String(Scaling.OFF), "Scaling.OFF")
-    assert_equal(String(Scaling(9)), "Scaling(9)")
+    for i in range(0, 4):
+        assert_equal(Scaling(i).value(), i)
 
 
 def test_with_no_rect_a_ui_gives_it_its_images_size() raises -> None:

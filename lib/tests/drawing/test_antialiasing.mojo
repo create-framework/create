@@ -229,7 +229,8 @@ def test_fill_and_stroke_meet_without_a_seam() raises -> None:
 def test_antialiasing_writes_its_constant_name() raises -> None:
     assert_equal(String(Antialiasing.OFF), "Antialiasing.OFF")
     assert_equal(String(Antialiasing.HIGH), "Antialiasing.HIGH")
-    assert_equal(String(Antialiasing(9)), "Antialiasing(9)")
+    for i in range(0, 4):
+        assert_equal(Antialiasing(i).value(), i)
 
 
 struct SwitchedOffLate[backend: Int](Program):

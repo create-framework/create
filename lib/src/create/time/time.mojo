@@ -284,8 +284,8 @@ struct Time(Copyable, ImplicitlyCopyable, Movable, Writable):
         `every_frame` is the loop's own reason to run every frame: a
         recording runs, the run is limited to a number of frames, the program
         changed the design size, autoscale, or pixel density, or it asked to
-        stop. Any mode but `ON_DEMAND` runs every frame, as
-        `CONTINUOUS` does, unless the program has no `update`."""
+        stop. `CONTINUOUS` runs every frame, unless the
+        program has no `update`."""
         if not self._waits() or self._asks_for_frame() or every_frame:
             return None
         if self._frame_wanted_at:

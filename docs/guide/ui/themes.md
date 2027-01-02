@@ -58,6 +58,12 @@ orange is one word:
 ui.set_color_scheme(ColorScheme.light(primary=Color.ORANGE))
 ```
 
+**`scheme.with(...)` changes a scheme you already have,** whichever it is, and takes the same
+colours: `canvas.color_scheme().with(primary=Color.ORANGE)` is the scheme in use with orange
+buttons, black text on them, and a container to match. Assigning a field instead, such as
+`scheme.primary = Color.ORANGE`, changes that colour alone and leaves the text and the container as
+they were.
+
 A `ColorScheme`'s colours come in pairs of **roles**, each colour a widget is filled with and the
 `on_` colour for text and icons drawn on it, chosen to read well together:
 
@@ -92,8 +98,8 @@ _ = ui.add(Label("Saved", style=Style(text_color=ColorRole.ON_SURFACE_VARIANT)))
 
 ```mojo
 # In `__init__`, building the colours a `UI` is given:
-var colors = ColorScheme.from_seed(Color.hex(0xE07A2E))  # orange
-var night = ColorScheme.from_seed(Color.hex(0xE07A2E), dark=True)  # the same, dark
+var colors = ColorScheme.from_seed(Color.hex("#E07A2E"))  # orange
+var night = ColorScheme.from_seed(Color.hex("#E07A2E"), dark=True)  # the same, dark
 ```
 
 The seed's hue gives the primary colour, a greyer secondary, a tertiary turned round the colour
@@ -104,7 +110,7 @@ which is what [OKLCH](../drawing/colours.md#lightness-that-looks-even) is for. A
 grey colours.
 
 `from_seed` takes colours to replace its own too, as `light` and `dark` do, such as an error colour
-of the game's: `ColorScheme.from_seed(Color.hex(0xE07A2E), error=Color.hex(0xE0B000))`.
+of the game's: `ColorScheme.from_seed(Color.hex("#E07A2E"), error=Color.hex("#E0B000"))`.
 
 ## Sizes and states
 

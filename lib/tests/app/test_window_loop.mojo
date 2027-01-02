@@ -252,16 +252,6 @@ def test_a_hidden_cursor_is_hidden_and_shown_again_with_its_shape() raises -> (
     assert_equal(win.cursor, SYSTEM_CURSOR_CROSSHAIR)
 
 
-def test_an_unnamed_cursor_falls_back_to_the_arrow() raises -> None:
-    var app = App()
-    var applied = _AppliedWindow(app)
-    var win = CountingWindow()
-    win.cursor = -1
-    app.window.set_cursor(Cursor(99))
-    _apply_window_dials(win, applied, app)
-    assert_equal(win.cursor, SYSTEM_CURSOR_ARROW)
-
-
 def test_a_changed_dial_is_sent_once() raises -> None:
     var app = App()
     app.window.set_title("Game")

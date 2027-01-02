@@ -8,7 +8,9 @@ A colour: red, green, and blue, each from 0 to 255, and an alpha from 0 (invisib
 
 `Color(200)` is a gray. Build one from text with `hex`, or from hue,
 saturation, and value with `hsv`; the named colours (`RED`, `TRANSPARENT`,
-…) are constants. `with` and `lerp` derive new colours.
+…) are constants. `with`, `with_opacity`, `lighten`,
+`darken`, `saturate`, `desaturate`, `shift_hue`, and `lerp` derive new
+colours.
 
 Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
@@ -42,10 +44,13 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 
 ```mojo
 @staticmethod
-def __init__(out self, red: Number, green: Number, blue: Number, alpha: Number = 255)
+def __init__(out self, red: Number, green: Number, blue: Number, alpha: Alpha = 255)
 ```
 
 A colour from channels written out or calculated, each rounded to a whole number and kept from 0 to 255: `Color(glow * 255, 0, 0)` is black for a `glow` below 0 and full red for one above 1.
+
+An alpha is a whole number, so `Color(255, 0, 0, 0.5)` doesn't compile:
+`Color(255, 0, 0).with_opacity(0.5)` is half transparent.
 
 Prefer it to `UInt8(glow * 255)`, which gives an unrelated number for
 one outside 0 to 255.
@@ -64,42 +69,54 @@ def __init__(out self, color: Color32)
 
 The same colour in this type's precision: `Color32(color)` makes a `Color32` from a `Color`, and `Color(color)` turns it back. Nothing is lost either way, since both hold the same bytes.
 
+### `readable_on`
+
+```mojo
+@staticmethod
+def readable_on(background) -> Self
+```
+
+Black or white, whichever reads better on `background`: the one with more `contrast`.
+
+```mojo
+# In `update`, with the `panel` colour the text is drawn on:
+canvas.text_color(Color.readable_on(panel))
+```
+
 ### `hex`
 
 ```mojo
 @staticmethod
-def hex(rgb: Int) -> Self
+def hex(code: StringLiteral) -> Self
 ```
 
-Build a color from a packed literal: `Color.hex(0x336699)`.
+Build a colour from a hex code written in the program, as design tools and CSS write it: `Color.hex("#336699")`.
 
-It holds red, green, and blue only, so a number outside 0 to
-`0xFFFFFF`, such as one with two more digits for an alpha, stops the
-program. Write a colour with an alpha as a string,
-`Color.hex("#33669980")`, or add it with `with(alpha=128)`.
+Accepts `#rgb`, `#rgba`, `#rrggbb`, and `#rrggbbaa`; the leading `#`
+is optional and case does not matter. The short forms double each
+digit, so `"#f80"` is `"#ff8800"`. Alpha defaults to opaque.
 
-A number whose first two of eight digits are `00` can't be told from
-one of six digits: `0x00FF0080` is the same number as `0xFF0080`, so
-it gives that opaque pink.
+The code is read while the program compiles, so this can't raise, and
+a code that isn't one of the four forms doesn't compile.
 
 ```mojo
 @staticmethod
 def hex(code: String) raises -> Self
 ```
 
-Build a color from a CSS hex string: `Color.hex("#336699")`.
-
-Accepts `#rgb`, `#rgba`, `#rrggbb`, and `#rrggbbaa`; the leading `#` is
-optional and case does not matter. The short forms double each digit,
-as CSS does, so `"#f80"` is `"#ff8800"`. Alpha defaults to opaque.
-
-This is the form to paste into from a design tool, and the only one
-that carries alpha in a single token. `hex(Int)` stays the form for a
-literal written in source, since a parse can raise and so cannot run
-at compile time.
+Build a colour from a hex code known only as the program runs, such as one read from a file, in the same four forms.
 
 **Raises** If the string is not one of the four accepted lengths, or holds a
 character that is not a hex digit.
+
+### `from_fractions`
+
+```mojo
+@staticmethod
+def from_fractions(red: Number, green: Number, blue: Number, alpha: Number = 1) -> Self
+```
+
+Build a colour from channels written as fractions, from 0 (none) to 1 (full), as shaders often calculate them: `Color32.from_fractions(1, 0.5, 0)` is orange. Each is kept from 0 to 1, and NaN gives 0.
 
 ### `hsv`
 
@@ -138,8 +155,20 @@ def luminance(self) -> Float64
 
 WCAG relative luminance, 0.0 (black) to 1.0 (white).
 
-Answers "is this background light or dark": the usual caller picks
-black or white text against it, with 0.18 as the crossover.
+Answers "is this background light or dark", with 0.18 as the
+crossover. To pick black or white text for it, call
+`Color.readable_on(background)`.
+
+### `contrast`
+
+```mojo
+def contrast(self, other: Self) -> Float64
+```
+
+The WCAG contrast ratio of this colour and `other`, the same either way round: 1 for two colours as light as each other, up to 21 for black and white. Text needs at least 4.5 to read comfortably on a background, and large text at least 3.
+
+Alpha is left out, so composite a translucent colour first, as in
+`text.over(panel).contrast(panel)`.
 
 ### `to_hsv`
 
@@ -177,7 +206,7 @@ def with(
     red: OptionalNumber = None,
     green: OptionalNumber = None,
     blue: OptionalNumber = None,
-    alpha: OptionalNumber = None,
+    alpha: Alpha = None,
 ) -> Self
 ```
 
@@ -185,8 +214,37 @@ This colour with the channels named changed, and the rest kept.
 
 `Color.RED.with(alpha=128)` is red, half transparent, and
 `base.with(red=200)` is `base` with more red. A channel is rounded to
-a whole number and kept from 0 to 255, so `alpha=opacity * 255`
-works for an `opacity` from 0 to 1.
+a whole number and kept from 0 to 255. An alpha is a whole number, kept
+from 0 to 255 too. A fractional one doesn't compile: `with_opacity(0.5)`
+takes a fraction from 0 to 1.
+
+### `with_opacity`
+
+```mojo
+def with_opacity(self, opacity: Number) -> Self
+```
+
+This colour with its alpha set from a fraction: 0 is invisible, 1 opaque, and `Color.RED.with_opacity(0.5)` is red, half transparent.
+
+It replaces the alpha the colour had, as `with(alpha=...)` does. An
+`opacity` below 0 or above 1 gives the nearer of the two, and NaN
+gives 0.
+
+### `to_hex`
+
+```mojo
+def to_hex(self) -> String
+```
+
+This colour as a hex code, which `hex` reads back: `"#336699"`, or `"#33669980"` with the alpha when it isn't opaque.
+
+### `to_fractions`
+
+```mojo
+def to_fractions(self) -> Tuple[Float64, Float64, Float64, Float64]
+```
+
+Inverse of `from_fractions`: red, green, blue, and alpha, each from 0 to 1, to calculate with: `var (r, g, b, a) = color.to_fractions()`.
 
 ### `to_oklch`
 
@@ -196,13 +254,61 @@ def to_oklch(self) -> Tuple[Float64, Float64, Float64]
 
 Inverse of `oklch`: perceived lightness from 0 to 1, chroma, and hue in degrees from 0 to 360. Hue is 0.0 for greys, which have none.
 
+### `lighten`
+
+```mojo
+def lighten(self, amount: Number) -> Self
+```
+
+This colour made lighter by `amount`, from 0 (unchanged) to 1 (white), its hue and alpha kept: `Color.BLUE.lighten(0.1)`.
+
+It adds `amount` to the colour's `oklch` lightness, so the same amount
+looks like the same step on any colour. An `amount` below 0 darkens,
+and NaN changes nothing.
+
+### `darken`
+
+```mojo
+def darken(self, amount: Number) -> Self
+```
+
+This colour made darker by `amount`, from 0 (unchanged) to 1 (black): `lighten` the other way.
+
+### `saturate`
+
+```mojo
+def saturate(self, amount: Number) -> Self
+```
+
+This colour made more vivid by a fraction of how vivid it is: `saturate(0.5)` is half as vivid again, as far as the screen can show. Its lightness, hue, and alpha are kept, and a grey stays grey.
+
+An `amount` below 0 makes it less vivid, and NaN changes nothing.
+
+### `desaturate`
+
+```mojo
+def desaturate(self, amount: Number) -> Self
+```
+
+This colour made less vivid by `amount`, from 0 (unchanged) to 1 (a grey as light as it was): `saturate` the other way.
+
+### `shift_hue`
+
+```mojo
+def shift_hue(self, degrees: Number) -> Self
+```
+
+This colour with its hue moved `degrees` round the colour wheel, as light and as vivid as before, as far as the screen can show: `shift_hue(180)` is its opposite. Its alpha is kept, a grey has no hue to move, and NaN or an infinity changes nothing.
+
+The hue is `oklch`'s, in degrees as in `hsv`, and wraps.
+
 ### `lerp`
 
 ```mojo
 def lerp(self, other: Self, t: Number) -> Self
 ```
 
-A new colour `t` of the way from this one to `other`, `t` clamped to 0..1; this one is unchanged. Mixes in sRGB, like a paint program's gradient, not perceptually uniform, but what the eye expects from two swatches.
+A new colour `t` of the way from this one to `other`; this one is unchanged. Not clamped, as for a number or a `Point`: `t` outside 0..1 carries on past either end, as far as each channel's 0 to 255 allows. A `t` of NaN gives `TRANSPARENT`. Mixes in sRGB, like a paint program's gradient, not perceptually uniform, but what the eye expects from two swatches.
 
 Each colour counts by how much of it shows, as in a `Gradient`: a
 fade to `TRANSPARENT` keeps its colour as it goes, rather than
@@ -221,3 +327,41 @@ def __eq__(self, other: Self) -> Bool
 ```mojo
 def __ne__(self, other: Self) -> Bool
 ```
+
+### `__add__`
+
+```mojo
+def __add__(self, other: Self) -> Self
+```
+
+The light of both colours together, channel by channel, each kept to 255. Like every sum of colours, it keeps the left one's alpha.
+
+### `__sub__`
+
+```mojo
+def __sub__(self, other: Self) -> Self
+```
+
+This colour with `other`'s light taken away, channel by channel, none below 0. Keeps this one's alpha.
+
+### `__mul__`
+
+```mojo
+def __mul__(self, other: Self) -> Self
+```
+
+This colour seen through `other`, as a tint: each channel scaled by `other`'s as a fraction, so white changes nothing and black gives black. Keeps this one's alpha.
+
+```mojo
+def __mul__(self, scale: Number) -> Self
+```
+
+This colour's light scaled, its alpha kept: `color * 0.5` has half of each channel. Each is rounded and kept from 0 to 255.
+
+### `__rmul__`
+
+```mojo
+def __rmul__(self, scale: Number) -> Self
+```
+
+`scale * color`, the same as `color * scale`.

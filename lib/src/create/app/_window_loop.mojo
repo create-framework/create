@@ -235,8 +235,8 @@ def _apply_window_dials[
 
 
 def _system_cursor(cursor: Cursor) -> Int:
-    """`cursor` as the window layer's system cursor id; an unnamed value
-    falls back to the arrow. Not for `Cursor.HIDDEN`, which is no cursor."""
+    """`cursor` as the window layer's system cursor id. Not for `Cursor.HIDDEN`,
+    which is no cursor."""
     if cursor == Cursor.CROSSHAIR:
         return SYSTEM_CURSOR_CROSSHAIR
     if cursor == Cursor.HAND:

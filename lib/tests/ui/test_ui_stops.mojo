@@ -211,5 +211,31 @@ def test_a_handle_from_a_dropped_ui_stops() raises:
     )
 
 
+def test_an_orientation_outside_its_numbers_stops() raises:
+    assert_stops(
+        "stops_ui.mojo",
+        "orientation-low",
+        "Orientation: value must be from 0 to 1, got -1",
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "orientation-high",
+        "Orientation: value must be from 0 to 1, got 2",
+    )
+
+
+def test_a_scaling_outside_its_numbers_stops() raises:
+    assert_stops(
+        "stops_ui.mojo",
+        "scaling-low",
+        "Scaling: value must be from 0 to 3, got -1",
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "scaling-high",
+        "Scaling: value must be from 0 to 3, got 4",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

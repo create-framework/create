@@ -1,3 +1,6 @@
+from std.reflection import call_location
+
+from create._stop import _stop
 from create.math import Vector
 
 
@@ -29,7 +32,7 @@ struct Align(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     system; only their anchor point is mapped.
     """
 
-    var value: Int
+    var _value: Int
 
     comptime TOP = Align(0)
     comptime CENTER = Align(1)
@@ -41,14 +44,28 @@ struct Align(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     comptime TOP_RIGHT = Align(7)
     comptime BOTTOM_RIGHT = Align(8)
 
+    @always_inline
     def __init__(out self, value: Int):
-        self.value = value
+        """The point numbered `value`, from 0 to 8 in the order of the
+        constants, such as to step through them all. Any other number stops
+        the program."""
+        if not (0 <= value <= 8):
+            _stop(
+                "Align",
+                String("value must be from 0 to 8, got ", value),
+                call_location(),
+            )
+        self._value = value
+
+    def value(self) -> Int:
+        """The point's number, which `Align(value)` turns back into it."""
+        return self._value
 
     def __eq__(self, other: Align) -> Bool:
-        return self.value == other.value
+        return self._value == other._value
 
     def __ne__(self, other: Align) -> Bool:
-        return self.value != other.value
+        return self._value != other._value
 
     def write_to[W: Writer](self, mut writer: W):
         if self == Align.TOP:
@@ -67,10 +84,8 @@ struct Align(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             writer.write("Align.BOTTOM_LEFT")
         elif self == Align.TOP_RIGHT:
             writer.write("Align.TOP_RIGHT")
-        elif self == Align.BOTTOM_RIGHT:
-            writer.write("Align.BOTTOM_RIGHT")
         else:
-            writer.write("Align(", self.value, ")")
+            writer.write("Align.BOTTOM_RIGHT")
 
     def _to_center(self, width: Float64, height: Float64) -> Vector:
         """How far the centre of a `width` by `height` box is from this

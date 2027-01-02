@@ -1,9 +1,9 @@
-from std.math import abs, atan2, cos, max, min, pi, sin, sqrt
-from std.reflection import call_location
-from create._stop import _stop
+from std.math import abs, atan2, cos, isnan, max, min, pi, sin, sqrt
 from create.math._not_on_gpu import refuse_on_gpu
 from create.math.number import NumberOf, _name
 from create.math.optional_number import OptionalNumberOf
+
+from .alpha import Alpha
 
 
 def _channel[dtype: DType, //](v: Scalar[dtype]) -> UInt8:
@@ -87,10 +87,46 @@ def _hex_digit(byte: UInt8) -> Int:
     return -1
 
 
+comptime _HEX_FINE = 0
+comptime _HEX_LENGTH = 1
+comptime _HEX_DIGIT = 2
+comptime _LENGTH = "must have 3, 4, 6 or 8 hex digits"
+comptime _DIGIT = 'must contain only hex digits after the optional "#"'
+
+
+def _parse_hex(code: StringSpan) -> Tuple[SIMD[DType.uint8, 4], Int]:
+    """A hex code's red, green, blue, and alpha, and what is wrong with it:
+    `_HEX_FINE`, `_HEX_LENGTH`, or `_HEX_DIGIT`."""
+    var channels = SIMD[DType.uint8, 4](0, 0, 0, 255)
+    var bytes = code.as_bytes()
+    var start = 1 if len(bytes) > 0 and bytes[0] == 35 else 0  # '#'
+    var count = len(bytes) - start
+    if count != 3 and count != 4 and count != 6 and count != 8:
+        return (channels, _HEX_LENGTH)
+    var width = 1 if count <= 4 else 2
+    for i in range(count // width):
+        var high = _hex_digit(bytes[start + i * width])
+        # The short forms double each digit.
+        var low = _hex_digit(bytes[start + i * width + width - 1])
+        if high < 0 or low < 0:
+            return (channels, _HEX_DIGIT)
+        channels[i] = UInt8(high * 16 + low)
+    return (channels, _HEX_FINE)
+
+
+def _packed(rgb: Int) -> Color:
+    """An opaque colour from `0xRRGGBB`: for the schemes' many colours, which
+    would each be read and checked as it compiles by `Color.hex`."""
+    return Color(
+        UInt8((rgb >> 16) & 0xFF), UInt8((rgb >> 8) & 0xFF), UInt8(rgb & 0xFF)
+    )
+
+
 def _mix[dtype: DType, //](a: UInt8, b: UInt8, t: Scalar[dtype]) -> UInt8:
+    """The channel `t` of the way from `a` to `b`, kept from 0 to 255."""
     var fa = Scalar[dtype](Int(a))
     var fb = Scalar[dtype](Int(b))
-    return UInt8(Int(fa + (fb - fa) * t + 0.5))
+    return _rounded(fa + (fb - fa) * t)
 
 
 @always_inline
@@ -110,6 +146,11 @@ def _rounded[dtype: DType, //](value: Scalar[dtype]) -> UInt8:
     if not (value >= 0.0):  # negative or NaN
         return 0
     return UInt8(Int(min(value, 255.0) + 0.5))
+
+
+def _amount[dtype: DType, //](number: NumberOf[dtype]) -> Scalar[dtype]:
+    """How much to change a colour by: none for NaN."""
+    return 0 if isnan(number._value) else number._value
 
 
 struct _Byte(ImplicitlyCopyable, Movable, TrivialRegisterPassable):
@@ -167,7 +208,9 @@ struct ColorOf[dtype: DType](
 
     `Color(200)` is a gray. Build one from text with `hex`, or from hue,
     saturation, and value with `hsv`; the named colours (`RED`, `TRANSPARENT`,
-    …) are constants. `with` and `lerp` derive new colours.
+    …) are constants. `with`, `with_opacity`, `lighten`,
+    `darken`, `saturate`, `desaturate`, `shift_hue`, and `lerp` derive new
+    colours.
     """
 
     # The CPU replay reads a gradient's ramp of colours as bytes in this
@@ -201,11 +244,14 @@ struct ColorOf[dtype: DType](
         red: NumberOf[Self.dtype],
         green: NumberOf[Self.dtype],
         blue: NumberOf[Self.dtype],
-        alpha: NumberOf[Self.dtype] = 255,
+        alpha: Alpha = 255,
     ):
         """A colour from channels written out or calculated, each rounded to a
         whole number and kept from 0 to 255: `Color(glow * 255, 0, 0)` is black for a
         `glow` below 0 and full red for one above 1.
+
+        An alpha is a whole number, so `Color(255, 0, 0, 0.5)` doesn't compile:
+        `Color(255, 0, 0).with_opacity(0.5)` is half transparent.
 
         Prefer it to `UInt8(glow * 255)`, which gives an unrelated number for
         one outside 0 to 255."""
@@ -213,7 +259,7 @@ struct ColorOf[dtype: DType](
         self.red = _rounded(red._value)
         self.green = _rounded(green._value)
         self.blue = _rounded(blue._value)
-        self.alpha = _rounded(alpha._value)
+        self.alpha = alpha.or_else(255)
 
     def __init__[_number: Bool = True](out self, gray: NumberOf[Self.dtype]):
         """A grey from a channel written out or calculated, rounded to a whole
@@ -237,6 +283,51 @@ struct ColorOf[dtype: DType](
     def __ne__(self, other: Self) -> Bool:
         return not (self == other)
 
+    def __add__(self, other: Self) -> Self:
+        """The light of both colours together, channel by channel, each kept
+        to 255. Like every sum of colours, it keeps the left one's alpha."""
+        return Self(
+            UInt8(min(Int(self.red) + Int(other.red), 255)),
+            UInt8(min(Int(self.green) + Int(other.green), 255)),
+            UInt8(min(Int(self.blue) + Int(other.blue), 255)),
+            self.alpha,
+        )
+
+    def __sub__(self, other: Self) -> Self:
+        """This colour with `other`'s light taken away, channel by channel,
+        none below 0. Keeps this one's alpha."""
+        return Self(
+            UInt8(max(Int(self.red) - Int(other.red), 0)),
+            UInt8(max(Int(self.green) - Int(other.green), 0)),
+            UInt8(max(Int(self.blue) - Int(other.blue), 0)),
+            self.alpha,
+        )
+
+    def __mul__(self, other: Self) -> Self:
+        """This colour seen through `other`, as a tint: each channel scaled by
+        `other`'s as a fraction, so white changes nothing and black gives
+        black. Keeps this one's alpha."""
+        return Self(
+            _multiplied(self.red, other.red),
+            _multiplied(self.green, other.green),
+            _multiplied(self.blue, other.blue),
+            self.alpha,
+        )
+
+    def __mul__(self, scale: NumberOf[Self.dtype]) -> Self:
+        """This colour's light scaled, its alpha kept: `color * 0.5` has half
+        of each channel. Each is rounded and kept from 0 to 255."""
+        return Self(
+            Scalar[Self.dtype](Int(self.red)) * scale._value,
+            Scalar[Self.dtype](Int(self.green)) * scale._value,
+            Scalar[Self.dtype](Int(self.blue)) * scale._value,
+            self.alpha,
+        )
+
+    def __rmul__(self, scale: NumberOf[Self.dtype]) -> Self:
+        """`scale * color`, the same as `color * scale`."""
+        return self * scale
+
     def write_to[W: Writer](self, mut writer: W):
         writer.write(
             _name[Self.dtype]("Color"),
@@ -254,8 +345,9 @@ struct ColorOf[dtype: DType](
     def luminance(self) -> Scalar[Self.dtype]:
         """WCAG relative luminance, 0.0 (black) to 1.0 (white).
 
-        Answers "is this background light or dark": the usual caller picks
-        black or white text against it, with 0.18 as the crossover.
+        Answers "is this background light or dark", with 0.18 as the
+        crossover. To pick black or white text for it, call
+        `Color.readable_on(background)`.
         """
         _refuse_color_on_gpu[Self.dtype, "Color.luminance"]()
         return _luminance(
@@ -263,6 +355,33 @@ struct ColorOf[dtype: DType](
             _linear[Self.dtype](self.green),
             _linear[Self.dtype](self.blue),
         )
+
+    def contrast(self, other: Self) -> Scalar[Self.dtype]:
+        """The WCAG contrast ratio of this colour and `other`, the same either
+        way round: 1 for two colours as light as each other, up to 21 for
+        black and white. Text needs at least 4.5 to read comfortably on a
+        background, and large text at least 3.
+
+        Alpha is left out, so composite a translucent colour first, as in
+        `text.over(panel).contrast(panel)`.
+        """
+        var own = self.luminance()
+        var others = other.luminance()
+        return (max(own, others) + 0.05) / (min(own, others) + 0.05)
+
+    @staticmethod
+    def readable_on(background: Self) -> Self:
+        """Black or white, whichever reads better on `background`: the one
+        with more `contrast`.
+
+        ```mojo
+        # In `update`, with the `panel` colour the text is drawn on:
+        canvas.text_color(Color.readable_on(panel))
+        ```
+        """
+        if Self.BLACK.contrast(background) >= Self.WHITE.contrast(background):
+            return Self.BLACK
+        return Self.WHITE
 
     def to_hsv(
         self,
@@ -340,108 +459,124 @@ struct ColorOf[dtype: DType](
         red: OptionalNumberOf[Self.dtype] = None,
         green: OptionalNumberOf[Self.dtype] = None,
         blue: OptionalNumberOf[Self.dtype] = None,
-        alpha: OptionalNumberOf[Self.dtype] = None,
+        alpha: Alpha = None,
     ) -> Self:
         """This colour with the channels named changed, and the rest kept.
 
         `Color.RED.with(alpha=128)` is red, half transparent, and
         `base.with(red=200)` is `base` with more red. A channel is rounded to
-        a whole number and kept from 0 to 255, so `alpha=opacity * 255`
-        works for an `opacity` from 0 to 1.
+        a whole number and kept from 0 to 255. An alpha is a whole number, kept
+        from 0 to 255 too. A fractional one doesn't compile: `with_opacity(0.5)`
+        takes a fraction from 0 to 1.
         """
         return Self(
             _byte(red, self.red),
             _byte(green, self.green),
             _byte(blue, self.blue),
-            _byte(alpha, self.alpha),
+            alpha.or_else(self.alpha),
         )
+
+    def with_opacity(self, opacity: NumberOf[Self.dtype]) -> Self:
+        """This colour with its alpha set from a fraction: 0 is invisible, 1
+        opaque, and `Color.RED.with_opacity(0.5)` is red, half transparent.
+
+        It replaces the alpha the colour had, as `with(alpha=...)` does. An
+        `opacity` below 0 or above 1 gives the nearer of the two, and NaN
+        gives 0.
+        """
+        return self.`with`(alpha=_rounded(opacity._value * 255))
 
     @staticmethod
     @always_inline
-    def hex(rgb: Int) -> Self:
-        """Build a color from a packed literal: `Color.hex(0x336699)`.
+    def hex(code: StringLiteral) -> Self:
+        """Build a colour from a hex code written in the program, as design
+        tools and CSS write it: `Color.hex("#336699")`.
 
-        It holds red, green, and blue only, so a number outside 0 to
-        `0xFFFFFF`, such as one with two more digits for an alpha, stops the
-        program. Write a colour with an alpha as a string,
-        `Color.hex("#33669980")`, or add it with `with(alpha=128)`.
+        Accepts `#rgb`, `#rgba`, `#rrggbb`, and `#rrggbbaa`; the leading `#`
+        is optional and case does not matter. The short forms double each
+        digit, so `"#f80"` is `"#ff8800"`. Alpha defaults to opaque.
 
-        A number whose first two of eight digits are `00` can't be told from
-        one of six digits: `0x00FF0080` is the same number as `0xFF0080`, so
-        it gives that opaque pink.
+        The code is read while the program compiles, so this can't raise, and
+        a code that isn't one of the four forms doesn't compile.
         """
-        if not (0 <= rgb <= 0xFFFFFF):
-            _stop(
-                "Color.hex",
-                String(
-                    "rgb must be from 0x000000 to 0xFFFFFF, got ",
-                    hex(rgb),
-                    "; for an alpha, use a string or with(alpha=...)",
-                ),
-                call_location(),
-            )
+        comptime parsed = _parse_hex(StringLiteral[code.value]())
+        comptime assert parsed[1] != _HEX_LENGTH, String("Color.hex: ", _LENGTH)
+        comptime assert parsed[1] != _HEX_DIGIT, String("Color.hex: ", _DIGIT)
+        comptime channels = parsed[0]
         return Self(
-            UInt8((rgb >> 16) & 0xFF),
-            UInt8((rgb >> 8) & 0xFF),
-            UInt8(rgb & 0xFF),
+            _red=channels[0],
+            _green=channels[1],
+            _blue=channels[2],
+            _alpha=channels[3],
         )
 
     @staticmethod
     def hex(code: String) raises -> Self:
-        """Build a color from a CSS hex string: `Color.hex("#336699")`.
-
-        Accepts `#rgb`, `#rgba`, `#rrggbb`, and `#rrggbbaa`; the leading `#` is
-        optional and case does not matter. The short forms double each digit,
-        as CSS does, so `"#f80"` is `"#ff8800"`. Alpha defaults to opaque.
-
-        This is the form to paste into from a design tool, and the only one
-        that carries alpha in a single token. `hex(Int)` stays the form for a
-        literal written in source, since a parse can raise and so cannot run
-        at compile time.
+        """Build a colour from a hex code known only as the program runs, such
+        as one read from a file, in the same four forms.
 
         Raises:
             If the string is not one of the four accepted lengths, or holds a
             character that is not a hex digit.
         """
-        var bytes = code.as_bytes()
-        var start = 0
-        if len(bytes) > 0 and bytes[0] == 35:  # '#'
-            start = 1
-        var count = len(bytes) - start
-        if count != 3 and count != 4 and count != 6 and count != 8:
+        var parsed = _parse_hex(code)
+        if parsed[1] != _HEX_FINE:
             raise Error(
-                'Color.hex: must have 3, 4, 6 or 8 hex digits, got "',
+                "Color.hex: ",
+                _LENGTH if parsed[1] == _HEX_LENGTH else _DIGIT,
+                ', got "',
                 code,
                 '"',
             )
-        var digits = List[Int]()
-        for i in range(start, len(bytes)):
-            var d = _hex_digit(bytes[i])
-            if d < 0:
-                raise Error(
-                    (
-                        "Color.hex: must contain only hex digits after the"
-                        ' optional "#", got "'
-                    ),
-                    code,
-                    '"',
-                )
-            digits.append(d)
+        var channels = parsed[0]
+        return Self(channels[0], channels[1], channels[2], channels[3])
 
-        if count <= 4:
-            var a = 255 if count == 3 else digits[3] * 17
-            return Self(
-                UInt8(digits[0] * 17),
-                UInt8(digits[1] * 17),
-                UInt8(digits[2] * 17),
-                UInt8(a),
-            )
-        var a = 255 if count == 6 else (digits[6] << 4) | digits[7]
+    def to_hex(self) -> String:
+        """This colour as a hex code, which `hex` reads back: `"#336699"`, or
+        `"#33669980"` with the alpha when it isn't opaque."""
+        var digits = "0123456789abcdef"
+        var channels = [self.red, self.green, self.blue, self.alpha]
+        var text = String("#")
+        for i in range(3 if self.alpha == 255 else 4):
+            text += digits[byte=Int(channels[i]) >> 4]
+            text += digits[byte=Int(channels[i]) & 15]
+        return text^
+
+    @staticmethod
+    def from_fractions(
+        red: NumberOf[Self.dtype],
+        green: NumberOf[Self.dtype],
+        blue: NumberOf[Self.dtype],
+        alpha: NumberOf[Self.dtype] = 1,
+    ) -> Self:
+        """Build a colour from channels written as fractions, from 0 (none) to
+        1 (full), as shaders often calculate them:
+        `Color32.from_fractions(1, 0.5, 0)` is orange. Each is kept from 0 to
+        1, and NaN gives 0."""
         return Self(
-            UInt8((digits[0] << 4) | digits[1]),
-            UInt8((digits[2] << 4) | digits[3]),
-            UInt8((digits[4] << 4) | digits[5]),
-            UInt8(a),
+            red._value * 255,
+            green._value * 255,
+            blue._value * 255,
+            _rounded(alpha._value * 255),
+        )
+
+    def to_fractions(
+        self,
+    ) -> Tuple[
+        Scalar[Self.dtype],
+        Scalar[Self.dtype],
+        Scalar[Self.dtype],
+        Scalar[Self.dtype],
+    ]:
+        """Inverse of `from_fractions`: red, green, blue, and alpha, each from
+        0 to 1, to calculate with: `var (r, g, b, a) = color.to_fractions()`.
+        """
+        _refuse_color_on_gpu[Self.dtype, "Color.to_fractions"]()
+        return (
+            Scalar[Self.dtype](Int(self.red)) / 255.0,
+            Scalar[Self.dtype](Int(self.green)) / 255.0,
+            Scalar[Self.dtype](Int(self.blue)) / 255.0,
+            Scalar[Self.dtype](Int(self.alpha)) / 255.0,
         )
 
     @staticmethod
@@ -570,9 +705,71 @@ struct ColorOf[dtype: DType](
             chroma = 0.0
         return (lightness, chroma, hue)
 
+    def lighten(self, amount: NumberOf[Self.dtype]) -> Self:
+        """This colour made lighter by `amount`, from 0 (unchanged) to 1
+        (white), its hue and alpha kept: `Color.BLUE.lighten(0.1)`.
+
+        It adds `amount` to the colour's `oklch` lightness, so the same amount
+        looks like the same step on any colour. An `amount` below 0 darkens,
+        and NaN changes nothing.
+        """
+        var at = self.to_oklch()
+        return self._at_oklch(at[0] + _amount(amount), at[1], at[2])
+
+    def darken(self, amount: NumberOf[Self.dtype]) -> Self:
+        """This colour made darker by `amount`, from 0 (unchanged) to 1
+        (black): `lighten` the other way."""
+        return self.lighten(-_amount(amount))
+
+    def saturate(self, amount: NumberOf[Self.dtype]) -> Self:
+        """This colour made more vivid by a fraction of how vivid it is:
+        `saturate(0.5)` is half as vivid again, as far as the screen can show.
+        Its lightness, hue, and alpha are kept, and a grey stays grey.
+
+        An `amount` below 0 makes it less vivid, and NaN changes nothing.
+        """
+        var at = self.to_oklch()
+        if at[1] == 0.0:
+            return self
+        return self._at_oklch(
+            at[0], at[1] * max(1.0 + _amount(amount), 0.0), at[2]
+        )
+
+    def desaturate(self, amount: NumberOf[Self.dtype]) -> Self:
+        """This colour made less vivid by `amount`, from 0 (unchanged) to 1 (a
+        grey as light as it was): `saturate` the other way."""
+        return self.saturate(-_amount(amount))
+
+    def shift_hue(self, degrees: NumberOf[Self.dtype]) -> Self:
+        """This colour with its hue moved `degrees` round the colour wheel, as
+        light and as vivid as before, as far as the screen can show:
+        `shift_hue(180)` is its opposite. Its alpha is kept, a grey has no
+        hue to move, and NaN or an infinity changes nothing.
+
+        The hue is `oklch`'s, in degrees as in `hsv`, and wraps.
+        """
+        var turn = degrees._value
+        if not (abs(turn) <= Scalar[Self.dtype].max_finite):
+            turn = 0
+        var at = self.to_oklch()
+        return self._at_oklch(at[0], at[1], at[2] + turn)
+
+    def _at_oklch(
+        self,
+        lightness: Scalar[Self.dtype],
+        chroma: Scalar[Self.dtype],
+        hue: Scalar[Self.dtype],
+    ) -> Self:
+        """`oklch`'s colour, with this one's alpha."""
+        var color = Self.oklch(lightness, chroma, hue)
+        color.alpha = self.alpha
+        return color
+
     def lerp(self, other: Self, t: NumberOf[Self.dtype]) -> Self:
-        """A new colour `t` of the way from this one to `other`, `t` clamped
-        to 0..1; this one is unchanged. Mixes in sRGB, like a paint program's
+        """A new colour `t` of the way from this one to `other`; this one is
+        unchanged. Not clamped, as for a number or a `Point`: `t` outside 0..1
+        carries on past either end, as far as each channel's 0 to 255 allows.
+        A `t` of NaN gives `TRANSPARENT`. Mixes in sRGB, like a paint program's
         gradient, not perceptually uniform, but what the eye expects from two
         swatches.
 
@@ -580,7 +777,7 @@ struct ColorOf[dtype: DType](
         fade to `TRANSPARENT` keeps its colour as it goes, rather than
         darkening towards the transparent colour's black."""
         _refuse_color_on_gpu[Self.dtype, "Color.lerp"]()
-        var tt = min(max(t._value, 0.0), 1.0)
+        var tt = t._value
         # How far the red, green, and blue go: `other`'s share of the mixed
         # alpha, which is `tt` itself when both have the same alpha.
         var share = tt

@@ -1,6 +1,6 @@
 """`ColorScheme`, the colours widgets are drawn in."""
 
-from .color import Color
+from .color import Color, _packed
 from .color_role import ColorRole
 
 
@@ -32,6 +32,9 @@ struct ColorScheme(Copyable, ImplicitlyCopyable, Movable, Writable):
       `on_surface_variant`.
     - **`outline`** draws borders, and **`outline_variant`** fainter
       dividers.
+
+    `scheme.with(primary=Color.ORANGE)` changes a colour and those that go
+    with it, and assigning a field changes that colour alone.
     """
 
     var primary: Color
@@ -96,37 +99,37 @@ struct ColorScheme(Copyable, ImplicitlyCopyable, Movable, Writable):
         ```
         """
         var colors = ColorScheme(
-            primary=Color.hex(0x3A5BC7),
-            on_primary=Color.hex(0xFFFFFF),
-            primary_container=Color.hex(0xDCE4FF),
-            on_primary_container=Color.hex(0x0F1F5C),
-            secondary=Color.hex(0x546070),
-            on_secondary=Color.hex(0xFFFFFF),
-            secondary_container=Color.hex(0xDDE3EC),
-            on_secondary_container=Color.hex(0x18202B),
-            tertiary=Color.hex(0x1D7279),
-            on_tertiary=Color.hex(0xFFFFFF),
-            tertiary_container=Color.hex(0xC8ECEE),
-            on_tertiary_container=Color.hex(0x002B2E),
-            error=Color.hex(0xBA1A1A),
-            on_error=Color.hex(0xFFFFFF),
-            error_container=Color.hex(0xFFDAD6),
-            on_error_container=Color.hex(0x410002),
-            surface=Color.hex(0xF8F9FC),
-            surface_dim=Color.hex(0xD8DAE0),
-            surface_bright=Color.hex(0xF8F9FC),
-            on_surface=Color.hex(0x1A1C20),
-            on_surface_variant=Color.hex(0x434852),
-            surface_container_lowest=Color.hex(0xFFFFFF),
-            surface_container_low=Color.hex(0xF2F3F7),
-            surface_container=Color.hex(0xECEEF2),
-            surface_container_high=Color.hex(0xE6E8ED),
-            surface_container_highest=Color.hex(0xE1E3E8),
-            surface_raised=Color.hex(0xFFFFFF),
-            outline=Color.hex(0x737883),
-            outline_variant=Color.hex(0xC3C7D0),
-            background=Color.hex(0xF8F9FC),
-            on_background=Color.hex(0x1A1C20),
+            primary=_packed(0x3A5BC7),
+            on_primary=_packed(0xFFFFFF),
+            primary_container=_packed(0xDCE4FF),
+            on_primary_container=_packed(0x0F1F5C),
+            secondary=_packed(0x546070),
+            on_secondary=_packed(0xFFFFFF),
+            secondary_container=_packed(0xDDE3EC),
+            on_secondary_container=_packed(0x18202B),
+            tertiary=_packed(0x1D7279),
+            on_tertiary=_packed(0xFFFFFF),
+            tertiary_container=_packed(0xC8ECEE),
+            on_tertiary_container=_packed(0x002B2E),
+            error=_packed(0xBA1A1A),
+            on_error=_packed(0xFFFFFF),
+            error_container=_packed(0xFFDAD6),
+            on_error_container=_packed(0x410002),
+            surface=_packed(0xF8F9FC),
+            surface_dim=_packed(0xD8DAE0),
+            surface_bright=_packed(0xF8F9FC),
+            on_surface=_packed(0x1A1C20),
+            on_surface_variant=_packed(0x434852),
+            surface_container_lowest=_packed(0xFFFFFF),
+            surface_container_low=_packed(0xF2F3F7),
+            surface_container=_packed(0xECEEF2),
+            surface_container_high=_packed(0xE6E8ED),
+            surface_container_highest=_packed(0xE1E3E8),
+            surface_raised=_packed(0xFFFFFF),
+            outline=_packed(0x737883),
+            outline_variant=_packed(0xC3C7D0),
+            background=_packed(0xF8F9FC),
+            on_background=_packed(0x1A1C20),
         )
         colors._override(
             primary,
@@ -159,37 +162,37 @@ struct ColorScheme(Copyable, ImplicitlyCopyable, Movable, Writable):
         """Light colours on a dark background, with the colours given
         replacing its own, as `ColorScheme.light` does."""
         var colors = ColorScheme(
-            primary=Color.hex(0xA9BEFF),
-            on_primary=Color.hex(0x0E2766),
-            primary_container=Color.hex(0x2C4497),
-            on_primary_container=Color.hex(0xDCE4FF),
-            secondary=Color.hex(0xBCC6D4),
-            on_secondary=Color.hex(0x26303C),
-            secondary_container=Color.hex(0x3D4754),
-            on_secondary_container=Color.hex(0xDDE3EC),
-            tertiary=Color.hex(0x8CD3D8),
-            on_tertiary=Color.hex(0x00373A),
-            tertiary_container=Color.hex(0x14585D),
-            on_tertiary_container=Color.hex(0xC8ECEE),
-            error=Color.hex(0xFFB4AB),
-            on_error=Color.hex(0x690005),
-            error_container=Color.hex(0x93000A),
-            on_error_container=Color.hex(0xFFDAD6),
-            surface=Color.hex(0x111318),
-            surface_dim=Color.hex(0x111318),
-            surface_bright=Color.hex(0x37393E),
-            on_surface=Color.hex(0xE2E4EA),
-            on_surface_variant=Color.hex(0xC3C7D0),
-            surface_container_lowest=Color.hex(0x0C0E13),
-            surface_container_low=Color.hex(0x191B20),
-            surface_container=Color.hex(0x1D1F25),
-            surface_container_high=Color.hex(0x282A2F),
-            surface_container_highest=Color.hex(0x33353A),
-            surface_raised=Color.hex(0x282A2F),
-            outline=Color.hex(0x8D919B),
-            outline_variant=Color.hex(0x43474F),
-            background=Color.hex(0x111318),
-            on_background=Color.hex(0xE2E4EA),
+            primary=_packed(0xA9BEFF),
+            on_primary=_packed(0x0E2766),
+            primary_container=_packed(0x2C4497),
+            on_primary_container=_packed(0xDCE4FF),
+            secondary=_packed(0xBCC6D4),
+            on_secondary=_packed(0x26303C),
+            secondary_container=_packed(0x3D4754),
+            on_secondary_container=_packed(0xDDE3EC),
+            tertiary=_packed(0x8CD3D8),
+            on_tertiary=_packed(0x00373A),
+            tertiary_container=_packed(0x14585D),
+            on_tertiary_container=_packed(0xC8ECEE),
+            error=_packed(0xFFB4AB),
+            on_error=_packed(0x690005),
+            error_container=_packed(0x93000A),
+            on_error_container=_packed(0xFFDAD6),
+            surface=_packed(0x111318),
+            surface_dim=_packed(0x111318),
+            surface_bright=_packed(0x37393E),
+            on_surface=_packed(0xE2E4EA),
+            on_surface_variant=_packed(0xC3C7D0),
+            surface_container_lowest=_packed(0x0C0E13),
+            surface_container_low=_packed(0x191B20),
+            surface_container=_packed(0x1D1F25),
+            surface_container_high=_packed(0x282A2F),
+            surface_container_highest=_packed(0x33353A),
+            surface_raised=_packed(0x282A2F),
+            outline=_packed(0x8D919B),
+            outline_variant=_packed(0x43474F),
+            background=_packed(0x111318),
+            on_background=_packed(0xE2E4EA),
         )
         colors._override(
             primary,
@@ -237,9 +240,9 @@ struct ColorScheme(Copyable, ImplicitlyCopyable, Movable, Writable):
 
         ```mojo
         # In `__init__`, building the `colors` field:
-        var colors = ColorScheme.from_seed(Color.hex(0xE07A2E))  # orange
+        var colors = ColorScheme.from_seed(Color.hex("#E07A2E"))  # orange
         var warning = ColorScheme.from_seed(  # the same, with a yellow error
-            Color.hex(0xE07A2E), error=Color.hex(0xE0B000)
+            Color.hex("#E07A2E"), error=Color.hex("#E0B000")
         )
         ```
         """
@@ -337,11 +340,59 @@ struct ColorScheme(Copyable, ImplicitlyCopyable, Movable, Writable):
         )
         return colors
 
+    def `with`(
+        self,
+        *,
+        primary: Optional[Color] = None,
+        on_primary: Optional[Color] = None,
+        secondary: Optional[Color] = None,
+        on_secondary: Optional[Color] = None,
+        tertiary: Optional[Color] = None,
+        on_tertiary: Optional[Color] = None,
+        error: Optional[Color] = None,
+        on_error: Optional[Color] = None,
+        surface: Optional[Color] = None,
+        on_surface: Optional[Color] = None,
+    ) -> Self:
+        """This scheme with the colours given replacing its own, and the
+        colours that go with them worked out again, as `ColorScheme.light`
+        does.
+
+        Assigning a field changes that colour alone: after `scheme.primary =
+        Color.ORANGE`, text on it is still in the old `on_primary`, and
+        `primary_container` is still a mix of the old colour. `with` changes
+        them together:
+
+        ```mojo
+        # In `__init__`:
+        canvas.set_color_scheme(
+            canvas.color_scheme().with(primary=Color.ORANGE)
+        )
+        ```
+        """
+        var colors = self
+        colors._override(
+            primary,
+            on_primary,
+            secondary,
+            on_secondary,
+            tertiary,
+            on_tertiary,
+            error,
+            on_error,
+            surface,
+            on_surface,
+        )
+        return colors
+
     def __getitem__(self, role: ColorRole) -> Color:
         """The colour this scheme gives `role`: `scheme[ColorRole.PRIMARY]`
-        is `scheme.primary`. A role none of the scheme's colours is named
-        after, such as `ColorRole(99)`, gets `on_surface`, the colour of
-        ordinary text."""
+        is `scheme.primary`. A role given an alpha, such as
+        `ColorRole.PRIMARY.with(alpha=128)`, is the colour with that alpha."""
+        if role._alpha:
+            var color = self[ColorRole(role._value)]
+            color.alpha = role._alpha.value()
+            return color
         if role == ColorRole.PRIMARY:
             return self.primary
         elif role == ColorRole.ON_PRIMARY:
@@ -402,9 +453,7 @@ struct ColorScheme(Copyable, ImplicitlyCopyable, Movable, Writable):
             return self.outline_variant
         elif role == ColorRole.BACKGROUND:
             return self.background
-        elif role == ColorRole.ON_BACKGROUND:
-            return self.on_background
-        return self.on_surface
+        return self.on_background
 
     def _override(
         mut self,
@@ -485,10 +534,10 @@ struct ColorScheme(Copyable, ImplicitlyCopyable, Movable, Writable):
         `surface`. The containers step from it towards the text colour, so
         each stands out a little more from the surface, and `lowest` steps
         the other way, a little further from the text."""
-        var text = on_surface.or_else(_readable_on(surface))
+        var text = on_surface.or_else(Color.readable_on(surface))
         # black on a light surface, white on a dark one
-        var away = _readable_on(text)
-        var light = _readable_on(surface) == Color.BLACK
+        var away = Color.readable_on(text)
+        var light = Color.readable_on(surface) == Color.BLACK
         self.surface = surface
         self.on_surface = text
         self.on_surface_variant = text.lerp(surface, 0.25)
@@ -510,21 +559,6 @@ struct ColorScheme(Copyable, ImplicitlyCopyable, Movable, Writable):
         self.on_background = text
 
 
-def _contrast(a: Color, b: Color) -> Float64:
-    """The WCAG contrast ratio of two colours: 1 for the same lightness, 21
-    for black on white. Text needs at least 4.5 to read comfortably."""
-    var la = a.luminance()
-    var lb = b.luminance()
-    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
-
-
-def _readable_on(background: Color) -> Color:
-    """Black or white, whichever contrasts more with `background`."""
-    if _contrast(Color.BLACK, background) >= _contrast(Color.WHITE, background):
-        return Color.BLACK
-    return Color.WHITE
-
-
 def _partner(
     color: Optional[Color], on_color: Optional[Color], own: Color
 ) -> Optional[Color]:
@@ -544,9 +578,9 @@ def _family(
     var container = color.lerp(surface, 0.7)
     return (
         color,
-        on_color.or_else(_readable_on(color)),
+        on_color.or_else(Color.readable_on(color)),
         container,
-        _readable_on(container),
+        Color.readable_on(container),
     )
 
 

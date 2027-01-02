@@ -7,7 +7,7 @@ struct FontWeight
 A stroke weight, for `canvas.font_weight`.
 
 Design-space values on the packaged variable faces, so they interpolate
-rather than selecting a file: any number in 100..900 is valid, the
+rather than selecting a file: any number from 100 to 900 is valid, and the
 constants are CSS's names for each hundred. `FontWeight(450)` names one in
 between.
 
@@ -28,16 +28,24 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 - `EXTRA_BOLD = FontWeight(Int(800))`
 - `BLACK = FontWeight(Int(900))`
 
-## Fields
-
-- `value: Int`
-
 ## Constructors
 
 ```mojo
 @staticmethod
 def __init__(out self, value: Int)
 ```
+
+The weight numbered `value`, from 100 to 900. Any other number stops the program.
+
+## Methods
+
+### `value`
+
+```mojo
+def value(self) -> Int
+```
+
+The weight's number, which `FontWeight(value)` turns back into it.
 
 ## Special methods
 

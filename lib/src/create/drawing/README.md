@@ -1022,10 +1022,10 @@ nothing is interned. Faces live in `create.text`; `TextRenderer` lays out and ca
   So text moving less than a pixel a frame glides, and rows of text keep their spacing at a pixel
   scale that makes it fractional. An offset moves no advance, so it changes no line.
 - **The glyph cache** (`_glyphs`) is keyed by one `Int`: codepoint 21 bits, size 12, weight 10, blur
-  9, font slot 7, subpixel offset 4 (2 bits for x, 2 for y). Size, weight, and blur are clamped into
-  theirs (`_MAX_SIZE` 4095 px, `_MAX_WEIGHT`, `_MAX_BLUR` 511 px) where they enter. A slot is handed
-  to each face on first sight (`_slot`, by `Font._id`); the renderer holds the face while its slot
-  is live.
+  9, font slot 7, subpixel offset 4 (2 bits for x, 2 for y). Size and blur are clamped into theirs
+  (`_MAX_SIZE` 4095 px, `_MAX_BLUR` 511 px) where they enter, and a `FontWeight` always fits. A slot
+  is handed to each face on first sight (`_slot`, by `Font._id`); the renderer holds the face while
+  its slot is live.
 - **Italic is a face, not a key bit:** `_face(style)` swaps in `Font._italic()`, the same font
   drawing its italic `_Face` under an id of its own, so it takes a slot like any other font and the
   key has no italic field. The italic `_Face` is opened on first use and shared by every copy

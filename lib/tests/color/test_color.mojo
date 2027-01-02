@@ -1,10 +1,12 @@
 from std.testing import (
     TestSuite,
     assert_equal,
+    assert_false,
     assert_true,
     assert_almost_equal,
     assert_raises,
 )
+from create.color import Alpha
 from create.color.color import Color, Color32
 
 
@@ -84,7 +86,7 @@ def test_boundary_min() raises -> None:
 
 
 def test_hex_channels() raises -> None:
-    var c = Color.hex(0x336699)
+    var c = Color.hex("#336699")
     assert_equal(c.red, UInt8(0x33))
     assert_equal(c.green, UInt8(0x66))
     assert_equal(c.blue, UInt8(0x99))
@@ -92,12 +94,12 @@ def test_hex_channels() raises -> None:
 
 
 def test_hex_black_and_white() raises -> None:
-    assert_equal(Color.hex(0x000000).red, UInt8(0))
-    assert_equal(Color.hex(0xFFFFFF).blue, UInt8(255))
+    assert_equal(Color.hex("#000000").red, UInt8(0))
+    assert_equal(Color.hex("#FFFFFF").blue, UInt8(255))
 
 
-def test_hex_number_builds_at_compile_time() raises -> None:
-    comptime color = Color.hex(0x336699)
+def test_hex_written_out_builds_at_compile_time() raises -> None:
+    comptime color = Color.hex("#336699")
     assert_equal(color, Color(0x33, 0x66, 0x99))
 
 
@@ -117,8 +119,14 @@ def test_hex_string_is_case_insensitive() raises -> None:
     assert_equal(Color.hex("#AbCdEf"), Color.hex("#abcdef"))
 
 
-def test_hex_string_matches_int_form() raises -> None:
-    assert_equal(Color.hex("#336699"), Color.hex(0x336699))
+def test_hex_reads_a_string_as_it_reads_one_written_out() raises -> None:
+    for code in ["#369", "#3698", "336699", "#33669980", "#00FF0080"]:
+        _ = Color.hex(String(code))
+    assert_equal(Color.hex(String("#369")), Color.hex("#369"))
+    assert_equal(Color.hex(String("#3698")), Color.hex("#3698"))
+    assert_equal(Color.hex(String("00FF0080")), Color.hex("#00FF0080"))
+    assert_equal(Color.hex("#00FF0080"), Color(0, 255, 0, 128))
+    assert_equal(Color32.hex("#33669980"), Color32(0x33, 0x66, 0x99, 0x80))
     assert_equal(Color.hex("#ffffff"), Color.WHITE)
     assert_equal(Color.hex("#000000"), Color.BLACK)
 
@@ -141,15 +149,15 @@ def test_hex_string_rejects_bad_length() raises -> None:
     with assert_raises(
         contains='Color.hex: must have 3, 4, 6 or 8 hex digits, got "#12345"'
     ):
-        _ = Color.hex("#12345")
+        _ = Color.hex(String("#12345"))
     with assert_raises(
         contains='Color.hex: must have 3, 4, 6 or 8 hex digits, got "#"'
     ):
-        _ = Color.hex("#")
+        _ = Color.hex(String("#"))
     with assert_raises(
         contains='Color.hex: must have 3, 4, 6 or 8 hex digits, got ""'
     ):
-        _ = Color.hex("")
+        _ = Color.hex(String(""))
 
 
 def test_hex_string_rejects_non_hex_digit() raises -> None:
@@ -159,14 +167,14 @@ def test_hex_string_rejects_non_hex_digit() raises -> None:
             ' got "#gggggg"'
         )
     ):
-        _ = Color.hex("#gggggg")
+        _ = Color.hex(String("#gggggg"))
     with assert_raises(
         contains=(
             'Color.hex: must contain only hex digits after the optional "#",'
             ' got "#12 456"'
         )
     ):
-        _ = Color.hex("#12 456")
+        _ = Color.hex(String("#12 456"))
 
 
 def test_hsv_primaries() raises -> None:
@@ -270,11 +278,19 @@ def test_lerp_ends_are_exact_when_transparent() raises -> None:
     assert_equal(clear.lerp(Color(20, 40, 60, 0), 0.5), Color(15, 30, 45, 0))
 
 
-def test_lerp_clamps_t() raises -> None:
-    var lo = Color.BLACK.lerp(Color.WHITE, -2.0)
-    assert_equal(lo.red, UInt8(0))
-    var hi = Color.BLACK.lerp(Color.WHITE, 3.0)
-    assert_equal(hi.red, UInt8(255))
+def test_lerp_carries_on_past_either_end() raises -> None:
+    var a = Color(100, 100, 100)
+    var b = Color(150, 50, 100)
+    assert_equal(a.lerp(b, 2), Color(200, 0, 100))
+    assert_equal(a.lerp(b, -1), Color(50, 150, 100))
+    # As far as a channel goes.
+    assert_equal(a.lerp(b, 100), Color(255, 0, 100))
+    assert_equal(Color.BLACK.lerp(Color.WHITE, -2), Color.BLACK)
+    assert_equal(Color.BLACK.lerp(Color.WHITE, 3), Color.WHITE)
+    # Past transparent there is nothing left to see.
+    assert_equal(Color.RED.lerp(Color.TRANSPARENT, 1.5).alpha, UInt8(0))
+    var nan = Float64(0) / Float64(0)
+    assert_equal(a.lerp(b, nan), Color.TRANSPARENT)
 
 
 def test_orange() raises -> None:
@@ -306,7 +322,7 @@ def test_equality() raises -> None:
 
 
 def test_equality_matches_constants() raises -> None:
-    assert_equal(Color.hex(0xFF0000), Color.RED)
+    assert_equal(Color.hex("#FF0000"), Color.RED)
     assert_equal(Color.hsv(0.0, 1.0, 1.0), Color.RED)
     assert_equal(Color.hsv(180.0, 1.0, 1.0), Color.CYAN)
 
@@ -360,7 +376,7 @@ def test_to_hsv_black_is_zero_value() raises -> None:
 
 
 def test_hsv_round_trip() raises -> None:
-    var original = Color.hex(0x336699)
+    var original = Color.hex("#336699")
     var h = original.to_hsv()
     assert_equal(Color.hsv(h[0], h[1], h[2]), original)
 
@@ -449,13 +465,13 @@ def test_with_takes_another_colours_channel() raises -> None:
 
 
 def test_with_rounds_and_keeps_a_channel_from_0_to_255() raises -> None:
-    assert_equal(Color.BLACK.with(alpha=0.5 * 255), Color(0, 0, 0, 128))
+    assert_equal(Color.BLACK.with(red=0.5 * 255), Color(128, 0, 0))
     assert_equal(Color.BLACK.with(red=300, green=-5), Color(255, 0, 0))
 
 
 def test_with_gives_a_nan_channel_0() raises -> None:
     var nan = Float64(0) / Float64(0)
-    assert_equal(Color.WHITE.with(red=nan, alpha=nan), Color(0, 255, 255, 0))
+    assert_equal(Color.WHITE.with(red=nan), Color(0, 255, 255))
 
 
 def _close(actual: Float64, expected: Float64, within: Float64) -> Bool:
@@ -563,8 +579,7 @@ def test_color32_makes_the_same_colours() raises -> None:
             Color.oklch(x, 0.1, x * 360),
         )
         _assert_close(
-            Color(Color32.RED.`with`(alpha=y * 255)),
-            Color.RED.`with`(alpha=x * 255),
+            Color(Color32.RED.with_opacity(y)), Color.RED.with_opacity(x)
         )
 
 
@@ -610,13 +625,11 @@ def test_a_calculated_channel_is_rounded_and_clamped() raises -> None:
     assert_equal(
         Color32(glow * 255, -glow * 255, glow * 999), Color32(128, 0, 255)
     )
-    assert_equal(Color32(1, 2, 3, glow * 100), Color32(1, 2, 3, 50))
+    assert_equal(Color32(glow * 100, 2, 3, 50), Color32(50, 2, 3, 50))
     assert_equal(Color32(glow * -9), Color32(0))
     var level = 0.5
     var count = 300
-    assert_equal(
-        Color(level * 255, count, -count, level), Color(128, 255, 0, 1)
-    )
+    assert_equal(Color(level * 255, count, -count, count), Color(128, 255, 0))
     assert_equal(Color(level * 100), Color(50))
     # Numbers written out too, which a `UInt8` would wrap round.
     assert_equal(Color(300, -1, 0.6), Color(255, 0, 1))
@@ -625,6 +638,158 @@ def test_a_calculated_channel_is_rounded_and_clamped() raises -> None:
     assert_equal(Color(channel, 300, 0), Color(channel, UInt8(255), UInt8(0)))
     var nan = Float32(0) / Float32(0)
     assert_equal(Color32(nan, 9, 9), Color32(0, 9, 9))
+
+
+def test_with_opacity_sets_the_alpha_from_a_fraction() raises -> None:
+    assert_equal(Color.RED.with_opacity(0.5), Color(255, 0, 0, 128))
+    assert_equal(Color.RED.with_opacity(1), Color.RED)
+    # It replaces the alpha rather than scaling it, and is kept in range.
+    assert_equal(Color(1, 2, 3, 40).with_opacity(0.5), Color(1, 2, 3, 128))
+    assert_equal(Color(1, 2, 3, 40).with_opacity(7), Color(1, 2, 3))
+    assert_equal(Color.RED.with_opacity(-7), Color(255, 0, 0, 0))
+    var nan = Float64(0) / Float64(0)
+    assert_equal(Color.RED.with_opacity(nan), Color(255, 0, 0, 0))
+    assert_equal(
+        Color32.RED.with_opacity(Float32(0.5)), Color32(255, 0, 0, 128)
+    )
+
+
+def test_an_alpha_is_any_whole_number() raises -> None:
+    var expected = Color(255, 0, 0, 60)
+    var whole = 60
+    assert_equal(Color.RED.with(alpha=60), expected)
+    assert_equal(Color.RED.with(alpha=whole), expected)
+    assert_equal(Color.RED.with(alpha=expected.alpha), expected)
+    assert_equal(Color.RED.with(alpha=UInt16(60)), expected)
+    assert_equal(Color(255.0, 0, 0, whole), expected)
+    assert_equal(Color32.RED.with(alpha=whole), Color32(expected))
+
+
+def test_an_alpha_may_be_left_out() raises -> None:
+    var none: Alpha = None
+    assert_false(Bool(none))
+    assert_equal(none.or_else(7), 7)
+    assert_equal(Color(1, 2, 3, 4).with(alpha=none), Color(1, 2, 3, 4))
+    assert_equal(String(none), "Alpha(None)")
+    var half: Alpha = 128
+    assert_true(Bool(half))
+    assert_equal(half.or_else(7), 128)
+    assert_equal(String(half), "Alpha(128)")
+
+
+def test_an_alpha_is_kept_from_0_to_255() raises -> None:
+    var far = 300
+    assert_equal(Color.RED.with(alpha=far), Color.RED)
+    assert_equal(Color.RED.with(alpha=-far), Color(255, 0, 0, 0))
+    assert_equal(Color(255.0, 0, 0, far), Color.RED)
+    assert_equal(Color(255.0, 0, 0, -5), Color(255, 0, 0, 0))
+
+
+def test_contrast_is_the_wcag_ratio() raises -> None:
+    assert_almost_equal(Color.BLACK.contrast(Color.WHITE), 21, atol=1e-9)
+    assert_almost_equal(Color.WHITE.contrast(Color.BLACK), 21, atol=1e-9)
+    assert_equal(Color.RED.contrast(Color.RED), 1)
+    # The lightest grey that passes on white, by WCAG's own example.
+    assert_almost_equal(Color(0x76).contrast(Color.WHITE), 4.54, atol=0.01)
+    var single: Float32 = Color32.BLACK.contrast(Color32.WHITE)
+    assert_almost_equal(Float64(single), 21, atol=1e-4)
+
+
+def test_readable_on_picks_black_or_white() raises -> None:
+    assert_equal(Color.readable_on(Color.YELLOW), Color.BLACK)
+    assert_equal(Color.readable_on(Color.BLUE), Color.WHITE)
+    assert_equal(Color32.readable_on(Color32.WHITE), Color32.BLACK)
+
+
+def test_lighten_and_darken_move_only_the_lightness() raises -> None:
+    var color = Color(60, 110, 160, 90)
+    var at = color.to_oklch()
+    for step in [0.1, -0.1]:
+        var moved = color.lighten(step)
+        var to = moved.to_oklch()
+        assert_true(_close(to[0], at[0] + step, 0.005))
+        assert_true(_close(to[1], at[1], 0.005))
+        assert_true(_close(to[2], at[2], 2))
+        assert_equal(moved.alpha, color.alpha)
+        assert_equal(color.darken(-step), moved)
+    assert_equal(color.lighten(0), color)
+    assert_equal(Color.RED.lighten(1), Color.WHITE)
+    assert_equal(Color.RED.darken(5), Color.BLACK)
+
+
+def test_saturate_scales_how_vivid_a_colour_is() raises -> None:
+    var color = Color(110, 120, 140, 90)
+    var at = color.to_oklch()
+    var vivid = color.saturate(1)
+    assert_true(_close(vivid.to_oklch()[1], at[1] * 2, 0.005))
+    assert_true(_close(vivid.to_oklch()[0], at[0], 0.005))
+    assert_equal(vivid.alpha, color.alpha)
+    assert_equal(color.desaturate(-1), vivid)
+    for amount in [1, 3]:
+        var gray = color.desaturate(amount)
+        assert_equal(gray.red, gray.green)
+        assert_equal(gray.green, gray.blue)
+    assert_equal(Color.GRAY.saturate(9), Color.GRAY)
+
+
+def test_shift_hue_turns_the_hue_and_wraps() raises -> None:
+    var color = Color.oklch(0.7, 0.08, 20).with(alpha=90)
+    assert_equal(color.shift_hue(0), color)
+    assert_equal(color.shift_hue(360), color)
+    _assert_close(
+        color.shift_hue(-100), Color.oklch(0.7, 0.08, 280).with(alpha=90)
+    )
+    assert_equal(Color.GRAY.shift_hue(90), Color.GRAY)
+
+
+def test_an_amount_that_is_not_a_number_changes_nothing() raises -> None:
+    var nan = Float64(0) / Float64(0)
+    var color = Color(60, 110, 160)
+    assert_equal(color.lighten(nan), color)
+    assert_equal(color.darken(nan), color)
+    assert_equal(color.saturate(nan), color)
+    assert_equal(color.desaturate(nan), color)
+    assert_equal(color.shift_hue(nan), color)
+    assert_equal(color.shift_hue(Float64(1) / 0), color)
+
+
+def test_fractions_run_from_0_to_1() raises -> None:
+    assert_equal(Color.from_fractions(1, 0.5, 0), Color(255, 128, 0))
+    assert_equal(Color.from_fractions(0, 0, 1, 0.5), Color(0, 0, 255, 128))
+    assert_equal(Color.from_fractions(7, -7, 0), Color.RED)
+    var (red, green, blue, alpha) = Color(255, 0, 51, 102).to_fractions()
+    assert_equal(red, 1)
+    assert_equal(green, 0)
+    assert_almost_equal(blue, 0.2, atol=1e-12)
+    assert_almost_equal(alpha, 0.4, atol=1e-12)
+    for i in range(256):
+        var color = Color32(i, 255 - i, i, i)
+        var at = color.to_fractions()
+        assert_equal(Color32.from_fractions(at[0], at[1], at[2], at[3]), color)
+
+
+def test_arithmetic_works_on_the_light_and_keeps_the_alpha() raises -> None:
+    var color = Color(100, 200, 50, 90)
+    assert_equal(color + Color(10, 100, 0), Color(110, 255, 50, 90))
+    assert_equal(color - Color(10, 20, 100), Color(90, 180, 0, 90))
+    assert_equal(color * Color.WHITE, color)
+    assert_equal(color * Color(255, 0, 51), Color(100, 0, 10, 90))
+    assert_equal(color * 0.5, Color(50, 100, 25, 90))
+    assert_equal(2 * color, Color(200, 255, 100, 90))
+    assert_equal(color * -1, Color(0, 0, 0, 90))
+    var half = Float32(0.5)
+    assert_equal(Color32.WHITE * half, Color32(128))
+    assert_equal(half * Color32.WHITE, Color32(128))
+
+
+def test_to_hex_is_read_back_by_hex() raises -> None:
+    assert_equal(Color(0x33, 0x66, 0x99).to_hex(), "#336699")
+    assert_equal(Color(0, 10, 255, 128).to_hex(), "#000aff80")
+    assert_equal(Color.TRANSPARENT.to_hex(), "#00000000")
+    assert_equal(Color32.RED.to_hex(), "#ff0000")
+    for i in range(256):
+        var color = Color(i, 255 - i, i // 2, i)
+        assert_equal(Color.hex(color.to_hex()), color)
 
 
 def main() raises:

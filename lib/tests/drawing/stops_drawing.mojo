@@ -114,3 +114,27 @@ def main() raises:
     elif which == "camera-nan-zoom":
         var camera = Camera()
         camera.set_zoom(Float64(0.0) / 0.0)
+    elif which == "antialiasing-low":
+        print(Antialiasing(-1))
+    elif which == "antialiasing-high":
+        print(Antialiasing(4))
+    elif which == "autoscale-low":
+        print(Autoscale(-1))
+    elif which == "autoscale-high":
+        print(Autoscale(3))
+    elif which == "render-backend-low":
+        print(RenderBackend(-1))
+    elif which == "render-backend-high":
+        print(RenderBackend(3))
+    elif which == "stroke-align-low":
+        print(StrokeAlign(-1))
+    elif which == "stroke-align-high":
+        print(StrokeAlign(3))
+    elif which == "stroke-cap-low":
+        print(StrokeCap(-1))
+    elif which == "stroke-cap-high":
+        print(StrokeCap(3))
+    elif which == "stroke-join-low":
+        print(StrokeJoin(-1))
+    elif which == "stroke-join-high":
+        print(StrokeJoin(3))

@@ -15,16 +15,24 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 - `CONTINUOUS = FrameMode(Int(0))`: A frame every frame, at the display's pace or the frame-rate cap, whether anything changed or not: for a game, or anything that moves all the time.
 - `ON_DEMAND = FrameMode(Int(1))`: A frame only when something happens: a key, the mouse, a gamepad, the window, `app.time.request_frame()`, or a change of the design size, autoscale, or pixel density. While nothing happens, the program uses no CPU or GPU. A frame whose `update` draws nothing keeps the last image on screen. For a tool, a still picture, or a visualisation that changes only when the user does something.
 
-## Fields
-
-- `value: Int`
-
 ## Constructors
 
 ```mojo
 @staticmethod
 def __init__(out self, value: Int)
 ```
+
+The mode numbered `value`, from 0 to 1 in the order of the constants, such as to step through them all. Any other number stops the program.
+
+## Methods
+
+### `value`
+
+```mojo
+def value(self) -> Int
+```
+
+The mode's number, which `FrameMode(value)` turns back into it.
 
 ## Special methods
 

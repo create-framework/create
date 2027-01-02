@@ -1,11 +1,12 @@
 # create.color
 
-Colours: `Color`, `Color32`, and `BlendMode`, and the colour schemes that name colours by what they are for: `ColorScheme`, `ColorRole`, and `OptionalColor`.
+Colours: `Color`, `Color32`, `Alpha`, and `BlendMode`, and the colour schemes that name colours by what they are for: `ColorScheme`, `ColorRole`, and `OptionalColor`.
 
 ## Types
 
 | Type | Description |
 |---|---|
+| [`Alpha`](alpha.md) | How opaque a colour is, as a whole number from 0 (invisible) to 255 (opaque), or `None` where it may be left out. A number outside them is kept to the nearer of the two. |
 | [`Color`](color.md) | A colour: red, green, and blue, each from 0 to 255, and an alpha from 0 (invisible) to 255 (opaque, the default). |
 | [`Color32`](color32.md) | A `Color` that calculates in `Float32`, the precision graphics cards calculate in, for a `Shader`. It does everything a `Color` does, and holds the same bytes, so `Color32(color)` makes one from a `Color`, and `Color(color)` turns it back, with nothing lost. |
 | [`BlendMode`](blendmode.md) | How a shape, glyph, or image combines with what is already rendered. |

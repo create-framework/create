@@ -1,3 +1,8 @@
+from std.reflection import call_location
+
+from create._stop import _stop
+
+
 struct FillRule(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """How a `Shape` decides what its outlines enclose, where they overlap
     or cross: which places are inside and which are holes.
@@ -21,24 +26,36 @@ struct FillRule(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     number never passes for one.
     """
 
-    var value: Int
+    var _value: Int
 
     comptime EVEN_ODD = FillRule(0)
     comptime NONZERO = FillRule(1)
 
+    @always_inline
     def __init__(out self, value: Int):
-        self.value = value
+        """The rule numbered `value`, from 0 to 1 in the order of the
+        constants, such as to step through them all. Any other number stops
+        the program."""
+        if not (0 <= value <= 1):
+            _stop(
+                "FillRule",
+                String("value must be from 0 to 1, got ", value),
+                call_location(),
+            )
+        self._value = value
+
+    def value(self) -> Int:
+        """The rule's number, which `FillRule(value)` turns back into it."""
+        return self._value
 
     def __eq__(self, other: FillRule) -> Bool:
-        return self.value == other.value
+        return self._value == other._value
 
     def __ne__(self, other: FillRule) -> Bool:
-        return self.value != other.value
+        return self._value != other._value
 
     def write_to[W: Writer](self, mut writer: W):
         if self == FillRule.EVEN_ODD:
             writer.write("FillRule.EVEN_ODD")
-        elif self == FillRule.NONZERO:
-            writer.write("FillRule.NONZERO")
         else:
-            writer.write("FillRule(", self.value, ")")
+            writer.write("FillRule.NONZERO")

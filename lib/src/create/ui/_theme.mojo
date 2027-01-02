@@ -20,7 +20,7 @@ from create.text import FontWeight
 from create.drawing import StrokeAlign, StrokeCap, StrokeDash, Style
 from create.geometry import Align
 from create.drawing.style import _ResolvedStyle
-from create.color.color_scheme import ColorScheme, _readable_on
+from create.color.color_scheme import ColorScheme
 from create.color.color_role import ColorRole
 from .focus_ring import FocusRing
 from .state_layers import StateLayers
@@ -421,7 +421,7 @@ struct _Theme(Copyable, Movable):
                 self.surface, resolved.text_color, step
             )
             layer = _ResolvedStyle(
-                fill=resolved.text_color.with(alpha=opacity * 255),
+                fill=resolved.text_color.with_opacity(opacity),
                 stroke_enabled=False,
             )
         return _ButtonLook(
@@ -532,7 +532,7 @@ struct _Theme(Copyable, Movable):
             handle.fill_source = None
         # a hovered or dragged handle is tinted, as a button is
         if _fills(handle) and not handle.fill_source:
-            var tint = _readable_on(handle.fill_color)
+            var tint = Color.readable_on(handle.fill_color)
             if dragging:
                 handle.fill_color = _stepped(
                     handle.fill_color, tint, self.state_layers.dragged
@@ -654,7 +654,7 @@ struct _Theme(Copyable, Movable):
             var step = self._step(hovered, pressed)
             if step > 0 and _fills(track) and not track.fill_source:
                 track.fill_color = _stepped(
-                    track.fill_color, _readable_on(track.fill_color), step
+                    track.fill_color, Color.readable_on(track.fill_color), step
                 )
         return _SwitchLook(track, handle, size, _text_look(text, Align.LEFT))
 
@@ -722,7 +722,7 @@ struct _Theme(Copyable, Movable):
                 var layer = _layer_opacity(
                     self.surface, colors.on_surface, step
                 )
-                halo.fill_color = colors.on_surface.with(alpha=layer * 255)
+                halo.fill_color = colors.on_surface.with_opacity(layer)
         # a point, as `canvas.point` draws one: round unless square
         if dot.stroke_cap != StrokeCap.SQUARE:
             dot.stroke_cap = StrokeCap.ROUND
@@ -796,7 +796,7 @@ struct _Theme(Copyable, Movable):
                 var opacity = _layer_opacity(
                     self.surface, colors.on_surface, step
                 )
-                layer.fill_color = colors.on_surface.with(alpha=opacity * 255)
+                layer.fill_color = colors.on_surface.with_opacity(opacity)
         return _TabsLook(
             tab,
             selected,
@@ -872,7 +872,7 @@ struct _Theme(Copyable, Movable):
             self.state_layers.hovered,
         )
         var layer = _ResolvedStyle(
-            fill=colors.on_surface.with(alpha=opacity * 255),
+            fill=colors.on_surface.with_opacity(opacity),
             stroke_enabled=False,
         )
         if disabled:
@@ -982,7 +982,7 @@ struct _Theme(Copyable, Movable):
                 thumb.stroke_color, states.disabled_content
             )
         else:
-            var tint = _readable_on(thumb.stroke_color)
+            var tint = Color.readable_on(thumb.stroke_color)
             if dragging:
                 thumb.stroke_color = _stepped(
                     thumb.stroke_color, tint, self.state_layers.dragged
@@ -1060,7 +1060,7 @@ struct _Theme(Copyable, Movable):
         var step = self._step(hovered, pressed)
         if step > 0 and not disabled:
             var layer = _layer_opacity(self.surface, colors.on_surface, step)
-            halo.fill_color = colors.on_surface.with(alpha=layer * 255)
+            halo.fill_color = colors.on_surface.with_opacity(layer)
         return _CheckboxLook(box, tick, _text_look(text, Align.LEFT), halo)
 
     def text_field(
@@ -1245,10 +1245,9 @@ def _stepped(base: Color, toward: Color, step: Float64) -> Color:
     keeping its chroma and hue: a hovered or pressed widget's colour. A step
     of lightness looks like the same change on any colour, so every widget
     shows its state about as clearly, a pale fill as much as a dark one."""
-    var at = base.to_oklch()
-    var target = toward.to_oklch()[0]
-    var lightness = at[0] + step if target > at[0] else at[0] - step
-    return Color.oklch(lightness, at[1], at[2]).with(alpha=base.alpha)
+    if toward.to_oklch()[0] > base.to_oklch()[0]:
+        return base.lighten(step)
+    return base.darken(step)
 
 
 def _layer_opacity(base: Color, layer: Color, step: Float64) -> Float64:
@@ -1278,7 +1277,7 @@ def _faded(color: Color, opacity: Float64) -> Color:
     """`color` at `opacity` of its own alpha, `opacity` kept between 0 and 1,
     so a `StateLayers` set past either end can't wrap the alpha round."""
     var kept = clamp(opacity, 0.0, 1.0)
-    return color.with(alpha=Float64(color.alpha) * kept)
+    return color.with_opacity(Float64(color.alpha) / 255 * kept)
 
 
 def _content_on(colors: ColorScheme, color: Color) -> Color:
@@ -1314,4 +1313,4 @@ def _content_on(colors: ColorScheme, color: Color) -> Color:
         or color == colors.surface_raised
     ):
         return colors.on_surface
-    return _readable_on(color)
+    return Color.readable_on(color)

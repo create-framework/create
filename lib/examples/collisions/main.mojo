@@ -65,7 +65,7 @@ struct Collisions(Program):
             canvas.draw(self.arc)
 
         with canvas.style(
-            fill=canvas.color_scheme().on_surface.with(alpha=60),
+            fill=ColorRole.ON_SURFACE.with(alpha=60),
             stroke_thickness=2,
         ):
             canvas.draw(self.probe)
