@@ -292,10 +292,10 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         style with square corners.
 
         It is `Style(...).over(self)`, so, as with `over`, naming the fill,
-        the stroke's colour or thickness, or a shadow's colour, offset,
-        blur, spread, or inset switches that part back on if this style
-        switched it off. A part left out keeps its value; to switch a part
-        off, name its switch, such as `stroke_enabled=False`.
+        the stroke's colour or thickness, or any of the shadow's parts
+        switches that part back on if this style switched it off. A part
+        left out keeps its value; to switch a part off, name its switch,
+        such as `stroke_enabled=False`.
         """
         # The parts named, layered straight over this style's, so the
         # result is the only style built.
@@ -571,6 +571,7 @@ def _layered(own: _StyleParts, base: Style) -> Style:
         or Bool(own.shadow_blur)
         or Bool(own.shadow_spread)
         or Bool(own.shadow_inset)
+        or Bool(own.shadow_follows_transform)
     )
     if shadow_named and not Bool(own.shadow_enabled):
         layered.shadow_enabled = None

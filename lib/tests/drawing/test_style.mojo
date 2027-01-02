@@ -171,6 +171,13 @@ def test_over_is_applying_the_base_then_the_top() raises -> None:
             Style(shadow_blur=4).over(Style(shadow_enabled=False))
         ).shadow_enabled
     )
+    assert_true(
+        _r(
+            Style(shadow_follows_transform=True).over(
+                Style(shadow_enabled=False)
+            )
+        ).shadow_enabled
+    )
     # an explicit switch on top still wins
     var off = Style(stroke=Color.RED, stroke_enabled=False)
     assert_false(_r(off.over(Style(stroke_enabled=True))).stroke_enabled)

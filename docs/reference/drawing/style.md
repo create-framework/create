@@ -341,10 +341,10 @@ def with(
 This style with the parts named changed, and the rest kept: `Button.OUTLINED.with(corner_radius=0)` is the outlined button's style with square corners.
 
 It is `Style(...).over(self)`, so, as with `over`, naming the fill,
-the stroke's colour or thickness, or a shadow's colour, offset,
-blur, spread, or inset switches that part back on if this style
-switched it off. A part left out keeps its value; to switch a part
-off, name its switch, such as `stroke_enabled=False`.
+the stroke's colour or thickness, or any of the shadow's parts
+switches that part back on if this style switched it off. A part
+left out keeps its value; to switch a part off, name its switch,
+such as `stroke_enabled=False`.
 
 ### `over`
 
