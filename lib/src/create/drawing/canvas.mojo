@@ -2852,7 +2852,7 @@ struct Canvas(Movable, _GeometryTarget):
     def font_size(mut self, size: Number):
         """Text height in world units, scaled by autoscale like a coordinate.
         Glyphs are rasterised at whole pixel sizes, so a fractional size rounds
-        once scaled."""
+        once scaled. A size of 0 or less draws nothing."""
         self._style.font_size = Float64(size)
 
     def font_weight(mut self, weight: FontWeight):
@@ -3173,7 +3173,10 @@ struct Canvas(Movable, _GeometryTarget):
         self, text: String, wrap: Float64, height: Bool
     ) raises -> Float64:
         """`text`'s width, or its height, wrapped at `wrap`, through the
-        library, whose text renderer lays it out."""
+        library, whose text renderer lays it out. Text that draws nothing for
+        its size measures 0."""
+        if not self._style.font_size > 0.0:
+            return 0.0
         var result = Slot(0.0)
         var error = Slot(String())
         var ok = entry[_Measure, "create_canvas_measure"]()(
@@ -3243,7 +3246,8 @@ struct Canvas(Movable, _GeometryTarget):
         self._text(text, position, max(Float64(width), 0.0))
 
     def _text(mut self, text: String, position: Point, wrap: Float64):
-        if self._style.text_color.alpha == 0:
+        # A size of 0 or less draws nothing, and so does NaN.
+        if self._style.text_color.alpha == 0 or not self._style.font_size > 0.0:
             return
         self._check_camera()
         # Deferred whole. Nothing about the layout is decided here: the

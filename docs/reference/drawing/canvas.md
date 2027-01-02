@@ -1428,7 +1428,7 @@ Paint glyphs in the colour scheme's colour for `role`, such as `ColorRole.ON_SUR
 def font_size(mut self, size: Number)
 ```
 
-Text height in world units, scaled by autoscale like a coordinate. Glyphs are rasterised at whole pixel sizes, so a fractional size rounds once scaled.
+Text height in world units, scaled by autoscale like a coordinate. Glyphs are rasterised at whole pixel sizes, so a fractional size rounds once scaled. A size of 0 or less draws nothing.
 
 ### `font_weight`
 

@@ -336,6 +336,8 @@ def test_an_oversized_font_is_clamped_not_overflowed() raises -> None:
     var big = _style(Align.TOP_LEFT)
     big.font_size = 5000
     assert_equal(_pixel_size(big, 1.0), _MAX_SIZE)
+    big.font_size = FloatLiteral.infinity
+    assert_equal(_pixel_size(big, 1.0), _MAX_SIZE)
     var t = TextRenderer()
     var slot = t._slot(_default_font())
     var key = t._glyph_key(slot, 0x10FFFF, _MAX_SIZE, _MAX_WEIGHT, _MAX_BLUR)

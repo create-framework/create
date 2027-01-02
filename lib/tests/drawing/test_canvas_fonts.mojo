@@ -9,6 +9,7 @@ one face alone, so the tests never depend on how.
 On an offscreen 100 x 40 canvas: the left half is x < 50, the right x >= 50.
 """
 
+from std.math import nan
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
@@ -90,6 +91,22 @@ def test_a_style_block_restores_the_font() raises -> None:
         _differing_in_half(shot, _alone(_symbols(), -25), right=False), 0
     )
     assert_equal(_differing_in_half(shot, _alone(None, 25), right=True), 0)
+
+
+def test_text_of_no_size_draws_and_measures_nothing() raises -> None:
+    var empty = _canvas()
+    var blank = empty.snapshot()
+    for size in [0.0, -5.0, nan[DType.float64]()]:
+        var canvas = _canvas()
+        canvas.font_size(size)
+        canvas.text("H", (-25, 0))
+        canvas.text("H", (25, 0), 40)
+        var shot = canvas.snapshot()
+        assert_equal(_differing_in_half(shot, blank, right=False), 0)
+        assert_equal(_differing_in_half(shot, blank, right=True), 0)
+        assert_equal(canvas.text_width("H"), 0.0)
+        assert_equal(canvas.text_height("H\nH", width=10), 0.0)
+        assert_equal(canvas.bounds(Text("H", (3, 4))).width, 0.0)
 
 
 def _alone_italic(x: Float64) raises -> Image:

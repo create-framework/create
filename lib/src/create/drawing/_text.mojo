@@ -53,8 +53,10 @@ ending a frame."""
 
 def _pixel_size(style: TextStyle, pixel_scale: Float64) -> Int:
     """The font size in pixels: world units scaled, at least one and at most
-    `_MAX_SIZE`."""
-    return min(max(Int(style.font_size * pixel_scale + 0.5), 1), _MAX_SIZE)
+    `_MAX_SIZE`. Clamped before it is a whole number, which an infinite size
+    has none of."""
+    var size = style.font_size * pixel_scale + 0.5
+    return Int(min(max(size, 1.0), Float64(_MAX_SIZE)))
 
 
 def _key_weight(style: TextStyle) -> Int:
