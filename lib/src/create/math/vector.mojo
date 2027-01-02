@@ -214,7 +214,8 @@ struct VectorOf[dtype: DType](
         angle: NumberOf[Self.dtype], magnitude: NumberOf[Self.dtype] = 1.0
     ) -> Self:
         """The vector of `magnitude` pointing at `angle` radians,
-        counter-clockwise from +x: `from_angle(0)` is `RIGHT`."""
+        counter-clockwise from +x: `from_angle(0)` is `RIGHT`. A `magnitude`
+        below 0 points the opposite way, as a ship in reverse moves."""
         comptime assert Self.dtype.is_floating_point(), "a vector holds floats"
         var turn = angle._value
         var size = magnitude._value
@@ -235,13 +236,26 @@ struct VectorOf[dtype: DType](
         var s = sin(turn)
         return Self(self.x * c - self.y * s, self.x * s + self.y * c)
 
+    @always_inline
     def with_magnitude(self, magnitude: NumberOf[Self.dtype]) -> Self:
         """This direction at `magnitude`. The zero vector has no direction,
-        and gives the zero vector, as with `normalize`."""
+        and gives the zero vector, as with `normalize`. A `magnitude` below 0
+        stops the program."""
+        var size = magnitude._value
+        if size < 0:
+            _stop(
+                "Vector.with_magnitude",
+                String("magnitude must be 0 or more, got ", size),
+                call_location(),
+            )
+        return self._with_magnitude(size)
+
+    def _with_magnitude(self, size: Scalar[Self.dtype]) -> Self:
+        """`with_magnitude`, of a `size` already checked."""
         var m = self.magnitude()
         if m == 0:
             return Self.ZERO
-        return self * (magnitude._value / m)
+        return self * (size / m)
 
     @always_inline
     def limit(self, max_magnitude: NumberOf[Self.dtype]) -> Self:

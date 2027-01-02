@@ -1,6 +1,6 @@
 from .number import NumberOf, _name
 from .functions import _clamped
-from std.math import floor
+from std.math import floor, isfinite
 
 from .point import PointOf
 from .random import Random
@@ -45,7 +45,7 @@ struct NoiseOf[dtype: DType](Copyable, Movable, Writable):
     Perlin; the default four at 0.5 add the finer detail of a coastline or a
     cloud edge. The layers are averaged by weight, so the range stays
     `[0, 1]`. Fewer than one octave, or a `falloff` or `feature_size` that
-    isn't more than 0, stops the program.
+    isn't finite and more than 0, stops the program.
 
     Improved Perlin noise (2002). Its value at a whole-number lattice point,
     after dividing by `feature_size`, is exactly 0.5.
@@ -350,14 +350,21 @@ def _check[
     at: SourceLocation,
 ):
     """Stop the program unless `Noise`'s settings describe a field: at least
-    one octave, and a falloff and feature size more than 0."""
+    one octave, and a finite falloff and feature size more than 0."""
     if octaves < 1:
         _stop("Noise", String("octaves must be 1 or more, got ", octaves), at)
-    if not falloff > 0:  # NaN included
-        _stop("Noise", String("falloff must be more than 0, got ", falloff), at)
-    if not feature_size > 0:
+    if not (falloff > 0 and isfinite(falloff)):  # NaN included
         _stop(
             "Noise",
-            String("feature_size must be more than 0, got ", feature_size),
+            String("falloff must be finite and more than 0, got ", falloff),
+            at,
+        )
+    if not (feature_size > 0 and isfinite(feature_size)):
+        _stop(
+            "Noise",
+            String(
+                "feature_size must be finite and more than 0, got ",
+                feature_size,
+            ),
             at,
         )

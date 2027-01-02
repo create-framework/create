@@ -74,7 +74,7 @@ The same displacement in this type's precision: `Vector32(v)` rounds a `Vector` 
 def from_angle(angle: Number, magnitude: Number = 1) -> Self
 ```
 
-The vector of `magnitude` pointing at `angle` radians, counter-clockwise from +x: `from_angle(0)` is `RIGHT`.
+The vector of `magnitude` pointing at `angle` radians, counter-clockwise from +x: `from_angle(0)` is `RIGHT`. A `magnitude` below 0 points the opposite way, as a ship in reverse moves.
 
 ## Methods
 
@@ -187,7 +187,7 @@ This vector turned by `angle` radians, counter-clockwise; its magnitude is uncha
 def with_magnitude(self, magnitude: Number) -> Self
 ```
 
-This direction at `magnitude`. The zero vector has no direction, and gives the zero vector, as with `normalize`.
+This direction at `magnitude`. The zero vector has no direction, and gives the zero vector, as with `normalize`. A `magnitude` below 0 stops the program.
 
 ### `limit`
 

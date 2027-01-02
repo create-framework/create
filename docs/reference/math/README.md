@@ -33,7 +33,7 @@ Maths: `Point`, `Vector`, `Transform` and `Matrix`, `Random` and `Noise`, `Numbe
 | [`angle_difference`](angle_difference.md) | The turn from the angle `start` to the angle `end` the short way round, in radians, from `-PI` to `PI`: positive counter-clockwise. Whole turns in either angle make no difference, so from just below `PI` to just above `-PI` is a small turn, where subtracting gives nearly a whole one. |
 | [`sign`](sign.md) | -1.0, 0.0, or 1.0 by the sign of `x`. Zero is its own case, not positive. |
 | [`fractional_part`](fractional_part.md) | The part after the decimal point, always positive: `fractional_part(-0.25)` is 0.75, since it floors rather than truncating. |
-| [`wrap`](wrap.md) | `value` wrapped into `[0, period)`. Floored, so a negative `value` wraps forward instead of staying negative: what an angle or a scrolling offset wants. |
+| [`wrap`](wrap.md) | `value` wrapped into `[0, period)`. Floored, so a negative `value` wraps forward instead of staying negative: what an angle or a scrolling offset wants. A `period` of 0 or less is no range, and gives NaN. |
 | [`degrees`](degrees.md) | `radians` in degrees. Rotations take radians, so this is for display. |
 | [`radians`](radians.md) | `degrees` in radians, for feeding `rotate` an angle written in degrees. |
 | [`sin`](sin.md) | The sine of `angle`, in radians: the height of the point at that angle on a circle of radius 1, from -1 to 1. |
@@ -47,7 +47,7 @@ Maths: `Point`, `Vector`, `Transform` and `Matrix`, `Random` and `Noise`, `Numbe
 | [`log`](log.md) | The natural logarithm of `x`, in base *e*: the power *e* must be raised to to give `x`, the inverse of `exp`. NaN for a negative `x`, and minus infinity for 0. |
 | [`floor`](floor.md) | `x` rounded down to a whole number: `floor(2.7)` is 2, and `floor(-0.5)` is -1. Gives a `Float64`, so `floor(x / size) * size` snaps to a grid; `Int(floor(x))` gives an index. |
 | [`ceiling`](ceiling.md) | `x` rounded up to a whole number: `ceiling(1.2)` is 2, and `ceiling(-1.2)` is -1. Other languages call it `ceil`. Gives a `Float64`, as `floor` does. |
-| [`clamp`](clamp.md) | `value` kept within `low` to `high`: `low` when it is below, `high` when it is above, and `value` itself in between. Gives a `Float64`, even for `Int`s, so `Int(clamp(index, 0, len(items) - 1))` gives an index. A `value` of NaN gives NaN, which is no index. |
+| [`clamp`](clamp.md) | `value` kept within `low` to `high`: `low` when it is below, `high` when it is above, and `value` itself in between. Gives a `Float64`, even for `Int`s, so `Int(clamp(index, 0, len(items) - 1))` gives an index. A `value` of NaN gives NaN, which is no index. With `low` above `high`, there is nothing between them, and it gives `low`. |
 | [`is_nan`](is_nan.md) | Whether `x` is NaN, "not a number": what a calculation with no answer gives, such as zero divided by zero or `sqrt(-1)`. NaN is not equal even to itself, so comparing with `==` can't find it. |
 | [`is_infinite`](is_infinite.md) | Whether `x` is infinity or minus infinity, such as a number other than zero divided by zero gives. |
 | [`is_finite`](is_finite.md) | Whether `x` is an ordinary number: neither NaN nor infinite. The check to make before using a result that may have divided by zero. |

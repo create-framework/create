@@ -75,7 +75,7 @@ A number on a bell curve around 0, with a standard deviation of 1: about two in 
 def gaussian(mut self, mean: Number, deviation: Number) -> Float64
 ```
 
-A number on a bell curve around `mean`: about two in three fall within `deviation` of it, and almost all within three times that.
+A number on a bell curve around `mean`: about two in three fall within `deviation` of it, and almost all within three times that. A `deviation` below 0 stops the program.
 
 ### `bool`
 
@@ -89,7 +89,7 @@ A coin flip: `True` half the time.
 def bool(mut self, chance: Number) -> Bool
 ```
 
-`True` with the given chance, from 0 (never) to 1 (always): `r.bool(0.1)` is `True` one time in ten.
+`True` with the given chance, from 0 (never) to 1 (always): `r.bool(0.1)` is `True` one time in ten. A `chance` outside 0 to 1 stops the program.
 
 ### `direction`
 
@@ -97,7 +97,7 @@ def bool(mut self, chance: Number) -> Bool
 def direction(mut self, magnitude: Number = 1) -> Vector
 ```
 
-A vector of `magnitude` pointing anywhere, every direction equally likely: a spark's velocity, or a step for something that wanders.
+A vector of `magnitude` pointing anywhere, every direction equally likely: a spark's velocity, or a step for something that wanders. A `magnitude` below 0 stops the program.
 
 ### `choice`
 

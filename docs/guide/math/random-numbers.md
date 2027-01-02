@@ -38,7 +38,9 @@ to `low`, and then gives `low`.
 
 Every call gives a new number, unrelated to the one before. To make something happen with a given
 chance, pass the chance to `bool`: `if random.bool(0.1):` is true one time in ten, and
-`random.bool(0.75)` three times in four.
+`random.bool(0.75)` three times in four. A chance below 0 or above 1 stops the program. So for one
+you calculate that could go past 1, such as `rate * app.time.delta` after a slow frame, keep it in
+range with `clamp(chance, 0, 1)`.
 
 ## Lists and directions
 
@@ -91,7 +93,8 @@ mathematician Carl Friedrich Gauss.
 - **`mean`** is the middle of the curve, the average the numbers cluster around.
 - **`deviation`** (the *standard deviation*) is how widely they spread. About two numbers in three
   land within one `deviation` of the `mean`, about 19 in 20 within two, and almost all within three.
-  There is no hard limit, though: once in a long while a number lands further out still.
+  There is no hard limit, though: once in a long while a number lands further out still. A
+  `deviation` below 0 stops the program.
 
 `random.gaussian()`, with no arguments, has a `mean` of 0 and a `deviation` of 1.
 

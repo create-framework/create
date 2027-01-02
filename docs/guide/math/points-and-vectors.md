@@ -77,7 +77,8 @@ a movement's magnitude is how far it goes, and a velocity's is its speed.
   Pythagoras' theorem.
 - `v.normalize()` is the vector with the same direction, but a magnitude of 1. It is the way to keep
   only the direction, such as "towards the mouse", and then give it a magnitude of your own.
-- `v.with_magnitude(m)` is the vector with the same direction and magnitude `m`.
+- `v.with_magnitude(m)` is the vector with the same direction and magnitude `m`. An `m` below 0
+  stops the program.
 - The zero vector has no direction, so `normalize` and `with_magnitude` give the zero vector for it.
 - `v.limit(max)` is the vector made smaller if its magnitude is more than `max`, and left as it is
   otherwise: the usual way to cap a speed. A `max` below 0 stops the program.

@@ -148,24 +148,51 @@ struct Random(Movable):
         var radius = sqrt(-2.0 * log(1.0 - self.float()))
         return radius * cos(TAU * self.float())
 
+    @always_inline
     def gaussian(mut self, mean: Number, deviation: Number) -> Float64:
         """A number on a bell curve around `mean`: about two in three fall
-        within `deviation` of it, and almost all within three times that."""
-        return Float64(mean) + self.gaussian() * Float64(deviation)
+        within `deviation` of it, and almost all within three times that. A
+        `deviation` below 0 stops the program."""
+        var spread = Float64(deviation)
+        if not spread >= 0:  # NaN included
+            _stop(
+                "Random.gaussian",
+                String("deviation must be 0 or more, got ", spread),
+                call_location(),
+            )
+        return Float64(mean) + self.gaussian() * spread
 
     def bool(mut self) -> Bool:
         """A coin flip: `True` half the time."""
         return self._next() & 1 == 1
 
+    @always_inline
     def bool(mut self, chance: Number) -> Bool:
         """`True` with the given chance, from 0 (never) to 1 (always):
-        `r.bool(0.1)` is `True` one time in ten."""
-        return self.float() < Float64(chance)
+        `r.bool(0.1)` is `True` one time in ten. A `chance` outside 0 to 1 stops
+        the program."""
+        var limit = Float64(chance)
+        if not 0 <= limit <= 1:  # NaN included
+            _stop(
+                "Random.bool",
+                String("chance must be from 0 to 1, got ", limit),
+                call_location(),
+            )
+        return self.float() < limit
 
+    @always_inline
     def direction(mut self, magnitude: Number = 1) -> Vector:
         """A vector of `magnitude` pointing anywhere, every direction equally
-        likely: a spark's velocity, or a step for something that wanders."""
-        return Vector.from_angle(self.float(0, TAU), magnitude)
+        likely: a spark's velocity, or a step for something that wanders. A
+        `magnitude` below 0 stops the program."""
+        var size = Float64(magnitude)
+        if size < 0:
+            _stop(
+                "Random.direction",
+                String("magnitude must be 0 or more, got ", size),
+                call_location(),
+            )
+        return Vector.from_angle(TAU * self.float(), size)
 
     @always_inline
     def choice[T: Copyable](mut self, items: List[T]) -> T:

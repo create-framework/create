@@ -96,7 +96,8 @@ then coves within the bays, then rocks within the coves.
 
 `noise.feature_size()`, `noise.octaves()`, and `noise.falloff()` read these settings back.
 
-Fewer than one octave, or a `falloff` or `feature_size` that isn't more than 0, stops the program.
+Fewer than one octave, or a `falloff` or `feature_size` that isn't a finite number more than 0,
+stops the program.
 
 ```mojo
 # In `__init__`:

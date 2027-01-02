@@ -6,7 +6,7 @@ Reached through `from create import *`, or by name from `create.math`.
 from ._not_on_gpu import refuse_float64_on_gpu
 from .number import Number, Number32, NumberOf
 from .functions import _clamped
-from std.math import floor
+from std.math import floor, nan
 from std.reflection import call_location
 
 from create._stop import _stop
@@ -236,7 +236,7 @@ def _fractional_part[dtype: DType, //](x: NumberOf[dtype]) -> Scalar[dtype]:
 def wrap(value: Number, period: Number) -> Float64:
     """`value` wrapped into `[0, period)`. Floored, so a negative `value`
     wraps forward instead of staying negative: what an angle or a scrolling
-    offset wants."""
+    offset wants. A `period` of 0 or less is no range, and gives NaN."""
     refuse_float64_on_gpu["wrap"]()
     return _wrap(value, period)
 
@@ -251,9 +251,11 @@ def _wrap[
 ](value: NumberOf[dtype], period: NumberOf[dtype]) -> Scalar[dtype]:
     var number = value._value
     var length = period._value
+    if length <= 0:
+        return nan[dtype]()
     var wrapped = number - floor(number / length) * length
     # Rounding can take a value beside a multiple of the period out of the
-    # range at either end. A period of 0 still gives nan.
+    # range at either end.
     var part = wrapped / length
     return 0.0 if part < 0.0 or part >= 1.0 else wrapped
 

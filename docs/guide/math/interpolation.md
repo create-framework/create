@@ -104,6 +104,8 @@ self.health = clamp(self.health, 0, self.max_health)  # never below 0 or above t
 var volume = clamp(map(x, canvas.left(), canvas.right(), 0, 1), 0, 1)  # map, kept in range
 ```
 
+With `low` above `high`, no value lies between them, and `clamp` gives `low`.
+
 `clamp` gives back a `Float64`, even when every number given to it is an `Int`. To keep an index
 within a list, turn the result back into an `Int`:
 
@@ -140,7 +142,7 @@ A few more small functions come up often enough to have names:
 
 | Function | What it does |
 |---|---|
-| `wrap(value, period)` | Wraps a value round into the range from 0 up to `period`, as a clock's hand wraps round. `wrap(370, 360)` is 10, and `wrap(-10, 360)` is 350. Useful for angles and for scrolling backgrounds that repeat |
+| `wrap(value, period)` | Wraps a value round into the range from 0 up to `period`, as a clock's hand wraps round. `wrap(370, 360)` is 10, and `wrap(-10, 360)` is 350. Useful for angles and for scrolling backgrounds that repeat. A `period` of 0 or less gives NaN |
 | `fractional_part(x)` | The part after the decimal point: `fractional_part(2.75)` is 0.75. For a negative number it counts up from the whole number below, so `fractional_part(-0.25)` is 0.75 |
 | `move_towards(value, target, amount)` | Moves a value up to `amount` closer to `target`, and stops there: `move_towards(0, 10, 3)` is 3, and `move_towards(9, 10, 3)` is 10. Useful for a speed or a volume that changes at a steady rate. An `amount` below 0 stops the program. Points and vectors have it as a method (see [Points and vectors](points-and-vectors.md#towards-a-target)) |
 | `angle_difference(start, end)` | The turn from one angle to another, the short way round (see [Angles](angles.md#the-short-way-round)) |
