@@ -767,7 +767,8 @@ Given a path, the file is saved there, replacing one already there.
 With no path, it is saved as `image-0001.png`, `image-0002.png`, and
 so on, numbered on from the highest already in the folder, so it
 never replaces an earlier one. To number a path of your own, or to
-know the name the file gets, pass `numbered_path("poster.png")`.
+know the name the file gets, pass `numbered_path("poster.png")`. A
+path that doesn't end in `.png`, in any case, stops the program.
 
 A relative `path` is resolved against the directory of the calling
 source file, not the working directory, as `Image.load`'s is.
@@ -836,7 +837,9 @@ frames left.
 
 Given a path, the file is saved there, replacing one already there.
 With no path, it is saved as `image-0001.svg`, `image-0002.svg`, and
-so on, numbered as `save_image`'s files are. A relative `path` is resolved against the directory of the calling source file.
+so on, numbered as `save_image`'s files are. A path that doesn't end
+in `.svg`, in any case, stops the program. A relative `path` is
+resolved against the directory of the calling source file.
 
 Any missing folders in the path are created, and the file is written
 whole or not at all, as `save_image`'s is. A failure to write, such
@@ -970,7 +973,8 @@ density, alpha kept: it has no window to have been seen in.
 
 With no path, it is saved as `screenshot-0001.png`,
 `screenshot-0002.png`, and so on, numbered as `save_image`'s files
-are.
+are. A path that doesn't end in `.png`, in any case, stops the
+program.
 
 A relative `path` is resolved against the directory of the calling
 source file, as `save_image`'s is.

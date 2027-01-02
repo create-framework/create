@@ -60,6 +60,35 @@ def test_image_arguments() raises:
     )
 
 
+def test_a_capture_needs_its_own_extension() raises:
+    assert_stops(
+        "stops_drawing.mojo",
+        "image-path",
+        (
+            "Canvas.save_image: path must end in .png:"
+            " /tmp/create_test_capture.jpg"
+        ),
+    )
+    assert_stops(
+        "stops_drawing.mojo",
+        "image-region-path",
+        "Canvas.save_image: path must end in .png: /tmp/create_test_capture",
+    )
+    assert_stops(
+        "stops_drawing.mojo",
+        "screenshot-path",
+        (
+            "Canvas.save_screenshot: path must end in .png:"
+            " /tmp/create_test_capture.gif"
+        ),
+    )
+    assert_stops(
+        "stops_drawing.mojo",
+        "svg-path",
+        "Canvas.save_svg: path must end in .svg: /tmp/create_test_capture.png",
+    )
+
+
 def test_svg_arguments() raises:
     assert_stops(
         "stops_drawing.mojo",

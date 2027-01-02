@@ -96,7 +96,7 @@ comptime _SaveImage = def(
 comptime _SaveSVG = def(Int, Int, Bool, Int, Bool, Int, Int) thin abi(
     "C"
 ) -> Bool
-comptime _SaveScreenshot = def(Int, Int, Bool, Int) thin abi("C") -> Bool
+comptime _SaveScreenshot = def(Int, Int, Bool, Int, Int) thin abi("C") -> Bool
 comptime _Measure = def(Int, Int, Float64, Bool, Int, Int) thin abi("C") -> Bool
 comptime _InternImage = def(Int, Int) thin abi("C") -> Int
 
@@ -1520,7 +1520,8 @@ struct Canvas(Movable, _GeometryTarget):
         With no path, it is saved as `image-0001.png`, `image-0002.png`, and
         so on, numbered on from the highest already in the folder, so it
         never replaces an earlier one. To number a path of your own, or to
-        know the name the file gets, pass `numbered_path("poster.png")`.
+        know the name the file gets, pass `numbered_path("poster.png")`. A
+        path that doesn't end in `.png`, in any case, stops the program.
 
         A relative `path` is resolved against the directory of the calling
         source file, not the working directory, as `Image.load`'s is.
@@ -1589,9 +1590,9 @@ struct Canvas(Movable, _GeometryTarget):
         at: SourceLocation,
     ) raises:
         """`save_image`, to a path already resolved, of `region`, or of the
-        whole screen when it is `None`. The library checks `region` and
-        `pixel_scale`, stopping the program over a mistake in them, naming
-        `at`, and then numbers the path when `numbered`."""
+        whole screen when it is `None`. The library checks `path`,
+        `region`, and `pixel_scale`, stopping the program over a mistake in
+        them, naming `at`, and then numbers the path when `numbered`."""
         # The location crosses in a slot, as in `UI.update`.
         var location = Slot(at)
         var error = Slot(String())
@@ -1669,7 +1670,9 @@ struct Canvas(Movable, _GeometryTarget):
 
         Given a path, the file is saved there, replacing one already there.
         With no path, it is saved as `image-0001.svg`, `image-0002.svg`, and
-        so on, numbered as `save_image`'s files are. A relative `path` is resolved against the directory of the calling source file.
+        so on, numbered as `save_image`'s files are. A path that doesn't end
+        in `.svg`, in any case, stops the program. A relative `path` is
+        resolved against the directory of the calling source file.
 
         Any missing folders in the path are created, and the file is written
         whole or not at all, as `save_image`'s is. A failure to write, such
@@ -1746,9 +1749,11 @@ struct Canvas(Movable, _GeometryTarget):
         _ = location^  # passed by address only: kept alive past the call
         check(ok, error^)
 
-    def _check_save_svg(self, region: Optional[Rectangle], at: SourceLocation):
+    def _check_save_svg(
+        self, path: String, region: Optional[Rectangle], at: SourceLocation
+    ):
         """Stop the program unless `save_svg` can write `region` of this
-        canvas, naming `at`: in the library."""
+        canvas to `path`, naming `at`: in the library."""
         comptime subject = "Canvas.save_svg"
         if self._offscreen():
             _stop(
@@ -1759,6 +1764,7 @@ struct Canvas(Movable, _GeometryTarget):
                 ),
                 at,
             )
+        _check_extension(subject, path, ".svg", at)
         if not region:
             return
         ref area = region.value()
@@ -1994,22 +2000,35 @@ struct Canvas(Movable, _GeometryTarget):
 
         With no path, it is saved as `screenshot-0001.png`,
         `screenshot-0002.png`, and so on, numbered as `save_image`'s files
-        are.
+        are. A path that doesn't end in `.png`, in any case, stops the
+        program.
 
         A relative `path` is resolved against the directory of the calling
         source file, as `save_image`'s is.
         """
         self._save_screenshot(
-            _caller_relative(path.or_else("screenshot.png")), not path
+            _caller_relative(path.or_else("screenshot.png")),
+            not path,
+            call_location(),
         )
 
-    def _save_screenshot(mut self, path: String, numbered: Bool) raises:
+    def _save_screenshot(
+        mut self, path: String, numbered: Bool, at: SourceLocation
+    ) raises:
         """`save_screenshot`, to a path already resolved, which the library
-        numbers when `numbered`."""
+        checks, stopping the program over one that isn't a PNG's, naming
+        `at`, and then numbers when `numbered`."""
+        # The location crosses in a slot, as in `UI.update`.
+        var location = Slot(at)
         var error = Slot(String())
         var ok = entry[_SaveScreenshot, "create_canvas_save_screenshot"]()(
-            address(self), address(path), numbered, error.address()
+            address(self),
+            address(path),
+            numbered,
+            location.address(),
+            error.address(),
         )
+        _ = location^  # passed by address only: kept alive past the call
         check(ok, error^)
 
     def _save_screenshot_here(mut self, path: String) raises:
@@ -2190,8 +2209,7 @@ struct Canvas(Movable, _GeometryTarget):
                 "needs the frame canvas: an offscreen canvas has no frames",
                 at,
             )
-        if not path.lower().endswith(".gif"):
-            _stop(subject, String("path must end in .gif: ", path), at)
+        _check_extension(subject, path, ".gif", at)
         if seconds and frames:
             _stop(
                 subject,
@@ -3283,6 +3301,18 @@ struct Canvas(Movable, _GeometryTarget):
                 wrap,
             )
         )
+
+
+def _check_extension(
+    subject: StaticString,
+    path: String,
+    extension: StaticString,
+    at: SourceLocation,
+):
+    """Stop the program unless `path` ends in `extension`, in any case,
+    naming `at`: in the library."""
+    if not path.lower().endswith(extension):
+        _stop(subject, String("path must end in ", extension, ": ", path), at)
 
 
 def _check_pixel_scale(

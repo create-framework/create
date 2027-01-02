@@ -31,6 +31,14 @@ def main() raises:
         canvas.save_image(Rectangle((0, 0), 2, 3, rotation=1))
     elif which == "image-size":
         canvas.save_image(Rectangle((0, 0), 1, 2), pixel_scale=0.25)
+    elif which == "image-path":
+        canvas.save_image("/tmp/create_test_capture.jpg")
+    elif which == "image-region-path":
+        canvas.save_image(Rectangle((0, 0), 2, 3), "/tmp/create_test_capture")
+    elif which == "screenshot-path":
+        canvas.save_screenshot("/tmp/create_test_capture.gif")
+    elif which == "svg-path":
+        canvas.save_svg("/tmp/create_test_capture.png")
     elif which == "svg-offscreen":
         var offscreen = Canvas(10, 10)
         offscreen.save_svg()

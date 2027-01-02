@@ -140,7 +140,8 @@ earlier one saved.
 
 **With a path, the file is saved there**, replacing a file already there, so
 `save_image("poster.png")` always leaves one `poster.png`, the latest. Any folders in the path that
-don't exist yet are created.
+don't exist yet are created. The path must end as its kind of file does, in `.png`, `.svg`, or
+`.gif`; otherwise the program stops.
 
 **To number a path of your own, pass it through `numbered_path`**, which adds the next number before
 the extension. It works for every file a program saves, not only captures (see [Numbering
