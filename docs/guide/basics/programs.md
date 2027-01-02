@@ -577,7 +577,7 @@ print(Color.RED)  # Color(255, 0, 0, 255)
 
 Printing every frame floods the terminal quickly, so print when something happens, such as when a
 key is pressed, or draw the value on the screen instead, where it updates in place:
-`canvas.text(String(self.velocity), (0, canvas.top() - 20))`.
+`canvas.text(self.velocity, (0, canvas.top() - 20))`.
 
 ## File paths
 

@@ -126,7 +126,7 @@ struct Backends(Program):
         var on_gpu = app.window.backend() == RenderBackend.GPU
         var backend = "GPU" if on_gpu else "CPU"
         with canvas.style(font_size=20):
-            canvas.text_alignment(Align.TOP_LEFT)
+            canvas.text_alignment(TextAlign.TOP_LEFT)
             canvas.text(
                 "Render backend: "
                 + backend
@@ -136,7 +136,7 @@ struct Backends(Program):
             )
 
         with canvas.style(
-            text_color=CAPTION, font_size=16, text_alignment=Align.TOP_RIGHT
+            text_color=CAPTION, font_size=16, text_alignment=TextAlign.TOP_RIGHT
         ):
             canvas.text(
                 String(canvas.antialiasing()) + "\nPress A to cycle",

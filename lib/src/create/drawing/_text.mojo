@@ -1,8 +1,9 @@
 from std.collections import Dict, Optional
 from std.memory import ArcPointer
 from std.math import floor, max, min
-from create.geometry import Align
+from .text_align import TextAlign
 from create.color.color import Color
+from create.math import OptionalNumber
 from create.math.point import Point
 from create.text._glyph_outline import _GlyphOutline
 from create.text.font import (
@@ -20,6 +21,9 @@ from ._surface import Surface
 
 comptime _MAX_SIZE = 4095
 """The largest pixel size text is rasterised at: 12 bits of the glyph key."""
+comptime _MAX_LINE_HEIGHT = 1e6
+"""The farthest apart lines are set, in pixels: far off any screen, and small
+enough that the lines of a long text still fit in an `Int`."""
 comptime _CODEPOINT_MASK = (1 << 21) - 1
 """The bits of a glyph key that hold its codepoint, the lowest."""
 comptime _MAX_WEIGHT = 1023
@@ -184,27 +188,49 @@ struct _Run(Movable):
         self.lines.append(_Line(start, end, self.width(start, end)))
 
 
-def _shift(align: Align) -> Float64:
+def wrap_width(width: OptionalNumber) -> Float64:
+    """The width to wrap at for a `width` keyword: `NO_WRAP` when none was
+    given, and 0 for one below it."""
+    return max(width.value(), 0.0) if width else NO_WRAP
+
+
+def _shift(align: TextAlign) -> Float64:
     """How much of a line's width lies left of the anchor: none, half, or
     all of it."""
-    if align._right():
+    var anchor = align._anchor()
+    if anchor._right():
         return 1.0
-    return 0.0 if align._left() else 0.5
+    return 0.0 if anchor._left() else 0.5
 
 
 def _first_baseline(
-    metrics: Tuple[Int, Int, Int], lines: Int, align: Align
+    metrics: Tuple[Int, Int, Int], lines: Int, align: TextAlign
 ) -> Int:
     """How far below the anchor the first of `lines` baselines lies, in
     pixels, for a face with these vertical `metrics`: `align` anchors the box
-    from the first line's ascent to the last line's descent."""
+    from the first line's ascent to the last line's descent, or the first
+    baseline itself."""
+    if align._is_baseline():
+        return 0
     var (ascent, descent, line_height) = metrics
     var block = (lines - 1) * line_height
-    if align._top():
+    var anchor = align._anchor()
+    if anchor._top():
         return ascent
-    if align._bottom():
+    if anchor._bottom():
         return descent - block
     return (ascent + descent - block) // 2
+
+
+def _line_metrics(
+    mut face: Font, style: TextStyle, size: Int
+) raises -> Tuple[Int, Int, Int]:
+    """`face._vertical_metrics(size)` with the line height multiplied by the
+    style's `line_spacing`, which is 0 when below it or not a number."""
+    var (ascent, descent, line_height) = face._vertical_metrics(size)
+    var spacing = style.line_spacing if style.line_spacing > 0.0 else 0.0
+    var apart = min(Float64(line_height) * spacing, _MAX_LINE_HEIGHT)
+    return (ascent, descent, Int(apart + 0.5))
 
 
 struct TextRenderer(Movable):
@@ -405,13 +431,19 @@ struct TextRenderer(Movable):
         self, slot: Int, codepoint: Int, weight: Int
     ) raises -> Font:
         """The face `codepoint` is drawn in for text in the face in `slot`,
-        set to `weight`: that one, or the fallback where it has no such glyph.
-        Italic text falls back to the fallback's italic."""
+        set to `weight`: that one, or, where it has no such glyph, the
+        packaged Noto Sans, or else the symbols face. Italic text falls back
+        to a face's italic."""
         # A copy shares the face, so its weight is the shared face's.
         var face = self._fonts[slot].copy()
-        if len(self._fallback_font) > 0 and not face.has_glyph(codepoint):
+        if not face.has_glyph(codepoint):
             var italic = face._draws_italic
-            face = self._fallback_font[0].copy()
+            if self._default and self._default.value().has_glyph(codepoint):
+                face = self._default.value().copy()
+            elif len(self._fallback_font) > 0:
+                face = self._fallback_font[0].copy()
+            else:
+                italic = False  # the face itself, which draws the gap
             if italic:
                 face = face._italic()
         face._set_weight(weight)
@@ -523,13 +555,22 @@ struct TextRenderer(Movable):
         wrap: Float64 = NO_WRAP,
     ) raises -> Int:
         """How tall `layout` makes `s`, in pixels: the top of its first line
-        to the bottom of its last, the box `Align` anchors."""
+        to the bottom of its last, the box `TextAlign` anchors."""
         var size = _pixel_size(style, pixel_scale)
         var face = self._face(style)
         var slot = self._slot(face)
         var run = self._measure(slot, s, size, _key_weight(style), 0, wrap)
-        var metrics = face._vertical_metrics(size)
+        var metrics = _line_metrics(face, style, size)
         return metrics[0] - metrics[1] + (len(run.lines) - 1) * metrics[2]
+
+    def metrics(
+        mut self, style: TextStyle, pixel_scale: Float64
+    ) raises -> Tuple[Int, Int, Int]:
+        """How far the face `style` draws in reaches above its baseline and
+        below it, the second negative, and how far apart `layout` sets its
+        baselines, in pixels."""
+        var face = self._face(style)
+        return _line_metrics(face, style, _pixel_size(style, pixel_scale))
 
     def layout(
         mut self,
@@ -549,10 +590,11 @@ struct TextRenderer(Movable):
         every glyph is rasterised at that fraction (see `_subpixel_offset`),
         so text drawn at any position lands within an eighth of a pixel of it.
 
-        Glyphs lay out upright in pixel space, y down, so `Align.TOP`/`BOTTOM`
+        Glyphs lay out upright in pixel space, y down, so `TextAlign.TOP`/`BOTTOM`
         mean the top and bottom of the text box: the first line's ascent to
-        the last line's descent, lines a face's line height apart. Each line
-        is aligned horizontally on its own. Under an upright transform the
+        the last line's descent, lines a face's line height apart, times the
+        style's `line_spacing`. `TextAlign.BASELINE` means the first line's
+        baseline. Each line is aligned horizontally on its own. Under an upright transform the
         caller maps the anchor and the layout is final; under any other it
         lays out around the origin and maps each glyph's rect through
         `glyph_transform`, so the box turns with the text.
@@ -573,7 +615,7 @@ struct TextRenderer(Movable):
         # Two passes: measure every line for alignment, then place.
         var run = self._measure(slot, s, size, weight, blur_px, wrap, offset)
 
-        var metrics = face._vertical_metrics(size)
+        var metrics = _line_metrics(face, style, size)
         var align = style.text_alignment
         var baseline_y = y[0] + _first_baseline(metrics, len(run.lines), align)
 
@@ -641,7 +683,7 @@ struct TextRenderer(Movable):
         var weight = _key_weight(style)
         var run = self._measure(slot, s, size, weight, 0, wrap)
 
-        var metrics = face._vertical_metrics(size)
+        var metrics = _line_metrics(face, style, size)
         var align = style.text_alignment
         var baseline = _first_baseline(metrics, len(run.lines), align)
 

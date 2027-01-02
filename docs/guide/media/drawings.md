@@ -39,7 +39,8 @@ def main() raises:
   transform, as `canvas.draw` draws any shape.
 - **`canvas.draw(drawing, position, width=…)`** draws it centred on `position` and scaled to that
   width, its height in proportion; `height=` alone does the same by height, and both stretch it. Its
-  strokes thicken with it. A width or height of 0 or less draws nothing.
+  strokes thicken with it. A width or height of 0 or less draws nothing. `style=` draws it in a
+  style for that call alone, such as `style=Style(opacity=0.5)` (see [Styles](#styles)).
 - `drawing.width()` and `drawing.height()` are its size in units, and `drawing.bounds()` the box
   round it.
 - A `Drawing` is an asset: copying one is cheap, since copies share their shapes (see [Assets and
@@ -83,6 +84,8 @@ shows.
   or every shape in a group, in the same place, so it draws where it does in the whole drawing. An
   `id` no element has raises an error. Editors set an element's `id` from its name: in Inkscape,
   Object Properties; in Illustrator and Figma, the layer's name.
+- **`drawing.ids()`** lists every `id` that `drawing["id"]` takes, in the order of the file, and
+  `drawing.has_id("france")` is whether it has one.
 - **`drawing.contains(point)`** is whether any of its shapes holds the point.
 
 ```mojo
@@ -93,6 +96,19 @@ for country in self.map.shapes():
         with canvas.style(fill=Color.YELLOW):
             canvas.draw(country)
 var france = self.map["france"]
+```
+
+**A part keeps the whole drawing's frame**, so the parts of one file line up with each other. Its
+`bounds()` are then the file's view box, and `canvas.draw(part, position, width=…)` places and sizes
+the whole view box with the part somewhere inside it. To use a part on its own, such as one icon
+from a sheet of them, `trimmed()` gives it a frame that fits its own shapes:
+
+```mojo
+# In `__init__`, building the `star` field from a file of many icons:
+var star = Drawing.load("icons.svg")["star"].trimmed()
+
+# In `update`: the star alone, centred on the mouse and 40 units wide.
+canvas.draw(self.star, app.input.mouse_position, width=40)
 ```
 
 The shapes are where `canvas.draw(drawing)` draws them, centred on the origin. A drawing drawn

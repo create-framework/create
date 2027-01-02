@@ -253,6 +253,74 @@ def test_parts_by_id() raises -> None:
         _ = d["x"]
 
 
+def test_a_trimmed_part_is_framed_by_its_shapes() raises -> None:
+    var d = _svg(
+        '<g id="pair"><rect x="10" y="20" width="10" height="5"/>'
+        '<rect x="30" y="20" width="20" height="15" stroke="red"/>'
+        '<rect width="100" height="100" fill="none"/></g>'
+    )
+    var part = d["pair"]
+    _assert_box(part.bounds(), -50, -50, 50, 50)
+    var own = part.trimmed()
+    _assert_box(own.bounds(), -40, 15, 0, 30)
+    _near(own.width(), 40)
+    _near(own.height(), 15)
+    # The shapes haven't moved, and the part it came from is as it was.
+    _assert_box(own.shapes()[0].bounds(), -40, 25, -30, 30)
+    _assert_box(part.bounds(), -50, -50, 50, 50)
+
+
+def test_a_trimmed_drawing_that_paints_nothing_keeps_its_frame() raises -> None:
+    var d = _svg('<rect x="10" width="10" height="5" fill="none"/>')
+    _assert_box(d.trimmed().bounds(), -50, -50, 50, 50)
+    _assert_box(_svg("").trimmed().bounds(), -50, -50, 50, 50)
+
+
+def test_ids_are_listed_once_in_order() raises -> None:
+    var d = _svg(
+        '<g id="map"><rect id="b" width="1" height="1"/>'
+        '<g id="a"><rect width="1" height="1"/>'
+        '<rect width="2" height="2"/></g><g id="empty"/></g>'
+    )
+    assert_equal(d.ids(), ["map", "b", "a"])
+    assert_equal(d["a"].ids(), ["map", "a"])
+    assert_true(d.has_id("a"))
+    assert_false(d.has_id("empty"))
+    for id in d.ids():
+        assert_true(len(d[id].shapes()) > 0)
+
+
+def test_a_placed_part_is_centred_on_its_shapes() raises -> None:
+    var d = _svg('<rect id="r" x="10" y="20" width="10" height="5"/>')
+    var canvas = Canvas(40, 40, antialiasing=Antialiasing.OFF)
+    canvas.draw(d["r"].trimmed(), (0, 0), width=20)
+    var image = canvas.snapshot()
+    assert_equal(_at(image, Point(-9, 4)), Color.BLACK)
+    assert_equal(_at(image, Point(9, -4)), Color.BLACK)
+    assert_equal(_at(image, Point(0, 7)), Color.TRANSPARENT)
+
+
+def test_a_flat_drawing_draws_unless_its_flat_side_is_sized() raises -> None:
+    var d = _svg('<path id="l" d="M10 10H30" stroke="red" stroke-width="4"/>')[
+        "l"
+    ].trimmed()
+    _near(d.height(), 0)
+    var canvas = Canvas(40, 40, antialiasing=Antialiasing.OFF)
+    canvas.draw(d, (0, 0), height=10)
+    assert_equal(_at(canvas.snapshot(), Point(0, 0)), Color.TRANSPARENT)
+    canvas.draw(d, (0, 0), width=10)
+    assert_equal(_at(canvas.snapshot(), Point(0, 0)), Color.RED)
+
+
+def test_a_placed_drawing_takes_a_style_for_the_call() raises -> None:
+    var d = _svg('<rect width="100" height="100" fill="white"/>')
+    var canvas = Canvas(40, 40, antialiasing=Antialiasing.OFF)
+    canvas.draw(d, (0, 0), width=20, style=Style(tint=Color.RED))
+    assert_equal(_at(canvas.snapshot(), Point(0, 0)), Color.RED)
+    canvas.draw(d, (0, 0), width=20)
+    assert_equal(_at(canvas.snapshot(), Point(0, 0)), Color.WHITE)
+
+
 def test_contains() raises -> None:
     var d = _svg('<rect x="0" y="0" width="10" height="10"/>')
     assert_true(d.contains(Point(-45, 45)))

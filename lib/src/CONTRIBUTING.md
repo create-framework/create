@@ -224,7 +224,7 @@ the exception: `ui[handle].value = …` is how a program changes one, so a widge
 and its `update` checks them. `Style` is an exception the other way: its parts have no rule, but it
 keeps them behind a shared pointer, read with getters (`style.corner_radius()`) and changed with
 `style.with(...)`. Copying a style then costs a reference count rather than a branch for each of its
-26 parts, and the widgets' constructors, which copy several styles, compile about twice as fast.
+27 parts, and the widgets' constructors, which copy several styles, compile about twice as fast.
 
 **NaN never becomes a value that looks right.** A NaN opacity drawn as 1, or a NaN speed played at
 the fastest allowed, hides the calculation that went wrong. What to do with a NaN depends on where
@@ -256,7 +256,9 @@ constructor, which works out the widget's look there, `ui.add`, which returns a 
 `Slider.update`, which is declared without `raises`, and `canvas.draw` of a widget or a `UI`, since
 `Drawable.draw` is declared without `raises`. Such a call, made through a library that can't be
 found or doesn't match, ends the program with the message a raising call would raise. `ui.update`,
-called before drawing, raises first.
+called before drawing, raises first. Measuring text (`canvas.text_width`, `text_height`, and
+`bounds`) is another: it can fail only where FreeType or the packaged fonts can't be opened, and a
+`draw` must be able to call it.
 
 If the runtime cannot allocate a process-wide global needed to keep running, Create aborts. This
 applies to the native library handle, the shared libraries' table, the run clock, the image identity

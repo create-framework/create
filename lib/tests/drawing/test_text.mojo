@@ -3,10 +3,11 @@
 # Hermetic: both faces are packaged in the library, so this asserts on real
 # glyph pixels rather than mocking the rasteriser.
 
+from std.math import nan
 from std.memory import ArcPointer
 from std.testing import TestSuite, assert_equal, assert_true, assert_false
 
-from create.geometry import Align
+from create.drawing import TextAlign
 from create.color.color import Color
 from create.text.font_weight import FontWeight
 from create.text.font import (
@@ -56,7 +57,7 @@ def _ink_box(m: MemorySurface) -> Tuple[Int, Int, Int, Int]:
     return (x0, y0, x1, y1)
 
 
-def _style(align: Align) -> TextStyle:
+def _style(align: TextAlign) -> TextStyle:
     var s = _ResolvedStyle()
     s.text_color = Color.WHITE
     s.font_size = 24
@@ -64,7 +65,7 @@ def _style(align: Align) -> TextStyle:
     return s._text_style()
 
 
-def _render(align: Align, x: Float64, y: Float64) raises -> MemorySurface:
+def _render(align: TextAlign, x: Float64, y: Float64) raises -> MemorySurface:
     var m = MemorySurface(200, 120)
     var t = TextRenderer()
     t.render(m.surface(), "Hi", x, y, _style(align), 1.0)
@@ -117,7 +118,7 @@ def test_fallback_is_attempted_at_most_once() raises -> None:
 
 
 def test_render_puts_ink_below_and_right_of_a_top_left_anchor() raises -> None:
-    var m = _render(Align.TOP_LEFT, 40.0, 30.0)
+    var m = _render(TextAlign.TOP_LEFT, 40.0, 30.0)
     var box = _ink_box(m)
     assert_true(box[2] >= 0, "nothing was rendered")
     assert_true(box[0] >= 40, "ink started left of the anchor")
@@ -126,9 +127,9 @@ def test_render_puts_ink_below_and_right_of_a_top_left_anchor() raises -> None:
 
 
 def test_centre_align_shifts_ink_left_of_left_align() raises -> None:
-    var left = _ink_box(_render(Align.TOP_LEFT, 100.0, 30.0))
-    var centre = _ink_box(_render(Align.TOP, 100.0, 30.0))
-    var right = _ink_box(_render(Align.TOP_RIGHT, 100.0, 30.0))
+    var left = _ink_box(_render(TextAlign.TOP_LEFT, 100.0, 30.0))
+    var centre = _ink_box(_render(TextAlign.TOP, 100.0, 30.0))
+    var right = _ink_box(_render(TextAlign.TOP_RIGHT, 100.0, 30.0))
     assert_true(centre[0] < left[0], "CENTER did not shift left of LEFT")
     assert_true(right[0] < centre[0], "RIGHT did not shift left of CENTER")
 
@@ -137,9 +138,9 @@ def test_baseline_shifts_ink_up_the_buffer() raises -> None:
     # Glyphs rasterise upright regardless of the world y axis, so TOP must put
     # the box below the anchor and BOTTOM above it — in pixel rows, upward
     # means smaller.
-    var top = _ink_box(_render(Align.TOP_LEFT, 40.0, 60.0))
-    var middle = _ink_box(_render(Align.LEFT, 40.0, 60.0))
-    var bottom = _ink_box(_render(Align.BOTTOM_LEFT, 40.0, 60.0))
+    var top = _ink_box(_render(TextAlign.TOP_LEFT, 40.0, 60.0))
+    var middle = _ink_box(_render(TextAlign.LEFT, 40.0, 60.0))
+    var bottom = _ink_box(_render(TextAlign.BOTTOM_LEFT, 40.0, 60.0))
     assert_true(middle[1] < top[1], "MIDDLE did not sit above TOP")
     assert_true(bottom[1] < middle[1], "BOTTOM did not sit above MIDDLE")
 
@@ -153,7 +154,7 @@ def test_pixel_scale_grows_the_glyphs() raises -> None:
         "Hi",
         20.0,
         20.0,
-        _style(Align.TOP_LEFT),
+        _style(TextAlign.TOP_LEFT),
         1.0,
     )
     var m2 = MemorySurface(200, 120)
@@ -163,7 +164,7 @@ def test_pixel_scale_grows_the_glyphs() raises -> None:
         "Hi",
         20.0,
         20.0,
-        _style(Align.TOP_LEFT),
+        _style(TextAlign.TOP_LEFT),
         2.0,
     )
     var small = _ink_box(m1)
@@ -186,14 +187,14 @@ def test_style_defaults() raises -> None:
     assert_equal(s.text_color, Color.BLACK)
     assert_equal(s.font_size, 16)
     assert_equal(s.font_weight, FontWeight.REGULAR)
-    assert_equal(s.text_alignment, Align.CENTER)
+    assert_equal(s.text_alignment, TextAlign.CENTER)
 
 
 def test_repeating_a_render_adds_no_cache_entries() raises -> None:
     # The point of the cache: a static line of text rasterises its glyphs on
     # the frame it first appears and on no frame after.
     var t = TextRenderer()
-    var top_left = _style(Align.TOP_LEFT)
+    var top_left = _style(TextAlign.TOP_LEFT)
     var first = _render_with(t, top_left)
     var after_first = len(t._glyphs)
     var second = _render_with(t, top_left)
@@ -207,7 +208,7 @@ def test_repeating_a_render_adds_no_cache_entries() raises -> None:
 def test_size_and_weight_are_part_of_the_key() raises -> None:
     # Both change the mask, so neither may be served from the other's entry.
     var t = TextRenderer()
-    var base = _style(Align.TOP_LEFT)
+    var base = _style(TextAlign.TOP_LEFT)
 
     var regular = _render_with(t, base)
     var entries = len(t._glyphs)
@@ -229,7 +230,7 @@ def test_size_and_weight_are_part_of_the_key() raises -> None:
 
 
 def _in(font: Font) raises -> TextStyle:
-    var style = _style(Align.TOP_LEFT)
+    var style = _style(TextAlign.TOP_LEFT)
     style.font = font
     return style^
 
@@ -243,7 +244,7 @@ def test_italic_is_a_face_of_its_own() raises -> None:
     # The italic takes a slot of its own, so it neither reuses the upright
     # masks nor evicts them.
     var t = TextRenderer()
-    var upright = _style(Align.TOP_LEFT)
+    var upright = _style(TextAlign.TOP_LEFT)
     var first = _render_with(t, upright)
     var after_upright = len(t._glyphs)
     var slanted = _render_with(t, _italic(upright))
@@ -257,7 +258,7 @@ def test_italic_is_a_face_of_its_own() raises -> None:
 
 def test_the_default_italic_is_the_packaged_one() raises -> None:
     var t = TextRenderer()
-    var f = t._face(_italic(_style(Align.LEFT)))
+    var f = t._face(_italic(_style(TextAlign.LEFT)))
     assert_true(f._draws_italic)
     assert_true(f.italic_path(), "the default face has an italic partner")
     _ = f.has_glyph(ord("a"))
@@ -270,7 +271,7 @@ def test_italic_falls_back_to_an_italic() raises -> None:
     assert_false(_default_font().has_glyph(0x2648))
     assert_true(_fallback_font().has_glyph(0x2648))
     var t = TextRenderer()
-    var upright = _style(Align.TOP_LEFT)
+    var upright = _style(TextAlign.TOP_LEFT)
     var a = MemorySurface(200, 120)
     t.render(a.surface(), symbol, 40.0, 30.0, upright, 1.0)
     var b = MemorySurface(200, 120)
@@ -279,11 +280,38 @@ def test_italic_falls_back_to_an_italic() raises -> None:
     assert_false(_same_pixels(a, b), "the fallback symbol was not slanted")
 
 
+def test_a_loaded_font_falls_back_to_noto_sans() raises -> None:
+    # The fixture is cut down to a few letters. A capital omega is in Noto
+    # Sans and not in the symbols face, and Aries the other way round.
+    var font = Font.load("../fixtures/fonts/RobotoFlex-slnt.ttf")
+    var omega = 0x03A9
+    assert_false(font.has_glyph(omega))
+    assert_true(_default_font().has_glyph(omega))
+    var t = TextRenderer()
+    var style = _style(TextAlign.TOP_LEFT)
+    var loaded = _in(font)
+    for symbol in ["\u03A9", "\u2648"]:
+        for italic in [False, True]:
+            var own = _italic(loaded) if italic else loaded
+            var packaged = _italic(style) if italic else style
+            var a = MemorySurface(200, 120)
+            t.render(a.surface(), symbol, 40.0, 30.0, own, 1.0)
+            var b = MemorySurface(200, 120)
+            t.render(b.surface(), symbol, 40.0, 30.0, packaged, 1.0)
+            assert_equal(
+                t.width(symbol, own, 1.0), t.width(symbol, packaged, 1.0)
+            )
+            assert_equal(
+                _ink_box(a)[2] - _ink_box(a)[0], _ink_box(b)[2] - _ink_box(b)[0]
+            )
+            assert_true(_ink_box(a)[0] >= 0, "the glyph drew nothing")
+
+
 def test_width_follows_the_italic() raises -> None:
     var t = TextRenderer()
-    var style = _italic(_style(Align.LEFT))
+    var style = _italic(_style(TextAlign.LEFT))
     var right = style
-    right.text_alignment = Align.RIGHT
+    right.text_alignment = TextAlign.RIGHT
     var left_glyphs = t.layout("Hi", 40.0, 30.0, style, 1.0)
     var right_glyphs = t.layout("Hi", 40.0, 30.0, right, 1.0)
     assert_equal(
@@ -333,7 +361,7 @@ def test_running_out_of_slots_starts_over() raises -> None:
 
 
 def test_an_oversized_font_is_clamped_not_overflowed() raises -> None:
-    var big = _style(Align.TOP_LEFT)
+    var big = _style(TextAlign.TOP_LEFT)
     big.font_size = 5000
     assert_equal(_pixel_size(big, 1.0), _MAX_SIZE)
     var t = TextRenderer()
@@ -347,7 +375,7 @@ def _fill_the_cache(mut t: TextRenderer, count: Int, size: Int = 16) raises:
     `count`. Directly rather than through `_ensure_glyph`: rasterising
     thousands of real glyphs would cost the suite a minute and prove nothing
     extra."""
-    var slot = t._slot(t._face(_style(Align.TOP_LEFT)))
+    var slot = t._slot(t._face(_style(TextAlign.TOP_LEFT)))
     while len(t._glyphs) < count:
         var key = t._glyph_key(
             slot, 0xE000 + len(t._glyphs), size, FontWeight.REGULAR.value
@@ -374,7 +402,7 @@ def test_the_cache_keeps_what_every_frame_draws() raises -> None:
     # A frame of more masks than the limit must not rasterise them again in
     # the next frame. A mask made afresh would be another allocation.
     var t = TextRenderer()
-    var style = _style(Align.TOP_LEFT)
+    var style = _style(TextAlign.TOP_LEFT)
     var key = t.layout("H", 0.0, 0.0, style, 1.0)[0].key
     var mask = Int(t.glyph_mask(key).unsafe_ptr())
     # Held, so that no new mask could be given the same address.
@@ -391,7 +419,7 @@ def test_the_cache_keeps_what_every_frame_draws() raises -> None:
 def test_a_cache_no_frame_ends_is_bounded() raises -> None:
     var t = TextRenderer()
     _fill_the_cache(t, _GLYPH_FRAME_LIMIT)
-    _ = t.width("Q", _style(Align.TOP_LEFT), 1.0)
+    _ = t.width("Q", _style(TextAlign.TOP_LEFT), 1.0)
     assert_equal(len(t._glyphs), 1)
 
 
@@ -407,7 +435,7 @@ def _alpha_column_peak(m: MemorySurface, y: Int) -> Int:
 def test_a_blurred_glyph_peaks_under_its_stem() raises -> None:
     # "l" is one vertical stem: blurred, it spreads sideways but stays
     # centred where the plain glyph's ink is.
-    var style = _style(Align.CENTER)
+    var style = _style(TextAlign.CENTER)
     style.font_size = 40
     var plain = MemorySurface(120, 120)
     var blurred = MemorySurface(120, 120)
@@ -426,31 +454,33 @@ def test_a_blurred_glyph_peaks_under_its_stem() raises -> None:
 def test_a_repeated_blurred_render_hits_the_cache() raises -> None:
     var t = TextRenderer()
     var m = MemorySurface(200, 120)
-    t.render(m.surface(), "Hi", 40.0, 30.0, _style(Align.CENTER), 1.0, 4)
+    t.render(m.surface(), "Hi", 40.0, 30.0, _style(TextAlign.CENTER), 1.0, 4)
     var entries = len(t._glyphs)
-    t.render(m.surface(), "Hi", 40.0, 30.0, _style(Align.CENTER), 1.0, 4)
+    t.render(m.surface(), "Hi", 40.0, 30.0, _style(TextAlign.CENTER), 1.0, 4)
     assert_equal(len(t._glyphs), entries)
     # A different blur is a different mask.
-    t.render(m.surface(), "Hi", 40.0, 30.0, _style(Align.CENTER), 1.0, 5)
+    t.render(m.surface(), "Hi", 40.0, 30.0, _style(TextAlign.CENTER), 1.0, 5)
     assert_true(len(t._glyphs) > entries)
 
 
-def test_align_writes_its_constant_name() raises -> None:
-    assert_equal(String(Align.TOP), "Align.TOP")
-    assert_equal(String(Align.BOTTOM_RIGHT), "Align.BOTTOM_RIGHT")
-    assert_equal(String(Align(99)), "Align(99)")
+def test_text_align_writes_its_constant_name() raises -> None:
+    assert_equal(String(TextAlign.TOP), "TextAlign.TOP")
+    assert_equal(String(TextAlign.BOTTOM_RIGHT), "TextAlign.BOTTOM_RIGHT")
+    assert_equal(String(TextAlign(99)), "TextAlign(99)")
 
 
 def test_width_is_the_distance_alignment_moves_text_by() raises -> None:
     var t = TextRenderer()
-    var left = t.layout("Hi", 40.0, 30.0, _style(Align.LEFT), 1.0)
-    var right = t.layout("Hi", 40.0, 30.0, _style(Align.RIGHT), 1.0)
-    assert_equal(left[0].x - right[0].x, t.width("Hi", _style(Align.LEFT), 1.0))
+    var left = t.layout("Hi", 40.0, 30.0, _style(TextAlign.LEFT), 1.0)
+    var right = t.layout("Hi", 40.0, 30.0, _style(TextAlign.RIGHT), 1.0)
+    assert_equal(
+        left[0].x - right[0].x, t.width("Hi", _style(TextAlign.LEFT), 1.0)
+    )
 
 
 def test_width_of_a_string_is_the_sum_of_its_parts() raises -> None:
     var t = TextRenderer()
-    var style = _style(Align.LEFT)
+    var style = _style(TextAlign.LEFT)
     var whole = t.width("Hé!", style, 1.0)
     assert_true(whole > 0)
     assert_equal(
@@ -470,7 +500,7 @@ def _line_height() raises -> Int:
 
 def test_a_newline_starts_a_line_below() raises -> None:
     var t = TextRenderer()
-    var placed = t.layout("H\nH", 40.0, 30.0, _style(Align.TOP_LEFT), 1.0)
+    var placed = t.layout("H\nH", 40.0, 30.0, _style(TextAlign.TOP_LEFT), 1.0)
     assert_equal(len(placed), 2)
     assert_equal(placed[1].x, placed[0].x)
     assert_true(_line_height() > 0)
@@ -479,7 +509,7 @@ def test_a_newline_starts_a_line_below() raises -> None:
 
 def test_a_carriage_return_takes_no_glyph() raises -> None:
     var t = TextRenderer()
-    var style = _style(Align.TOP_LEFT)
+    var style = _style(TextAlign.TOP_LEFT)
     var windows = t.layout("H\r\nH", 40.0, 30.0, style, 1.0)
     var unix = t.layout("H\nH", 40.0, 30.0, style, 1.0)
     assert_equal(len(windows), len(unix))
@@ -490,7 +520,7 @@ def test_a_carriage_return_takes_no_glyph() raises -> None:
 
 def test_each_line_is_aligned_on_its_own() raises -> None:
     var t = TextRenderer()
-    var style = _style(Align.RIGHT)
+    var style = _style(TextAlign.RIGHT)
     var placed = t.layout("Hi\nH", 40.0, 30.0, style, 1.0)
     # The second line's "H" ends where the first line's "i" does.
     assert_equal(placed[2].x - placed[0].x, t.width("i", style, 1.0))
@@ -498,28 +528,65 @@ def test_each_line_is_aligned_on_its_own() raises -> None:
 
 def test_alignment_anchors_the_whole_block() raises -> None:
     var t = TextRenderer()
-    var one = t.layout("H", 40.0, 30.0, _style(Align.CENTER), 1.0)
-    var two = t.layout("H\nH", 40.0, 30.0, _style(Align.CENTER), 1.0)
+    var one = t.layout("H", 40.0, 30.0, _style(TextAlign.CENTER), 1.0)
+    var two = t.layout("H\nH", 40.0, 30.0, _style(TextAlign.CENTER), 1.0)
     # Centred, two lines rise half a line from one.
     var font = _default_font()
     var m = font._vertical_metrics(24)
     var half_up = (m[0] + m[1]) // 2 - (m[0] + m[1] - m[2]) // 2
     assert_true(abs(half_up - m[2] // 2) <= 1)
     assert_equal(one[0].y - two[0].y, half_up)
-    var bottom = t.layout("H\nH", 40.0, 30.0, _style(Align.BOTTOM), 1.0)
-    var last = t.layout("H", 40.0, 30.0, _style(Align.BOTTOM), 1.0)
+    var bottom = t.layout("H\nH", 40.0, 30.0, _style(TextAlign.BOTTOM), 1.0)
+    var last = t.layout("H", 40.0, 30.0, _style(TextAlign.BOTTOM), 1.0)
     assert_equal(bottom[1].y, last[0].y)
+
+
+def test_a_baseline_anchors_the_first_line() raises -> None:
+    var t = TextRenderer()
+    var small = _style(TextAlign.BASELINE_LEFT)
+    var large = _style(TextAlign.BASELINE_LEFT)
+    large.font_size = 48
+    # An "H" stands on the baseline, whatever its size, the line count, or
+    # the letters beside it.
+    for style in [small, large]:
+        for text in ["H", "H\nH", "Hg"]:
+            var h = t.layout(text, 40.0, 60.0, style, 1.0)[0].copy()
+            assert_equal(h.y + h.height, 60)
+    var left = t.layout("H", 40.0, 60.0, small, 1.0)[0].x
+    var middle = t.layout("H", 40.0, 60.0, _style(TextAlign.BASELINE), 1.0)[0].x
+    var right = t.layout("H", 40.0, 60.0, _style(TextAlign.BASELINE_RIGHT), 1.0)
+    var width = t.width("H", small, 1.0)
+    assert_equal(left - middle, Int(width / 2))
+    assert_equal(left - right[0].x, width)
+
+
+def test_line_spacing_multiplies_the_line_height() raises -> None:
+    var t = TextRenderer()
+    var style = _style(TextAlign.TOP_LEFT)
+    var one = t.height("H", style, 1.0)
+    for pair in [
+        (2.0, 2 * _line_height()),
+        (0.0, 0),
+        (-1.0, 0),
+        (nan[DType.float64](), 0),
+    ]:
+        style.line_spacing = pair[0]
+        var placed = t.layout("H\nH", 40.0, 30.0, style, 1.0)
+        assert_equal(placed[1].y - placed[0].y, pair[1])
+        assert_equal(t.height("H", style, 1.0), one)
+        assert_equal(t.height("H\nH", style, 1.0), one + pair[1])
+        assert_equal(t.metrics(style, 1.0)[2], pair[1])
 
 
 def test_width_is_the_widest_line() raises -> None:
     var t = TextRenderer()
-    var style = _style(Align.LEFT)
+    var style = _style(TextAlign.LEFT)
     assert_equal(t.width("H\nHi\nH", style, 1.0), t.width("Hi", style, 1.0))
 
 
 def test_height_grows_by_a_line_per_break() raises -> None:
     var t = TextRenderer()
-    var style = _style(Align.LEFT)
+    var style = _style(TextAlign.LEFT)
     var one = t.height("Hi", style, 1.0)
     assert_true(one > 0)
     assert_equal(t.height("", style, 1.0), one)
@@ -532,7 +599,7 @@ def _same_layout(
 ) raises -> Bool:
     """Whether `wrapped`, wrapped at `wrap` pixels, places its glyphs where
     `broken` places them, its line breaks written in."""
-    var style = _style(Align.TOP_LEFT)
+    var style = _style(TextAlign.TOP_LEFT)
     var a = t.layout(wrapped, 40.0, 30.0, style, 1.0, wrap=Float64(wrap))
     var b = t.layout(broken, 40.0, 30.0, style, 1.0)
     if len(a) != len(b):
@@ -545,7 +612,7 @@ def _same_layout(
 
 def test_wrapping_breaks_at_the_last_space_that_fits() raises -> None:
     var t = TextRenderer()
-    var style = _style(Align.LEFT)
+    var style = _style(TextAlign.LEFT)
     var whole = t.width("Hi there you", style, 1.0)
     assert_true(_same_layout(t, "Hi there you", whole, "Hi there you"))
     assert_true(_same_layout(t, "Hi there you", whole - 1, "Hi there\nyou"))
@@ -556,28 +623,28 @@ def test_wrapping_breaks_at_the_last_space_that_fits() raises -> None:
 
 def test_wrapping_drops_the_spaces_it_breaks_at() raises -> None:
     var t = TextRenderer()
-    var wrap = t.width("there", _style(Align.LEFT), 1.0)
+    var wrap = t.width("there", _style(TextAlign.LEFT), 1.0)
     assert_true(_same_layout(t, "Hi   there", wrap, "Hi\nthere"))
 
 
 def test_a_word_wider_than_the_wrap_breaks_between_glyphs() raises -> None:
     var t = TextRenderer()
-    var wrap = t.width("Hel", _style(Align.LEFT), 1.0)
+    var wrap = t.width("Hel", _style(TextAlign.LEFT), 1.0)
     assert_true(_same_layout(t, "Hello", wrap, "Hel\nlo"))
     assert_true(_same_layout(t, "Hi", 0, "H\ni"))
 
 
 def test_wrapping_keeps_the_newlines() raises -> None:
     var t = TextRenderer()
-    var word = t.width("there", _style(Align.LEFT), 1.0)
+    var word = t.width("there", _style(TextAlign.LEFT), 1.0)
     assert_true(_same_layout(t, "Hi\nthere you", word, "Hi\nthere\nyou"))
-    var wrap = t.width("Hi there", _style(Align.LEFT), 1.0)
+    var wrap = t.width("Hi there", _style(TextAlign.LEFT), 1.0)
     assert_true(_same_layout(t, "Hi there you\nHi", wrap, "Hi there\nyou\nHi"))
 
 
 def test_wrapped_measures_follow_the_lines() raises -> None:
     var t = TextRenderer()
-    var style = _style(Align.LEFT)
+    var style = _style(TextAlign.LEFT)
     var wrap = Float64(t.width("Hi there", style, 1.0))
     assert_equal(
         t.width("Hi there you", style, 1.0, wrap),
@@ -606,10 +673,12 @@ def _ink_centroid(m: MemorySurface) -> Tuple[Float64, Float64]:
 def test_text_moves_by_quarter_pixels() raises -> None:
     # Text placed a quarter pixel further along is drawn a quarter pixel
     # further along, not snapped to the same whole pixel.
-    var previous = _ink_centroid(_render(Align.LEFT, 40.0, 30.0))
+    var previous = _ink_centroid(_render(TextAlign.LEFT, 40.0, 30.0))
     for i in range(1, 5):
         var step = Float64(i) * 0.25
-        var now = _ink_centroid(_render(Align.LEFT, 40.0 + step, 30.0 + step))
+        var now = _ink_centroid(
+            _render(TextAlign.LEFT, 40.0 + step, 30.0 + step)
+        )
         assert_true(now[0] - previous[0] > 0.15, "x did not move")
         assert_true(now[1] - previous[1] > 0.15, "y did not move")
         assert_true(now[0] - previous[0] < 0.35, "x moved too far")
@@ -621,8 +690,8 @@ def test_a_whole_pixel_move_redraws_the_same_glyphs() raises -> None:
     # A whole pixel apart, the fraction is the same, so the same masks land
     # one pixel over.
     var t = TextRenderer()
-    var a = t.layout("Hi", 40.25, 30.5, _style(Align.LEFT), 1.0)
-    var b = t.layout("Hi", 41.25, 31.5, _style(Align.LEFT), 1.0)
+    var a = t.layout("Hi", 40.25, 30.5, _style(TextAlign.LEFT), 1.0)
+    var b = t.layout("Hi", 41.25, 31.5, _style(TextAlign.LEFT), 1.0)
     for i in range(len(a)):
         assert_equal(a[i].key, b[i].key)
         assert_equal(b[i].x - a[i].x, 1)
@@ -633,8 +702,8 @@ def test_text_left_of_the_origin_rounds_alike() raises -> None:
     # Floored, not truncated: -0.75 is a quarter pixel past -1, as 0.25 is a
     # quarter past 0.
     var t = TextRenderer()
-    var a = t.layout("Hi", 0.25, 0.25, _style(Align.LEFT), 1.0)
-    var b = t.layout("Hi", -0.75, -0.75, _style(Align.LEFT), 1.0)
+    var a = t.layout("Hi", 0.25, 0.25, _style(TextAlign.LEFT), 1.0)
+    var b = t.layout("Hi", -0.75, -0.75, _style(TextAlign.LEFT), 1.0)
     for i in range(len(a)):
         assert_equal(a[i].key, b[i].key)
         assert_equal(a[i].x - b[i].x, 1)
@@ -642,7 +711,7 @@ def test_text_left_of_the_origin_rounds_alike() raises -> None:
 
 
 def _laid_hi(mut t: TextRenderer) raises -> List[LaidGlyph]:
-    return t.laid(t.layout("Hi", 40.0, 30.0, _style(Align.TOP_LEFT), 1.0))
+    return t.laid(t.layout("Hi", 40.0, 30.0, _style(TextAlign.TOP_LEFT), 1.0))
 
 
 def _drawn(glyphs: List[LaidGlyph]) -> MemorySurface:
@@ -677,12 +746,12 @@ def test_the_cache_fills_partway_through_a_string() raises -> None:
     # and the layout would fail to read them back.
     var t = TextRenderer()
     _fill_the_cache(t, _GLYPH_FRAME_LIMIT - 1)
-    var placed = t.layout("Hello", 40.0, 30.0, _style(Align.TOP_LEFT), 1.0)
+    var placed = t.layout("Hello", 40.0, 30.0, _style(TextAlign.TOP_LEFT), 1.0)
     assert_equal(len(placed), 5)
     for ref g in placed:
         _ = t.glyph_mask(g.key)
     # The next string starts by aging it.
-    _ = t.layout("Q", 0.0, 0.0, _style(Align.TOP_LEFT), 1.0)
+    _ = t.layout("Q", 0.0, 0.0, _style(TextAlign.TOP_LEFT), 1.0)
     assert_equal(len(t._glyphs), 1)
 
 
@@ -741,7 +810,7 @@ def test_outlines_break_into_the_frames_own_lines() raises -> None:
     # by the outlines' own widths would differ at some of them.
     var t = TextRenderer()
     for size in [11, 16, 24, 37]:
-        var style = _style(Align.TOP_LEFT)
+        var style = _style(TextAlign.TOP_LEFT)
         style.font_size = Float64(size)
         var wrap = Float64(size) * 12.0
         var face = t._face(style)
@@ -764,15 +833,15 @@ def test_outlines_lie_where_the_masks_do() raises -> None:
     # One short line, so its unrounded advances can't add up to much.
     var t = TextRenderer()
     for align in [
-        Align.TOP_LEFT,
-        Align.TOP,
-        Align.TOP_RIGHT,
-        Align.LEFT,
-        Align.CENTER,
-        Align.RIGHT,
-        Align.BOTTOM_LEFT,
-        Align.BOTTOM,
-        Align.BOTTOM_RIGHT,
+        TextAlign.TOP_LEFT,
+        TextAlign.TOP,
+        TextAlign.TOP_RIGHT,
+        TextAlign.LEFT,
+        TextAlign.CENTER,
+        TextAlign.RIGHT,
+        TextAlign.BOTTOM_LEFT,
+        TextAlign.BOTTOM,
+        TextAlign.BOTTOM_RIGHT,
     ]:
         var style = _style(align)
         style.font_size = 40.0
@@ -789,7 +858,7 @@ def test_outlines_lie_where_the_masks_do() raises -> None:
 
 def test_outlines_are_in_local_units_at_any_scale() raises -> None:
     var t = TextRenderer()
-    var style = _style(Align.LEFT)
+    var style = _style(TextAlign.LEFT)
     var one = _outline_box(t.layout_outlines("Hi", style, 1.0), 24.0)
     var three = _outline_box(t.layout_outlines("Hi", style, 3.0), 24.0)
     assert_equal(three[0], one[0])
@@ -799,7 +868,7 @@ def test_outlines_are_in_local_units_at_any_scale() raises -> None:
 
 def test_an_outline_comes_from_the_fallback_too() raises -> None:
     var t = TextRenderer()
-    var style = _style(Align.LEFT)
+    var style = _style(TextAlign.LEFT)
     var placed = t.layout_outlines("\u2648", style, 1.0)
     assert_equal(len(placed), 1)
     var fallback = _fallback_font()
@@ -810,7 +879,7 @@ def test_an_outline_comes_from_the_fallback_too() raises -> None:
 
 def test_a_tab_is_laid_out_as_four_spaces() raises -> None:
     var t = TextRenderer()
-    var style = _style(Align.TOP_LEFT)
+    var style = _style(TextAlign.TOP_LEFT)
     for wrap in [-1.0, 20.0]:
         var tab = t.layout("H\tH", 40.0, 30.0, style, 1.0, wrap=wrap)
         var spaces = t.layout("H    H", 40.0, 30.0, style, 1.0, wrap=wrap)
@@ -824,7 +893,7 @@ def test_a_tab_is_laid_out_as_four_spaces() raises -> None:
 
 def test_a_variation_selector_draws_nothing() raises -> None:
     var t = TextRenderer()
-    var style = _style(Align.TOP_LEFT)
+    var style = _style(TextAlign.TOP_LEFT)
     var plain = t.width("☀H", style, 1.0)
     for selector in [0xFE0E, 0xFE0F, 0xE0100]:
         var text = String(

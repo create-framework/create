@@ -88,15 +88,16 @@ def test_a_png_write_failure_reaches_the_caller() raises:
     var canvas = Canvas(10, 10)
     comptime path = "/dev/null/capture.png"
     with assert_raises(
-        contains=String(
-            "Canvas.save_image: cannot write the PNG (not a directory): ", path
+        contains=(
+            "Canvas.save_image: cannot create the folder (file exists):"
+            " /dev/null"
         )
     ):
         canvas.save_image(path)
     with assert_raises(
-        contains=String(
-            "Canvas.save_screenshot: cannot write the PNG (not a directory): ",
-            path,
+        contains=(
+            "Canvas.save_screenshot: cannot create the folder (file exists):"
+            " /dev/null"
         )
     ):
         canvas.save_screenshot(path)

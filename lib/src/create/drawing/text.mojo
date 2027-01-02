@@ -5,7 +5,7 @@ from create.math.vector import Vector
 from create.math import OptionalNumber
 from .canvas import Canvas
 from .drawable import Drawable
-from ._text import NO_WRAP
+from ._text import wrap_width
 
 
 struct Text(Copyable, Drawable, Equatable, Movable, Writable):
@@ -30,7 +30,7 @@ struct Text(Copyable, Drawable, Equatable, Movable, Writable):
     ```
 
     Given a `width`, the text wraps onto as many lines as keep each at most
-    that wide, as `canvas.text(text, position, width)` does.
+    that wide, as `canvas.text(text, position, width=width)` does.
 
     Its size depends on the font it is drawn in, which belongs to the
     style, so it has no `bounds` of its own: `canvas.bounds(text)` measures
@@ -44,13 +44,13 @@ struct Text(Copyable, Drawable, Equatable, Movable, Writable):
     var width: Optional[Float64]
     """The width it wraps at, or `None` to break only at newlines."""
 
-    def __init__(
-        out self,
-        value: String,
-        position: Point,
-        width: OptionalNumber = None,
-    ):
-        self.value = value
+    def __init__[
+        T: Writable
+    ](out self, value: T, position: Point, *, width: OptionalNumber = None,):
+        """A piece of text at `position`, wrapped at `width` if one is given.
+        `value` is a string, or anything else that can be printed, such as a
+        number, which is kept as the text `print` writes."""
+        self.value = String(value)
         self.position = position
         self.width = width._value
 
@@ -91,11 +91,8 @@ struct Text(Copyable, Drawable, Equatable, Movable, Writable):
         return moved^
 
     def draw(self, mut canvas: Canvas):
-        canvas._text(self.value, self.position, self._wrap())
+        canvas._text(self.value.copy(), self.position, self._wrap())
 
     def _wrap(self) -> Float64:
-        """The width it wraps at, as the text layout takes it: `NO_WRAP`
-        when it has none."""
-        if self.width:
-            return max(self.width.value(), 0.0)
-        return NO_WRAP
+        """The width it wraps at, as the text layout takes it."""
+        return wrap_width(self.width)

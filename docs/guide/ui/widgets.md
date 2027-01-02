@@ -76,7 +76,7 @@ the widget.
 | `NumberField(value, minimum, maximum, rect)` | A number to type, with − and + buttons beside it | `value`, and `just_changed()` in the frame typing, a button, an arrow, or a gamepad changes it |
 | `ProgressBar(value, rect)` | A bar filled as far as `value` has got, from 0 to 1 | Nothing |
 | `Label(text, rect, alignment)` | Text placed in `rect`, against its left edge unless `alignment` says otherwise | Nothing |
-| `Picture(image, rect, scaling=, alignment=)` | `image` fitted into `rect`, unless `scaling` says otherwise | Nothing |
+| `Picture(image, rect, scaling=, anchor=)` | `image` fitted into `rect`, unless `scaling` says otherwise | Nothing |
 | `Panel(rect)` | A surface for other widgets to sit on | Nothing |
 
 - **A button** is filled in the colours' `primary` unless its `style` says otherwise. Four
@@ -126,15 +126,15 @@ the widget.
   outside the range fills it no further than its ends, and `fraction()` gives how full it is.
 - **A text field** is explained in [Typing](../interaction/typing.md#text-fields).
 - **A label** places its text by its `alignment`, or its style's `text_alignment` without one:
-  against the left edge of `rect` unless given, in its middle with `Align.CENTER`, and so on.
+  against the left edge of `rect` unless given, in its middle with `TextAlign.CENTER`, and so on.
 - **A picture** shows an image, such as a logo above a menu or a portrait beside a form. Added to a
   `UI` without a `rect`, it takes its image's own size, as a label takes its text's. To draw an
   image in a game's world, such as a sprite, use `canvas.image` instead (see
   [Images](../media/images.md)).
 - **A picture keeps its image's proportions.** When `rect` has another shape than the image, such as
   the full width of a column, the image is scaled evenly until it fits, and centred. Its `scaling`
-  chooses another way, and its `alignment` places the image in the room left, as a label's places
-  its text:
+  chooses another way, and its `anchor` places the image in the room left, as a label's `alignment`
+  places its text:
 
   | `scaling` | The image | Cut off at the rect's edges |
   |---|---|---|
@@ -146,7 +146,7 @@ the widget.
   ```mojo
   # In `__init__`, building the `ui` field, with a `photo: Image` and a `logo: Image`:
   _ = ui.add(Picture(photo, Rectangle((-100, 0), 64, 64), scaling=Scaling.COVER))  # a square avatar
-  _ = ui.add(Picture(logo, Rectangle((0, 200), 300, 80), alignment=Align.LEFT))  # against the left
+  _ = ui.add(Picture(logo, Rectangle((0, 200), 300, 80), anchor=Anchor.LEFT))  # against the left
   ```
 
   See [lib/examples/pictures](../../../lib/examples/pictures/main.mojo), which shows each `scaling`
@@ -252,9 +252,8 @@ inside:
   `gap` and an `align` as a column does, and `grow` and `Space` work in it the same way. A column or
   row added inside it is one widget among the others, as tall as what is in it; add it with `grow=1`
   to fill the rest of the panel's height.
-- **A horizontal panel sets them side by side instead, as a row does**, from the left of its inside:
-  `Panel(orientation=Orientation.HORIZONTAL)` suits a toolbar. Its `align`, and `grow` and `Space`
-  in it, then work as they do in a row.
+- **Only a row sets widgets side by side.** Every other container stacks them from the top down, so
+  for a panel, or a part of one, that runs sideways, such as a toolbar, add a `Row` inside it.
 - **A widget added with a `rect` is placed by hand.** At the top level, its `rect` is where it is.
   Inside a column, row, panel, or scroll area, its `rect` is measured from that container: its
   position is how far it is from the container's centre, as if the container were upright. So it
@@ -294,12 +293,14 @@ on `ui.add`:
   left over, nothing grows.
 - **A `Space` that grows is a spring.** `ui.add(Space(), column, grow=1)` pushes what comes after it
   to the bottom of the column; one before and one after a widget centre it.
-- **`align=` sets it at the width it prefers across a column, or the height across a row**, rather
-  than stretched. `Column(align=Align.CENTER)` does so for every widget in the column, centring
-  each, and `Align.LEFT` or `Align.RIGHT` sets them against a side; a row reads `Align.TOP`,
-  `CENTER`, or `BOTTOM` the same way. `align=` on `ui.add` sets one widget apart from the rest:
-  `ui.add(Button("Back"), column, align=Align.LEFT)`. A widget given a `width` in a column, or a
-  `height` in a row, is centred unless it is aligned.
+- **`align=` says where it sits across what it is in.** Across a column, a panel, or a scroll area
+  it is a `ColumnAlign`: `LEFT`, `CENTER`, or `RIGHT`, each at the width the widget prefers, or
+  `STRETCH`, across the whole width. Across a row it is a `RowAlign`: `TOP`, `CENTER`, or `BOTTOM`,
+  each at the height the widget prefers, or `STRETCH`. Given to the container,
+  `Column(align=ColumnAlign.CENTER)`, it goes for every widget in it, and is `STRETCH` unless you
+  set it. Given to `ui.add`, it sets one widget apart from the rest: `ui.add(Button("Back"), column,
+  align=ColumnAlign.LEFT)`. A widget given a `width` in a column, or a `height` in a row, keeps it,
+  so it is centred rather than stretched.
 
 ```mojo
 # In `__init__`, building the `ui` field: a card of settings.
@@ -315,13 +316,25 @@ var ok = ui.add(Button("OK"), buttons, width=100)
 var cancel = ui.add(Button("Cancel"), buttons, width=100)
 ```
 
-A toolbar is a horizontal panel, with its buttons straight inside it:
+A toolbar is a panel with a row of buttons inside it:
 
 ```mojo
 # In `__init__`, building the `ui` field: a toolbar.
-var toolbar = ui.add(Panel(orientation=Orientation.HORIZONTAL))
+var toolbar = ui.add(Row(), ui.add(Panel()))
 var open = ui.add(Button("Open"), toolbar)
 var save = ui.add(Button("Save"), toolbar)
+```
+
+A function that adds widgets to any kind of container takes a `WidgetHandle[P]`, where `P` is a
+`Container`:
+
+```mojo
+# At the top level of the file: a labelled slider, in whatever `parent` is.
+def add_volume[
+    P: Container
+](mut ui: UI, parent: WidgetHandle[P]) -> WidgetHandle[Slider]:
+    _ = ui.add(Label("Volume"), parent)
+    return ui.add(Slider(0.8, 0, 1), parent)
 ```
 
 Columns and rows nest, so a row of columns is a grid. The `UI` lays out again every frame, before it
@@ -397,7 +410,7 @@ typed into there.
 ```mojo
 # In `__init__`: a shop sign in the world, leaning a little, with a button on it.
 var sign = ui.add(Panel(Rectangle((300, 120), 240, 140, rotation=0.1)))
-_ = ui.add(Label("Shop", alignment=Align.CENTER), sign)
+_ = ui.add(Label("Shop", alignment=TextAlign.CENTER), sign)
 var buy = ui.add(Button("Buy"), sign)
 # In the sign's top-right corner, wherever the sign is or turns.
 var close = ui.add(Button("x", Rectangle((105, 55), 24, 24)), sign)

@@ -74,9 +74,9 @@ struct Gamepads(Program):
             var pull = app.input.gamepad_left_trigger(player=i)
             canvas.fill(palette[self.colors[i]])
             canvas.circle(self.positions[i], 30 + 20 * pull)
-            canvas.text(String(i + 1), self.positions[i] + Vector(0, 45))
+            canvas.text(i + 1, self.positions[i] + Vector(0, 45))
 
-        canvas.text_alignment(Align.LEFT)
+        canvas.text_alignment(TextAlign.LEFT)
 
         var connected = 0
         for i in range(PLAYERS):
@@ -94,7 +94,7 @@ struct Gamepads(Program):
             )
 
         if connected == 0:
-            canvas.text_alignment(Align.CENTER)
+            canvas.text_alignment(TextAlign.CENTER)
             canvas.text("Plug in a gamepad", (0, 0))
 
     def say(mut self, app: App, message: String):

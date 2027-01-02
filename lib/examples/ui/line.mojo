@@ -21,7 +21,7 @@ def line(
         width=0,
         height=ui.control_height(),
         grow=1,
-        align=Align.TOP,
+        align=RowAlign.TOP,
     )
     ui.set_tooltip(label, LABEL + state(ui, column))
     return row

@@ -6,7 +6,7 @@ from std.testing import (
     assert_almost_equal,
 )
 from create.math import PI
-from create.geometry import Align, Rectangle, Circle, Line, Triangle
+from create.geometry import Anchor, Rectangle, Circle, Line, Triangle
 from create.math.point import Point
 from create.math.vector import Vector
 
@@ -77,16 +77,16 @@ def test_rect_int_constructor() raises -> None:
 def test_rect_anchor_places_the_named_point() raises -> None:
     # A 10 by 6 rectangle, each of its nine points put on (1, 2).
     var p = Point(1.0, 2.0)
-    var expected: List[Tuple[Align, Point]] = [
-        (Align.CENTER, Point(1.0, 2.0)),
-        (Align.LEFT, Point(6.0, 2.0)),
-        (Align.RIGHT, Point(-4.0, 2.0)),
-        (Align.TOP, Point(1.0, -1.0)),
-        (Align.BOTTOM, Point(1.0, 5.0)),
-        (Align.TOP_LEFT, Point(6.0, -1.0)),
-        (Align.TOP_RIGHT, Point(-4.0, -1.0)),
-        (Align.BOTTOM_LEFT, Point(6.0, 5.0)),
-        (Align.BOTTOM_RIGHT, Point(-4.0, 5.0)),
+    var expected: List[Tuple[Anchor, Point]] = [
+        (Anchor.CENTER, Point(1.0, 2.0)),
+        (Anchor.LEFT, Point(6.0, 2.0)),
+        (Anchor.RIGHT, Point(-4.0, 2.0)),
+        (Anchor.TOP, Point(1.0, -1.0)),
+        (Anchor.BOTTOM, Point(1.0, 5.0)),
+        (Anchor.TOP_LEFT, Point(6.0, -1.0)),
+        (Anchor.TOP_RIGHT, Point(-4.0, -1.0)),
+        (Anchor.BOTTOM_LEFT, Point(6.0, 5.0)),
+        (Anchor.BOTTOM_RIGHT, Point(-4.0, 5.0)),
     ]
     for pair in expected:
         var r = Rectangle(p, 10.0, 6.0, anchor=pair[0])
@@ -95,8 +95,14 @@ def test_rect_anchor_places_the_named_point() raises -> None:
         assert_equal(r.height, 6.0)
 
 
+def test_an_anchor_writes_its_constant_name() raises -> None:
+    assert_equal(String(Anchor.TOP), "Anchor.TOP")
+    assert_equal(String(Anchor.BOTTOM_RIGHT), "Anchor.BOTTOM_RIGHT")
+    assert_equal(String(Anchor(99)), "Anchor(99)")
+
+
 def test_rect_anchor_bottom_left_spans_from_the_point() raises -> None:
-    var r = Rectangle((0.0, 0.0), 10.0, 6.0, anchor=Align.BOTTOM_LEFT)
+    var r = Rectangle((0.0, 0.0), 10.0, 6.0, anchor=Anchor.BOTTOM_LEFT)
     assert_equal(r.left(), 0.0)
     assert_equal(r.bottom(), 0.0)
     assert_equal(r.right(), 10.0)
@@ -107,7 +113,7 @@ def test_rect_anchor_turns_about_the_point() raises -> None:
     # Turned a quarter, the left edge's midpoint stays on the origin and the
     # rectangle reaches up the y axis instead of along x.
     var r = Rectangle(
-        (0.0, 0.0), 10.0, 6.0, anchor=Align.LEFT, rotation=PI / 2.0
+        (0.0, 0.0), 10.0, 6.0, anchor=Anchor.LEFT, rotation=PI / 2.0
     )
     assert_almost_equal(r.position.x, 0.0)
     assert_almost_equal(r.position.y, 5.0)

@@ -43,9 +43,10 @@ canvas.text("Score: " + String(self.score), (0, canvas.top() - 20))
   the frame itself does (see [The canvas](../drawing/canvas.md#the-background)).
 
 Every call saves a file, so a frame can be saved more than once, such as a preview and a print at a
-larger `pixel_scale`. On an offscreen canvas both save what it has drawn so far too (see [Drawing
-into an image](images.md#drawing-into-an-image)). To save an image the program made, such as a
-generated texture, without drawing it, use `image.save(path)` (see [Saving an
+larger `pixel_scale`. On an offscreen canvas both save what it has drawn so far too, its own pixels
+as they are unless `save_image` is given a `pixel_scale` (see [Drawing into an
+image](images.md#drawing-into-an-image)). To save an image the program made, such as a generated
+texture, without drawing it, use `image.save(path)` (see [Saving an
 image](images.md#saving-an-image)).
 
 ### Saving an SVG
@@ -97,7 +98,7 @@ without the score beside it. The rectangle is in screen space, as `snapshot`'s i
 # In `update`, once the frame is drawn: P saves the left half of the screen at twice its size.
 if app.input.just_pressed(Key.P):
     var left_half = Rectangle(
-        (canvas.left(), 0), canvas.width() / 2, canvas.height(), anchor=Align.LEFT
+        (canvas.left(), 0), canvas.width() / 2, canvas.height(), anchor=Anchor.LEFT
     )
     canvas.save_image(left_half, "left-half.png", pixel_scale=2.0)
 ```
@@ -112,8 +113,9 @@ file is transparent past the edge of the screen either way.
 
 ### When a save fails
 
-**Saving can fail**, such as when the folder has been deleted, the disk is full, or the program may
-not write there. The call then raises an error. Catch it with `try` to tell the player and carry on,
+**Saving can fail**, such as when the disk is full, or the program may not write there. The file is
+then left as it was: a save writes a temporary file first, and replaces the old one only once the
+new one is complete. The call raises an error. Catch it with `try` to tell the player and carry on,
 rather than end the program (see [Errors](../basics/mojo.md#errors)):
 
 ```mojo
@@ -137,8 +139,9 @@ highest number already in the folder and carries on from there, so a new run nev
 earlier one saved.
 
 **With a path, the file is saved there**, replacing a file already there, so
-`save_image("poster.png")` always leaves one `poster.png`, the latest. The folder must exist
-already, except for a recording, which creates it.
+`save_image("poster.png")` always leaves one `poster.png`, the latest. Any folders in the path that
+don't exist yet are created. The path must end as its kind of file does, in `.png`, `.svg`, or
+`.gif`; otherwise the program stops.
 
 **To number a path of your own, pass it through `numbered_path`**, which adds the next number before
 the extension. It works for every file a program saves, not only captures (see [Numbering

@@ -1083,7 +1083,7 @@ def test_a_dashed_region_casts_a_dashed_ring() raises -> None:
     var canvas = _canvas()
     canvas.disable_fill()
     canvas.stroke_dash(StrokeDash(10, 10))
-    canvas.shadow(Color.BLUE, Vector(0, -20), blur=0)
+    canvas.shadow(Color.BLUE, offset=Vector(0, -20), blur=0)
     canvas.line((-100, 30), (100, 30))
     assert_equal(canvas.color_at((-95, 10)), Color.BLUE)
     assert_equal(canvas.color_at((-85, 10)), Color.TRANSPARENT)
@@ -1092,7 +1092,7 @@ def test_a_dashed_region_casts_a_dashed_ring() raises -> None:
 def test_a_filled_dashed_shape_casts_its_silhouette() raises -> None:
     var canvas = _canvas()
     canvas.stroke_dash(StrokeDash(10, 10))
-    canvas.shadow(Color.BLUE, Vector(100, 0), blur=0)
+    canvas.shadow(Color.BLUE, offset=Vector(100, 0), blur=0)
     canvas.rectangle((-60, 0), 80, 80)
     # Under a gap of the stroke, offset by the shadow's 100.
     assert_equal(canvas.color_at((2, 23)), Color.BLUE)
@@ -1102,7 +1102,7 @@ def test_a_blurred_shadow_of_a_dashed_circle_renders() raises -> None:
     var canvas = _canvas()
     canvas.disable_fill()
     canvas.stroke_dash(StrokeDash.DOTTED)
-    canvas.shadow(Color.BLACK, Vector(0, 0), blur=6)
+    canvas.shadow(Color.BLACK, offset=Vector(0, 0), blur=6)
     canvas.circle((0, 0), 40)
     # The blur reaches a little past the ring.
     assert_true(canvas.color_at((44, 0)).alpha > 0)

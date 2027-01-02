@@ -3,11 +3,11 @@ from what is inside it outwards, then its place, from the top level
 inwards. The sums each column, row, panel, and scroll area does are in
 `_layout.mojo`."""
 
-from create.geometry import Align, Rectangle
+from create.geometry import Rectangle
 from create.math import Point
 from create.drawing import Canvas
 from ._frame import _from_local, _to_local, _turned, _upright
-from ._layout import _Placement, _UNSIZED, _stack, _stack_size
+from ._layout import _CrossAlign, _Placement, _UNSIZED, _stack, _stack_size
 from ._node import (
     _COLUMN,
     _Node,
@@ -22,7 +22,6 @@ from ._node import (
 )
 from ._theme import _Theme
 from ._widgets import _Widgets
-from .orientation import Orientation
 
 
 def _lay_out_tree(
@@ -166,14 +165,12 @@ def _measure_from(
             width = node.rect.width
             height = node.rect.height
         else:
-            # fitted round what it places, stacked as in a column or a row
+            # fitted round what it places, stacked as in a column
             var placed = List[Tuple[Float64, Float64]]()
             for child in _placed_children(nodes, index):
                 placed.append(sizes[child])
             var size = _stack_size(
-                placed,
-                node.gap.or_else(theme.spacing),
-                node.orientation == Orientation.VERTICAL,
+                placed, node.gap.or_else(theme.spacing), True
             )
             width = size[0]
             height = size[1]
@@ -298,7 +295,7 @@ def _place_from(
             rect,
             node.align,
             node.gap.or_else(theme.spacing),
-            node.orientation == Orientation.VERTICAL,
+            True,
             clips,
             canvas,
             theme,
@@ -359,7 +356,7 @@ def _place_from(
             index,
             pages.value(),
             pages.value(),
-            None,
+            _CrossAlign.STRETCH,
             theme.spacing,
             True,
             clips,
@@ -421,7 +418,7 @@ def _place_stack(
     index: Int,
     rect: Rectangle,
     frame: Rectangle,
-    align: Optional[Align],
+    align: _CrossAlign,
     gap: Float64,
     column: Bool,
     clips: List[Rectangle],

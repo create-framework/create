@@ -91,7 +91,7 @@ struct Clock(Program):
         ):
             var cell = 0.0
             for digit in range(10):
-                cell = max(cell, canvas.text_width(String(digit)))
+                cell = max(cell, canvas.text_width(digit))
 
             var colon = canvas.text_width(":")
             var widths = List[Float64]()
@@ -105,7 +105,7 @@ struct Clock(Program):
             var x = TEXT_X - total / 2
             var i = 0
             for character in digits.codepoint_slices():
-                canvas.text(String(character), (x + widths[i] / 2, 40))
+                canvas.text(character, (x + widths[i] / 2, 40))
                 x += widths[i]
                 i += 1
 

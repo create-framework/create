@@ -22,7 +22,7 @@ def _assert_same(mut a: Canvas, mut b: Canvas) raises:
 def test_a_label_is_placed_by_its_alignment() raises -> None:
     var app = App()
     var canvas = _canvas()
-    var left = Label("Hi", _LINE, Align.LEFT, style=Style(font_size=20))
+    var left = Label("Hi", _LINE, TextAlign.LEFT, style=Style(font_size=20))
     left.update(app, canvas)
     canvas.draw(left)
     # inked near the left edge, and not at the far right
@@ -43,7 +43,7 @@ def test_text_on_a_dark_panel_takes_its_content_color() raises -> None:
     var label = Label(
         "Hi",
         _LINE,
-        Align.CENTER,
+        TextAlign.CENTER,
         style=Style(text_color=panel.content_color()),
     )
     label.update(app, canvas)
@@ -59,12 +59,12 @@ def test_text_on_a_dark_panel_takes_its_content_color() raises -> None:
 def test_a_label_sits_against_its_left_edge_unless_aligned() raises -> None:
     var app = App()
     var left = Label("Hi", Rectangle((0, 0), 200, 40))
-    var centred = Label("Hi", Rectangle((0, 0), 200, 40), Align.CENTER)
+    var centred = Label("Hi", Rectangle((0, 0), 200, 40), TextAlign.CENTER)
     var canvas = Canvas(300, 100, antialiasing=Antialiasing.OFF)
     left.update(app, canvas)
     centred.update(app, canvas)
-    assert_equal(left._look[].text_alignment, Align.LEFT)
-    assert_equal(centred._look[].text_alignment, Align.CENTER)
+    assert_equal(left._look[].text_alignment, TextAlign.LEFT)
+    assert_equal(centred._look[].text_alignment, TextAlign.CENTER)
 
 
 def main() raises:

@@ -41,6 +41,7 @@ from create.drawing._backend import Backend
 from create.drawing._backend_handle import free_backend, new_backend
 from create.drawing.antialiasing import Antialiasing
 from create.drawing.canvas import (
+    _check_extension,
     Canvas,
     _check_pixel_scale,
     _check_region,
@@ -180,6 +181,9 @@ def create_canvas_save_image(
 ) abi("C") -> Bool:
     comptime subject = "Canvas.save_image"
     ref area = at[Optional[Rectangle]](region)
+    _check_extension(
+        subject, at[String](path), ".png", at[SourceLocation](location)
+    )
     if area:
         _check_region(
             subject, area.value(), pixel_scale, at[SourceLocation](location)
@@ -208,7 +212,9 @@ def create_canvas_save_svg(
     error: Int,
 ) abi("C") -> Bool:
     ref area = at[Optional[Rectangle]](region)
-    at[Canvas](canvas)._check_save_svg(area, at[SourceLocation](location))
+    at[Canvas](canvas)._check_save_svg(
+        at[String](path), area, at[SourceLocation](location)
+    )
     try:
         var named = _capture_path(at[String](path), numbered)
         try:
@@ -234,8 +240,14 @@ def create_numbered_path(path: Int, result: Int, error: Int) abi("C") -> Bool:
 
 @export
 def create_canvas_save_screenshot(
-    canvas: Int, path: Int, numbered: Bool, error: Int
+    canvas: Int, path: Int, numbered: Bool, location: Int, error: Int
 ) abi("C") -> Bool:
+    _check_extension(
+        "Canvas.save_screenshot",
+        at[String](path),
+        ".png",
+        at[SourceLocation](location),
+    )
     try:
         at[Canvas](canvas)._save_screenshot_here(
             _capture_path(at[String](path), numbered)
@@ -300,14 +312,11 @@ def create_canvas_cancel_recording(canvas: Int, error: Int) abi("C") -> Bool:
 
 @export
 def create_canvas_measure(
-    canvas: Int, text: Int, wrap: Float64, height: Bool, result: Int, error: Int
+    canvas: Int, text: Int, wrap: Float64, part: Int, result: Int, error: Int
 ) abi("C") -> Bool:
     try:
         ref c = at[Canvas](canvas)
-        if height:
-            at[Float64](result) = c._measure_height_here(at[String](text), wrap)
-        else:
-            at[Float64](result) = c._measure_width_here(at[String](text), wrap)
+        at[Float64](result) = c._measure_here(at[String](text), wrap, part)
         return True
     except e:
         at[String](error) = String(e)

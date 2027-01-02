@@ -5,7 +5,7 @@ from std.reflection import call_location
 
 from create.color import Color
 from create.app import App
-from create.geometry import Align, Rectangle
+from create.geometry import Rectangle
 from create.math import OptionalNumber
 from create.drawing.style import _ResolvedStyle
 from create.drawing import Canvas, Style
@@ -13,9 +13,10 @@ from create.color.color_scheme import ColorScheme
 from ._theme import _PanelLook, _Theme, _replace_look
 from ._frame import _Framed
 from ._layout import _UNSIZED
-from .orientation import Orientation
 from .widget import Widget
 from ._kind import _Kind
+from .container import Container
+from .column_align import ColumnAlign
 from ._standalone import (
     _blank_look_through_library,
     _look_through_library,
@@ -24,7 +25,7 @@ from ._standalone import (
 )
 
 
-struct Panel(Copyable, Movable, Widget, _Framed, _Kind, _Looked):
+struct Panel(Container, Copyable, Movable, Widget, _Framed, _Kind, _Looked):
     """A surface filling a rectangle, for widgets to sit on: a rounded card
     in its colours' `surface_container`, unless its `style` says
     otherwise. It reacts to nothing.
@@ -44,36 +45,31 @@ struct Panel(Copyable, Movable, Widget, _Framed, _Kind, _Looked):
 
     In a `UI`, it lays out what is added inside it as a `Column` does: one
     under the other from the top of its inside, `padding` short of each
-    edge, `gap` apart, and across by `align`. With
-    `orientation=Orientation.HORIZONTAL` it lays them out as a `Row` does
-    instead, side by side from the left of its inside. A column or row added
-    inside it is one of those widgets; give it `grow=1` to fill the panel's
-    height, or its width when it is horizontal. With no `rect` of its own,
-    it fits round them.
+    edge, `gap` apart, and across by `align`. A column or
+    row added inside it is one of those widgets; give it `grow=1` to fill
+    the panel's height. So widgets go side by side in a `Row` inside it.
+    With no `rect` of its own, it fits round them.
     """
 
     comptime _KIND = 6
     """Its kind's number (see `_Kind`)."""
+    comptime Align = ColumnAlign
+    """What its `align` is, and that of a widget added inside it."""
 
     var rect: Rectangle
     """Where it is, and how big. A turned `rect` turns it, and in a `UI`
     the widgets it places turn with it."""
     var style: Style
     """Its own style, over the default card."""
-    var orientation: Orientation
-    """Which way a `UI` lays out the widgets in it: one under the other, or
-    side by side."""
     var padding: OptionalNumber
     """How far inside its edges a `UI` places the widgets in it: twice the
     `UI`'s `spacing` when `None`."""
     var gap: OptionalNumber
     """What a `UI` leaves between each widget in it and the next: the
     `UI`'s `spacing` when `None`."""
-    var align: Optional[Align]
-    """Where a `UI` sets the widgets in it across it: at the left, centre,
-    or right, each as wide as it prefers, or, when it is horizontal, at the
-    top, centre, or bottom, each as tall as it prefers. Each stretches
-    across it when `None`."""
+    var align: ColumnAlign
+    """Where a `UI` sets the widgets in it across it: at the left, centre, or
+    right, each as wide as it prefers, or stretched across it."""
     comptime _Look = _PanelLook
     var _look: ArcPointer[Self._Look]
 
@@ -82,14 +78,12 @@ struct Panel(Copyable, Movable, Widget, _Framed, _Kind, _Looked):
         rect: Rectangle = _UNSIZED,
         *,
         style: Style = Style(),
-        orientation: Orientation = Orientation.VERTICAL,
         padding: OptionalNumber = None,
         gap: OptionalNumber = None,
-        align: Optional[Align] = None,
+        align: ColumnAlign = ColumnAlign.STRETCH,
     ):
         self.rect = rect
         self.style = style
-        self.orientation = orientation
         self.padding = padding._value
         self.gap = gap._value
         self.align = align

@@ -34,7 +34,9 @@ struct Menu(Program):
         ui.set_style(button=Style(font_size=18), panel=Style(corner_radius=12))
 
         var column = ui.add(Column())
-        var card = ui.add(Panel(padding=12, gap=6, align=Align.LEFT), column)
+        var card = ui.add(
+            Panel(padding=12, gap=6, align=ColumnAlign.LEFT), column
+        )
         _ = ui.add(Label("Settings", style=Style(font_size=22)), card)
         _ = ui.add(Picture(Image.solid(16, 16, Color.WHITE)), card)
         var line = ui.add(Row(), card)

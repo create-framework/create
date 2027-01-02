@@ -1,4 +1,5 @@
-from std.os import remove
+from std.os import listdir, remove, rmdir
+from std.os.path import exists
 from std.testing import TestSuite, assert_equal, assert_raises
 from create.color.color import Color
 from create.drawing._surface import MemorySurface, Surface
@@ -109,10 +110,25 @@ def test_saving_keeps_alpha_when_opacity_is_not_forced() raises -> None:
     assert_equal(back.pixel(0, 0), Color(0, 0, 0, 0))
 
 
-def test_saving_to_a_missing_directory_raises() raises -> None:
+def test_saving_creates_missing_folders_and_leaves_one_file() raises -> None:
+    var folder = _scratch("folders")
+    if exists(folder):
+        for file in listdir(folder + "/new"):
+            remove(folder + "/new/" + file)
+        rmdir(folder + "/new")
+        rmdir(folder)
     var mem = MemorySurface(2, 2)
-    with assert_raises():
-        mem.save("/nonexistent-directory-for-a-test/out.png")
+    mem.save(folder + "/new/out.png")
+    mem.save(folder + "/new/out.png")
+    assert_equal(listdir(folder + "/new"), ["out.png"], "no temporary file")
+
+
+def test_a_failed_save_leaves_the_old_file_as_it_was() raises -> None:
+    var path = _scratch("kept.png")
+    MemorySurface(3, 2).save(path)
+    with assert_raises(contains=path):
+        MemorySurface(0, 0).save(path)
+    assert_equal(Image.load(path).width(), 3)
 
 
 def test_saving_a_surface_with_no_area_raises() raises -> None:

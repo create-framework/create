@@ -134,7 +134,7 @@ struct Bench(Program):
             canvas.disable_stroke()
             canvas.font_size(48)
             canvas.font_weight(FontWeight.MEDIUM)
-            canvas.text_alignment(Align.CENTER)
+            canvas.text_alignment(TextAlign.CENTER)
             canvas.text(
                 String(SHAPES + STYLED) + " shapes, two images, this text",
                 (0, 0),

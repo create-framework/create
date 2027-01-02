@@ -1,14 +1,19 @@
-# Align
+# Anchor
 
 ```mojo
-struct Align
+struct Anchor
 ```
 
-Which point of a box a position names: one value for both axes.
+Which point of a box goes at a position: one value for both axes.
 
-The nine constants are the nine points of the box, so a single argument
-says everything `canvas.text_alignment` or a `Rectangle`'s `anchor`
-needs:
+`Rectangle(position, width, height, anchor=Anchor.BOTTOM)` stands on
+`position` rather than being centred on it, as does
+`canvas.image(image, position, anchor=Anchor.BOTTOM)`. In a user
+interface it says which side of the room it is given a widget is set
+against, such as `Column(align=Anchor.LEFT)`. Text is placed by a
+`TextAlign`, which has its baseline too.
+
+The nine constants are the nine points of the box:
 
 ```
 # # # # # # # # # # # # # # # # # # # # # #
@@ -25,24 +30,19 @@ needs:
 The one-word constants name an edge's midpoint: `TOP` is top-centre,
 `LEFT` is middle-left, `CENTER` is the middle of the box.
 
-Edges of the box, not typographic baselines: there is no separate
-`text_baseline`. `TOP` and `BOTTOM` mean the visual top and bottom even
-though y grows upward, because glyphs are not flipped by the coordinate
-system; only their anchor point is mapped.
-
 Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
 ## Constants
 
-- `TOP = Align(Int(0))`
-- `CENTER = Align(Int(1))`
-- `BOTTOM = Align(Int(2))`
-- `LEFT = Align(Int(3))`
-- `RIGHT = Align(Int(4))`
-- `TOP_LEFT = Align(Int(5))`
-- `BOTTOM_LEFT = Align(Int(6))`
-- `TOP_RIGHT = Align(Int(7))`
-- `BOTTOM_RIGHT = Align(Int(8))`
+- `TOP = Anchor(Int(0))`
+- `CENTER = Anchor(Int(1))`
+- `BOTTOM = Anchor(Int(2))`
+- `LEFT = Anchor(Int(3))`
+- `RIGHT = Anchor(Int(4))`
+- `TOP_LEFT = Anchor(Int(5))`
+- `BOTTOM_LEFT = Anchor(Int(6))`
+- `TOP_RIGHT = Anchor(Int(7))`
+- `BOTTOM_RIGHT = Anchor(Int(8))`
 
 ## Fields
 

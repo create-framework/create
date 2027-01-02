@@ -43,8 +43,8 @@ A function of your own can take either kind too, by asking for a `Number`, and r
 `Float64` with `Float64(n)`.
 
 Text is a `String`, written in double quotes. `+` joins strings, and `String(value)` turns a value
-into text, which is how a number reaches the screen: `canvas.text("Score: " + String(score), (0,
-0))`.
+into text, so a number can be part of a sentence: `canvas.text("Score: " + String(score), (0, 0))`.
+A number on its own needs no conversion: `canvas.text(score, (0, 0))`.
 
 The same pattern reads a number from text: `Float64("3.5")` is 3.5, and `Int("3")` is 3. Both raise
 an error when the text isn't a number of that kind, so `Int("3.5")` raises one too (see

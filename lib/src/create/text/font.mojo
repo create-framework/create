@@ -777,7 +777,7 @@ struct _FontFaces(Movable):
         return self.italic.value()
 
 
-struct Font(Copyable, ImplicitlyCopyable, Movable, Writable):
+struct Font(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """A typeface loaded from a file: an asset, like an `Image`.
 
     `Font.load(path)` opens it once; copies share the open face, so a font
@@ -799,6 +799,14 @@ struct Font(Copyable, ImplicitlyCopyable, Movable, Writable):
     by. The upright and the italic each have their own."""
     var _path: String
     var _italic_path: Optional[String]
+
+    def __eq__(self, other: Font) -> Bool:
+        """Whether the two are copies of one loaded font. The same file
+        loaded twice gives two fonts, as it gives two `Image`s."""
+        return self._id == other._id
+
+    def __ne__(self, other: Font) -> Bool:
+        return not self == other
 
     @staticmethod
     @always_inline

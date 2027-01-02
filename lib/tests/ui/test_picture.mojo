@@ -1,5 +1,5 @@
 """`Picture`: an image sized in its rect by its `Scaling` and placed by its
-alignment, on its own and in a `UI`, turned with its rect, styled, and faded
+anchor, on its own and in a `UI`, turned with its rect, styled, and faded
 when disabled."""
 from std.testing import TestSuite, assert_equal, assert_true
 
@@ -91,11 +91,11 @@ def test_a_picture_is_fitted_and_centred_unless_told_otherwise() raises -> None:
     assert_equal(canvas.color_at((0, -15)), Color.TRANSPARENT)  # and below
 
 
-def test_alignment_places_a_fitted_image_in_the_room_left() raises -> None:
+def test_an_anchor_places_a_fitted_image_in_the_room_left() raises -> None:
     # Fitted to 40 x 20 and placed at the top: from y 0 to 20.
     var red = Image.solid(20, 10, Color.RED)
     var canvas = _drawn(
-        Picture(red, Rectangle((0, 0), 40, 40), alignment=Align.TOP)
+        Picture(red, Rectangle((0, 0), 40, 40), anchor=Anchor.TOP)
     )
     assert_equal(canvas.color_at((0, 15)), Color.RED)
     assert_equal(canvas.color_at((0, -5)), Color.TRANSPARENT)
@@ -111,7 +111,7 @@ def test_cover_fills_the_rect_and_cuts_off_the_rest() raises -> None:
             image,
             Rectangle((0, 0), 40, 20),
             scaling=Scaling.COVER,
-            alignment=Align.TOP,
+            anchor=Anchor.TOP,
         )
     )
     assert_equal(canvas.color_at((-10, -5)), image.pixel(0, 0))
@@ -128,7 +128,7 @@ def test_off_draws_the_image_at_its_own_size() raises -> None:
             red,
             Rectangle((0, 0), 40, 40),
             scaling=Scaling.OFF,
-            alignment=Align.BOTTOM_LEFT,
+            anchor=Anchor.BOTTOM_LEFT,
         )
     )
     assert_equal(canvas.color_at((-10, -15)), Color.RED)

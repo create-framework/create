@@ -4,6 +4,7 @@ from create import *
 from create.drawing._text import _pixel_size
 from create.drawing._transform import stroke_thickness_px
 from create.drawing.style import _ResolvedStyle
+from create.text.font import _default_font, _fallback_font
 
 
 def _r(s: Style) -> _ResolvedStyle:
@@ -26,7 +27,8 @@ def test_the_default_style() raises -> None:
     assert_equal(s.font_size, 16)
     assert_equal(s.font_weight, FontWeight.REGULAR)
     assert_false(s.italic)
-    assert_equal(s.text_alignment, Align.CENTER)
+    assert_equal(s.line_spacing, 1.0)
+    assert_equal(s.text_alignment, TextAlign.CENTER)
     assert_equal(s.tint, Color.WHITE)
     assert_equal(s.opacity, 1.0)
     assert_equal(s.blend_mode, BlendMode.NORMAL)
@@ -83,7 +85,8 @@ def test_each_keyword_lands_in_its_field() raises -> None:
             font_size=32,
             font_weight=FontWeight.BOLD,
             italic=True,
-            text_alignment=Align.TOP_LEFT,
+            line_spacing=1.5,
+            text_alignment=TextAlign.TOP_LEFT,
             tint=Color.RED,
             opacity=0.5,
             blend_mode=BlendMode.ADD,
@@ -110,7 +113,8 @@ def test_each_keyword_lands_in_its_field() raises -> None:
     assert_equal(s.font_size, 32)
     assert_equal(s.font_weight, FontWeight.BOLD)
     assert_true(s.italic)
-    assert_equal(s.text_alignment, Align.TOP_LEFT)
+    assert_equal(s.line_spacing, 1.5)
+    assert_equal(s.text_alignment, TextAlign.TOP_LEFT)
     assert_equal(s.tint, Color.RED)
     assert_equal(s.opacity, 0.5)
     assert_equal(s.blend_mode, BlendMode.ADD)
@@ -169,6 +173,13 @@ def test_over_is_applying_the_base_then_the_top() raises -> None:
     assert_true(
         _r(
             Style(shadow_blur=4).over(Style(shadow_enabled=False))
+        ).shadow_enabled
+    )
+    assert_true(
+        _r(
+            Style(shadow_follows_transform=True).over(
+                Style(shadow_enabled=False)
+            )
         ).shadow_enabled
     )
     # an explicit switch on top still wins
@@ -239,7 +250,8 @@ def test_with_is_the_same_style_laid_over() raises -> None:
         font_size=18,
         font_weight=FontWeight.BOLD,
         italic=True,
-        text_alignment=Align.TOP_LEFT,
+        line_spacing=1.5,
+        text_alignment=TextAlign.TOP_LEFT,
         tint=Color.YELLOW,
         opacity=0.5,
         blend_mode=BlendMode.ADD,
@@ -267,7 +279,8 @@ def test_with_is_the_same_style_laid_over() raises -> None:
         font_size=18,
         font_weight=FontWeight.BOLD,
         italic=True,
-        text_alignment=Align.TOP_LEFT,
+        line_spacing=1.5,
+        text_alignment=TextAlign.TOP_LEFT,
         tint=Color.YELLOW,
         opacity=0.5,
         blend_mode=BlendMode.ADD,
@@ -281,6 +294,57 @@ def test_with_is_the_same_style_laid_over() raises -> None:
     )
     assert_equal(String(changed), String(changes.over(base)))
     assert_equal(String(changed), String(changes))
+    assert_equal(changed, changes)
+
+
+def test_styles_are_equal_part_by_part() raises -> None:
+    assert_equal(Style(), Style())
+    var card = Style(fill=Color.WHITE, corner_radius=12)
+    assert_equal(card, Style(corner_radius=12.0, fill=Color.WHITE))
+    assert_true(card != Style(fill=Color.WHITE))
+    assert_true(card != card.with(corner_radius=8))
+    assert_true(card != card.with(fill=ColorRole.SURFACE))
+    assert_true(Style(italic=False) != Style())
+    var font = _default_font()
+    assert_equal(Style(font=font), Style(font=font.copy()))
+    assert_true(Style(font=font) != Style(font=_fallback_font()))
+    # Each keyword alone makes a style of its own.
+    var parts: List[Style] = [
+        Style(fill_enabled=True),
+        Style(stroke=Color.RED),
+        Style(stroke_thickness=1),
+        Style(stroke_enabled=True),
+        Style(stroke_alignment=StrokeAlign.INSIDE),
+        Style(stroke_cap=StrokeCap.FLAT),
+        Style(stroke_join=StrokeJoin.MITER),
+        Style(stroke_dash=StrokeDash.SOLID),
+        Style(text_color=Color.RED),
+        Style(font=_default_font()),
+        Style(font_size=1),
+        Style(font_weight=FontWeight.BOLD),
+        Style(line_spacing=1),
+        Style(text_alignment=TextAlign.LEFT),
+        Style(tint=Color.RED),
+        Style(opacity=1),
+        Style(blend_mode=BlendMode.ADD),
+        Style(shadow=Color.RED),
+        Style(shadow_offset=Vector(1, 1)),
+        Style(shadow_blur=1),
+        Style(shadow_spread=1),
+        Style(shadow_inset=True),
+        Style(shadow_follows_transform=True),
+        Style(shadow_enabled=True),
+    ]
+    for i in range(len(parts)):
+        assert_equal(parts[i], parts[i].copy())
+        for j in range(i):
+            assert_true(parts[i] != parts[j], String(parts[i], parts[j]))
+
+
+def test_a_number_reads_back_as_a_float() raises -> None:
+    var radius: Optional[Float64] = Style(corner_radius=4).corner_radius()
+    assert_equal(radius.value(), 4.0)
+    assert_equal(Style().opacity().or_else(1), 1.0)
 
 
 def test_style_writes_only_what_it_sets() raises -> None:
@@ -293,14 +357,15 @@ def test_style_writes_only_what_it_sets() raises -> None:
             Style(
                 stroke_cap=StrokeCap.ROUND,
                 italic=True,
-                text_alignment=Align.LEFT,
+                line_spacing=2,
+                text_alignment=TextAlign.LEFT,
                 shadow_offset=Vector(0, -3),
                 shadow_enabled=False,
             )
         ),
         (
-            "Style(stroke_cap=StrokeCap.ROUND, italic=True,"
-            " text_alignment=Align.LEFT, shadow_offset=Vector(0.0, -3.0),"
+            "Style(stroke_cap=StrokeCap.ROUND, italic=True, line_spacing=2.0,"
+            " text_alignment=TextAlign.LEFT, shadow_offset=Vector(0.0, -3.0),"
             " shadow_enabled=False)"
         ),
     )

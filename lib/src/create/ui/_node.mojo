@@ -6,7 +6,7 @@ from std.utils import Variant
 
 from create._native import at, hand_over, layout_of, take
 from create.app import App, Cursor
-from create.geometry import Align, Circle, Rectangle
+from create.geometry import Circle, Rectangle
 from create.math import OptionalNumber, Point, Vector
 from create.drawing import Canvas
 from .clickable import Clickable
@@ -16,13 +16,12 @@ from .label import Label
 from .picture import Picture
 from ._navigation import _Focus
 from ._frame import _Framed, _from_frame, _turned
-from ._layout import _Placement
+from ._layout import _CrossAlign, _Placement
 from ._tree_widget import _Changing, _TreeWidget
 from .column import Column
 from .row import Row
 from .space import Space
 from .scroll_area import ScrollArea
-from .orientation import Orientation
 from .panel import Panel
 from .progress_bar import ProgressBar
 from .slider import Slider
@@ -72,18 +71,6 @@ def _kind_of[W: AnyType]() -> Int:
     comptime if conforms_to(W, _Kind):
         return W._KIND
     return -1
-
-
-def _holds_widgets[W: AnyType]() -> Bool:
-    """Whether a widget can be added inside a `W`."""
-    comptime kind = _kind_of[W]()
-    return (
-        kind == Panel._KIND
-        or kind == Column._KIND
-        or kind == Row._KIND
-        or kind == ScrollArea._KIND
-        or kind == Tabs._KIND
-    )
 
 
 def _check_kinds():
@@ -268,13 +255,11 @@ struct _Description(Copyable, Movable):
     """Whether it is hit where it is, rather than letting the pointer
     through."""
     var gap: OptionalNumber
-    var align: Optional[Align]
-    """Where a column or row sets its children across it: stretched when
-    `None`."""
+    var align: _CrossAlign
+    """Where a column, row, panel, or scroll area sets its children across
+    it."""
     var amount: OptionalNumber
     """A space's size, when set."""
-    var orientation: Orientation
-    """Which way a panel lays out its children."""
     var padding: OptionalNumber
     """A panel's padding, when set."""
     var offset: Float64
@@ -324,9 +309,8 @@ struct _Description(Copyable, Movable):
         self.rect = rect
         self.takes_pointer = takes_pointer
         self.gap = None
-        self.align = None
+        self.align = _CrossAlign.STRETCH
         self.amount = None
-        self.orientation = Orientation.VERTICAL
         self.padding = None
         self.offset = 0
         self.max_height = None
@@ -494,10 +478,9 @@ def _describe_kind(widget: _Widget) -> _Description:
         # covers what is beneath it
         ref panel = widget[Panel]
         var described = _Description(_PANEL, panel.rect, True)
-        described.orientation = panel.orientation
         described.padding = panel.padding
         described.gap = panel.gap
-        described.align = panel.align
+        described.align = panel.align._across()
         return described^
     if widget.isa[ProgressBar]():
         # the pointer passes through it, as through text
@@ -512,13 +495,13 @@ def _describe_kind(widget: _Widget) -> _Description:
         ref column = widget[Column]
         var described = _Description(_COLUMN, column.rect, False)
         described.gap = column.gap
-        described.align = column.align
+        described.align = column.align._across()
         return described^
     if widget.isa[Row]():
         ref row = widget[Row]
         var described = _Description(_ROW, row.rect, False)
         described.gap = row.gap
-        described.align = row.align
+        described.align = row.align._across()
         return described^
     if widget.isa[ScrollArea]():
         ref area = widget[ScrollArea]
@@ -528,7 +511,7 @@ def _describe_kind(widget: _Widget) -> _Description:
             described.cursor = Cursor.HAND  # its thumb, to drag
         described.offset = area.offset
         described.gap = area.gap
-        described.align = area.align
+        described.align = area.align._across()
         described.max_height = area.max_height
         described.overflows = area._overflows()
         described.room = area._room()

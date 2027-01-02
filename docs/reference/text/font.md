@@ -14,7 +14,7 @@ they come from the style each time text is drawn.
 Its italic is the `italic_path` file where one was given, otherwise the
 font's own italic axis, otherwise its upright glyphs sheared.
 
-Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
+Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
 ## Constructors
 
@@ -55,3 +55,19 @@ def has_glyph(self, codepoint: Int) raises -> Bool
 ```
 
 Whether this face can render `codepoint`.
+
+## Special methods
+
+### `__eq__`
+
+```mojo
+def __eq__(self, other: Self) -> Bool
+```
+
+Whether the two are copies of one loaded font. The same file loaded twice gives two fonts, as it gives two `Image`s.
+
+### `__ne__`
+
+```mojo
+def __ne__(self, other: Self) -> Bool
+```

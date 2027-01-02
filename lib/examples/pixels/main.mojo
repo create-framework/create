@@ -59,7 +59,7 @@ struct Pixels(Program):
         # it.
         with canvas.style(fill=picked, stroke=OUTLINE, stroke_thickness=2):
             canvas.draw(SWATCH.with(corner_radius=16))
-        with canvas.style(font_size=20, text_alignment=Align.TOP):
+        with canvas.style(font_size=20, text_alignment=TextAlign.TOP):
             canvas.text(
                 "Red: "
                 + String(picked.red)

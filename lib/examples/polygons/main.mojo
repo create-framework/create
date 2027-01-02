@@ -145,7 +145,7 @@ struct Polygons(Program):
             canvas.draw(self.pentagram)
 
         canvas.font_size(30)
-        canvas.text_alignment(Align.TOP)
+        canvas.text_alignment(TextAlign.TOP)
         canvas.text("Polygons", (0, canvas.top() - 38))
 
         canvas.font_size(18)

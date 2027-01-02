@@ -38,9 +38,9 @@ Files: a program's own files. Loading and saving text (`load_text`, `save_text`)
 
 ## [`create.geometry`](geometry/README.md)
 
-Shapes and curves, the traits they share, and the collision tests: `intersects`, between any two of them, and each shape's `contains`. Also `Align`, which point of a box a position names. How they are drawn is `drawing`'s.
+Shapes and curves, the traits they share, and the collision tests: `intersects`, between any two of them, and each shape's `contains`. Also `Anchor`, which point of a box a position names. How they are drawn is `drawing`'s.
 
-- **Types:** [`Rectangle`](geometry/rectangle.md), [`Circle`](geometry/circle.md), [`Ellipse`](geometry/ellipse.md), [`Capsule`](geometry/capsule.md), [`Line`](geometry/line.md), [`Triangle`](geometry/triangle.md), [`Arc`](geometry/arc.md), [`Sector`](geometry/sector.md), [`Polygon`](geometry/polygon.md), [`Path`](geometry/path.md), [`Shape`](geometry/shape.md), [`FillRule`](geometry/fillrule.md), [`Bezier`](geometry/bezier.md), [`Spline`](geometry/spline.md), [`Align`](geometry/align.md)
+- **Types:** [`Rectangle`](geometry/rectangle.md), [`Circle`](geometry/circle.md), [`Ellipse`](geometry/ellipse.md), [`Capsule`](geometry/capsule.md), [`Line`](geometry/line.md), [`Triangle`](geometry/triangle.md), [`Arc`](geometry/arc.md), [`Sector`](geometry/sector.md), [`Polygon`](geometry/polygon.md), [`Path`](geometry/path.md), [`Shape`](geometry/shape.md), [`FillRule`](geometry/fillrule.md), [`Bezier`](geometry/bezier.md), [`Spline`](geometry/spline.md), [`Anchor`](geometry/anchor.md)
 - **Traits:** [`Curve`](geometry/curve.md), [`Geometry`](geometry/geometry.md), [`Region`](geometry/region.md)
 
 ## [`create.color`](color/README.md)
@@ -51,9 +51,9 @@ Colours: `Color`, `Color32`, and `BlendMode`, and the colour schemes that name c
 
 ## [`create.drawing`](drawing/README.md)
 
-Drawing: `Canvas`, `Drawable`, `Drawing` (vector art from an SVG file), `Text`, `Style`, and the type of its `fill=` keyword (`OptionalFill`), `Gradient` and its `GradientStop`, `Pattern`, `Camera`, and the settings that shape a frame (`Antialiasing`, `Autoscale`, `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`).
+Drawing: `Canvas`, `Drawable`, `Drawing` (vector art from an SVG file), `Text`, `Style`, and the type of its `fill=` keyword (`OptionalFill`), `Gradient` and its `GradientStop`, `Pattern`, `Camera`, and the settings that shape a frame (`Antialiasing`, `Autoscale`, `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `TextAlign`, `RenderBackend`).
 
-- **Types:** [`RenderBackend`](drawing/renderbackend.md), [`Antialiasing`](drawing/antialiasing.md), [`StrokeAlign`](drawing/strokealign.md), [`StrokeCap`](drawing/strokecap.md), [`StrokeJoin`](drawing/strokejoin.md), [`StrokeDash`](drawing/strokedash.md), [`Autoscale`](drawing/autoscale.md), [`Gradient`](drawing/gradient.md), [`GradientStop`](drawing/gradientstop.md), [`Pattern`](drawing/pattern.md), [`Style`](drawing/style.md), [`OptionalFill`](drawing/optionalfill.md), [`Camera`](drawing/camera.md), [`Canvas`](drawing/canvas.md), [`Text`](drawing/text.md), [`Drawing`](drawing/drawing.md)
+- **Types:** [`RenderBackend`](drawing/renderbackend.md), [`Antialiasing`](drawing/antialiasing.md), [`StrokeAlign`](drawing/strokealign.md), [`TextAlign`](drawing/textalign.md), [`StrokeCap`](drawing/strokecap.md), [`StrokeJoin`](drawing/strokejoin.md), [`StrokeDash`](drawing/strokedash.md), [`Autoscale`](drawing/autoscale.md), [`Gradient`](drawing/gradient.md), [`GradientStop`](drawing/gradientstop.md), [`Pattern`](drawing/pattern.md), [`Style`](drawing/style.md), [`OptionalFill`](drawing/optionalfill.md), [`Camera`](drawing/camera.md), [`Canvas`](drawing/canvas.md), [`Text`](drawing/text.md), [`Drawing`](drawing/drawing.md)
 - **Traits:** [`Drawable`](drawing/drawable.md)
 
 ## [`create.image`](image/README.md)
@@ -91,5 +91,5 @@ Data files: `Table` and `TableRow` for CSV and TSV, `JSON`, and `XML`.
 
 User interface: widgets, such as `Button`, `Slider`, and `TextField`, which a program keeps, updates, and draws with `canvas.draw`; and `UI`, which keeps widgets together and lays them out in `Column`s and `Row`s.
 
-- **Types:** [`UI`](ui/ui.md), [`WidgetHandle`](ui/widgethandle.md), [`StateLayers`](ui/statelayers.md), [`FocusRing`](ui/focusring.md), [`Button`](ui/button.md), [`Checkbox`](ui/checkbox.md), [`Switch`](ui/switch.md), [`ChoiceGroup`](ui/choicegroup.md), [`Tabs`](ui/tabs.md), [`Label`](ui/label.md), [`Picture`](ui/picture.md), [`Scaling`](ui/scaling.md), [`Column`](ui/column.md), [`Row`](ui/row.md), [`Space`](ui/space.md), [`ScrollArea`](ui/scrollarea.md), [`Orientation`](ui/orientation.md), [`Panel`](ui/panel.md), [`Slider`](ui/slider.md), [`ProgressBar`](ui/progressbar.md), [`TextField`](ui/textfield.md), [`NumberField`](ui/numberfield.md), [`Dropdown`](ui/dropdown.md)
-- **Traits:** [`Widget`](ui/widget.md), [`Hoverable`](ui/hoverable.md), [`Clickable`](ui/clickable.md)
+- **Types:** [`UI`](ui/ui.md), [`WidgetHandle`](ui/widgethandle.md), [`StateLayers`](ui/statelayers.md), [`FocusRing`](ui/focusring.md), [`Button`](ui/button.md), [`Checkbox`](ui/checkbox.md), [`Switch`](ui/switch.md), [`ChoiceGroup`](ui/choicegroup.md), [`Tabs`](ui/tabs.md), [`Label`](ui/label.md), [`Picture`](ui/picture.md), [`Scaling`](ui/scaling.md), [`Column`](ui/column.md), [`Row`](ui/row.md), [`ColumnAlign`](ui/columnalign.md), [`RowAlign`](ui/rowalign.md), [`Space`](ui/space.md), [`ScrollArea`](ui/scrollarea.md), [`Panel`](ui/panel.md), [`Slider`](ui/slider.md), [`ProgressBar`](ui/progressbar.md), [`TextField`](ui/textfield.md), [`NumberField`](ui/numberfield.md), [`Dropdown`](ui/dropdown.md)
+- **Traits:** [`Container`](ui/container.md), [`Widget`](ui/widget.md), [`Hoverable`](ui/hoverable.md), [`Clickable`](ui/clickable.md)

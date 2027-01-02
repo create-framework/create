@@ -6,7 +6,7 @@ canvas. `Scaling.FIT` shows all of it at its own proportions, `COVER` fills
 the box and cuts off the rest, `STRETCH` fills the box and squashes the sun
 into an oval, and `OFF` keeps the image at its own size.
 
-Click a tab to choose the pictures' `alignment`: where the image goes in the
+Click a tab to choose the pictures' `anchor`: where the image goes in the
 room a box leaves, and which part of it `COVER` keeps.
 """
 
@@ -63,8 +63,8 @@ struct Pictures(Program):
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         self.tabs.update(app, canvas)
         canvas.draw(self.tabs)
-        var alignments = [Align.TOP_LEFT, Align.CENTER, Align.BOTTOM_RIGHT]
-        var alignment = alignments[self.tabs.selected]
+        var anchors = [Anchor.TOP_LEFT, Anchor.CENTER, Anchor.BOTTOM_RIGHT]
+        var anchor = anchors[self.tabs.selected]
 
         # The boxes swing from wide to tall and back, all together.
         var t = 0.5 + 0.5 * sin(app.time.elapsed * SWING_SPEED)
@@ -77,13 +77,13 @@ struct Pictures(Program):
             var x = canvas.left() + column_width * (Float64(i) + 0.5)
             var box = Rectangle((x, 0), width, height)
             self.pictures[i].rect = box
-            self.pictures[i].alignment = alignment
+            self.pictures[i].anchor = anchor
             self.pictures[i].update(app, canvas)
             canvas.draw(self.pictures[i])
             canvas.draw(box, style=OUTLINE)
-            with canvas.style(text_alignment=Align.CENTER):
+            with canvas.style(text_alignment=TextAlign.CENTER):
                 canvas.text(
-                    String(self.pictures[i].scaling),
+                    self.pictures[i].scaling,
                     (x, -LONG_SIDE / 2 - 40),
                 )
 

@@ -112,12 +112,11 @@ rectangle is drawn as an upright one turned by a transform. So its rounding, str
 turn with it, while its shadow's offset stays fixed to the screen, as it does under
 `canvas.transform`.
 
-**`anchor=` places a rectangle by another of its points.** It takes an `Align`, the same nine points
-`canvas.text_alignment` takes (see [Alignment](../drawing/text.md#alignment)): a corner, the
-midpoint of an edge, or the centre, the default. The rectangle is built with that point at
-`position`, so you don't work out its centre yourself. `Rectangle((left, y), w, 14,
-anchor=Align.LEFT)` grows to the right from `left`, like a bar filling up, and `Rectangle((x,
-floor), w, h, anchor=Align.BOTTOM)` stands on `floor`. A turned rectangle turns about its anchor,
+**`anchor=` places a rectangle by another of its points.** It takes an `Anchor`, which names one of
+nine points: a corner, the midpoint of an edge, or the centre, the default. The rectangle is built
+with that point at `position`, so you don't work out its centre yourself. `Rectangle((left, y), w,
+14, anchor=Anchor.LEFT)` grows to the right from `left`, like a bar filling up, and `Rectangle((x,
+floor), w, h, anchor=Anchor.BOTTOM)` stands on `floor`. A turned rectangle turns about its anchor,
 which stays at `position`. Either way the rectangle's own `position` is its centre once it is built.
 `canvas.rectangle` takes `anchor=` too.
 

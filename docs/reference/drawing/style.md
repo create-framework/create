@@ -52,10 +52,10 @@ switches it on (a part, not a modifier such as `stroke_alignment`,
 `stroke_cap`, `stroke_join`, `stroke_dash`, or `corner_radius`), unless `fill_enabled`,
 `stroke_enabled`, or `shadow_enabled` says otherwise, so
 `Style(shadow=Color.RED, shadow_enabled=False)` keeps a shadow ready but
-off. `fill` takes a colour, a role, a `Gradient`, a `Pattern`, or an
-`Image`, as `canvas.fill` does.
+off. `fill` takes a colour, a role, a `Gradient`, a `Pattern`, an
+`Image`, or a `Shader`, as `canvas.fill` does.
 
-Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
+Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
 ## Constructors
 
@@ -79,7 +79,8 @@ def __init__(
     font_size: OptionalNumber = None,
     font_weight: Optional[FontWeight] = None,
     italic: Optional[Bool] = None,
-    text_alignment: Optional[Align] = None,
+    line_spacing: OptionalNumber = None,
+    text_alignment: Optional[TextAlign] = None,
     tint: OptionalColor = None,
     opacity: OptionalNumber = None,
     blend_mode: Optional[BlendMode] = None,
@@ -101,7 +102,7 @@ def __init__(
 def fill(self) -> OptionalFill
 ```
 
-The fill: a colour, a role, a `Gradient`, or a `Pattern` (an image given as the fill is a covering one), if set.
+The fill: a colour, a role, a `Gradient`, a `Pattern` (an image given as the fill is a covering one), or a shader, if set.
 
 ### `fill_enabled`
 
@@ -122,7 +123,7 @@ The stroke's colour or role, if set.
 ### `stroke_thickness`
 
 ```mojo
-def stroke_thickness(self) -> OptionalNumber
+def stroke_thickness(self) -> Optional[Float64]
 ```
 
 The stroke's thickness, if set.
@@ -170,7 +171,7 @@ How the stroke is broken into dashes, if set.
 ### `corner_radius`
 
 ```mojo
-def corner_radius(self) -> OptionalNumber
+def corner_radius(self) -> Optional[Float64]
 ```
 
 How far the shapes the canvas builds from numbers are rounded, if set.
@@ -194,7 +195,7 @@ The face text is drawn in, if set.
 ### `font_size`
 
 ```mojo
-def font_size(self) -> OptionalNumber
+def font_size(self) -> Optional[Float64]
 ```
 
 The size text is drawn at, if set.
@@ -215,10 +216,18 @@ def italic(self) -> Optional[Bool]
 
 Whether text is drawn italic, if set.
 
+### `line_spacing`
+
+```mojo
+def line_spacing(self) -> Optional[Float64]
+```
+
+How far apart lines of text are, as a multiple of the font's own line height, if set.
+
 ### `text_alignment`
 
 ```mojo
-def text_alignment(self) -> Optional[Align]
+def text_alignment(self) -> Optional[TextAlign]
 ```
 
 Which point of the text its position anchors, if set.
@@ -229,12 +238,12 @@ Which point of the text its position anchors, if set.
 def tint(self) -> OptionalColor
 ```
 
-The colour images are multiplied by, if set.
+The colour everything drawn is multiplied by, if set.
 
 ### `opacity`
 
 ```mojo
-def opacity(self) -> OptionalNumber
+def opacity(self) -> Optional[Float64]
 ```
 
 How opaque what is drawn is, from 0 to 1, if set.
@@ -266,7 +275,7 @@ How far the shadow is moved from the shape, if set.
 ### `shadow_blur`
 
 ```mojo
-def shadow_blur(self) -> OptionalNumber
+def shadow_blur(self) -> Optional[Float64]
 ```
 
 How far the shadow's edge is blurred, if set.
@@ -274,7 +283,7 @@ How far the shadow's edge is blurred, if set.
 ### `shadow_spread`
 
 ```mojo
-def shadow_spread(self) -> OptionalNumber
+def shadow_spread(self) -> Optional[Float64]
 ```
 
 How far the shadow grows past the shape, if set.
@@ -324,7 +333,8 @@ def with(
     font_size: OptionalNumber = None,
     font_weight: Optional[FontWeight] = None,
     italic: Optional[Bool] = None,
-    text_alignment: Optional[Align] = None,
+    line_spacing: OptionalNumber = None,
+    text_alignment: Optional[TextAlign] = None,
     tint: OptionalColor = None,
     opacity: OptionalNumber = None,
     blend_mode: Optional[BlendMode] = None,
@@ -341,10 +351,10 @@ def with(
 This style with the parts named changed, and the rest kept: `Button.OUTLINED.with(corner_radius=0)` is the outlined button's style with square corners.
 
 It is `Style(...).over(self)`, so, as with `over`, naming the fill,
-the stroke's colour or thickness, or a shadow's colour, offset,
-blur, spread, or inset switches that part back on if this style
-switched it off. A part left out keeps its value; to switch a part
-off, name its switch, such as `stroke_enabled=False`.
+the stroke's colour or thickness, or any of the shadow's parts
+switches that part back on if this style switched it off. A part
+left out keeps its value; to switch a part off, name its switch,
+such as `stroke_enabled=False`.
 
 ### `over`
 
@@ -358,4 +368,20 @@ This style layered over `base`: each part this style sets, and `base`'s for the 
 var card = Style(fill=Color.WHITE, corner_radius=12)
 var selected = Style(stroke=Color.BLUE, stroke_thickness=3)
 var selected_card = selected.over(card)  # white, rounded, outlined
+```
+
+## Special methods
+
+### `__eq__`
+
+```mojo
+def __eq__(self, other: Self) -> Bool
+```
+
+Whether the two set the same parts to the same values. A part one of them leaves unset is not the same as that part set to its default. Fonts and images are the same when one is a copy of the other, rather than loaded twice.
+
+### `__ne__`
+
+```mojo
+def __ne__(self, other: Self) -> Bool
 ```

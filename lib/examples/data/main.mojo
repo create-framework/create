@@ -69,12 +69,12 @@ struct Data(Program):
 
             canvas.fill(self.best if i == 0 else self.bar)
             canvas.rectangle(
-                (bar_start, y), w, row_height * 0.7, anchor=Align.LEFT
+                (bar_start, y), w, row_height * 0.7, anchor=Anchor.LEFT
             )
 
-            with canvas.style(text_alignment=Align.RIGHT):
+            with canvas.style(text_alignment=TextAlign.RIGHT):
                 canvas.text(row.string("name"), (bar_start - 16, y))
-            with canvas.style(text_alignment=Align.LEFT):
+            with canvas.style(text_alignment=TextAlign.LEFT):
                 canvas.text(labels[i], (bar_start + w + 12, y))
 
 

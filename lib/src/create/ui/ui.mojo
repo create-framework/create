@@ -11,7 +11,7 @@ from std.os import abort
 from std.reflection import SourceLocation, call_location
 
 from create.app import App, Cursor
-from create.geometry import Align, Circle, Rectangle
+from create.geometry import Circle, Rectangle
 from create.input import Action, Key, Mouse
 from create.math import Number, OptionalNumber, Point, Vector
 from create.drawing import Canvas, Drawable, Style, Text
@@ -34,6 +34,7 @@ from ._frame import (
     _visible,
 )
 from .widget_handle import WidgetHandle
+from .container import Container
 from create.color.color_scheme import ColorScheme
 from .focus_ring import FocusRing
 from .state_layers import StateLayers
@@ -47,7 +48,7 @@ from ._navigation import (
     _pad,
     _pad_push,
 )
-from ._layout import _Placement, _UNSIZED, _sized
+from ._layout import _CrossAlign, _Placement, _UNSIZED, _sized
 from ._widgets import _Widgets
 from ._tree_layout import _lay_out_tree
 from ._node import (
@@ -58,7 +59,6 @@ from ._node import (
     _Widget,
     _describe_widget,
     _draw_popup,
-    _holds_widgets,
     _kind_of,
     _take_widget,
     _draw_widget,
@@ -127,9 +127,6 @@ comptime _NOT_A_NODE = (
     " Panel, Slider, TextField, NumberField, Dropdown, Picture, ProgressBar,"
     " Column, Row, Space or ScrollArea"
 )
-comptime _NOT_A_CONTAINER = (
-    "ui.add adds a widget inside a Panel, Column, Row, ScrollArea or Tabs only"
-)
 
 
 @fieldwise_init
@@ -169,9 +166,8 @@ struct UI(Drawable, Movable):
     A widget added with no `rect` of its own is sized by the tree every
     frame, to the size it prefers, unless what it is in places it: a
     `Column` stacks what is inside it, a `Row` sets it side by side, a
-    `Panel` stacks it down its inside as a column does, or sets it side by
-    side as a row does with `orientation=Orientation.HORIZONTAL`, and a
-    `ScrollArea` stacks it as a column does and shows the part that fits. A
+    `Panel` stacks it down its inside as a column does, and a `ScrollArea`
+    stacks it as a column does and shows the part that fits. A
     panel with no size fits round what is inside it. Where widgets overlap, only the
     topmost under the pointer reacts to it, and a `Panel` covers what is
     beneath it.
@@ -320,7 +316,7 @@ struct UI(Drawable, Movable):
 
     @always_inline
     def add[
-        W: Copyable, P: Copyable
+        W: Copyable, P: Container
     ](
         mut self,
         var widget: W,
@@ -329,13 +325,13 @@ struct UI(Drawable, Movable):
         grow: OptionalNumber = None,
         width: OptionalNumber = None,
         height: OptionalNumber = None,
-        align: Optional[Align] = None,
+        align: Optional[P.Align] = None,
         page: Optional[Int] = None,
     ) -> WidgetHandle[W]:
         """Add `widget` inside `parent`: drawn after it and after what was
         added inside it before, and in the look of what it sits on. Only a
         `Panel`, `Column`, `Row`, `ScrollArea`, or `Tabs` can be a parent;
-        anything else doesn't compile.
+        anything else doesn't compile (see `Container`).
 
         A widget added with a `rect` of its own is placed by hand, and its
         `rect` is measured from `parent`: its position is how far it is from
@@ -367,9 +363,10 @@ struct UI(Drawable, Movable):
         size it starts from, goes to the widgets added with a `grow`, in
         proportion to it. A `width` of 0 with a `grow` gives exact shares:
         `grow=1` and `grow=3` take a quarter and three quarters. `align`
-        sets where it sits across the column or row, in place of the
-        column's or row's own `align`, and a widget given a `width` in a
-        column, or a `height` in a row, is centred across it unless aligned.
+        sets where it sits across `parent`, in place of `parent`'s own
+        `align`: a `RowAlign` in a `Row`, and a `ColumnAlign` in anything
+        else. A widget given a `width` in a column, or a `height` in a row,
+        keeps it, so it is centred rather than stretched.
         A negative or NaN `grow`, `width`,
         or `height` stops the program.
 
@@ -390,7 +387,6 @@ struct UI(Drawable, Movable):
         other parent, or a negative `page` stops the program.
         """
         comptime assert _kind_of[W]() >= 0, _NOT_A_NODE
-        comptime assert _holds_widgets[P](), _NOT_A_CONTAINER
         comptime in_tabs = _kind_of[P]() == Tabs._KIND
         if in_tabs and not page:
             _stop(
@@ -428,8 +424,11 @@ struct UI(Drawable, Movable):
                 call_location(),
             )
         var inside = self._index_of(parent, "UI.add", call_location())
+        var across: Optional[_CrossAlign] = None
+        if align:
+            across = align.value()._across()
         var placement = _Placement(
-            grow.or_else(0), width._value, height._value, align, page
+            grow.or_else(0), width._value, height._value, across, page
         )
         return self._new_node(widget^, inside, placement^)
 

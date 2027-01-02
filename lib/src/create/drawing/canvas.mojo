@@ -1,6 +1,6 @@
 from std.collections import Optional
-from std.math import ceil, floor, nan
-from std.os.path import isdir
+from std.math import ceil, floor, inf, nan
+from std.os import abort
 from std.reflection import SourceLocation, call_location
 from std.sys import size_of
 
@@ -9,8 +9,9 @@ from create.color.color import Color
 from create.drawing.gradient import Gradient
 from create.image.shader import Shader
 from ._shader_paint import _ShaderPaint
-from create.geometry import Align
+from create.geometry import Anchor
 from .stroke_align import StrokeAlign
+from .text_align import TextAlign
 from .stroke_cap import StrokeCap
 from .stroke_join import StrokeJoin
 from .stroke_dash import StrokeDash
@@ -71,7 +72,7 @@ from create._path import _caller_relative
 from ._command import RenderCommand
 from ._shape_command import RegionCapture, curves_command, shape_command
 from ._svg_writer import frame_svg
-from ._text import NO_WRAP
+from ._text import NO_WRAP, wrap_width
 from ._transform import pixel_scale
 
 
@@ -97,8 +98,14 @@ comptime _SaveImage = def(
 comptime _SaveSVG = def(Int, Int, Bool, Int, Bool, Int, Int) thin abi(
     "C"
 ) -> Bool
-comptime _SaveScreenshot = def(Int, Int, Bool, Int) thin abi("C") -> Bool
-comptime _Measure = def(Int, Int, Float64, Bool, Int, Int) thin abi("C") -> Bool
+comptime _SaveScreenshot = def(Int, Int, Bool, Int, Int) thin abi("C") -> Bool
+comptime _Measure = def(Int, Int, Float64, Int, Int, Int) thin abi("C") -> Bool
+# What `Canvas._measure` is asked for.
+comptime _TEXT_WIDTH = 0
+comptime _TEXT_HEIGHT = 1
+comptime _TEXT_ASCENT = 2
+comptime _TEXT_DESCENT = 3
+comptime _TEXT_LINE_HEIGHT = 4
 comptime _InternImage = def(Int, Int) thin abi("C") -> Int
 
 
@@ -235,9 +242,19 @@ struct _TransformGuard[origin: Origin[mut=True]](Movable):
         self._canvas[]._pop_transform()
 
 
-struct _OverlayGuard[origin: Origin[mut=True]](Movable):
+struct _OverlayGuard[origin: Origin[mut=True]](
+    not Deinitable else (
+        "`canvas.overlay()` only works in a `with` block:"
+        " `with canvas.overlay():`"
+    ),
+    Movable,
+):
     """Restores the camera and transform `canvas.overlay` suspended, on scope
-    exit. Only `canvas.overlay` builds one."""
+    exit. Only `canvas.overlay` builds one.
+
+    It can't be dropped without that, so `canvas.overlay()` outside a `with`
+    doesn't compile: nothing would undo it, and the camera lasts from one
+    frame to the next. `_ParallaxGuard` and `_ClipGuard` are the same."""
 
     var _canvas: Pointer[Canvas, Self.origin]
     var _saved_camera: Camera
@@ -254,13 +271,19 @@ struct _OverlayGuard[origin: Origin[mut=True]](Movable):
     def __enter__(mut self):
         pass
 
-    def __exit__(mut self):
+    def __exit__(deinit self):
         self._canvas[].camera = self._saved_camera
         self._canvas[]._user = self._saved_user
         self._canvas[]._sync_transform()
 
 
-struct _ParallaxGuard[origin: Origin[mut=True]](Movable):
+struct _ParallaxGuard[origin: Origin[mut=True]](
+    not Deinitable else (
+        "`canvas.parallax(...)` only works in a `with` block:"
+        " `with canvas.parallax(0.5):`"
+    ),
+    Movable,
+):
     """Restores the camera `canvas.parallax` scaled, on scope exit. Only
     `canvas.parallax` builds one."""
 
@@ -278,7 +301,7 @@ struct _ParallaxGuard[origin: Origin[mut=True]](Movable):
     def __enter__(mut self):
         pass
 
-    def __exit__(mut self):
+    def __exit__(deinit self):
         self._canvas[].camera = self._saved_camera
         self._canvas[]._sync_transform()
 
@@ -320,7 +343,13 @@ struct _StyleGuard[origin: Origin[mut=True]](Movable):
         self._canvas[]._style._resolve_roles(self._canvas[]._state.color_scheme)
 
 
-struct _ClipGuard[origin: Origin[mut=True]](Movable):
+struct _ClipGuard[origin: Origin[mut=True]](
+    not Deinitable else (
+        "`canvas.clip(...)` only works in a `with` block:"
+        " `with canvas.clip(shape):`"
+    ),
+    Movable,
+):
     """Closes the clip `canvas.clip` opened, on scope exit. Only `canvas.clip`
     builds one.
 
@@ -348,7 +377,7 @@ struct _ClipGuard[origin: Origin[mut=True]](Movable):
     def __enter__(mut self):
         pass
 
-    def __exit__(mut self):
+    def __exit__(deinit self):
         self._canvas[]._state._backend[].buffer.clip = self._saved
 
 
@@ -625,7 +654,7 @@ struct Canvas(Movable, _GeometryTarget):
         asks whether something is on the screen."""
         return Rectangle(Point(0.0, 0.0), self._width, self._height)
 
-    def bounds(self, text: Text) raises -> Rectangle:
+    def bounds(self, text: Text) -> Rectangle:
         """The rectangle `text` covers when drawn in the current style: as
         wide as its widest line and as tall as `text_height` measures it,
         placed where `text_alignment` anchors it on `text.position`.
@@ -643,24 +672,24 @@ struct Canvas(Movable, _GeometryTarget):
         `canvas.draw(text)` draws there.
         """
         var wrap = text._wrap()
-        var width = self._measure_width(text.value, wrap)
-        var height = self._measure_height(text.value, wrap)
-        return Rectangle(
-            text.position, width, height, anchor=self._style.text_alignment
-        )
+        var width = self._measure(text.value, wrap, _TEXT_WIDTH)
+        var height = self._measure(text.value, wrap, _TEXT_HEIGHT)
+        var align = self._style.text_alignment
+        var center = text.position + align._anchor()._to_center(width, height)
+        if align._is_baseline():
+            # The box hangs from the top of the first line, which stands on
+            # the position.
+            center.y = text.position.y + self.text_ascent() - height / 2
+        return Rectangle(center, width, height)
 
-    def bounds(mut self, text: Text, *, style: Style) raises -> Rectangle:
+    def bounds(mut self, text: Text, *, style: Style) -> Rectangle:
         """The rectangle `text` covers when drawn in `style`, applied over the
         current style as `canvas.draw(text, style=style)` applies it."""
         var saved = self._style
         self._style.apply(style, self._state.color_scheme)
-        try:
-            var covered = self.bounds(text)
-            self._style = saved
-            return covered
-        except error:
-            self._style = saved
-            raise error^
+        var covered = self.bounds(text)
+        self._style = saved
+        return covered
 
     def pixel_scale(self) -> Float64:
         """Pixels per screen unit: what font size, stroke thickness, and image
@@ -762,23 +791,43 @@ struct Canvas(Movable, _GeometryTarget):
         """
         self._apply_transform(Transform(translation=Vector(delta.x, delta.y)))
 
-    def rotate(mut self, angle: Number):
+    def rotate(mut self, angle: Number, *, about: Point = Point(0, 0)):
         """Turn everything drawn after this, until the end of the frame,
-        counter-clockwise by `angle` radians about the current origin, as
-        Processing's `rotate` does. See `translate`."""
-        self._apply_transform(Transform(rotation=angle))
+        counter-clockwise by `angle` radians about the point `about`: the
+        current origin unless given, as Processing's `rotate` does. See
+        `translate`."""
+        var around = Vector(about)
+        self._apply_transform(
+            Transform(translation=around - around.rotate(angle), rotation=angle)
+        )
 
-    def scale(mut self, s: Number):
-        """Make everything drawn after this, until the end of the frame, `s`
-        times as big about the current origin, as Processing's `scale` does.
+    def scale(mut self, factor: Number, *, about: Point = Point(0, 0)):
+        """Make everything drawn after this, until the end of the frame,
+        `factor` times as big about the point `about`, which stays where it
+        is: the current origin unless given, as Processing's `scale` does.
         See `translate`."""
-        self._apply_transform(Transform(scale_x=s, scale_y=s))
+        self.scale(factor, factor, about=about)
 
-    def scale(mut self, sx: Number, sy: Number):
+    def scale(
+        mut self,
+        horizontal: Number,
+        vertical: Number,
+        *,
+        about: Point = Point(0, 0),
+    ):
         """Stretch everything drawn after this, until the end of the frame,
-        by `sx` across and `sy` up and down about the current origin. A
+        by `horizontal` across and `vertical` up and down about the point
+        `about`, which stays where it is: the current origin unless given. A
         negative value mirrors. See `translate`."""
-        self._apply_transform(Transform(scale_x=sx, scale_y=sy))
+        var x = Float64(horizontal)
+        var y = Float64(vertical)
+        self._apply_transform(
+            Transform(
+                translation=Vector(about.x * (1 - x), about.y * (1 - y)),
+                scale_x=x,
+                scale_y=y,
+            )
+        )
 
     def transform(mut self) -> _TransformGuard[origin_of(self)]:
         """Keep the current transform for a `with` block, and restore it when
@@ -798,8 +847,10 @@ struct Canvas(Movable, _GeometryTarget):
         self._push_transform(Transform())
         return _TransformGuard[origin_of(self)](_canvas=self)
 
-    def transform(mut self, t: Transform) -> _TransformGuard[origin_of(self)]:
-        """Apply `t` to everything drawn inside a `with` block, on top of the
+    def transform(
+        mut self, transform: Transform
+    ) -> _TransformGuard[origin_of(self)]:
+        """Apply `transform` to everything drawn inside a `with` block, on top of the
         current transform, and restore the current transform when the block
         ends.
 
@@ -811,7 +862,7 @@ struct Canvas(Movable, _GeometryTarget):
         The block restores the transform on exit, including on an early
         return or a raise.
         """
-        self._push_transform(t)
+        self._push_transform(transform)
         return _TransformGuard[origin_of(self)](_canvas=self)
 
     def style(
@@ -832,7 +883,8 @@ struct Canvas(Movable, _GeometryTarget):
         font_size: OptionalNumber = None,
         font_weight: Optional[FontWeight] = None,
         italic: Optional[Bool] = None,
-        text_alignment: Optional[Align] = None,
+        line_spacing: OptionalNumber = None,
+        text_alignment: Optional[TextAlign] = None,
         tint: OptionalColor = None,
         opacity: OptionalNumber = None,
         blend_mode: Optional[BlendMode] = None,
@@ -852,7 +904,7 @@ struct Canvas(Movable, _GeometryTarget):
         does, and a keyword for one detail of a part, such as `shadow_blur=`,
         what that keyword of the part's call does, `shadow(blur=...)`. The rest
         of the style is kept. `fill=` takes a colour, a role, a `Gradient`, a
-        `Pattern`, or an `Image`, as `fill(...)` does. With no keywords it only scopes: for helpers that
+        `Pattern`, an `Image`, or a `Shader`, as `fill(...)` does. With no keywords it only scopes: for helpers that
         set style before rendering, where without it a callee's
         `disable_stroke()` silently applies to whatever the caller renders
         next.
@@ -899,6 +951,8 @@ struct Canvas(Movable, _GeometryTarget):
             self.font_weight(font_weight.value())
         if italic:
             self.italic(italic.value())
+        if line_spacing:
+            self.line_spacing(line_spacing.value())
         if text_alignment:
             self.text_alignment(text_alignment.value())
         if tint:
@@ -917,11 +971,11 @@ struct Canvas(Movable, _GeometryTarget):
         ):
             self.shadow(
                 shadow,
-                shadow_offset,
-                shadow_blur,
-                shadow_spread,
-                shadow_inset,
-                shadow_follows_transform,
+                offset=shadow_offset,
+                blur=shadow_blur,
+                spread=shadow_spread,
+                inset=shadow_inset,
+                follows_transform=shadow_follows_transform,
             )
         # After the shadow parts, which switch it on: an explicit
         # `shadow_enabled=False` beside them wins.
@@ -1017,7 +1071,9 @@ struct Canvas(Movable, _GeometryTarget):
 
     def clip[
         S: Region
-    ](mut self, shape: S, invert: Bool = False) -> _ClipGuard[origin_of(self)]:
+    ](mut self, shape: S, *, invert: Bool = False) -> _ClipGuard[
+        origin_of(self)
+    ]:
         """Render only inside `shape` for a `with` block, or, with
         `invert`, only outside it. `shape` is any `Region`: a `Rectangle`,
         `Circle`, `Triangle`, `Sector`, `Polygon`, or `Shape`, rounded by its
@@ -1036,7 +1092,8 @@ struct Canvas(Movable, _GeometryTarget):
         included; the letterbox is not. The clip's edge is the edge
         `canvas.draw(shape)` would have.
 
-        Closes on exit, including on an early return or a raise.
+        Closes on exit, including on an early return or a raise. It works
+        only as a `with` block: a bare `canvas.clip(shape)` doesn't compile.
         """
         self._check_camera()
         var capture = RegionCapture(
@@ -1097,8 +1154,9 @@ struct Canvas(Movable, _GeometryTarget):
         rotation is kept.
 
         Restores the camera on exit, including on an early return or a raise,
-        so a change to `canvas.camera` inside the block doesn't last. A
-        negative factor stops the program.
+        so a change to `canvas.camera` inside the block doesn't last. It
+        works only as a `with` block: a bare `canvas.parallax(0.5)` doesn't
+        compile. A negative factor stops the program.
 
         ```mojo
         # In `update`:
@@ -1127,14 +1185,16 @@ struct Canvas(Movable, _GeometryTarget):
         camera looks: for a HUD or other UI that must stay put.
 
         Pops back to whatever camera and transform were active on exit,
-        including on an early return or a raise.
+        including on an early return or a raise. It works only as a `with`
+        block: a bare `canvas.overlay()` doesn't compile.
         """
         return _OverlayGuard[origin_of(self)](_canvas=self)
 
     def fill(mut self, color: Color):
         """Paint the inside of shapes with `color`, switching the fill on. It
-        replaces any gradient. The fill is *off* by default, so shapes have
-        none until this, a gradient or `enable_fill()` switches it on.
+        replaces any gradient, pattern, or shader. The fill is *off* by
+        default, so shapes have none until a `fill` call or `enable_fill()`
+        switches it on.
 
         Holds until changed or until the frame ends. Called in `__init__`,
         it holds in every frame: each frame starts from the style `__init__`
@@ -1221,8 +1281,8 @@ struct Canvas(Movable, _GeometryTarget):
     def stroke(mut self, color: Color, thickness: OptionalNumber = None):
         """Stroke shapes with `color`, switching the stroke on. A `thickness`
         left unset keeps the current one. The stroke is *on* by default, in
-        black, 1 unit thick, so a shape drawn without `disable_stroke()` has
-        one.
+        the colour scheme's `ColorRole.ON_SURFACE`, 1 unit thick, so a shape
+        drawn without `disable_stroke()` has one.
 
         Thickness is in world units, scaled by autoscale like every other
         coordinate. A thickness of 0 or less draws no stroke. A positive
@@ -1252,14 +1312,15 @@ struct Canvas(Movable, _GeometryTarget):
         self._style.stroke_enabled = True
 
     def enable_fill(mut self):
-        """Switch the fill back on, with the colour or gradient it had: white
-        if none was set. `fill(...)` switches it on too."""
+        """Switch the fill back on, with the colour, gradient, pattern, or
+        shader it had: the colour scheme's `ColorRole.PRIMARY` if none was
+        set. `fill(...)` switches it on too."""
         self._style.fill_enabled = True
 
     def disable_fill(mut self):
         """Switch the fill off, so shapes are drawn without one. Its colour
-        and any gradient are kept, so `enable_fill()` brings the same fill
-        back."""
+        and any gradient, pattern, or shader are kept, so `enable_fill()`
+        brings the same fill back."""
         self._style.fill_enabled = False
 
     def fill_enabled(mut self, enabled: Bool):
@@ -1474,10 +1535,12 @@ struct Canvas(Movable, _GeometryTarget):
     def save_image(
         mut self,
         path: Optional[String] = None,
-        pixel_scale: Number = 1.0,
+        *,
+        pixel_scale: OptionalNumber = None,
         transparent: Bool = False,
     ) raises:
-        """Save this frame as a PNG at the design size, times `pixel_scale`.
+        """Save this frame as a PNG at the design size, times `pixel_scale`,
+        which is 1 unless given.
 
         Window-independent by construction: the size of the file is the space
         the program renders in, never the size of the window, and the letterbox
@@ -1499,21 +1562,27 @@ struct Canvas(Movable, _GeometryTarget):
         whole frame, or earlier to leave out what is drawn after, such as a
         HUD. With the autoclear off, it starts from the last frame's pixels,
         as the frame did: those are the window's, sampled to the image's
-        size, so that part depends on the window and the backend. A failure to write, such as a folder that doesn't
-        exist or a full disk, raises here, so a `try` around the call can
-        report it and carry on. Every call writes a file, so one frame can be
+        size, so that part depends on the window and the backend. Every call writes a file, so one frame can be
         saved several times, at different sizes or to different paths.
 
         An offscreen canvas writes what it has drawn so far too. Its
-        pixels are already rasterised, so a
-        `pixel_scale` other than its own resamples them, and `transparent` keeps
+        pixels are already rasterised, so it writes them as they are, at its
+        own `pixel_scale()`, unless given another `pixel_scale`, which
+        resamples them, and `transparent` keeps
         their alpha rather than dropping a `background` it has painted.
+
+        The save happens whole or not at all, as `Image.save`'s does, so a
+        crash or a full disk during it leaves an older file as it was. Any
+        missing folders in the path are created. A failure to write, such as
+        a full disk, raises here, so a `try` around the call can report it
+        and carry on.
 
         Given a path, the file is saved there, replacing one already there.
         With no path, it is saved as `image-0001.png`, `image-0002.png`, and
         so on, numbered on from the highest already in the folder, so it
         never replaces an earlier one. To number a path of your own, or to
-        know the name the file gets, pass `numbered_path("poster.png")`.
+        know the name the file gets, pass `numbered_path("poster.png")`. A
+        path that doesn't end in `.png`, in any case, stops the program.
 
         A relative `path` is resolved against the directory of the calling
         source file, not the working directory, as `Image.load`'s is.
@@ -1522,7 +1591,7 @@ struct Canvas(Movable, _GeometryTarget):
             _caller_relative(path.or_else("image.png")),
             not path,
             None,
-            Float64(pixel_scale),
+            self._capture_scale(pixel_scale),
             transparent,
             call_location(),
         )
@@ -1532,7 +1601,8 @@ struct Canvas(Movable, _GeometryTarget):
         mut self,
         region: Rectangle,
         path: Optional[String] = None,
-        pixel_scale: Number = 1.0,
+        *,
+        pixel_scale: OptionalNumber = None,
         transparent: Bool = False,
     ) raises:
         """Save what this frame has drawn inside `region` as a PNG of
@@ -1552,7 +1622,7 @@ struct Canvas(Movable, _GeometryTarget):
             (canvas.left(), canvas.top()),
             canvas.width() / 2,
             canvas.height() / 2,
-            anchor=Align.TOP_LEFT,
+            anchor=Anchor.TOP_LEFT,
         )
         canvas.save_image(quarter, "quarter.png")
         ```
@@ -1561,10 +1631,16 @@ struct Canvas(Movable, _GeometryTarget):
             _caller_relative(path.or_else("image.png")),
             not path,
             region,
-            Float64(pixel_scale),
+            self._capture_scale(pixel_scale),
             transparent,
             call_location(),
         )
+
+    def _capture_scale(self, pixel_scale: OptionalNumber) -> Float64:
+        """The scale a capture given `pixel_scale` is made at: when none was
+        given, an offscreen canvas's own, which takes its pixels as they
+        are, and 1 for the frame's, which doesn't depend on the window."""
+        return pixel_scale.or_else(self._scale if self._offscreen() else 1.0)
 
     def _save_image(
         mut self,
@@ -1576,9 +1652,9 @@ struct Canvas(Movable, _GeometryTarget):
         at: SourceLocation,
     ) raises:
         """`save_image`, to a path already resolved, of `region`, or of the
-        whole screen when it is `None`. The library checks `region` and
-        `pixel_scale`, stopping the program over a mistake in them, naming
-        `at`, and then numbers the path when `numbered`."""
+        whole screen when it is `None`. The library checks `path`,
+        `region`, and `pixel_scale`, stopping the program over a mistake in
+        them, naming `at`, and then numbers the path when `numbered`."""
         # The location crosses in a slot, as in `UI.update`.
         var location = Slot(at)
         var error = Slot(String())
@@ -1626,6 +1702,7 @@ struct Canvas(Movable, _GeometryTarget):
     def save_svg(
         mut self,
         path: Optional[String] = None,
+        *,
         transparent: Bool = False,
     ) raises:
         """Save this frame as an SVG at the design size.
@@ -1656,10 +1733,13 @@ struct Canvas(Movable, _GeometryTarget):
 
         Given a path, the file is saved there, replacing one already there.
         With no path, it is saved as `image-0001.svg`, `image-0002.svg`, and
-        so on, numbered as `save_image`'s files are. A relative `path` is resolved against the directory of the calling source file.
+        so on, numbered as `save_image`'s files are. A path that doesn't end
+        in `.svg`, in any case, stops the program. A relative `path` is
+        resolved against the directory of the calling source file.
 
-        A failure to write, such as a folder that doesn't exist, raises. An
-        offscreen canvas has already turned its shapes into pixels, so calling
+        Any missing folders in the path are created, and the file is written
+        whole or not at all, as `save_image`'s is. A failure to write, such
+        as a full disk, raises. An offscreen canvas has already turned its shapes into pixels, so calling
         this on one stops the program.
 
         ```mojo
@@ -1681,6 +1761,7 @@ struct Canvas(Movable, _GeometryTarget):
         mut self,
         region: Rectangle,
         path: Optional[String] = None,
+        *,
         transparent: Bool = False,
     ) raises:
         """Save what this frame has drawn inside `region` as an SVG of its
@@ -1732,9 +1813,11 @@ struct Canvas(Movable, _GeometryTarget):
         _ = location^  # passed by address only: kept alive past the call
         check(ok, error^)
 
-    def _check_save_svg(self, region: Optional[Rectangle], at: SourceLocation):
+    def _check_save_svg(
+        self, path: String, region: Optional[Rectangle], at: SourceLocation
+    ):
         """Stop the program unless `save_svg` can write `region` of this
-        canvas, naming `at`: in the library."""
+        canvas to `path`, naming `at`: in the library."""
         comptime subject = "Canvas.save_svg"
         if self._offscreen():
             _stop(
@@ -1745,6 +1828,7 @@ struct Canvas(Movable, _GeometryTarget):
                 ),
                 at,
             )
+        _check_extension(subject, path, ".svg", at)
         if not region:
             return
         ref area = region.value()
@@ -1764,12 +1848,6 @@ struct Canvas(Movable, _GeometryTarget):
     ) raises:
         """`_save_svg`, in the library, which adds the subject to what this
         raises."""
-        # `XML` creates missing folders, where every other capture raises: a
-        # mistyped folder is likelier than a new one.
-        if not isdir(String(path[byte = : path.rfind("/").or_else(-1) + 1])):
-            raise Error(
-                "cannot open the file (no such file or directory): ", path
-            )
         var document = frame_svg(
             self._state._backend[], region.or_else(self.bounds()), transparent
         )
@@ -1794,7 +1872,7 @@ struct Canvas(Movable, _GeometryTarget):
         frame waits for the graphics card to hand them over.
 
         On an offscreen canvas a read replays what was drawn since the last
-        one onto the canvas's own pixels, at its own `scale`.
+        one onto the canvas's own pixels, at its own `pixel_scale()`.
         """
         var color = Slot(Color.TRANSPARENT)
         var error = Slot(String())
@@ -1828,9 +1906,12 @@ struct Canvas(Movable, _GeometryTarget):
         return backend.frame_read.value().pixel(x, y)
 
     @always_inline
-    def snapshot(mut self, pixel_scale: Number = 1.0) raises -> Image:
+    def snapshot(
+        mut self, *, pixel_scale: OptionalNumber = None
+    ) raises -> Image:
         """What this frame has drawn so far, as an `Image` of the whole
-        screen: `width * pixel_scale` by `height * pixel_scale` pixels.
+        screen: `width * pixel_scale` by `height * pixel_scale` pixels, at a
+        `pixel_scale` of 1 unless given.
 
         Drawn back with `canvas.image(shot, (0, 0), canvas.width(),
         canvas.height())` it lines up with the frame exactly: a feedback
@@ -1839,27 +1920,38 @@ struct Canvas(Movable, _GeometryTarget):
         A scale that is not more than 0 or a size that rounds to zero pixels
         on either side stops the program. Everything `color_at` says about what
         is read applies.
+
+        On an offscreen canvas `pixel_scale` is the canvas's own unless
+        given, which reads its pixels as they are; any other value resamples
+        them, nearest pixel. An image is drawn a unit to each of its pixels,
+        so draw a snapshot of a canvas with a `pixel_scale` of 2 at the
+        canvas's size to have it as it was drawn:
+        `canvas.image(shot, (0, 0), layer.width(), layer.height())`.
         """
         return self._snapshot(
-            self.bounds(), Float64(pixel_scale), call_location()
+            self.bounds(), self._capture_scale(pixel_scale), call_location()
         )
 
     @always_inline
     def snapshot(
-        mut self, region: Rectangle, pixel_scale: Number = 1.0
+        mut self, region: Rectangle, *, pixel_scale: OptionalNumber = None
     ) raises -> Image:
         """What this frame has drawn so far inside `region`, as an `Image`
-        of `region.w * pixel_scale` by `region.h * pixel_scale` pixels.
+        of `region.width * pixel_scale` by `region.height * pixel_scale`
+        pixels.
 
         `region` is in screen space, like `color_at`'s position, so it is always
         upright. A turned region, a scale that is not more than 0, or a size
         that rounds to fewer than one pixel on either side stops the program. Outside
         the screen the image is transparent.
 
-        On an offscreen canvas `pixel_scale=canvas.pixel_scale()` reads its pixels as they
-        are; any other value resamples them, nearest pixel.
+        `pixel_scale` is 1 unless given, or on an offscreen canvas the
+        canvas's own, which reads its pixels as they are; any other value
+        resamples them, nearest pixel.
         """
-        return self._snapshot(region, Float64(pixel_scale), call_location())
+        return self._snapshot(
+            region, self._capture_scale(pixel_scale), call_location()
+        )
 
     def _snapshot(
         mut self, region: Rectangle, pixel_scale: Float64, at: SourceLocation
@@ -1965,29 +2057,44 @@ struct Canvas(Movable, _GeometryTarget):
 
         As `save_image` does, it writes when it is called, holding what the
         frame has drawn so far, and starting from the last frame's pixels
-        with the autoclear off. A failure to write raises here.
+        with the autoclear off. It creates any missing folders in the path
+        and writes the file whole or not at all, as `save_image` does, and a
+        failure to write raises here.
 
         An offscreen canvas writes at once: its own pixels, at its own
         density, alpha kept: it has no window to have been seen in.
 
         With no path, it is saved as `screenshot-0001.png`,
         `screenshot-0002.png`, and so on, numbered as `save_image`'s files
-        are.
+        are. A path that doesn't end in `.png`, in any case, stops the
+        program.
 
         A relative `path` is resolved against the directory of the calling
         source file, as `save_image`'s is.
         """
         self._save_screenshot(
-            _caller_relative(path.or_else("screenshot.png")), not path
+            _caller_relative(path.or_else("screenshot.png")),
+            not path,
+            call_location(),
         )
 
-    def _save_screenshot(mut self, path: String, numbered: Bool) raises:
+    def _save_screenshot(
+        mut self, path: String, numbered: Bool, at: SourceLocation
+    ) raises:
         """`save_screenshot`, to a path already resolved, which the library
-        numbers when `numbered`."""
+        checks, stopping the program over one that isn't a PNG's, naming
+        `at`, and then numbers when `numbered`."""
+        # The location crosses in a slot, as in `UI.update`.
+        var location = Slot(at)
         var error = Slot(String())
         var ok = entry[_SaveScreenshot, "create_canvas_save_screenshot"]()(
-            address(self), address(path), numbered, error.address()
+            address(self),
+            address(path),
+            numbered,
+            location.address(),
+            error.address(),
         )
+        _ = location^  # passed by address only: kept alive past the call
         check(ok, error^)
 
     def _save_screenshot_here(mut self, path: String) raises:
@@ -2168,8 +2275,7 @@ struct Canvas(Movable, _GeometryTarget):
                 "needs the frame canvas: an offscreen canvas has no frames",
                 at,
             )
-        if not path.lower().endswith(".gif"):
-            _stop(subject, String("path must end in .gif: ", path), at)
+        _check_extension(subject, path, ".gif", at)
         if seconds and frames:
             _stop(
                 subject,
@@ -2311,7 +2417,7 @@ struct Canvas(Movable, _GeometryTarget):
         width: Number,
         height: Number,
         *,
-        anchor: Align = Align.CENTER,
+        anchor: Anchor = Anchor.CENTER,
         corner_radius: OptionalNumber = None,
         rotation: OptionalNumber = 0.0,
     ):
@@ -2440,6 +2546,7 @@ struct Canvas(Movable, _GeometryTarget):
     def polygon(
         mut self,
         var vertices: List[Point],
+        *,
         corner_radius: OptionalNumber = None,
     ):
         """Draw the polygon through `vertices`, a list built at run time:
@@ -2497,6 +2604,7 @@ struct Canvas(Movable, _GeometryTarget):
     def spline(
         mut self,
         var points: List[Point],
+        *,
         alpha: Number = 0.5,
         closed: Bool = False,
     ):
@@ -2616,38 +2724,48 @@ struct Canvas(Movable, _GeometryTarget):
         *,
         width: OptionalNumber = None,
         height: OptionalNumber = None,
+        style: Optional[Style] = None,
     ):
         """Draw `drawing` centred on `position`, sized to `width` or
         `height`, the other kept in proportion; given both, it is
         stretched to them, and given neither, it is its own size. It is
         scaled as a whole, so it stays sharp, and its strokes thicken with
-        it. A size of 0 or less, or a drawing of no size, draws nothing.
+        it. A size of 0 or less draws nothing, and nor does one for a side
+        the drawing has no length along, such as the height of a level line.
+
+        Given a `style`, it is drawn in it, applied over the current style
+        for this call alone. Each shape has the fill and stroke the file
+        gives it, so what shows is the rest, such as `opacity`, `tint`, and
+        the shadow.
 
         ```mojo
         # In `update`, with a `logo: Drawing` field:
         canvas.draw(self.logo, (0, 0), width=300)
+        canvas.draw(self.logo, (0, -200), width=80, style=Style(opacity=0.5))
         ```
         """
-        var w = drawing.width()
-        var h = drawing.height()
         var sx = 1.0
         var sy = 1.0
-        if width and height:
-            sx = width.value() / w
-            sy = height.value() / h
-        elif width:
-            sx = width.value() / w
+        if width:
+            sx = width.value() / drawing.width()
             sy = sx
-        elif height:
-            sy = height.value() / h
-            sx = sy
-        if not (sx > 0.0 and sy > 0.0) or w <= 0.0 or h <= 0.0:
+        if height:
+            sy = height.value() / drawing.height()
+            if not width:
+                sx = sy
+        if not (0.0 < sx < inf[DType.float64]()) or not (
+            0.0 < sy < inf[DType.float64]()
+        ):
             return
+        var saved = self._style
+        if style:
+            self._style.apply(style.value(), self._state.color_scheme)
         with self.transform():
             self.translate(Vector(position))
             self.scale(sx, sy)
             self.translate(-Vector(drawing.center()))
             drawing.draw(self)
+        self._style = saved
         # The drawing may have changed the colour scheme.
         self._style._resolve_roles(self._state.color_scheme)
 
@@ -2775,72 +2893,121 @@ struct Canvas(Movable, _GeometryTarget):
             curves_command(curves, self._transform, self._style, open=open)
         )
 
-    def image(mut self, image: Image, position: Point):
-        """Draw `image` centred on `position` at its own size: one unit for
-        each of its pixels. It follows the transform, and is tinted and
-        faded by the style's `tint` and `opacity`."""
-        self.image(
-            image, position, Float64(image.width()), Float64(image.height())
-        )
-
     def image(
         mut self,
         image: Image,
         position: Point,
-        width: Number,
-        height: Number,
+        width: OptionalNumber = None,
+        height: OptionalNumber = None,
+        *,
+        anchor: Anchor = Anchor.CENTER,
+        flip_horizontal: Bool = False,
+        flip_vertical: Bool = False,
     ):
-        """Draw `image` centred on `position`, stretched to `width` by
-        `height`. It follows the transform, and is tinted and faded by the
-        style's `tint` and `opacity`. A width or height of 0 or less draws
-        nothing."""
-        if Float64(width) <= 0.0 or Float64(height) <= 0.0:
+        """Draw `image` centred on `position` at its own size, one unit for
+        each of its pixels. It follows the transform, and is tinted and
+        faded by the style's `tint` and `opacity`.
+
+        Given a `width` or a `height`, it is that size and the other side is
+        kept in proportion; given both, it is stretched to them. A width or
+        height of 0 or less draws nothing.
+
+        `anchor` names the point of the image that lands on `position`, as a
+        `Rectangle`'s does: `Anchor.BOTTOM` stands it on `position`.
+        `flip_horizontal` swaps its left and right, so a character drawn
+        facing right faces left, and `flip_vertical` its top and bottom. A
+        flipped image covers the same place, and its shadow still falls the
+        same way.
+
+        ```mojo
+        # In `update`, with a `player: Image` field:
+        canvas.image(self.player, (0, 0), height=64)
+        canvas.image(self.player, (100, 0), height=64, flip_horizontal=True)
+        ```
+        """
+        var image_w = Float64(image.width())
+        var image_h = Float64(image.height())
+        if not (image_w > 0.0 and image_h > 0.0):
             return
+        var w = image_w
+        var h = image_h
+        if width and height:
+            w = width.value()
+            h = height.value()
+        elif width:
+            w = width.value()
+            h = image_h * (w / image_w)
+        elif height:
+            h = height.value()
+            w = image_w * (h / image_h)
+        if not (w > 0.0 and h > 0.0):
+            return
+        var center = position + anchor._to_center(w, h)
         # The image is interned *now*, not at replay: the command then carries
         # an id rather than a borrow of the program's pixels, which is what
         # keeps caller-owned memory out of a buffer that outlives the call.
         var id = self._intern(image)
         self._check_camera()
+        var placed = self._transform
+        var style = self._style
+        if flip_horizontal or flip_vertical:
+            # Mirrored about its centre, within the current transform.
+            var x = -1.0 if flip_horizontal else 1.0
+            var y = -1.0 if flip_vertical else 1.0
+            placed = placed @ Transform(
+                translation=Vector(center.x * (1 - x), center.y * (1 - y)),
+                scale_x=x,
+                scale_y=y,
+            )
+            if style.shadow_follows_transform:
+                # The offset turns with the program's transform, not with
+                # the flip, which only says how the picture is laid on it.
+                style.shadow_offset = Vector(
+                    style.shadow_offset.x * x, style.shadow_offset.y * y
+                )
         self._state._backend[].buffer.record(
             image_command(
-                self._transform,
-                self._style,
-                position.x,
-                position.y,
-                Float64(width),
-                Float64(height),
+                placed,
+                style,
+                center.x,
+                center.y,
+                w,
+                h,
                 id,
                 image.width(),
                 image.height(),
             )
         )
 
-    def image(mut self, animator: Animator, position: Point):
-        """Draw the animator's current frame centred on `position`, at its
-        own size."""
-        self.image(animator.animation().frame(animator.frame_index()), position)
-
     def image(
         mut self,
         animator: Animator,
         position: Point,
-        width: Number,
-        height: Number,
+        width: OptionalNumber = None,
+        height: OptionalNumber = None,
+        *,
+        anchor: Anchor = Anchor.CENTER,
+        flip_horizontal: Bool = False,
+        flip_vertical: Bool = False,
     ):
-        """Draw the animator's current frame centred on `position`,
-        stretched to `width` by `height`. A width or height of 0 or less
-        draws nothing."""
+        """Draw the animator's current frame, sized, placed, and flipped as
+        an image is: a walk drawn facing right walks left with
+        `flip_horizontal=True`."""
         self.image(
             animator.animation().frame(animator.frame_index()),
             position,
             width,
             height,
+            anchor=anchor,
+            flip_horizontal=flip_horizontal,
+            flip_vertical=flip_vertical,
         )
 
     def text_color(mut self, color: Color):
         """Paint glyphs in `color`. Separate from `fill`, so a shape colour and
         a label colour do not have to be set in turn; a fully transparent one
-        skips the text entirely."""
+        skips the text entirely. The colour scheme's `ColorRole.ON_SURFACE`
+        unless set."""
         self._style.set_text_color(color, self._state.color_scheme)
 
     def text_color(mut self, role: ColorRole):
@@ -2875,6 +3042,13 @@ struct Canvas(Movable, _GeometryTarget):
         condition such as `canvas.italic(is_quote)`. For a fixed choice,
         `enable_italic()` and `disable_italic()` read better."""
         self._style.italic = enabled
+
+    def line_spacing(mut self, spacing: Number):
+        """Set how far apart the lines of the next text are, as a multiple of
+        the font's own line height: 1, the default, is the font's spacing,
+        and 1.5 puts half a line of extra space between each pair. 0 draws
+        every line over the first, as does a number below it."""
+        self._style.line_spacing = Float64(spacing)
 
     def tint(mut self, color: Color):
         """Multiply whatever is rendered next by `color`, channel by channel.
@@ -2920,6 +3094,7 @@ struct Canvas(Movable, _GeometryTarget):
     def shadow(
         mut self,
         color: OptionalColor = None,
+        *,
         offset: Optional[Vector] = None,
         blur: OptionalNumber = None,
         spread: OptionalNumber = None,
@@ -2993,14 +3168,18 @@ struct Canvas(Movable, _GeometryTarget):
         fixed choice, `enable_shadow()` and `disable_shadow()` read better."""
         self._style.shadow_enabled = enabled
 
-    def text_alignment(mut self, align: Align):
-        """Anchor the next text at one of the nine points of its box.
+    def text_alignment(mut self, align: TextAlign):
+        """Anchor the next text at one of the nine points of its box, or at
+        its baseline.
 
-        One argument covers both axes: `Align.CENTER` (the default) centres
+        One argument covers both axes: `TextAlign.CENTER` (the default) centres
         the text on the position, like every other shape, and
-        `Align.TOP_LEFT` hangs it below and to the right of it. The one-word constants name an edge's
-        midpoint: `Align.TOP` is top-centre. These are edges of the text box,
-        not typographic baselines.
+        `TextAlign.TOP_LEFT` hangs it below and to the right of it. The one-word constants name an edge's
+        midpoint: `TextAlign.TOP` is top-centre. These are edges of the text box,
+        which leaves room for an accent above and a tail below. `TextAlign.BASELINE`,
+        `BASELINE_LEFT`, and `BASELINE_RIGHT` put the line the first line's
+        letters stand on at the position instead, so pieces of text in
+        different sizes or fonts line up as one.
         """
         self._style.text_alignment = align
 
@@ -3114,135 +3293,133 @@ struct Canvas(Movable, _GeometryTarget):
         """
         self._style.font = font
 
-    def text_width(self, text: String) raises -> Float64:
+    def text_width[
+        T: Writable
+    ](self, text: T, *, width: OptionalNumber = None) -> Float64:
         """How wide `text(text, ...)` would render under the current font, size,
         and weight, in the units the next render call is positioned in: the
-        width of its widest line.
+        width of its widest line. Given a `width`, the text is wrapped at it
+        first, as `text(text, ..., width=width)` wraps it, so the result is
+        at most `width` unless a single glyph is wider.
 
         Exact for any prefix of a line too, since glyphs sit advance to
         advance with no kerning, so a caret after a line's first few
         characters goes at the line's left edge plus the width of those
-        characters. With the default `Align.CENTER`, that left edge is
+        characters. With the default `TextAlign.CENTER`, that left edge is
         `position.x - text_width(line) / 2`.
-
-        Raises only if the default font has to be loaded and cannot be.
         """
-        return self._measure_width(text, NO_WRAP)
+        return self._measure(String(text), wrap_width(width), _TEXT_WIDTH)
 
-    def text_width(self, text: String, *, width: Number) raises -> Float64:
-        """How wide `text(text, ..., width)` would render: the width of its
-        widest line once wrapped at `width`, at most `width` unless a single
-        glyph is wider.
-
-        Raises only if the default font has to be loaded and cannot be.
-        """
-        return self._measure_width(text, max(Float64(width), 0.0))
-
-    def text_height(self, text: String) raises -> Float64:
+    def text_height[
+        T: Writable
+    ](self, text: T, *, width: OptionalNumber = None) -> Float64:
         """How tall `text(text, ...)` would render under the current font and
         size, in the units the next render call is positioned in: from the
         font's ascent above the first line to its descent below the last, the
-        box `text_alignment` anchors. Each line break adds the font's line
-        height.
-
-        Raises only if the default font has to be loaded and cannot be.
+        box `text_alignment` anchors. Each line break adds
+        `text_line_height()`. Given a `width`, the text is wrapped at it first, and every
+        line it wraps onto is counted.
         """
-        return self._measure_height(text, NO_WRAP)
+        return self._measure(String(text), wrap_width(width), _TEXT_HEIGHT)
 
-    def text_height(self, text: String, *, width: Number) raises -> Float64:
-        """How tall `text(text, ..., width)` would render: its height once
-        wrapped at `width`, every line it wraps onto counted.
+    def text_ascent(self) -> Float64:
+        """How far the current font, at the current size, reaches above the
+        baseline, in the units the next render call is positioned in: from
+        the line the letters stand on to the top of the text's box. It is the
+        font's own measure, room for an accented capital included, so it is
+        the same whatever the text says."""
+        return self._measure(String(), NO_WRAP, _TEXT_ASCENT)
 
-        Raises only if the default font has to be loaded and cannot be.
-        """
-        return self._measure_height(text, max(Float64(width), 0.0))
+    def text_descent(self) -> Float64:
+        """How far the current font, at the current size, reaches below the
+        baseline, as `text_ascent` measures above it: the room for the tail
+        of a "g" or a "y". It is 0 or more. One line's `text_height` is the
+        ascent and the descent together."""
+        return self._measure(String(), NO_WRAP, _TEXT_DESCENT)
 
-    def _text_scale(self) -> Float64:
-        """The pixels per unit text is laid out at under the current
-        transform, as the replays lay it out, so a measured string wraps
-        where a drawn one does."""
-        return pixel_scale(self._current_transform(), self._scale)
+    def text_line_height(self) -> Float64:
+        """How far apart the baselines of two lines of text are in the
+        current style, in the units the next render call is positioned in:
+        the font's own line height times `line_spacing`. Use it to place a
+        line of your own under text drawn with another call."""
+        return self._measure(String(), NO_WRAP, _TEXT_LINE_HEIGHT)
 
-    def _measure_width(self, text: String, wrap: Float64) raises -> Float64:
-        return self._measure(text, wrap, height=False)
+    def _measure(self, text: String, wrap: Float64, part: Int) -> Float64:
+        """One measurement of `text` wrapped at `wrap`, the one `part` names
+        (`_TEXT_WIDTH` and the constants after it), through the library,
+        whose text renderer lays it out.
 
-    def _measure_height(self, text: String, wrap: Float64) raises -> Float64:
-        return self._measure(text, wrap, height=True)
-
-    def _measure(
-        self, text: String, wrap: Float64, height: Bool
-    ) raises -> Float64:
-        """`text`'s width, or its height, wrapped at `wrap`, through the
-        library, whose text renderer lays it out."""
+        It fails only where the font engine or the packaged fonts can't be
+        opened, which no program can put right, so it ends the program
+        rather than have every `draw` that measures text raise."""
         var result = Slot(0.0)
         var error = Slot(String())
-        var ok = entry[_Measure, "create_canvas_measure"]()(
-            address(self),
-            address(text),
-            wrap,
-            height,
-            result.address(),
-            error.address(),
-        )
-        check(ok, error^)
+        try:
+            var ok = entry[_Measure, "create_canvas_measure"]()(
+                address(self),
+                address(text),
+                wrap,
+                part,
+                result.address(),
+                error.address(),
+            )
+            check(ok, error^)
+        except e:
+            abort(String("create: cannot measure text (", e, ")"))
         return result^.take()
 
-    def _measure_width_here(
-        self, text: String, wrap: Float64
+    def _measure_here(
+        self, text: String, wrap: Float64, part: Int
     ) raises -> Float64:
-        var scale = self._text_scale()
-        var pixels = (
-            self._state._backend[]
-            .resources.text[]
-            .width(
-                text,
-                self._style._text_style(),
-                scale,
-                wrap * scale if wrap != NO_WRAP else NO_WRAP,
-            )
-        )
+        """`_measure`, in the library."""
+        var scale = pixel_scale(self._current_transform(), self._scale)
+        var wrap_pixels = wrap * scale if wrap != NO_WRAP else NO_WRAP
+        var style = self._style._text_style()
+        ref renderer = self._state._backend[].resources.text[]
+        var pixels: Int
+        if part == _TEXT_WIDTH:
+            pixels = renderer.width(text, style, scale, wrap_pixels)
+        elif part == _TEXT_HEIGHT:
+            pixels = renderer.height(text, style, scale, wrap_pixels)
+        else:
+            var (ascent, descent, line_height) = renderer.metrics(style, scale)
+            if part == _TEXT_ASCENT:
+                pixels = ascent
+            elif part == _TEXT_DESCENT:
+                pixels = -descent
+            else:
+                pixels = line_height
         return Float64(pixels) / scale
 
-    def _measure_height_here(
-        self, text: String, wrap: Float64
-    ) raises -> Float64:
-        var scale = self._text_scale()
-        var pixels = (
-            self._state._backend[]
-            .resources.text[]
-            .height(
-                text,
-                self._style._text_style(),
-                scale,
-                wrap * scale if wrap != NO_WRAP else NO_WRAP,
-            )
-        )
-        return Float64(pixels) / scale
-
-    def text(mut self, text: String, position: Point):
+    def text[
+        T: Writable
+    ](mut self, text: T, position: Point, *, width: OptionalNumber = None):
         """Draw `text` at `position` in the current text style, anchored by
-        `text_alignment`.
+        `text_alignment`. `text` is a string, or anything else that can be
+        printed, such as a number, which is drawn as `print` writes it.
 
-        A newline starts a new line, the font's line height below; each line
+        A newline starts a new line, `text_line_height()` below; each line
         is aligned on its own, and the alignment's top and bottom are those
         of the whole block (see `text_height`).
+
+        Given a `width`, the text is wrapped onto as many lines as keep each
+        at most `width` units wide. A line breaks at its last space that
+        fits, the spaces dropped; a word wider than `width` alone breaks
+        between its letters. Newlines still break, and each line is aligned
+        on its own, so `text_alignment` both anchors the block and aligns its
+        lines: `TextAlign.TOP_LEFT` sets ragged right text hanging from
+        `position`. Measure the block with `text_width(text, width=...)` and
+        `text_height(text, width=...)`.
+
+        ```mojo
+        # In `update`, with `score: Int` and `story: String` fields:
+        canvas.text(self.score, (0, 100))
+        canvas.text(self.story, (0, 0), width=300)
+        ```
         """
-        self._text(text, position, NO_WRAP)
+        self._text(String(text), position, wrap_width(width))
 
-    def text(mut self, text: String, position: Point, width: Number):
-        """Draw `text` at `position` as `text(text, position)` does, wrapped
-        onto as many lines as keep each at most `width` units wide.
-
-        A line breaks at its last space that fits, the spaces dropped; a word
-        wider than `width` alone breaks between its letters. Newlines still
-        break, and each line is aligned on its own, so `text_alignment` both
-        anchors the block and aligns its lines: `Align.TOP_LEFT` sets ragged
-        right text hanging from `position`. Measure the block with
-        `text_width(text, width=...)` and `text_height(text, width=...)`.
-        """
-        self._text(text, position, max(Float64(width), 0.0))
-
-    def _text(mut self, text: String, position: Point, wrap: Float64):
+    def _text(mut self, var text: String, position: Point, wrap: Float64):
         if self._style.text_color.alpha == 0:
             return
         self._check_camera()
@@ -3256,10 +3433,22 @@ struct Canvas(Movable, _GeometryTarget):
                 self._style,
                 position.x,
                 position.y,
-                text.copy(),
+                text^,
                 wrap,
             )
         )
+
+
+def _check_extension(
+    subject: StaticString,
+    path: String,
+    extension: StaticString,
+    at: SourceLocation,
+):
+    """Stop the program unless `path` ends in `extension`, in any case,
+    naming `at`: in the library."""
+    if not path.lower().endswith(extension):
+        _stop(subject, String("path must end in ", extension, ": ", path), at)
 
 
 def _check_pixel_scale(

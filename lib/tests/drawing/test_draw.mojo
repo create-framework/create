@@ -219,11 +219,30 @@ def test_text_draws_what_canvas_text_draws() raises -> None:
     var named = _text_canvas()
     drawn.draw(Text("Hello", (0.0, 20.0)))
     named.text("Hello", (0.0, 20.0))
-    drawn.text_alignment(Align.TOP_LEFT)
-    named.text_alignment(Align.TOP_LEFT)
+    drawn.text_alignment(TextAlign.TOP_LEFT)
+    named.text_alignment(TextAlign.TOP_LEFT)
     drawn.draw(Text("one two three four", (-55.0, 0.0), width=60))
-    named.text("one two three four", (-55.0, 0.0), 60.0)
+    named.text("one two three four", (-55.0, 0.0), width=60)
     _assert_same(drawn, named, "text")
+
+
+def test_text_takes_any_value_that_prints() raises -> None:
+    var drawn = _text_canvas()
+    var named = _text_canvas()
+    drawn.text(12, (0.0, 30.0))
+    drawn.text(0.5, (0.0, 0.0))
+    drawn.draw(Text(Color.RED, (0.0, -30.0), width=60))
+    named.text("12", (0.0, 30.0))
+    named.text("0.5", (0.0, 0.0))
+    named.text(String(Color.RED), (0.0, -30.0), width=60)
+    _assert_same(drawn, named, "values")
+    var score = 7
+    assert_equal(
+        drawn.text_width(t"Score: {score}"), drawn.text_width("Score: 7")
+    )
+    assert_equal(
+        drawn.text_height(1234, width=8), drawn.text_height("1234", width=8)
+    )
 
 
 def test_text_takes_a_style_of_its_own() raises -> None:
@@ -283,7 +302,11 @@ def _ink_inside(mut canvas: Canvas, bounds: Rectangle, what: String) raises:
 
 
 def test_bounds_cover_the_drawn_text_under_each_alignment() raises -> None:
-    var alignments = [Align.TOP_LEFT, Align.CENTER, Align.BOTTOM_RIGHT]
+    var alignments = [
+        TextAlign.TOP_LEFT,
+        TextAlign.CENTER,
+        TextAlign.BOTTOM_RIGHT,
+    ]
     for align in alignments:
         var canvas = Canvas(120, 100, antialiasing=Antialiasing.OFF)
         canvas.background(Color.TRANSPARENT)
@@ -298,13 +321,13 @@ def test_bounds_cover_the_drawn_text_under_each_alignment() raises -> None:
 def test_bounds_follow_the_alignment() raises -> None:
     var canvas = _text_canvas()
     var text = Text("Hello", (10.0, 20.0))
-    canvas.text_alignment(Align.TOP_LEFT)
+    canvas.text_alignment(TextAlign.TOP_LEFT)
     var corner = canvas.bounds(text)
     assert_equal(corner.left(), 10.0)
     assert_equal(corner.top(), 20.0)
     assert_equal(corner.width, canvas.text_width("Hello"))
     assert_equal(corner.height, canvas.text_height("Hello"))
-    canvas.text_alignment(Align.CENTER)
+    canvas.text_alignment(TextAlign.CENTER)
     assert_equal(canvas.bounds(text).position, Point(10.0, 20.0))
 
 
@@ -468,6 +491,30 @@ def test_a_shape_casts_its_shadow_into_its_hole() raises -> None:
     assert_equal(canvas.color_at((-14, 0)), Color.BLACK)
     assert_equal(canvas.color_at((0, 0)), Color.TRANSPARENT)
     assert_equal(canvas.color_at((30, 0)), Color.RED)
+
+
+struct _Plated(Drawable):
+    """Text on a plate fitted to it, which measures as it draws: `draw`
+    can't raise, so this compiles only while measuring doesn't either."""
+
+    var text: Text
+
+    def __init__(out self, var text: Text):
+        self.text = text^
+
+    def draw(self, mut canvas: Canvas):
+        canvas.draw(canvas.bounds(self.text))
+        canvas.draw(self.text)
+
+
+def test_a_drawable_can_measure_text() raises -> None:
+    var canvas = Canvas(100, 40, antialiasing=Antialiasing.OFF)
+    canvas.fill(Color.BLUE)
+    canvas.disable_stroke()
+    canvas.draw(_Plated(Text("Hi", (0, 0))))
+    var half = canvas.text_width("Hi") / 2
+    assert_equal(canvas.color_at((half - 1, 0)).alpha, 255)
+    assert_equal(canvas.color_at((half + 2, 0)), Color.TRANSPARENT)
 
 
 def main() raises:

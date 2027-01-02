@@ -112,7 +112,7 @@ def bounds(self) -> Rectangle
 The screen as a rectangle in screen space, `left()` to `right()` and `bottom()` to `top()`: centred on the origin, `width()` by `height()`. What `snapshot` and `clip` take, and what `contains` asks whether something is on the screen.
 
 ```mojo
-def bounds(self, text: Text) raises -> Rectangle
+def bounds(self, text: Text) -> Rectangle
 ```
 
 The rectangle `text` covers when drawn in the current style: as wide as its widest line and as tall as `text_height` measures it, placed where `text_alignment` anchors it on `text.position`.
@@ -130,7 +130,7 @@ and measured at the current transform's scale, so it matches what
 `canvas.draw(text)` draws there.
 
 ```mojo
-def bounds(mut self, text: Text, *, style: Style) raises -> Rectangle
+def bounds(mut self, text: Text, *, style: Style) -> Rectangle
 ```
 
 The rectangle `text` covers when drawn in `style`, applied over the current style as `canvas.draw(text, style=style)` applies it.
@@ -198,24 +198,30 @@ with canvas.transform():
 ### `rotate`
 
 ```mojo
-def rotate(mut self, angle: Number)
+def rotate(mut self, angle: Number, *, about: Point = Point(Number(0), Number(0)))
 ```
 
-Turn everything drawn after this, until the end of the frame, counter-clockwise by `angle` radians about the current origin, as Processing's `rotate` does. See `translate`.
+Turn everything drawn after this, until the end of the frame, counter-clockwise by `angle` radians about the point `about`: the current origin unless given, as Processing's `rotate` does. See `translate`.
 
 ### `scale`
 
 ```mojo
-def scale(mut self, s: Number)
+def scale(mut self, factor: Number, *, about: Point = Point(Number(0), Number(0)))
 ```
 
-Make everything drawn after this, until the end of the frame, `s` times as big about the current origin, as Processing's `scale` does. See `translate`.
+Make everything drawn after this, until the end of the frame, `factor` times as big about the point `about`, which stays where it is: the current origin unless given, as Processing's `scale` does. See `translate`.
 
 ```mojo
-def scale(mut self, sx: Number, sy: Number)
+def scale(
+    mut self,
+    horizontal: Number,
+    vertical: Number,
+    *,
+    about: Point = Point(Number(0), Number(0)),
+)
 ```
 
-Stretch everything drawn after this, until the end of the frame, by `sx` across and `sy` up and down about the current origin. A negative value mirrors. See `translate`.
+Stretch everything drawn after this, until the end of the frame, by `horizontal` across and `vertical` up and down about the point `about`, which stays where it is: the current origin unless given. A negative value mirrors. See `translate`.
 
 ### `transform`
 
@@ -237,10 +243,10 @@ with canvas.transform():
 ```
 
 ```mojo
-def transform(mut self, t: Transform) -> _TransformGuard[origin_of(self)]
+def transform(mut self, transform: Transform) -> _TransformGuard[origin_of(self)]
 ```
 
-Apply `t` to everything drawn inside a `with` block, on top of the current transform, and restore the current transform when the block ends.
+Apply `transform` to everything drawn inside a `with` block, on top of the current transform, and restore the current transform when the block ends.
 
 ```mojo
 with canvas.transform(Transform(translation=Vector(50, 50))):
@@ -271,7 +277,8 @@ def style(
     font_size: OptionalNumber = None,
     font_weight: Optional[FontWeight] = None,
     italic: Optional[Bool] = None,
-    text_alignment: Optional[Align] = None,
+    line_spacing: OptionalNumber = None,
+    text_alignment: Optional[TextAlign] = None,
     tint: OptionalColor = None,
     opacity: OptionalNumber = None,
     blend_mode: Optional[BlendMode] = None,
@@ -292,7 +299,7 @@ Each keyword applied does what the style call named after it does:
 does, and a keyword for one detail of a part, such as `shadow_blur=`,
 what that keyword of the part's call does, `shadow(blur=...)`. The rest
 of the style is kept. `fill=` takes a colour, a role, a `Gradient`, a
-`Pattern`, or an `Image`, as `fill(...)` does. With no keywords it only scopes: for helpers that
+`Pattern`, an `Image`, or a `Shader`, as `fill(...)` does. With no keywords it only scopes: for helpers that
 set style before rendering, where without it a callee's
 `disable_stroke()` silently applies to whatever the caller renders
 next.
@@ -335,6 +342,7 @@ For its position in world space, ask the camera:
 def clip[S: Region](
     mut self,
     shape: S,
+    *,
     invert: Bool = False,
 ) -> _ClipGuard[origin_of(self)]
 ```
@@ -353,7 +361,8 @@ both keep. Every render call is clipped, its shadow and `background()`
 included; the letterbox is not. The clip's edge is the edge
 `canvas.draw(shape)` would have.
 
-Closes on exit, including on an early return or a raise.
+Closes on exit, including on an early return or a raise. It works
+only as a `with` block: a bare `canvas.clip(shape)` doesn't compile.
 
 ### `view`
 
@@ -395,8 +404,9 @@ def parallax(mut self, factor: Number) -> _ParallaxGuard[origin_of(self)]
 Draw a `with` block as a layer `factor` times as far as the camera moves: a factor of 0 stays put, as a sky does, 0.5 moves half as far, as distant hills do, 1 is the camera itself, and more than 1 moves further, as a foreground does. The camera's position and shake are scaled by `factor`, its zoom is raised to the power `factor`, and its rotation is kept.
 
 Restores the camera on exit, including on an early return or a raise,
-so a change to `canvas.camera` inside the block doesn't last. A
-negative factor stops the program.
+so a change to `canvas.camera` inside the block doesn't last. It
+works only as a `with` block: a bare `canvas.parallax(0.5)` doesn't
+compile. A negative factor stops the program.
 
 ```mojo
 # In `update`:
@@ -418,7 +428,8 @@ def overlay(mut self) -> _OverlayGuard[origin_of(self)]
 Suspend the camera and any active transform for a `with` block, so what's rendered inside lands in screen space regardless of where the camera looks: for a HUD or other UI that must stay put.
 
 Pops back to whatever camera and transform were active on exit,
-including on an early return or a raise.
+including on an early return or a raise. It works only as a `with`
+block: a bare `canvas.overlay()` doesn't compile.
 
 ### `fill`
 
@@ -426,7 +437,7 @@ including on an early return or a raise.
 def fill(mut self, color: Color)
 ```
 
-Paint the inside of shapes with `color`, switching the fill on. It replaces any gradient. The fill is *off* by default, so shapes have none until this, a gradient or `enable_fill()` switches it on.
+Paint the inside of shapes with `color`, switching the fill on. It replaces any gradient, pattern, or shader. The fill is *off* by default, so shapes have none until a `fill` call or `enable_fill()` switches it on.
 
 Holds until changed or until the frame ends. Called in `__init__`,
 it holds in every frame: each frame starts from the style `__init__`
@@ -494,7 +505,7 @@ as `fill(pattern)` does. An image with no pixels fills nothing.
 def stroke(mut self, color: Color, thickness: OptionalNumber = None)
 ```
 
-Stroke shapes with `color`, switching the stroke on. A `thickness` left unset keeps the current one. The stroke is *on* by default, in black, 1 unit thick, so a shape drawn without `disable_stroke()` has one.
+Stroke shapes with `color`, switching the stroke on. A `thickness` left unset keeps the current one. The stroke is *on* by default, in the colour scheme's `ColorRole.ON_SURFACE`, 1 unit thick, so a shape drawn without `disable_stroke()` has one.
 
 Thickness is in world units, scaled by autoscale like every other
 coordinate. A thickness of 0 or less draws no stroke. A positive
@@ -518,7 +529,7 @@ Stroke shapes `thickness` world units thick, switching the stroke on and keeping
 def enable_fill(mut self)
 ```
 
-Switch the fill back on, with the colour or gradient it had: white if none was set. `fill(...)` switches it on too.
+Switch the fill back on, with the colour, gradient, pattern, or shader it had: the colour scheme's `ColorRole.PRIMARY` if none was set. `fill(...)` switches it on too.
 
 ### `disable_fill`
 
@@ -526,7 +537,7 @@ Switch the fill back on, with the colour or gradient it had: white if none was s
 def disable_fill(mut self)
 ```
 
-Switch the fill off, so shapes are drawn without one. Its colour and any gradient are kept, so `enable_fill()` brings the same fill back.
+Switch the fill off, so shapes are drawn without one. Its colour and any gradient, pattern, or shader are kept, so `enable_fill()` brings the same fill back.
 
 ### `fill_enabled`
 
@@ -721,12 +732,13 @@ canvas.filter(Ripple(Float32(app.time.elapsed), mouse))
 def save_image(
     mut self,
     path: Optional[String] = None,
-    pixel_scale: Number = 1,
+    *,
+    pixel_scale: OptionalNumber = None,
     transparent: Bool = False,
 ) raises
 ```
 
-Save this frame as a PNG at the design size, times `pixel_scale`.
+Save this frame as a PNG at the design size, times `pixel_scale`, which is 1 unless given.
 
 Window-independent by construction: the size of the file is the space
 the program renders in, never the size of the window, and the letterbox
@@ -748,21 +760,27 @@ after the call is not in it. So save at the end of `update` for the
 whole frame, or earlier to leave out what is drawn after, such as a
 HUD. With the autoclear off, it starts from the last frame's pixels,
 as the frame did: those are the window's, sampled to the image's
-size, so that part depends on the window and the backend. A failure to write, such as a folder that doesn't
-exist or a full disk, raises here, so a `try` around the call can
-report it and carry on. Every call writes a file, so one frame can be
+size, so that part depends on the window and the backend. Every call writes a file, so one frame can be
 saved several times, at different sizes or to different paths.
 
 An offscreen canvas writes what it has drawn so far too. Its
-pixels are already rasterised, so a
-`pixel_scale` other than its own resamples them, and `transparent` keeps
+pixels are already rasterised, so it writes them as they are, at its
+own `pixel_scale()`, unless given another `pixel_scale`, which
+resamples them, and `transparent` keeps
 their alpha rather than dropping a `background` it has painted.
+
+The save happens whole or not at all, as `Image.save`'s does, so a
+crash or a full disk during it leaves an older file as it was. Any
+missing folders in the path are created. A failure to write, such as
+a full disk, raises here, so a `try` around the call can report it
+and carry on.
 
 Given a path, the file is saved there, replacing one already there.
 With no path, it is saved as `image-0001.png`, `image-0002.png`, and
 so on, numbered on from the highest already in the folder, so it
 never replaces an earlier one. To number a path of your own, or to
-know the name the file gets, pass `numbered_path("poster.png")`.
+know the name the file gets, pass `numbered_path("poster.png")`. A
+path that doesn't end in `.png`, in any case, stops the program.
 
 A relative `path` is resolved against the directory of the calling
 source file, not the working directory, as `Image.load`'s is.
@@ -772,7 +790,8 @@ def save_image(
     mut self,
     region: Rectangle,
     path: Optional[String] = None,
-    pixel_scale: Number = 1,
+    *,
+    pixel_scale: OptionalNumber = None,
     transparent: Bool = False,
 ) raises
 ```
@@ -792,7 +811,7 @@ var quarter = Rectangle(
     (canvas.left(), canvas.top()),
     canvas.width() / 2,
     canvas.height() / 2,
-    anchor=Align.TOP_LEFT,
+    anchor=Anchor.TOP_LEFT,
 )
 canvas.save_image(quarter, "quarter.png")
 ```
@@ -800,7 +819,12 @@ canvas.save_image(quarter, "quarter.png")
 ### `save_svg`
 
 ```mojo
-def save_svg(mut self, path: Optional[String] = None, transparent: Bool = False) raises
+def save_svg(
+    mut self,
+    path: Optional[String] = None,
+    *,
+    transparent: Bool = False,
+) raises
 ```
 
 Save this frame as an SVG at the design size.
@@ -831,10 +855,13 @@ frames left.
 
 Given a path, the file is saved there, replacing one already there.
 With no path, it is saved as `image-0001.svg`, `image-0002.svg`, and
-so on, numbered as `save_image`'s files are. A relative `path` is resolved against the directory of the calling source file.
+so on, numbered as `save_image`'s files are. A path that doesn't end
+in `.svg`, in any case, stops the program. A relative `path` is
+resolved against the directory of the calling source file.
 
-A failure to write, such as a folder that doesn't exist, raises. An
-offscreen canvas has already turned its shapes into pixels, so calling
+Any missing folders in the path are created, and the file is written
+whole or not at all, as `save_image`'s is. A failure to write, such
+as a full disk, raises. An offscreen canvas has already turned its shapes into pixels, so calling
 this on one stops the program.
 
 ```mojo
@@ -848,6 +875,7 @@ def save_svg(
     mut self,
     region: Rectangle,
     path: Optional[String] = None,
+    *,
     transparent: Bool = False,
 ) raises
 ```
@@ -889,15 +917,15 @@ pixels, as the frame did. On the GPU backend the first such read in a
 frame waits for the graphics card to hand them over.
 
 On an offscreen canvas a read replays what was drawn since the last
-one onto the canvas's own pixels, at its own `scale`.
+one onto the canvas's own pixels, at its own `pixel_scale()`.
 
 ### `snapshot`
 
 ```mojo
-def snapshot(mut self, pixel_scale: Number = 1) raises -> Image
+def snapshot(mut self, *, pixel_scale: OptionalNumber = None) raises -> Image
 ```
 
-What this frame has drawn so far, as an `Image` of the whole screen: `width * pixel_scale` by `height * pixel_scale` pixels.
+What this frame has drawn so far, as an `Image` of the whole screen: `width * pixel_scale` by `height * pixel_scale` pixels, at a `pixel_scale` of 1 unless given.
 
 Drawn back with `canvas.image(shot, (0, 0), canvas.width(),
 canvas.height())` it lines up with the frame exactly: a feedback
@@ -907,19 +935,32 @@ A scale that is not more than 0 or a size that rounds to zero pixels
 on either side stops the program. Everything `color_at` says about what
 is read applies.
 
+On an offscreen canvas `pixel_scale` is the canvas's own unless
+given, which reads its pixels as they are; any other value resamples
+them, nearest pixel. An image is drawn a unit to each of its pixels,
+so draw a snapshot of a canvas with a `pixel_scale` of 2 at the
+canvas's size to have it as it was drawn:
+`canvas.image(shot, (0, 0), layer.width(), layer.height())`.
+
 ```mojo
-def snapshot(mut self, region: Rectangle, pixel_scale: Number = 1) raises -> Image
+def snapshot(
+    mut self,
+    region: Rectangle,
+    *,
+    pixel_scale: OptionalNumber = None,
+) raises -> Image
 ```
 
-What this frame has drawn so far inside `region`, as an `Image` of `region.w * pixel_scale` by `region.h * pixel_scale` pixels.
+What this frame has drawn so far inside `region`, as an `Image` of `region.width * pixel_scale` by `region.height * pixel_scale` pixels.
 
 `region` is in screen space, like `color_at`'s position, so it is always
 upright. A turned region, a scale that is not more than 0, or a size
 that rounds to fewer than one pixel on either side stops the program. Outside
 the screen the image is transparent.
 
-On an offscreen canvas `pixel_scale=canvas.pixel_scale()` reads its pixels as they
-are; any other value resamples them, nearest pixel.
+`pixel_scale` is 1 unless given, or on an offscreen canvas the
+canvas's own, which reads its pixels as they are; any other value
+resamples them, nearest pixel.
 
 ### `save_screenshot`
 
@@ -943,14 +984,17 @@ edges.
 
 As `save_image` does, it writes when it is called, holding what the
 frame has drawn so far, and starting from the last frame's pixels
-with the autoclear off. A failure to write raises here.
+with the autoclear off. It creates any missing folders in the path
+and writes the file whole or not at all, as `save_image` does, and a
+failure to write raises here.
 
 An offscreen canvas writes at once: its own pixels, at its own
 density, alpha kept: it has no window to have been seen in.
 
 With no path, it is saved as `screenshot-0001.png`,
 `screenshot-0002.png`, and so on, numbered as `save_image`'s files
-are.
+are. A path that doesn't end in `.png`, in any case, stops the
+program.
 
 A relative `path` is resolved against the directory of the calling
 source file, as `save_image`'s is.
@@ -1117,7 +1161,7 @@ def rectangle(
     width: Number,
     height: Number,
     *,
-    anchor: Align = Align.CENTER,
+    anchor: Anchor = Anchor.CENTER,
     corner_radius: OptionalNumber = None,
     rotation: OptionalNumber = 0,
 )
@@ -1225,7 +1269,12 @@ Each rounded corner adds vertices, and so cost. A `Polygon` value is drawn
 with `draw`.
 
 ```mojo
-def polygon(mut self, var vertices: List[Point], corner_radius: OptionalNumber = None)
+def polygon(
+    mut self,
+    var vertices: List[Point],
+    *,
+    corner_radius: OptionalNumber = None,
+)
 ```
 
 Draw the polygon through `vertices`, a list built at run time: otherwise as the variadic `polygon`, and like `spline`'s `points`.
@@ -1268,7 +1317,13 @@ like an image's), and on the GPU uploaded as a texture each frame.
 ### `spline`
 
 ```mojo
-def spline(mut self, var points: List[Point], alpha: Number = 0.5, closed: Bool = False)
+def spline(
+    mut self,
+    var points: List[Point],
+    *,
+    alpha: Number = 0.5,
+    closed: Bool = False,
+)
 ```
 
 Stroke a smooth curve through every one of `points`, in order, in the stroke colour and thickness: a `Spline`, which is Catmull-Rom.
@@ -1372,41 +1427,73 @@ def draw(
     *,
     width: OptionalNumber = None,
     height: OptionalNumber = None,
+    style: Optional[Style] = None,
 )
 ```
 
-Draw `drawing` centred on `position`, sized to `width` or `height`, the other kept in proportion; given both, it is stretched to them, and given neither, it is its own size. It is scaled as a whole, so it stays sharp, and its strokes thicken with it. A size of 0 or less, or a drawing of no size, draws nothing.
+Draw `drawing` centred on `position`, sized to `width` or `height`, the other kept in proportion; given both, it is stretched to them, and given neither, it is its own size. It is scaled as a whole, so it stays sharp, and its strokes thicken with it. A size of 0 or less draws nothing, and nor does one for a side the drawing has no length along, such as the height of a level line.
+
+Given a `style`, it is drawn in it, applied over the current style
+for this call alone. Each shape has the fill and stroke the file
+gives it, so what shows is the rest, such as `opacity`, `tint`, and
+the shadow.
 
 ```mojo
 # In `update`, with a `logo: Drawing` field:
 canvas.draw(self.logo, (0, 0), width=300)
+canvas.draw(self.logo, (0, -200), width=80, style=Style(opacity=0.5))
 ```
 
 ### `image`
 
 ```mojo
-def image(mut self, image: Image, position: Point)
+def image(
+    mut self,
+    image: Image,
+    position: Point,
+    width: OptionalNumber = None,
+    height: OptionalNumber = None,
+    *,
+    anchor: Anchor = Anchor.CENTER,
+    flip_horizontal: Bool = False,
+    flip_vertical: Bool = False,
+)
 ```
 
-Draw `image` centred on `position` at its own size: one unit for each of its pixels. It follows the transform, and is tinted and faded by the style's `tint` and `opacity`.
+Draw `image` centred on `position` at its own size, one unit for each of its pixels. It follows the transform, and is tinted and faded by the style's `tint` and `opacity`.
+
+Given a `width` or a `height`, it is that size and the other side is
+kept in proportion; given both, it is stretched to them. A width or
+height of 0 or less draws nothing.
+
+`anchor` names the point of the image that lands on `position`, as a
+`Rectangle`'s does: `Anchor.BOTTOM` stands it on `position`.
+`flip_horizontal` swaps its left and right, so a character drawn
+facing right faces left, and `flip_vertical` its top and bottom. A
+flipped image covers the same place, and its shadow still falls the
+same way.
 
 ```mojo
-def image(mut self, image: Image, position: Point, width: Number, height: Number)
+# In `update`, with a `player: Image` field:
+canvas.image(self.player, (0, 0), height=64)
+canvas.image(self.player, (100, 0), height=64, flip_horizontal=True)
 ```
-
-Draw `image` centred on `position`, stretched to `width` by `height`. It follows the transform, and is tinted and faded by the style's `tint` and `opacity`. A width or height of 0 or less draws nothing.
 
 ```mojo
-def image(mut self, animator: Animator, position: Point)
+def image(
+    mut self,
+    animator: Animator,
+    position: Point,
+    width: OptionalNumber = None,
+    height: OptionalNumber = None,
+    *,
+    anchor: Anchor = Anchor.CENTER,
+    flip_horizontal: Bool = False,
+    flip_vertical: Bool = False,
+)
 ```
 
-Draw the animator's current frame centred on `position`, at its own size.
-
-```mojo
-def image(mut self, animator: Animator, position: Point, width: Number, height: Number)
-```
-
-Draw the animator's current frame centred on `position`, stretched to `width` by `height`. A width or height of 0 or less draws nothing.
+Draw the animator's current frame, sized, placed, and flipped as an image is: a walk drawn facing right walks left with `flip_horizontal=True`.
 
 ### `text_color`
 
@@ -1414,7 +1501,7 @@ Draw the animator's current frame centred on `position`, stretched to `width` by
 def text_color(mut self, color: Color)
 ```
 
-Paint glyphs in `color`. Separate from `fill`, so a shape colour and a label colour do not have to be set in turn; a fully transparent one skips the text entirely.
+Paint glyphs in `color`. Separate from `fill`, so a shape colour and a label colour do not have to be set in turn; a fully transparent one skips the text entirely. The colour scheme's `ColorRole.ON_SURFACE` unless set.
 
 ```mojo
 def text_color(mut self, role: ColorRole)
@@ -1461,6 +1548,14 @@ def italic(mut self, enabled: Bool)
 ```
 
 Draw text in the face's italic or upright as `enabled` says, for a condition such as `canvas.italic(is_quote)`. For a fixed choice, `enable_italic()` and `disable_italic()` read better.
+
+### `line_spacing`
+
+```mojo
+def line_spacing(mut self, spacing: Number)
+```
+
+Set how far apart the lines of the next text are, as a multiple of the font's own line height: 1, the default, is the font's spacing, and 1.5 puts half a line of extra space between each pair. 0 draws every line over the first, as does a number below it.
 
 ### `tint`
 
@@ -1513,6 +1608,7 @@ Applies to shapes, text, and images, never to `background`.
 def shadow(
     mut self,
     color: OptionalColor = None,
+    *,
     offset: Optional[Vector] = None,
     blur: OptionalNumber = None,
     spread: OptionalNumber = None,
@@ -1578,16 +1674,19 @@ Switch shadows on or off as `enabled` says, for a condition. For a fixed choice,
 ### `text_alignment`
 
 ```mojo
-def text_alignment(mut self, align: Align)
+def text_alignment(mut self, align: TextAlign)
 ```
 
-Anchor the next text at one of the nine points of its box.
+Anchor the next text at one of the nine points of its box, or at its baseline.
 
-One argument covers both axes: `Align.CENTER` (the default) centres
+One argument covers both axes: `TextAlign.CENTER` (the default) centres
 the text on the position, like every other shape, and
-`Align.TOP_LEFT` hangs it below and to the right of it. The one-word constants name an edge's
-midpoint: `Align.TOP` is top-centre. These are edges of the text box,
-not typographic baselines.
+`TextAlign.TOP_LEFT` hangs it below and to the right of it. The one-word constants name an edge's
+midpoint: `TextAlign.TOP` is top-centre. These are edges of the text box,
+which leaves room for an accent above and a tail below. `TextAlign.BASELINE`,
+`BASELINE_LEFT`, and `BASELINE_RIGHT` put the line the first line's
+letters stand on at the position instead, so pieces of text in
+different sizes or fonts line up as one.
 
 ### `antialiasing`
 
@@ -1710,66 +1809,78 @@ face it was drawn with.
 ### `text_width`
 
 ```mojo
-def text_width(self, text: String) raises -> Float64
+def text_width[T: Writable](self, text: T, *, width: OptionalNumber = None) -> Float64
 ```
 
-How wide `text(text, ...)` would render under the current font, size, and weight, in the units the next render call is positioned in: the width of its widest line.
+How wide `text(text, ...)` would render under the current font, size, and weight, in the units the next render call is positioned in: the width of its widest line. Given a `width`, the text is wrapped at it first, as `text(text, ..., width=width)` wraps it, so the result is at most `width` unless a single glyph is wider.
 
 Exact for any prefix of a line too, since glyphs sit advance to
 advance with no kerning, so a caret after a line's first few
 characters goes at the line's left edge plus the width of those
-characters. With the default `Align.CENTER`, that left edge is
+characters. With the default `TextAlign.CENTER`, that left edge is
 `position.x - text_width(line) / 2`.
-
-Raises only if the default font has to be loaded and cannot be.
-
-```mojo
-def text_width(self, text: String, *, width: Number) raises -> Float64
-```
-
-How wide `text(text, ..., width)` would render: the width of its widest line once wrapped at `width`, at most `width` unless a single glyph is wider.
-
-Raises only if the default font has to be loaded and cannot be.
 
 ### `text_height`
 
 ```mojo
-def text_height(self, text: String) raises -> Float64
+def text_height[T: Writable](self, text: T, *, width: OptionalNumber = None) -> Float64
 ```
 
-How tall `text(text, ...)` would render under the current font and size, in the units the next render call is positioned in: from the font's ascent above the first line to its descent below the last, the box `text_alignment` anchors. Each line break adds the font's line height.
+How tall `text(text, ...)` would render under the current font and size, in the units the next render call is positioned in: from the font's ascent above the first line to its descent below the last, the box `text_alignment` anchors. Each line break adds `text_line_height()`. Given a `width`, the text is wrapped at it first, and every line it wraps onto is counted.
 
-Raises only if the default font has to be loaded and cannot be.
+### `text_ascent`
 
 ```mojo
-def text_height(self, text: String, *, width: Number) raises -> Float64
+def text_ascent(self) -> Float64
 ```
 
-How tall `text(text, ..., width)` would render: its height once wrapped at `width`, every line it wraps onto counted.
+How far the current font, at the current size, reaches above the baseline, in the units the next render call is positioned in: from the line the letters stand on to the top of the text's box. It is the font's own measure, room for an accented capital included, so it is the same whatever the text says.
 
-Raises only if the default font has to be loaded and cannot be.
+### `text_descent`
+
+```mojo
+def text_descent(self) -> Float64
+```
+
+How far the current font, at the current size, reaches below the baseline, as `text_ascent` measures above it: the room for the tail of a "g" or a "y". It is 0 or more. One line's `text_height` is the ascent and the descent together.
+
+### `text_line_height`
+
+```mojo
+def text_line_height(self) -> Float64
+```
+
+How far apart the baselines of two lines of text are in the current style, in the units the next render call is positioned in: the font's own line height times `line_spacing`. Use it to place a line of your own under text drawn with another call.
 
 ### `text`
 
 ```mojo
-def text(mut self, text: String, position: Point)
+def text[T: Writable](
+    mut self,
+    text: T,
+    position: Point,
+    *,
+    width: OptionalNumber = None,
+)
 ```
 
-Draw `text` at `position` in the current text style, anchored by `text_alignment`.
+Draw `text` at `position` in the current text style, anchored by `text_alignment`. `text` is a string, or anything else that can be printed, such as a number, which is drawn as `print` writes it.
 
-A newline starts a new line, the font's line height below; each line
+A newline starts a new line, `text_line_height()` below; each line
 is aligned on its own, and the alignment's top and bottom are those
 of the whole block (see `text_height`).
 
+Given a `width`, the text is wrapped onto as many lines as keep each
+at most `width` units wide. A line breaks at its last space that
+fits, the spaces dropped; a word wider than `width` alone breaks
+between its letters. Newlines still break, and each line is aligned
+on its own, so `text_alignment` both anchors the block and aligns its
+lines: `TextAlign.TOP_LEFT` sets ragged right text hanging from
+`position`. Measure the block with `text_width(text, width=...)` and
+`text_height(text, width=...)`.
+
 ```mojo
-def text(mut self, text: String, position: Point, width: Number)
+# In `update`, with `score: Int` and `story: String` fields:
+canvas.text(self.score, (0, 100))
+canvas.text(self.story, (0, 0), width=300)
 ```
-
-Draw `text` at `position` as `text(text, position)` does, wrapped onto as many lines as keep each at most `width` units wide.
-
-A line breaks at its last space that fits, the spaces dropped; a word
-wider than `width` alone breaks between its letters. Newlines still
-break, and each line is aligned on its own, so `text_alignment` both
-anchors the block and aligns its lines: `Align.TOP_LEFT` sets ragged
-right text hanging from `position`. Measure the block with
-`text_width(text, width=...)` and `text_height(text, width=...)`.

@@ -4,7 +4,7 @@ from create.color.blend_mode import BlendMode
 from create.color.color import Color
 from ._blur import BlurredMask, PlacedMask
 from ._clip import _ClipRows
-from create.image._png import write_png
+from create.image._png import save_png
 
 
 def _force_opaque(mut pixels: List[UInt8]):
@@ -148,7 +148,8 @@ struct MemorySurface(Movable):
         *,
         subject: StaticString = "Canvas.save_image",
     ) raises:
-        """Write this buffer to `path` as a PNG.
+        """Write this buffer to `path` as a PNG, whole or not at all,
+        creating any missing folders on the way to it.
 
         `opaque` runs `_force_opaque` over a copy first, which is the right
         default for anything that came off a framebuffer. Pass `opaque=False`
@@ -157,7 +158,7 @@ struct MemorySurface(Movable):
         """
         try:
             if not opaque:
-                write_png(self.data, self.width, self.height, path)
+                save_png(self.data, self.width, self.height, path)
                 return
             var n = self.width * self.height
             var out = List[UInt8](length=n * 4, fill=0)
@@ -165,7 +166,7 @@ struct MemorySurface(Movable):
                 dest=out.unsafe_ptr(), src=self.data.unsafe_ptr(), count=n * 4
             )
             _force_opaque(out)
-            write_png(out, self.width, self.height, path)
+            save_png(out, self.width, self.height, path)
         except e:
             raise Error(subject, ": ", e)
 

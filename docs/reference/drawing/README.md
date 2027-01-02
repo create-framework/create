@@ -1,6 +1,6 @@
 # create.drawing
 
-Drawing: `Canvas`, `Drawable`, `Drawing` (vector art from an SVG file), `Text`, `Style`, and the type of its `fill=` keyword (`OptionalFill`), `Gradient` and its `GradientStop`, `Pattern`, `Camera`, and the settings that shape a frame (`Antialiasing`, `Autoscale`, `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `RenderBackend`).
+Drawing: `Canvas`, `Drawable`, `Drawing` (vector art from an SVG file), `Text`, `Style`, and the type of its `fill=` keyword (`OptionalFill`), `Gradient` and its `GradientStop`, `Pattern`, `Camera`, and the settings that shape a frame (`Antialiasing`, `Autoscale`, `StrokeCap`, `StrokeJoin`, `StrokeDash`, `StrokeAlign`, `TextAlign`, `RenderBackend`).
 
 ## Types
 
@@ -9,6 +9,7 @@ Drawing: `Canvas`, `Drawable`, `Drawing` (vector art from an SVG file), `Text`, 
 | [`RenderBackend`](renderbackend.md) | Which renderer draws a run's frames: `run`'s and `run_headless`'s `backend`. |
 | [`Antialiasing`](antialiasing.md) | How smoothly the edges of shapes are drawn. |
 | [`StrokeAlign`](strokealign.md) | Where a region's stroke sits against the shape's edge. |
+| [`TextAlign`](textalign.md) | Where text sits against its position, and how its lines line up. |
 | [`StrokeCap`](strokecap.md) | How the two open ends of a stroked line or curve are finished. |
 | [`StrokeJoin`](strokejoin.md) | How a stroke turns a corner. |
 | [`StrokeDash`](strokedash.md) | How a stroke is broken into dashes along its length. |
@@ -21,7 +22,7 @@ Drawing: `Canvas`, `Drawable`, `Drawing` (vector art from an SVG file), `Text`, 
 | [`Camera`](camera.md) | What part of world space maps onto the screen. |
 | [`Canvas`](canvas.md) | One frame: the geometry and the rendering API. |
 | [`Text`](text.md) | A piece of text placed in the world, to draw with `canvas.draw`. |
-| [`Drawing`](drawing.md) | Vector art loaded from an SVG file: shapes, each with its own fill and stroke, drawn as a whole, sharp at any size. `load`, `parse`, `width`, `height`, `bounds`, `shapes`, `contains`, `move_to`, `move_by`, `rotate`, `scale`. |
+| [`Drawing`](drawing.md) | Vector art loaded from an SVG file: shapes, each with its own fill and stroke, drawn as a whole, sharp at any size. `load`, `parse`, `width`, `height`, `bounds`, `shapes`, `ids`, `has_id`, `trimmed`, `contains`, `move_to`, `move_by`, `rotate`, `scale`. |
 
 ## Traits
 

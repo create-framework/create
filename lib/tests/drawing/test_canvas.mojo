@@ -2037,7 +2037,7 @@ struct TextThroughCanvas(Program):
         canvas.background(Color.BLACK)
         canvas.text_color(Color.WHITE)
         canvas.font_size(24)
-        canvas.text_alignment(Align.TOP_LEFT)
+        canvas.text_alignment(TextAlign.TOP_LEFT)
         canvas.text("Hi", (0.0, 0.0))
 
 
@@ -2071,7 +2071,7 @@ struct TransformedText[transform: Int](Program):
         canvas.background(Color.BLACK)
         canvas.text_color(Color.WHITE)
         canvas.font_size(24)
-        canvas.text_alignment(Align.TOP_LEFT)
+        canvas.text_alignment(TextAlign.TOP_LEFT)
         var m = Transform()
         comptime if Self.transform == _TURNED_TEXT:
             m = Transform(rotation=PI / 2.0)
@@ -2125,7 +2125,7 @@ struct MeasuredText(Program):
         canvas.background(Color.BLACK)
         canvas.text_color(Color.WHITE)
         canvas.font_size(24)
-        canvas.text_alignment(Align.LEFT)
+        canvas.text_alignment(TextAlign.LEFT)
         var width = canvas.text_width("Hi")
         assert_true(width > 0, "Hi measured no width")
         # A caret after "H" sits between the two glyphs.
@@ -2190,7 +2190,7 @@ struct TextBesideShape(Program):
         canvas.rectangle((-60.0, 0.0), 40.0, 40.0)
         canvas.text_color(Color.GREEN)
         canvas.font_size(48)
-        canvas.text_alignment(Align.CENTER)
+        canvas.text_alignment(TextAlign.CENTER)
         canvas.text("Hi", (40.0, 0.0))
 
 
@@ -2220,7 +2220,7 @@ struct SmallText(Program):
         canvas.background(Color.BLACK)
         canvas.text_color(Color.WHITE)
         canvas.font_size(12)
-        canvas.text_alignment(Align.TOP_LEFT)
+        canvas.text_alignment(TextAlign.TOP_LEFT)
         canvas.text("Hi", (0.0, 0.0))
 
 
@@ -2234,7 +2234,7 @@ struct BigText(Program):
         canvas.background(Color.BLACK)
         canvas.text_color(Color.WHITE)
         canvas.font_size(48)
-        canvas.text_alignment(Align.TOP_LEFT)
+        canvas.text_alignment(TextAlign.TOP_LEFT)
         canvas.text("Hi", (0.0, 0.0))
 
 
@@ -2731,7 +2731,7 @@ struct SaveImageFails[screenshot: Bool](Program):
             else:
                 canvas.save_image(path)
         except e:
-            if "cannot write the PNG (not a directory)" in String(e):
+            if "cannot create the folder (file exists)" in String(e):
                 self.failures += 1
         var caught = self.failures == app.time.frame_count()
         canvas.background(Color.GREEN if caught else Color.RED)

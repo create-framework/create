@@ -35,11 +35,11 @@ colour. A program that sets no colours of its own is drawn in the scheme, light 
 
 **Each part is switched on and off with a verb.** `disable_fill()` and `disable_stroke()` switch a
 part off but remember its colour, and `enable_fill()` and `enable_stroke()` switch it back on with
-the colour it had (the fill's is white, if it was never set). `fill(color)` sets the colour and
-switches the fill on too, and so do `stroke(...)` and `shadow(...)` for theirs. The calls for one
-detail of a part, such as `stroke_cap(...)`, leave it switched as it was. A part switched on or off
-by a condition takes the call named after its `Style` keyword, such as
-`canvas.fill_enabled(selected)`.
+the colour it had (the fill's is the scheme's `ColorRole.PRIMARY`, if it was never set).
+`fill(color)` sets the colour and switches the fill on too, and so do `stroke(...)` and
+`shadow(...)` for theirs. The calls for one detail of a part, such as `stroke_cap(...)`, leave it
+switched as it was. A part switched on or off by a condition takes the call named after its `Style`
+keyword, such as `canvas.fill_enabled(selected)`.
 
 ## How long a style lasts
 
@@ -143,8 +143,13 @@ looks: `highlight.over(card)`. `s.with(...)` is `Style(...).over(s)`.
 
 **A style's parts are read with methods of the same names,** such as `card.corner_radius()` or
 `card.fill()`. Each returns the part as it was given, or `None` when the style leaves it unset, so a
-switch such as `card.stroke_enabled()` is an `Optional[Bool]`. A style never changes once built: to
-change a part, build a new style with `with`, `card = card.with(corner_radius=8)`.
+number such as `card.corner_radius()` is an `Optional[Float64]` and a switch such as
+`card.stroke_enabled()` an `Optional[Bool]`. A style never changes once built: to change a part,
+build a new style with `with`, `card = card.with(corner_radius=8)`.
+
+**Two styles are equal when they set the same parts to the same values**, so `card == selected`
+tells whether two looks differ. A part that one style sets to its default and the other leaves unset
+makes them different, since they change different things.
 
 Printing a style shows only the parts it sets: `print(Style(fill=Color.RED))` prints
 `Style(fill=Color(255, 0, 0, 255))`.

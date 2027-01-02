@@ -5,6 +5,7 @@ from std.sys import size_of
 from create.color.color import Color, _tinted
 from .gradient_stop import GradientStop
 from ._lanes import ALPHA_LANES, _lanes_of_colors, _spread
+from create.math import Number
 from create.math.transform import Transform
 from create.math.point import Point
 from create.math.vector import Vector
@@ -367,9 +368,23 @@ struct Gradient(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         else:
             writer.write("], center=", self.center, ")")
 
-    def _at(self, t: Float64) -> Color:
-        """The colour at parameter `t`, exactly, from the stops."""
-        return _color_at(self._stops[], t)
+    def color_at(self, t: Number) -> Color:
+        """The colour `t` of the way along the gradient, from 0 at its start
+        to 1 at its end: what a shape it fills is painted there. Before the
+        first stop and after the last, and so below 0 and above 1, it is the
+        end colour. Where two stops share a position, it is the later's.
+
+        Use it to colour things by a number, such as a heat map's cells or a
+        health bar:
+
+        ```mojo
+        # In `update`, with a `heat: Gradient` field and a `health` from 0 to 1:
+        canvas.fill(self.heat.color_at(self.health))
+        ```
+        """
+        var at = Float64(t)
+        # Not a number counts as 0, as it does where a fill is painted.
+        return _color_at(self._stops[], at if at == at else 0.0)
 
     def _sample(self, t: Float64, x: Int, y: Int) -> Color:
         """What pixel `(x, y)` paints at parameter `t`: read linearly between

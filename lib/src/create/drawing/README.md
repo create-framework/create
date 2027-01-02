@@ -158,10 +158,10 @@ take the resolved style. The visibility checks the replays gate on (`_fill_visib
 library](../../../ARCHITECTURE.md#the-compiled-library)). The recording calls stay source: they
 build a command and append it through `self._state._backend[].buffer`, which compiles only the
 command buffer. Every method that reaches a replay, the text renderer, or a capture (`color_at`,
-`snapshot`, `save_image`, `save_svg`, `save_screenshot`, the recording calls, `text_width`, and
-`text_height`, and interning an image) does its work in a `_here` twin, which the program reaches
-through the library's entry point and the library calls directly. A new such method follows the same
-pattern.
+`snapshot`, `save_image`, `save_svg`, `save_screenshot`, the recording calls, `text_width`,
+`text_height`, and the font's metrics, and interning an image) does its work in a `_here` twin,
+which the program reaches through the library's entry point and the library calls directly. A new
+such method follows the same pattern.
 
 `Canvas` holds no `Surface`, and takes its geometry from the `Viewport` alone. Don't add a `Surface`
 field or parameter, and don't import `_platform` from `canvas.mojo`. Two things survive the frame
@@ -736,7 +736,7 @@ filled only, the same as circles.
 
 ## Clips
 
-`canvas.clip(shape, invert)` records no command. It draws the `Region` into a `RegionCapture`, a
+`canvas.clip(shape, invert=…)` records no command. It draws the `Region` into a `RegionCapture`, a
 geometry target that keeps the region's `shape_command` in `clip_style()` instead of recording it,
 so a clip and a fill of a shape are built by the same code. `_ClipGuard` calls
 `CommandBuffer.push_clip`, which appends a `_Clip` to `CommandBuffer.clips` and makes it current
@@ -890,10 +890,10 @@ A save is written when it is called, holding the frame drawn so far, as a read i
 across frames and is captured as each frame is presented. Both replay on the CPU under **both**
 backends, since the glyph cache and the images live on `Backend`, not `GPURenderer`, so a GPU frame
 needs no readback while the autoclear is on, and both backends capture the same pixels.
-- `canvas.save_image(path, scale, transparent)`: what the program drew so far: design size ×
-  `scale`, no letterbox. `Backend.capture` replays the commands recorded up to the call onto a
-  buffer of the capture's size (`skip_clear` when transparent), and the canvas writes it there, so a
-  failure to write raises from the call. Reproducible across machines.
+- `canvas.save_image(path, pixel_scale=…, transparent=…)`: what the program drew so far: design size
+  × `pixel_scale`, no letterbox. `Backend.capture` replays the commands recorded up to the call onto
+  a buffer of the capture's size (`skip_clear` when transparent), and the canvas writes it there, so
+  a failure to write raises from the call. Reproducible across machines.
 - `canvas.save_screenshot(path)`: what the window shows so far: the frame's pixel size, through the
   frame's own mapping, with the bars. The letterbox is only recorded once `update` returns, so
   `capture` appends the bars the canvas builds (`Canvas._letterbox`) in the window's letterbox
@@ -1049,9 +1049,10 @@ nothing is interned. Faces live in `create.text`; `TextRenderer` lays out and ca
 - **Lines:** `_measure` caches a string's glyphs and breaks it into `_Line`s at each newline (a
   carriage return takes no glyph) and, given a wrap width in pixels, greedily before the last run of
   spaces that fits, or between glyphs in a word wider than the wrap. `layout` aligns each line on
-  its own and steps the baseline by the face's line height; `Align`'s top and bottom are the whole
-  block's, from the first line's ascent to the last line's descent, which `height` measures. `width`
-  is the widest line.
+  its own and steps the baseline by the face's line height times the style's `line_spacing`
+  (`_line_metrics`); `TextAlign`'s top and bottom are the whole block's, from the first line's
+  ascent to the last line's descent, which `height` measures, and its baseline is the first line's.
+  `width` is the widest line.
 - **Wrapping is decided at replay**, like the rest of the layout: `TextPayload.wrap` is in local
   units (`NO_WRAP` for none), and each replay converts it at the scale it lays the text out at
   (`wrap_pixels`, `pixel_scale`). `canvas.text_width`/`text_height` measure at that same scale, so a
@@ -1061,9 +1062,9 @@ nothing is interned. Faces live in `create.text`; `TextRenderer` lays out and ca
 - **Metrics:** the layout reads them through `Font._vertical_metrics(size)` (ascent, descent, and
   line height), which scales the face to that size first. With every glyph cached, nothing else
   would have scaled it.
-- The fallback face is consulted per glyph, by `has_glyph` on the style's face; its masks are keyed
-  under the style's face's slot, since that face decided to fall back. Italic text falls back to the
-  fallback's italic.
+- The fallback faces are consulted per glyph, by `has_glyph` on the style's face: the packaged Noto
+  Sans, then the symbols face (`_glyph_face`). Their masks are keyed under the style's face's slot,
+  since that face decided to fall back. Italic text falls back to a fallback's italic.
 
 ## Strokes
 

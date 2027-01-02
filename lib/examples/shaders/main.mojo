@@ -133,7 +133,7 @@ def painting(pixel_scale: Float64) raises -> Image:
     with layer.style(text_color=Color.RED, font_size=28):
         layer.text("Create", (-20, 20))
 
-    return layer.snapshot(pixel_scale=pixel_scale)
+    return layer.snapshot()
 
 
 def main() raises:

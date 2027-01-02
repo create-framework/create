@@ -17,8 +17,7 @@ from create.color import Color
 from std.math import clamp
 from create.math import Vector
 from create.text import FontWeight
-from create.drawing import StrokeAlign, StrokeCap, StrokeDash, Style
-from create.geometry import Align
+from create.drawing import StrokeAlign, StrokeCap, StrokeDash, Style, TextAlign
 from create.drawing.style import _ResolvedStyle
 from create.color.color_scheme import ColorScheme, _readable_on
 from create.color.color_role import ColorRole
@@ -425,7 +424,7 @@ struct _Theme(Copyable, Movable):
                 stroke_enabled=False,
             )
         return _ButtonLook(
-            body, layer, _text_look(resolved, Align.CENTER), radius
+            body, layer, _text_look(resolved, TextAlign.CENTER), radius
         )
 
     def panel(self, call: Style) -> _PanelLook:
@@ -449,7 +448,7 @@ struct _Theme(Copyable, Movable):
         return _PanelLook(resolved, surface, content)
 
     def label(
-        self, call: Style, alignment: Optional[Align], *, disabled: Bool
+        self, call: Style, alignment: Optional[TextAlign], *, disabled: Bool
     ) -> _ResolvedStyle:
         """A label's text styled `call`, aligned by `alignment`, else by its
         style's `text_alignment`, else against its left edge."""
@@ -459,7 +458,7 @@ struct _Theme(Copyable, Movable):
         var resolved = _ResolvedStyle()
         resolved.apply(look, self.colors)
         resolved.text_alignment = alignment.or_else(
-            look.text_alignment().or_else(Align.LEFT)
+            look.text_alignment().or_else(TextAlign.LEFT)
         )
         if disabled:
             resolved.text_color = _faded(
@@ -656,7 +655,9 @@ struct _Theme(Copyable, Movable):
                 track.fill_color = _stepped(
                     track.fill_color, _readable_on(track.fill_color), step
                 )
-        return _SwitchLook(track, handle, size, _text_look(text, Align.LEFT))
+        return _SwitchLook(
+            track, handle, size, _text_look(text, TextAlign.LEFT)
+        )
 
     def choice_group(
         self,
@@ -728,7 +729,7 @@ struct _Theme(Copyable, Movable):
             dot.stroke_cap = StrokeCap.ROUND
         dot.stroke_dash = StrokeDash.SOLID
         return _ChoiceGroupLook(
-            circle, selected, dot, _text_look(text, Align.LEFT), halo
+            circle, selected, dot, _text_look(text, TextAlign.LEFT), halo
         )
 
     def tabs(
@@ -800,8 +801,8 @@ struct _Theme(Copyable, Movable):
         return _TabsLook(
             tab,
             selected,
-            _text_look(tab, Align.CENTER),
-            _text_look(selected, Align.CENTER),
+            _text_look(tab, TextAlign.CENTER),
+            _text_look(selected, TextAlign.CENTER),
             indicator,
             divider,
             layer,
@@ -897,11 +898,11 @@ struct _Theme(Copyable, Movable):
                 field.stroke_color = field.text_color
         return _DropdownLook(
             field,
-            _text_look(field, Align.LEFT),
+            _text_look(field, TextAlign.LEFT),
             chevron,
             list,
-            _text_look(item, Align.LEFT),
-            _text_look(chosen, Align.LEFT),
+            _text_look(item, TextAlign.LEFT),
+            _text_look(chosen, TextAlign.LEFT),
             layer,
             thumb,
         )
@@ -922,7 +923,7 @@ struct _Theme(Copyable, Movable):
         )
         var box = _ResolvedStyle()
         box.apply(look, self.colors)
-        return _TooltipLook(box, _text_look(box, Align.CENTER))
+        return _TooltipLook(box, _text_look(box, TextAlign.CENTER))
 
     def ring_reach(self) -> Float64:
         """How far the focus ring reaches outside a widget: its gap and its
@@ -1061,7 +1062,7 @@ struct _Theme(Copyable, Movable):
         if step > 0 and not disabled:
             var layer = _layer_opacity(self.surface, colors.on_surface, step)
             halo.fill_color = colors.on_surface.with(alpha=layer * 255)
-        return _CheckboxLook(box, tick, _text_look(text, Align.LEFT), halo)
+        return _CheckboxLook(box, tick, _text_look(text, TextAlign.LEFT), halo)
 
     def text_field(
         self,
@@ -1181,7 +1182,7 @@ def _label_text() -> Style:
     return Style(font_size=16, font_weight=FontWeight.MEDIUM)
 
 
-def _text_look(style: _ResolvedStyle, alignment: Align) -> _ResolvedStyle:
+def _text_look(style: _ResolvedStyle, alignment: TextAlign) -> _ResolvedStyle:
     """Only the text parts of `style`, placed by `alignment`: the text drawn
     on a widget, which leaves the widget's fill, stroke, and shadow to the
     shape beneath it."""

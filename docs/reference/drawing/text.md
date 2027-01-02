@@ -25,7 +25,7 @@ struct Badge(Drawable):
 ```
 
 Given a `width`, the text wraps onto as many lines as keep each at most
-that wide, as `canvas.text(text, position, width)` does.
+that wide, as `canvas.text(text, position, width=width)` does.
 
 Its size depends on the font it is drawn in, which belongs to the
 style, so it has no `bounds` of its own: `canvas.bounds(text)` measures
@@ -43,8 +43,16 @@ Implements `Copyable`, `Deinitable`, `Drawable`, `Equatable`, `Movable`, `Writab
 
 ```mojo
 @staticmethod
-def __init__(out self, value: String, position: Point, width: OptionalNumber = None)
+def __init__[T: Writable](
+    out self,
+    value: T,
+    position: Point,
+    *,
+    width: OptionalNumber = None,
+)
 ```
+
+A piece of text at `position`, wrapped at `width` if one is given. `value` is a string, or anything else that can be printed, such as a number, which is kept as the text `print` writes.
 
 ## Methods
 

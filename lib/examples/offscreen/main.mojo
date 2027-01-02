@@ -114,7 +114,7 @@ def brush() raises -> Image:
     canvas.disable_stroke()
     canvas.circle((0, 0), BRUSH_SIZE / 2)
 
-    return canvas.snapshot(pixel_scale=canvas.pixel_scale())
+    return canvas.snapshot()
 
 
 def main() raises:

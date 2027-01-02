@@ -76,7 +76,7 @@ struct Capture(Program):
 
         with canvas.style(
             font_size=24,
-            text_alignment=Align.TOP,
+            text_alignment=TextAlign.TOP,
         ):
             canvas.text(
                 (
@@ -108,7 +108,7 @@ struct Capture(Program):
             self.message = String("Not saved: ", e)
         self.recording = canvas.is_recording()
 
-    def draw_message(self, mut canvas: Canvas) raises:
+    def draw_message(self, mut canvas: Canvas):
         """Draw the last capture's message along the bottom. A failure ends
         with the file's whole path, so it goes on a line of its own, and
         the text shrinks until the longer line fits across the window."""
@@ -126,7 +126,7 @@ struct Capture(Program):
             if wide > room:
                 size *= room / wide
         # Anchored by its bottom, so a second line grows upwards.
-        with canvas.style(font_size=size, text_alignment=Align.BOTTOM):
+        with canvas.style(font_size=size, text_alignment=TextAlign.BOTTOM):
             canvas.text(text, (0, canvas.bottom() + 40))
 
     def check_recording(mut self, mut canvas: Canvas) raises:
@@ -147,7 +147,9 @@ struct Capture(Program):
             self.message = "Wrote screenshot.png: the window, bars included"
         elif app.input.just_pressed(Key.I):
             if transparent:
-                canvas.save_image("out/image@2x.png", 2, transparent=True)
+                canvas.save_image(
+                    "out/image@2x.png", pixel_scale=2, transparent=True
+                )
                 self.message = "Wrote image@2x.png: 1600x1000, transparent"
             else:
                 canvas.save_image("out/image.png")

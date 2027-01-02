@@ -138,7 +138,7 @@ struct Splines(Program):
             kind = "chordal"
 
         canvas.font_size(30)
-        canvas.text_alignment(Align.TOP)
+        canvas.text_alignment(TextAlign.TOP)
         canvas.text(
             String(
                 "Spline, ",

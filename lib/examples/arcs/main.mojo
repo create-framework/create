@@ -44,7 +44,7 @@ struct Arcs(Program):
         canvas.arc(counter, RING_RADIUS, PI / 2, sweep)
 
         canvas.font_size(30)
-        canvas.text_alignment(Align.TOP)
+        canvas.text_alignment(TextAlign.TOP)
         canvas.text("Arcs", (0, canvas.top() - 38))
 
         canvas.font_size(18)

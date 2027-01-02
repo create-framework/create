@@ -61,7 +61,7 @@ struct Drawables(Program):
                     canvas.circle((0, 5), 12)
 
         with canvas.style(
-            text_color=TITLE, font_size=30, text_alignment=Align.TOP
+            text_color=TITLE, font_size=30, text_alignment=TextAlign.TOP
         ):
             canvas.text(
                 "canvas.draw(rocket, style=...)", (0, canvas.top() - 36)

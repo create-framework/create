@@ -36,7 +36,7 @@ def exercise() raises:
     canvas.font_weight(FontWeight.BOLD)
     canvas.enable_italic()
     canvas.text_color(ColorRole.PRIMARY)
-    canvas.text_alignment(Align.TOP_LEFT)
+    canvas.text_alignment(TextAlign.TOP_LEFT)
 
     # Every shape and curve, by its own call.
     canvas.rectangle(origin, 40, 20)
@@ -105,7 +105,7 @@ def exercise() raises:
 
     # Text, images, and measuring.
     canvas.text("Hello", origin)
-    canvas.text("A longer paragraph that wraps", origin, 120)
+    canvas.text("A longer paragraph that wraps", origin, width=120)
     canvas.image(image, origin)
     canvas.image(image, origin, 32, 16)
     print(canvas.text_width("Hello"), canvas.text_height("Hello", width=120))

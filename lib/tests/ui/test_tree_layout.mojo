@@ -1,8 +1,7 @@
 """Layout in the widget tree: a widget with no size takes the size it
 prefers, a `Column` stacks, a `Row` sets side by side, a `Space` leaves room,
-and a `Panel` stacks what is in it down its inside as a column does, or sets
-it side by side as a row does when it is horizontal, and, with no size of its
-own, fits round it."""
+and a `Panel` stacks what is in it down its inside as a column does, and, with
+no size of its own, fits round it."""
 from std.testing import (
     TestSuite,
     assert_almost_equal,
@@ -208,13 +207,12 @@ def test_a_widget_added_straight_onto_a_panel_sits_in_its_inside() raises -> (
     assert_equal(ui[ok].rect.height, _CONTROL)
 
 
-def test_a_horizontal_panel_fits_round_widgets_side_by_side() raises -> None:
+def test_a_row_in_a_panel_sets_its_widgets_side_by_side() raises -> None:
     var ui = UI()
-    var bar = ui.add(
-        Panel(orientation=Orientation.HORIZONTAL, padding=10, gap=6)
-    )
-    var first = ui.add(Slider(0.5, 0, 1), bar)
-    var second = ui.add(Slider(0.5, 0, 1), bar)
+    var bar = ui.add(Panel(padding=10))
+    var line = ui.add(Row(gap=6), bar)
+    var first = ui.add(Slider(0.5, 0, 1), line)
+    var second = ui.add(Slider(0.5, 0, 1), line)
     _laid_out(ui)
     # two sliders, 200 by 40, a gap between, inset by the padding
     assert_equal(ui[bar].rect, Rectangle((0, 0), 426, 60))
@@ -222,41 +220,16 @@ def test_a_horizontal_panel_fits_round_widgets_side_by_side() raises -> None:
     assert_equal(ui[second].rect, Rectangle((103, 0), 200, 40))
 
 
-def test_a_sized_horizontal_panel_grows_and_aligns_as_a_row() raises -> None:
+def test_a_row_growing_in_a_sized_panel_fills_its_inside() raises -> None:
     var ui = UI()
-    var bar = ui.add(
-        Panel(
-            Rectangle((0, 0), 420, 120),
-            orientation=Orientation.HORIZONTAL,
-            padding=10,
-            gap=0,
-            align=Align.TOP,
-        )
-    )
-    var fixed = ui.add(Slider(0.5, 0, 1), bar, width=100)
-    var growing = ui.add(Slider(0.5, 0, 1), bar, width=0, grow=1)
+    var bar = ui.add(Panel(Rectangle((0, 0), 420, 120), padding=10))
+    var line = ui.add(Row(gap=0, align=RowAlign.TOP), bar, grow=1)
+    var fixed = ui.add(Slider(0.5, 0, 1), line, width=100)
+    var growing = ui.add(Slider(0.5, 0, 1), line, width=0, grow=1)
     _laid_out(ui)
     # 400 by 100 inside: 100, then the 300 left over, against the top
     assert_equal(ui[fixed].rect, Rectangle((-150, 30), 100, 40))
     assert_equal(ui[growing].rect, Rectangle((50, 30), 300, 40))
-
-
-def test_a_panel_turned_horizontal_lays_out_again() raises -> None:
-    var ui = UI()
-    var card = ui.add(Panel(padding=0, gap=0))
-    _ = ui.add(Slider(0.5, 0, 1), card)
-    _ = ui.add(Slider(0.5, 0, 1), card)
-    assert_equal(ui[card].orientation, Orientation.VERTICAL)
-    _laid_out(ui)
-    assert_equal(ui[card].rect, Rectangle((0, 0), 200, 80))
-    ui[card].orientation = Orientation.HORIZONTAL
-    _laid_out(ui)
-    assert_equal(ui[card].rect, Rectangle((0, 0), 400, 40))
-
-
-def test_an_orientation_prints_as_its_name() raises -> None:
-    assert_equal(String(Orientation.VERTICAL), "Orientation.VERTICAL")
-    assert_equal(String(Orientation.HORIZONTAL), "Orientation.HORIZONTAL")
 
 
 def test_a_panel_with_no_size_fits_round_the_widgets_in_it() raises -> None:
@@ -288,7 +261,7 @@ def test_two_columns_in_a_panel_are_stacked_not_overlapped() raises -> None:
 def test_a_panel_s_gap_and_align_set_its_widgets() raises -> None:
     var ui = UI()
     var card = ui.add(
-        Panel(Rectangle((0, 0), 300, 300), gap=20, align=Align.LEFT)
+        Panel(Rectangle((0, 0), 300, 300), gap=20, align=ColumnAlign.LEFT)
     )
     var a = ui.add(Button("A"), card, width=100)
     var b = ui.add(Button("B"), card, width=100)
@@ -335,9 +308,11 @@ def test_a_height_given_to_add_sets_a_row_s_strip() raises -> None:
 
 def test_a_column_aligned_sets_its_widgets_at_their_width() raises -> None:
     var ui = UI()
-    var list = ui.add(Column(Rectangle((0, 0), 200, 300), align=Align.CENTER))
+    var list = ui.add(
+        Column(Rectangle((0, 0), 200, 300), align=ColumnAlign.CENTER)
+    )
     var ok = ui.add(Button("OK"), list, width=80)
-    var title = ui.add(Label("Title"), list, align=Align.LEFT)
+    var title = ui.add(Label("Title"), list, align=ColumnAlign.LEFT)
     _laid_out(ui)
     assert_equal(ui[ok].rect.width, 80.0)
     assert_equal(ui[ok].rect.position.x, 0.0)
@@ -347,11 +322,96 @@ def test_a_column_aligned_sets_its_widgets_at_their_width() raises -> None:
 
 def test_a_row_aligned_to_the_bottom_sets_its_widgets_there() raises -> None:
     var ui = UI()
-    var line = ui.add(Row(Rectangle((0, 0), 300, 100), align=Align.BOTTOM))
+    var line = ui.add(Row(Rectangle((0, 0), 300, 100), align=RowAlign.BOTTOM))
     var ok = ui.add(Button("OK"), line)
     _laid_out(ui)
     assert_equal(ui[ok].rect.height, _CONTROL)
     assert_equal(ui[ok].rect.bottom(), -50.0)
+
+
+def test_every_column_align_sets_a_widget_where_it_says() raises -> None:
+    var ui = UI()
+    var list = ui.add(Column(Rectangle((0, 0), 300, 300)))
+    var left = ui.add(Slider(0.5, 0, 1), list, align=ColumnAlign.LEFT)
+    var center = ui.add(Slider(0.5, 0, 1), list, align=ColumnAlign.CENTER)
+    var right = ui.add(Slider(0.5, 0, 1), list, align=ColumnAlign.RIGHT)
+    var across = ui.add(Slider(0.5, 0, 1), list, align=ColumnAlign.STRETCH)
+    _laid_out(ui)
+    for handle in [left, center, right]:
+        assert_equal(ui[handle].rect.width, 200.0)
+    assert_equal(ui[left].rect.left(), -150.0)
+    assert_equal(ui[center].rect.position.x, 0.0)
+    assert_equal(ui[right].rect.right(), 150.0)
+    assert_equal(ui[across].rect.width, 300.0)
+
+
+def test_every_row_align_sets_a_widget_where_it_says() raises -> None:
+    var ui = UI()
+    var line = ui.add(Row(Rectangle((0, 0), 900, 100)))
+    var top = ui.add(Slider(0.5, 0, 1), line, align=RowAlign.TOP)
+    var center = ui.add(Slider(0.5, 0, 1), line, align=RowAlign.CENTER)
+    var bottom = ui.add(Slider(0.5, 0, 1), line, align=RowAlign.BOTTOM)
+    var across = ui.add(Slider(0.5, 0, 1), line, align=RowAlign.STRETCH)
+    _laid_out(ui)
+    for handle in [top, center, bottom]:
+        assert_equal(ui[handle].rect.height, _CONTROL)
+    assert_equal(ui[top].rect.top(), 50.0)
+    assert_equal(ui[center].rect.position.y, 0.0)
+    assert_equal(ui[bottom].rect.bottom(), -50.0)
+    assert_equal(ui[across].rect.height, 100.0)
+
+
+def test_one_widget_stretches_in_an_aligned_container() raises -> None:
+    var ui = UI()
+    var list = ui.add(
+        Column(Rectangle((0, 0), 300, 300), align=ColumnAlign.LEFT)
+    )
+    var usual = ui.add(Slider(0.5, 0, 1), list)
+    var across = ui.add(Slider(0.5, 0, 1), list, align=ColumnAlign.STRETCH)
+    # a width it was given is kept, and centred
+    var sized = ui.add(
+        Slider(0.5, 0, 1), list, width=80, align=ColumnAlign.STRETCH
+    )
+    _laid_out(ui)
+    assert_equal(ui[usual].rect.width, 200.0)
+    assert_equal(ui[across].rect.width, 300.0)
+    assert_equal(ui[sized].rect.width, 80.0)
+    assert_equal(ui[sized].rect.position.x, 0.0)
+
+
+def test_a_container_stretches_its_widgets_unless_told_otherwise() raises:
+    assert_equal(Column().align, ColumnAlign.STRETCH)
+    assert_equal(Panel().align, ColumnAlign.STRETCH)
+    assert_equal(ScrollArea().align, ColumnAlign.STRETCH)
+    assert_equal(Row().align, RowAlign.STRETCH)
+
+
+def _add_slider[
+    P: Container
+](mut ui: UI, parent: WidgetHandle[P]) -> WidgetHandle[Slider]:
+    return ui.add(Slider(0.5, 0, 1), parent)
+
+
+def test_a_function_adds_to_any_container() raises -> None:
+    var ui = UI()
+    var card = ui.add(Panel(padding=0, gap=0))
+    var line = ui.add(Row(gap=0), card)
+    _ = _add_slider(ui, card)
+    _ = _add_slider(ui, line)
+    _ = _add_slider(ui, line)
+    _laid_out(ui)
+    assert_equal(ui[card].rect, Rectangle((0, 0), 400, 80))
+
+
+def test_an_align_prints_as_its_name() raises -> None:
+    assert_equal(String(ColumnAlign.LEFT), "ColumnAlign.LEFT")
+    assert_equal(String(ColumnAlign.CENTER), "ColumnAlign.CENTER")
+    assert_equal(String(ColumnAlign.RIGHT), "ColumnAlign.RIGHT")
+    assert_equal(String(ColumnAlign.STRETCH), "ColumnAlign.STRETCH")
+    assert_equal(String(RowAlign.TOP), "RowAlign.TOP")
+    assert_equal(String(RowAlign.CENTER), "RowAlign.CENTER")
+    assert_equal(String(RowAlign.BOTTOM), "RowAlign.BOTTOM")
+    assert_equal(String(RowAlign.STRETCH), "RowAlign.STRETCH")
 
 
 def test_a_width_given_with_no_align_is_centred() raises -> None:

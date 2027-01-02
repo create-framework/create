@@ -62,7 +62,9 @@ struct Menu(Program):
             self.panel, "Panel: a surface for other widgets to sit on"
         )
         var title = self.ui.add(
-            Label("Widgets", alignment=Align.CENTER, style=Style(font_size=22)),
+            Label(
+                "Widgets", alignment=TextAlign.CENTER, style=Style(font_size=22)
+            ),
             self.panel,
         )
         self.ui.set_tooltip(title, LABEL)

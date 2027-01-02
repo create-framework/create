@@ -1,5 +1,6 @@
 """`Drawing`: vector art loaded from an SVG file."""
 
+from std.collections import Set
 from std.memory import ArcPointer
 
 from create._native import Slot, address, check, entry, layout_of
@@ -9,7 +10,7 @@ from create.geometry import Rectangle, Shape
 from create.math import Number, Point, Transform, Vector
 from .canvas import Canvas
 from .drawable import Drawable
-from ._svg import _DrawingPart, _read_svg
+from ._svg import _DrawingPart, _edges, _read_svg
 
 
 comptime _ReadDrawing = def(Int, Int, Int, Int) thin abi("C") -> Bool
@@ -28,8 +29,8 @@ its own."""
 struct Drawing(Copyable, Drawable, Movable):
     """Vector art loaded from an SVG file: shapes, each with its own fill
     and stroke, drawn as a whole, sharp at any size. `load`, `parse`,
-    `width`, `height`, `bounds`, `shapes`, `contains`, `move_to`,
-    `move_by`, `rotate`, `scale`.
+    `width`, `height`, `bounds`, `shapes`, `ids`, `has_id`, `trimmed`,
+    `contains`, `move_to`, `move_by`, `rotate`, `scale`.
 
     Every vector editor (Inkscape, Illustrator, Figma, Affinity) saves SVG,
     so a logo, an icon, or a level's outline drawn in one loads as it was
@@ -211,7 +212,17 @@ struct Drawing(Copyable, Drawable, Movable):
     def __getitem__(self, id: String) raises -> Drawing:
         """The part of it the element with the `id` holds: that shape, or
         every shape in that group, in the same frame, so it draws where it
-        does in the whole drawing. Raises if no element has the `id`."""
+        does in the whole drawing. Its `bounds` are therefore the whole
+        drawing's; `trimmed` frames it by its own shapes. Raises if no
+        element has the `id`, which `has_id` tests.
+
+        ```mojo
+        # In `update`, with a `cards: Drawing` field: one card, drawn where
+        # it sits in the file, then on its own, 80 units wide.
+        canvas.draw(self.cards["ace"])
+        canvas.draw(self.cards["ace"].trimmed(), (0, 0), width=80)
+        ```
+        """
         var parts = List[_DrawingPart]()
         for part in self._parts[]:
             for part_id in part.ids:
@@ -221,6 +232,55 @@ struct Drawing(Copyable, Drawable, Movable):
         if len(parts) == 0:
             raise Error("Drawing.__getitem__: no element has the id '", id, "'")
         return Drawing(_parts=parts^, _frame=self._frame)
+
+    def trimmed(self) -> Self:
+        """It framed by its own shapes: `bounds`, `width`, `height`, and
+        `center` are then those of the smallest upright box round them,
+        rather than the file's view box. This one is unchanged.
+
+        Use it on a part, `drawing["id"]`, to place or size the part alone.
+        The shapes stay where they are, so `canvas.draw(part)` draws it in
+        the same place either way, while `canvas.draw(part, position)`
+        centres what is drawn on `position`.
+
+        The box is round the shapes' outlines, so a stroke reaches past it by
+        half its thickness, as a shape's does. A shape with neither a fill
+        nor a stroke isn't counted. A drawing in which no shape paints keeps
+        its frame."""
+        for part in self._parts[]:
+            if part.paints():
+                var (left, bottom, right, top) = _edges(
+                    self._parts[], painted_only=True
+                )
+                var trimmed = self.copy()
+                trimmed._frame = Rectangle(
+                    Point((left + right) / 2, (bottom + top) / 2),
+                    right - left,
+                    top - bottom,
+                )
+                return trimmed^
+        return self.copy()
+
+    def ids(self) -> List[String]:
+        """The `id` of every element that holds a shape, each once, in the
+        order the file has them, a group's before those inside it. Each can
+        be given to `drawing[id]`."""
+        var ids = List[String]()
+        var seen = Set[String]()
+        for part in self._parts[]:
+            for id in part.ids:
+                if id not in seen:
+                    seen.add(id)
+                    ids.append(id)
+        return ids^
+
+    def has_id(self, id: String) -> Bool:
+        """Whether an element with the `id` holds a shape, so that
+        `drawing[id]` gives a part rather than raising."""
+        for part in self._parts[]:
+            if id in part.ids:
+                return True
+        return False
 
     # Moving: each a new drawing.
 

@@ -108,7 +108,7 @@ struct Synthesiser(Program):
             canvas.rectangle(position, KEY_WIDTH - 10, KEY_HEIGHT)
             canvas.fill(HINT)
             canvas.text(
-                String(letters[byte=i]),
+                letters[byte=i],
                 position - Vector(0, KEY_HEIGHT / 2 - 20),
             )
 

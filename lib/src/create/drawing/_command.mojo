@@ -120,8 +120,8 @@ struct TextPayload(Copyable, Movable):
     var position: Point
     var text: String
     var style: ArcPointer[TextStyle]
-    """Its face, size, weight, slant, alignment, and colour, the colour
-    tinted by `RenderCommand.__init__`. Shared rather than inline: a
+    """Its face, size, weight, slant, line spacing, alignment, and colour, the
+    colour tinted by `RenderCommand.__init__`. Shared rather than inline: a
     `Font` is 80 bytes, and a `Variant` is as large as its largest arm, so
     inline it would make every command's payload text-sized. Copying a
     command shares it, so change it only through `recolor`."""
