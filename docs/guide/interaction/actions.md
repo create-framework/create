@@ -57,6 +57,9 @@ def main() raises:
 - **The bindings of an action merge.** `is_pressed` is true while any of them is held,
   `just_pressed` when the first goes down, and `just_released` when the last comes up. So pressing
   Space while W already holds "jump" is not a second jump.
+- **`just_typed` repeats while the action is held,** as a key does in a text editor, such as to move
+  through a long list. It is true as the action starts, then a key repeats at the system's rate, and
+  a mouse or a gamepad button 10 times a second after 0.4 seconds.
 - **Actions are read once a frame, before `update`.** An action bound or unbound in `update` reads
   its new bindings from the next frame.
 - **Reading needs no `mut`.** A function that takes `app` without `mut`, such as a `draw(self, app:
@@ -154,6 +157,19 @@ whether they name it by position or by label.
 
 Which binding wins is decided every frame, from the keys held in it. So a player who holds Ctrl+S
 and lets go of Ctrl ends "save" and starts "down" in that frame, while S is still held.
+
+**A shortcut read in one place needs no action.** `is_pressed`, `just_pressed`, and `just_typed`
+take a `Binding` too:
+
+```mojo
+# In `update`: Ctrl+S saves, on the key labelled S.
+if app.input.just_pressed(Binding(Key.S, ctrl=True, by_label=True)):
+    self.save()
+```
+
+With no other bindings to compare it with, it needs exactly its own modifiers: Ctrl+Shift+S isn't
+Ctrl+S. Bind an action for a shortcut the player can change, for one on several keys, or to know
+when it comes up.
 
 In the frame a key goes down, the modifiers held at that moment count too, even if the player lets
 go of them before the frame ends. So Ctrl+S tapped within one frame still saves, and doesn't read as

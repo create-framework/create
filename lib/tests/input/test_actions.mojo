@@ -773,5 +773,105 @@ def test_the_wheel_binds_to_buttons_and_axes() raises:
     assert_equal(app.input.axis("zoom"), 0.0)
 
 
+def _read_at(mut app: App, now: Float64):
+    """Start a frame with no events, and read the actions at `now`."""
+    _next_frame(app)
+    app.input._read_actions(now)
+
+
+def test_a_held_button_repeats_an_action() raises:
+    var app = App()
+    app.input.bind("next", Gamepad.DPAD_DOWN)
+    app.input._gamepads._connect(1, "Pad 1")
+    _next_frame(app)
+    app.input._gamepads._button_down(1, Gamepad.DPAD_DOWN)
+    app.input._read_actions(1.0)
+    assert_true(app.input.just_typed("next"))
+    _read_at(app, 1.3)
+    assert_false(app.input.just_typed("next"))
+    _read_at(app, 1.45)
+    assert_true(app.input.just_typed("next"))
+    assert_false(app.input.just_pressed("next"))
+    assert_true(app.input.just_typed("next", player=None))
+    _read_at(app, 1.5)
+    assert_false(app.input.just_typed("next"))
+    _read_at(app, 1.6)
+    assert_true(app.input.just_typed("next"))
+
+    _next_frame(app)
+    app.input._gamepads._button_up(1, Gamepad.DPAD_DOWN)
+    app.input._read_actions(2.0)
+    assert_false(app.input.just_typed("next"))
+
+
+def test_a_held_key_repeats_an_action_as_the_system_does() raises:
+    var app = App()
+    app.input.bind("next", Key.DOWN)
+    _press(app, Key.DOWN)
+    assert_true(app.input.just_typed("next"))
+    _read_at(app, 10.0)
+    assert_false(app.input.just_typed("next"))
+    _next_frame(app)
+    app.input._key_down(Key.DOWN)  # SDL's repeat
+    _read(app)
+    assert_true(app.input.just_typed("next"))
+    assert_false(app.input.just_pressed("next"))
+
+
+def test_a_shortcut_reads_without_an_action() raises:
+    var app = App()
+    var save = Binding(Key.S, ctrl=True)
+    _press(app, Key.S)
+    assert_false(app.input.just_pressed(save))
+    assert_false(app.input.is_pressed(save))
+    assert_true(app.input.just_pressed(Binding(Key.S)))
+
+    app = App()
+    _press(app, Key.LEFT_CTRL, Key.S)
+    assert_true(app.input.just_pressed(save))
+    assert_true(app.input.is_pressed(save))
+    assert_true(app.input.just_typed(save))
+    # Exactly its modifiers.
+    assert_false(app.input.just_pressed(Binding(Key.S)))
+
+    _next_frame(app)
+    app.input._key_down(Key.S)  # SDL's repeat
+    assert_false(app.input.just_pressed(save))
+    assert_true(app.input.just_typed(save))
+
+    _press(app, Key.LEFT_SHIFT)
+    assert_false(app.input.is_pressed(save))
+    assert_true(app.input.is_pressed(Binding(Key.S, ctrl=True, shift=True)))
+
+
+def test_a_shortcut_tapped_within_a_frame_reads() raises:
+    """It reads the modifiers as they were when its key went down."""
+    var app = App()
+    _next_frame(app)
+    app.input._key_down(Key.LEFT_CTRL)
+    app.input._key_down(Key.S)
+    app.input._key_up(Key.S)
+    app.input._key_up(Key.LEFT_CTRL)
+    assert_true(app.input.just_pressed(Binding(Key.S, ctrl=True)))
+    assert_false(app.input.just_pressed(Binding(Key.S)))
+
+
+def test_a_modifier_or_a_button_reads_as_a_shortcut() raises:
+    var app = App()
+    app.input._gamepads._connect(1, "Pad 1")
+    app.input._gamepads._connect(2, "Pad 2")
+    _next_frame(app)
+    app.input._key_down(Key.LEFT_SHIFT)
+    app.input._mouse_button_down(Mouse.LEFT, (0, 0))
+    app.input._gamepads._button_down(2, Gamepad.SOUTH)
+    # Shift doesn't need itself held with it.
+    assert_true(app.input.just_pressed(Binding(Key.SHIFT)))
+    assert_true(app.input.is_pressed(Binding(Key.LEFT_SHIFT)))
+    assert_true(app.input.just_pressed(Binding(Mouse.LEFT)))
+    assert_false(app.input.just_pressed(Binding(Gamepad.SOUTH)))
+    assert_true(app.input.just_pressed(Binding(Gamepad.SOUTH), player=1))
+    assert_true(app.input.is_pressed(Binding(Gamepad.SOUTH), player=None))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

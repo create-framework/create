@@ -41,7 +41,7 @@ def test_reading_an_action_the_wrong_way_stops() raises:
         "axis-of-buttons",
         (
             'Input.axis: "jump" is bound as buttons; read it with'
-            " Input.is_pressed, just_pressed or just_released"
+            " Input.is_pressed, just_pressed, just_released, or just_typed"
         ),
     )
     assert_stops(
@@ -222,6 +222,32 @@ def test_every_gamepad_reading_stops_on_a_negative_player() raises:
         "stops_input.mojo",
         "is-down-gamepad",
         "Input.is_pressed: player must be 0 or more, got -1",
+    )
+
+
+def test_just_typed_of_an_unbound_action_stops() raises:
+    assert_stops(
+        "stops_input.mojo",
+        "typed-unbound",
+        'Input.just_typed: no action is named "jupm"; bind it first with',
+    )
+
+
+def test_a_shortcut_of_a_negative_player_stops() raises:
+    assert_stops(
+        "stops_input.mojo",
+        "shortcut-player",
+        "Input.is_pressed: player must be 0 or more, got -1",
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "shortcut-player-pressed",
+        "Input.just_pressed: player must be 0 or more, got -1",
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "shortcut-player-typed",
+        "Input.just_typed: player must be 0 or more, got -1",
     )
 
 

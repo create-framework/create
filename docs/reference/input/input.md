@@ -81,6 +81,12 @@ def is_pressed(self, button: Gamepad, *, player: Optional[Int] = Int(0)) -> Bool
 Whether player `player`'s gamepad holds `button` right now, or anyone's with `player=None`. A slot no pad holds reads as nothing down. A negative `player` stops the program.
 
 ```mojo
+def is_pressed(self, shortcut: Binding, *, player: Optional[Int] = Int(0)) -> Bool
+```
+
+Whether `shortcut` is held right now, such as `Binding(Key.S, ctrl=True)`: its key with exactly the modifiers it needs, so Ctrl+Shift+S isn't Ctrl+S. For a shortcut read in one place; bind an action for one the player can change. A gamepad button is read on player `player`'s gamepad, or anyone's with `player=None`. A negative `player` stops the program.
+
+```mojo
 def is_pressed(self, action: Action, *, player: Optional[Int] = Int(0)) -> Bool
 ```
 
@@ -108,6 +114,12 @@ def just_pressed(self, button: Gamepad, *, player: Optional[Int] = Int(0)) -> Bo
 ```
 
 Whether `button` went down on player `player`'s gamepad this frame, or on anyone's with `player=None`: true once per press. A negative `player` stops the program.
+
+```mojo
+def just_pressed(self, shortcut: Binding, *, player: Optional[Int] = Int(0)) -> Bool
+```
+
+Whether `shortcut` went down this frame, such as `Binding(Key.S, ctrl=True, by_label=True)`: true once per press of its key with exactly the modifiers it needs, so Ctrl+Shift+S isn't Ctrl+S. For a shortcut read in one place; bind an action for one the player can change. A gamepad button is read on player `player`'s gamepad, or anyone's with `player=None`. A negative `player` stops the program.
 
 ```mojo
 def just_pressed(self, action: Action, *, player: Optional[Int] = Int(0)) -> Bool
@@ -154,6 +166,18 @@ Whether `key` went down or auto-repeated this frame: true once per press, then a
 
 With `by_label`, `key` is the key with that label on the user's
 keyboard, rather than the one in its place on a US keyboard.
+
+```mojo
+def just_typed(self, shortcut: Binding, *, player: Optional[Int] = Int(0)) -> Bool
+```
+
+Whether `shortcut` went down or its key repeated this frame, such as `Binding(Key.Z, ctrl=True, by_label=True)` to undo again and again while held: its key with exactly the modifiers it needs. A mouse or a gamepad button only goes down; bind it to an action for it to repeat. A gamepad button is read on player `player`'s gamepad, or anyone's with `player=None`. A negative `player` stops the program.
+
+```mojo
+def just_typed(self, action: Action, *, player: Optional[Int] = Int(0)) -> Bool
+```
+
+Whether player `player`'s `action` started or repeated this frame, or anyone's with `player=None`: true as it starts, then again and again while it is held, such as to step through a menu. A key repeats at the system's rate, and a mouse or a gamepad button 10 times a second once it has been held for 0.4 seconds, by the real clock, so a paused game's menu repeats too. An action never bound, or bound as an axis or a vector, stops the program.
 
 ### `keyboard_key`
 

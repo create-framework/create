@@ -15,7 +15,9 @@ The keyboard has two readings for typing, and both are fresh every frame:
   character it types (see [Keyboard](keyboard.md#keys-by-position)).
 - **`app.input.just_typed(key)`** is true when a key is pressed, and again each time it repeats
   while held, as keys do in a text editor. It is the one to use for editing keys such as Backspace
-  and the arrows, so that holding Backspace keeps deleting.
+  and the arrows, so that holding Backspace keeps deleting. It takes a shortcut too, such as
+  `just_typed(Binding(Key.Z, ctrl=True, by_label=True))`, and an
+  [action](actions.md#binding-and-reading).
 
 These two are enough to build a simple text field yourself, but a good one takes more work than it
 seems: a caret, a selection, deleting whole characters rather than bytes, copy and paste. A

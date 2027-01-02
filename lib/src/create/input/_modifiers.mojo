@@ -42,6 +42,23 @@ struct _Modifiers(Copyable, Equatable, ImplicitlyCopyable, Movable):
     def count(self) -> Int:
         return pop_count(self._bits)
 
+    @staticmethod
+    def of(key: Key) -> _Modifiers:
+        """The modifier `key` itself is, either side of it; none for any
+        other key."""
+        return _Modifiers(
+            ctrl=Key.CTRL._matches(key),
+            shift=Key.SHIFT._matches(key),
+            alt=Key.ALT._matches(key),
+            super=Key.SUPER._matches(key),
+        )
+
+    def without(self, other: _Modifiers) -> _Modifiers:
+        """These but for `other`'s."""
+        var rest = self
+        rest._bits &= ~other._bits
+        return rest
+
     def include(self, needed: _Modifiers) -> Bool:
         """Whether every one of `needed` is among these."""
         return self._bits & needed._bits == needed._bits

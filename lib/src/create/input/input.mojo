@@ -187,6 +187,26 @@ struct Input(Copyable, Movable):
         ).is_pressed(button)
 
     @always_inline
+    def is_pressed(
+        self, shortcut: Binding, *, player: Optional[Int] = 0
+    ) -> Bool:
+        """Whether `shortcut` is held right now, such as
+        `Binding(Key.S, ctrl=True)`: its key with exactly the modifiers it
+        needs, so Ctrl+Shift+S isn't Ctrl+S. For a shortcut read in one place;
+        bind an action for one the player can change. A gamepad button is
+        read on player `player`'s gamepad, or anyone's with `player=None`. A
+        negative `player` stops the program."""
+        if not player:
+            return shortcut._is_pressed_alone(
+                self._keyboard, self._mouse, self._gamepads._merged()
+            )
+        return shortcut._is_pressed_alone(
+            self._keyboard,
+            self._mouse,
+            self._pad(player.value(), "Input.is_pressed", call_location()),
+        )
+
+    @always_inline
     def is_pressed(self, action: Action, *, player: Optional[Int] = 0) -> Bool:
         """Whether one of player `player`'s bindings of `action` is held
         right now, or anyone's with `player=None`: true every frame it stays
@@ -220,6 +240,31 @@ struct Input(Copyable, Movable):
         return self._pad(
             player.value(), "Input.just_pressed", call_location()
         ).just_pressed(button)
+
+    @always_inline
+    def just_pressed(
+        self, shortcut: Binding, *, player: Optional[Int] = 0
+    ) -> Bool:
+        """Whether `shortcut` went down this frame, such as
+        `Binding(Key.S, ctrl=True, by_label=True)`: true once per press of
+        its key with exactly the modifiers it needs, so Ctrl+Shift+S isn't
+        Ctrl+S. For a shortcut read in one place; bind an action for one the
+        player can change. A gamepad button is read on player `player`'s
+        gamepad, or anyone's with `player=None`. A negative `player` stops
+        the program."""
+        if not player:
+            return shortcut._just_pressed_alone(
+                self._keyboard,
+                self._mouse,
+                self._gamepads._merged(),
+                repeats=False,
+            )
+        return shortcut._just_pressed_alone(
+            self._keyboard,
+            self._mouse,
+            self._pad(player.value(), "Input.just_pressed", call_location()),
+            repeats=False,
+        )
 
     @always_inline
     def just_pressed(
@@ -276,6 +321,43 @@ struct Input(Copyable, Movable):
         With `by_label`, `key` is the key with that label on the user's
         keyboard, rather than the one in its place on a US keyboard."""
         return self._keyboard.just_typed(key, by_label=by_label)
+
+    @always_inline
+    def just_typed(
+        self, shortcut: Binding, *, player: Optional[Int] = 0
+    ) -> Bool:
+        """Whether `shortcut` went down or its key repeated this frame, such as
+        `Binding(Key.Z, ctrl=True, by_label=True)` to undo again and again
+        while held: its key with exactly the modifiers it needs. A mouse or a
+        gamepad button only goes down; bind it to an action for it to repeat.
+        A gamepad button is read on player `player`'s gamepad, or anyone's
+        with `player=None`. A negative `player` stops the program."""
+        if not player:
+            return shortcut._just_pressed_alone(
+                self._keyboard,
+                self._mouse,
+                self._gamepads._merged(),
+                repeats=True,
+            )
+        return shortcut._just_pressed_alone(
+            self._keyboard,
+            self._mouse,
+            self._pad(player.value(), "Input.just_typed", call_location()),
+            repeats=True,
+        )
+
+    @always_inline
+    def just_typed(self, action: Action, *, player: Optional[Int] = 0) -> Bool:
+        """Whether player `player`'s `action` started or repeated this frame,
+        or anyone's with `player=None`: true as it starts, then again and
+        again while it is held, such as to step through a menu. A key
+        repeats at the system's rate, and a mouse or a gamepad button 10
+        times a second once it has been held for 0.4 seconds, by the real
+        clock, so a paused game's menu repeats too. An action never bound, or
+        bound as an axis or a vector, stops the program."""
+        return self._action(
+            action, _BUTTONS, player, "Input.just_typed", call_location()
+        ).just_typed
 
     # Each device's most recent press.
 
@@ -964,9 +1046,10 @@ struct Input(Copyable, Movable):
                 _ActionMapState._for_player(len(self._actions))
             )
 
-    def _read_actions(mut self):
+    def _read_actions(mut self, now: Float64 = 0.0):
         """Read every player's actions from the devices, once they hold this
-        frame's events, before `update`. Every connected pad's player has
+        frame's events, before `update`, at `now`, the real time in seconds,
+        which a held button repeats by. Every connected pad's player has
         actions, with the built-ins. The pads are read in place: a copy of a
         pad copies its list of events."""
         self._grow_actions(len(self._gamepads._slots))
@@ -974,11 +1057,11 @@ struct Input(Copyable, Movable):
         for player in range(len(self._actions)):
             if player < len(slots):
                 self._actions[player]._read(
-                    self._keyboard, self._mouse, slots[player]
+                    self._keyboard, self._mouse, slots[player], now
                 )
             else:
                 self._actions[player]._read(
-                    self._keyboard, self._mouse, self._no_pad
+                    self._keyboard, self._mouse, self._no_pad, now
                 )
 
     # Internal: folding the window's events in.

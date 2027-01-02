@@ -2,7 +2,7 @@ from std.reflection import SourceLocation
 
 from create._stop import _stop
 from .action import Action
-from ._reading import _Reading
+from ._reading import _REPEAT_DELAY, _REPEAT_INTERVAL, _Reading
 from .binding import Binding
 from ._keyboard import _KeyboardState
 from .keyboard_event import KeyboardEvent
@@ -36,7 +36,7 @@ def _reader(kind: Int) -> StaticString:
         return "Input.axis"
     if kind == _VECTOR:
         return "Input.vector"
-    return "Input.is_pressed, just_pressed or just_released"
+    return "Input.is_pressed, just_pressed, just_released, or just_typed"
 
 
 def _unbound_message(action: Action, player: Int) -> String:
@@ -64,12 +64,14 @@ struct _ActionReading(Copyable, ImplicitlyCopyable, Movable):
     var held: Bool
     var just_pressed: Bool
     var just_released: Bool
+    var just_typed: Bool
     var value: Vector
 
     def __init__(out self):
         self.held = False
         self.just_pressed = False
         self.just_released = False
+        self.just_typed = False
         self.value = Vector.ZERO
 
     def merge(mut self, state: _ActionState):
@@ -78,6 +80,7 @@ struct _ActionReading(Copyable, ImplicitlyCopyable, Movable):
         self.held = self.held or state.held
         self.just_pressed = self.just_pressed or state.just_pressed
         self.just_released = self.just_released or state.just_released
+        self.just_typed = self.just_typed or state.just_typed
         self.value = _longer(self.value, state.value)
 
 
@@ -97,6 +100,11 @@ struct _ActionState(Copyable, Movable):
     var held: Bool
     var just_pressed: Bool
     var just_released: Bool
+    var just_typed: Bool
+    """Whether it started, or repeated while held, this frame."""
+    var next_repeat: Float64
+    """The real time, in seconds, a button held for it repeats next. A key
+    repeats when the system says so."""
     var value: Vector
     """An axis's or a vector's reading this frame; an axis's along x."""
 
@@ -109,6 +117,8 @@ struct _ActionState(Copyable, Movable):
         self.held = False
         self.just_pressed = False
         self.just_released = False
+        self.just_typed = False
+        self.next_repeat = 0.0
         self.value = Vector.ZERO
 
     def add(mut self, binding: Binding, pull: Vector):
@@ -323,6 +333,7 @@ struct _ActionMapState(Copyable, Movable):
             state.held = False
             state.just_pressed = False
             state.just_released = False
+            state.just_typed = False
             state.value = Vector.ZERO
         return state
 
@@ -361,8 +372,10 @@ struct _ActionMapState(Copyable, Movable):
         keyboard: _KeyboardState,
         mouse: _MouseState,
         pad: _GamepadState,
+        now: Float64,
     ):
-        """Read every action from the devices as they are this frame.
+        """Read every action from the devices as they are this frame, at
+        `now`, the real time in seconds.
 
         An action starts when one of its bindings went down this frame, or
         became held, unless one of its bindings was held all along, so
@@ -376,12 +389,18 @@ struct _ActionMapState(Copyable, Movable):
         Of the key bindings that match on the same key, only those needing
         the most modifiers count, so Ctrl+S held doesn't also read as S. A
         key's modifiers count as they were when it went down, so Ctrl+S tapped
-        within one frame doesn't either."""
+        within one frame doesn't either.
+
+        A key held repeats an action as the system repeats it, and a button
+        after `_REPEAT_DELAY`, every `_REPEAT_INTERVAL`."""
         for a in range(len(self._actions)):
             var any_held = False
             var any_pressed = False
             var held_along = False
             var handed_over = False
+            var typed = False
+            var button_held = False
+            var button_pressed = False
             var value = Vector.ZERO
             for i in range(len(self._actions[a].bindings)):
                 ref binding = self._actions[a].bindings[i]
@@ -392,6 +411,11 @@ struct _ActionMapState(Copyable, Movable):
                 any_held = any_held or held
                 any_pressed = any_pressed or just_pressed
                 held_along = held_along or (held and not just_pressed)
+                if binding._is_key():
+                    typed = typed or binding._just_typed(keyboard)
+                else:
+                    button_held = button_held or held
+                    button_pressed = button_pressed or just_pressed
                 handed_over = handed_over or (
                     not just_pressed
                     and binding._just_released(keyboard, mouse, pad)
@@ -421,6 +445,17 @@ struct _ActionMapState(Copyable, Movable):
                 (was_held or state.just_pressed) and not any_held
             )
             state.held = any_held
+            if button_pressed:
+                typed = True
+                state.next_repeat = now + _REPEAT_DELAY
+            elif button_held and now >= state.next_repeat:
+                # A button held since before it was bound starts here, and
+                # waits as a press does.
+                typed = was_held
+                state.next_repeat = now + (
+                    _REPEAT_INTERVAL if was_held else _REPEAT_DELAY
+                )
+            state.just_typed = typed or state.just_pressed
             state.value = value
 
     def _keyboard_reading(

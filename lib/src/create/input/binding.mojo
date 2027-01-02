@@ -318,6 +318,45 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             and self._modifiers_match(keyboard)
         )
 
+    def _needs_exactly(self, modifiers: _Modifiers) -> Bool:
+        """Whether `modifiers` are the ones it needs and no others, leaving
+        out the one its key is."""
+        return modifiers.without(
+            _Modifiers.of(Key(self._code))
+        ) == self._modifiers.without(_Modifiers.of(Key(self._code)))
+
+    def _is_pressed_alone(
+        self, keyboard: _KeyboardState, mouse: _MouseState, pad: _GamepadState
+    ) -> Bool:
+        """Whether its key or button is held, a key with exactly its
+        modifiers: read with no action to say which of several shortcuts on
+        a key is meant."""
+        return self._is_pressed(keyboard, mouse, pad) and (
+            self._kind != _KEY or self._needs_exactly(keyboard._modifiers())
+        )
+
+    def _just_pressed_alone(
+        self,
+        keyboard: _KeyboardState,
+        mouse: _MouseState,
+        pad: _GamepadState,
+        *,
+        repeats: Bool,
+    ) -> Bool:
+        """Whether its key or button went down this frame, a key with
+        exactly its modifiers held at the time, or repeated, with
+        `repeats`."""
+        if self._kind != _KEY:
+            return self._just_pressed(keyboard, mouse, pad)
+        var key = Key(self._code)
+        for ref event in keyboard.events():
+            if (
+                event.is_press(key, by_label=self._by_label)
+                or (repeats and event.is_repeat(key, by_label=self._by_label))
+            ) and self._needs_exactly(event._modifiers()):
+                return True
+        return False
+
     def _pressed_by(self, event: KeyboardEvent) -> Bool:
         """Whether `event` is its key going down or repeating, with its
         modifiers; never, for a button."""

@@ -84,3 +84,11 @@ def main() raises:
         input.set_gamepad_stick_dead_zone(1)
     elif which == "dead-zone-nan":
         input.set_gamepad_stick_dead_zone(nan[DType.float64]())
+    elif which == "typed-unbound":
+        _ = input.just_typed("jupm")
+    elif which == "shortcut-player":
+        _ = input.is_pressed(Binding(Gamepad.SOUTH), player=-1)
+    elif which == "shortcut-player-pressed":
+        _ = input.just_pressed(Binding(Gamepad.SOUTH), player=-1)
+    elif which == "shortcut-player-typed":
+        _ = input.just_typed(Binding(Gamepad.SOUTH), player=-1)

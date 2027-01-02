@@ -3,7 +3,7 @@ built-in `UI_` actions that move it, and the geometry it moves by."""
 
 from create.app import App
 from create.input import Action
-from create.input._reading import _Reading
+from create.input._reading import _REPEAT_DELAY, _REPEAT_INTERVAL, _Reading
 from create.input.keyboard_event import KeyboardEvent
 from create.geometry import Rectangle
 from create.math import Point, Vector
@@ -100,12 +100,6 @@ def _pad(app: App, player: Optional[Int], action: Action) -> _Reading:
                 )
             )
     return reading^
-
-
-comptime _REPEAT_DELAY = 0.4
-"""Seconds a direction is held on a gamepad before it pushes again."""
-comptime _REPEAT_INTERVAL = 0.1
-"""Seconds between pushes while a direction stays held after that."""
 
 
 struct _PadRepeat(Copyable, ImplicitlyCopyable, Movable):
