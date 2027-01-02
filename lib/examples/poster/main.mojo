@@ -40,7 +40,7 @@ struct Poster(Program):
 
         # The same seed makes the same choices, so the poster holds still until
         # Space changes it.
-        var random = Random(UInt64(self.seed))
+        var random = Random(self.seed)
         var accents: List[Color] = [
             Color.RED,
             Color.YELLOW,

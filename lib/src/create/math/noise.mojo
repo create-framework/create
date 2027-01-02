@@ -40,7 +40,7 @@ struct Noise(Copyable, Movable, Writable):
     after dividing by `feature_size`, is exactly 0.5.
     """
 
-    var _seed: UInt64
+    var _seed: Int
     var _octaves: Int
     var _falloff: Float64
     var _feature_size: Float64
@@ -59,9 +59,8 @@ struct Noise(Copyable, Movable, Writable):
         )
         # A clock-seeded `Random` picks the seed, so two fields made back to
         # back still differ. The seed is kept, so the field can be rebuilt.
-        var random = Random()
         self = Self(
-            UInt64(random._int(0, Int.max)),
+            Random().seed(),
             octaves=octaves,
             falloff=falloff,
             feature_size=feature_size,
@@ -70,7 +69,7 @@ struct Noise(Copyable, Movable, Writable):
     @always_inline
     def __init__(
         out self,
-        seed: UInt64,
+        seed: Int,
         *,
         octaves: Int = 4,
         falloff: Number = 0.5,
@@ -111,6 +110,24 @@ struct Noise(Copyable, Movable, Writable):
             position.y / self._feature_size,
             Float64(time),
         )
+
+    def seed(self) -> Int:
+        """The seed that decides the field: for a `Noise()`, the one taken from
+        the clock, to save or show."""
+        return self._seed
+
+    def octaves(self) -> Int:
+        """How many layers the field is made of."""
+        return self._octaves
+
+    def falloff(self) -> Float64:
+        """How strong each layer is compared with the one before it."""
+        return self._falloff
+
+    def feature_size(self) -> Float64:
+        """The distance over which the field goes from one value to an
+        unrelated one."""
+        return self._feature_size
 
     def write_to[W: Writer](self, mut writer: W):
         # The seed too, so a clock-seeded field can be rebuilt from its print.

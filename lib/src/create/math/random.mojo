@@ -24,12 +24,14 @@ struct Random(Movable):
     `Random()` seeds itself from the clock and `Random(seed)` takes one, which
     is the difference that matters: a seeded generator replays the same
     sequence every run, so a procedurally generated level or a particle burst
-    can be reproduced exactly while it is being tuned.
+    can be reproduced exactly while it is being tuned. `seed()` gives the seed
+    back, whichever it came from.
 
     xoroshiro128++: fast and well-distributed, not cryptographic. Don't render
     keys or tokens from it.
     """
 
+    var _seed: Int
     var _s0: UInt64
     var _s1: UInt64
 
@@ -43,11 +45,16 @@ struct Random(Movable):
             count = _RANDOM_COUNT.get_or_create_ptr()[].fetch_add(1)
         except:
             pass
-        self = Self(UInt64(perf_counter_ns()) + count * 0x9E3779B97F4A7C15)
+        var mixed = UInt64(perf_counter_ns()) + count * 0x9E3779B97F4A7C15
+        # Without the top bit, so the seed is never a negative number.
+        self = Self(Int(mixed & 0x7FFFFFFFFFFFFFFF))
 
-    def __init__(out self, seed: UInt64):
+    def __init__(out self, seed: Int):
+        """Started from `seed`, which can be any whole number: the same one
+        always gives the same numbers in the same order."""
+        self._seed = seed
         # SplitMix64 to initialise state from seed, which avoids bad zero states
-        var z = seed + 0x9E3779B97F4A7C15
+        var z = UInt64(seed) + 0x9E3779B97F4A7C15
         z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9
         z = (z ^ (z >> 27)) * 0x94D049BB133111EB
         self._s0 = z ^ (z >> 31)
@@ -68,6 +75,12 @@ struct Random(Movable):
         self._s0 = Self._rotl(s0, 49) ^ s1 ^ (s1 << 21)
         self._s1 = Self._rotl(s1, 28)
         return result
+
+    def seed(self) -> Int:
+        """The seed it started from: `Random(random.seed())` gives the same
+        numbers again from the first one. For a `Random()`, it is the one
+        taken from the clock, to save or show."""
+        return self._seed
 
     def float(mut self) -> Float64:
         """A number in `[0.0, 1.0)`: 1.0 itself is never returned."""

@@ -72,7 +72,8 @@ to 300, and `lerp(-20, 20, noise.at(x))` an offset from -20 to 20 (see
 
 Like a `Random`, a `Noise` is built from a **seed**, a number that decides which landscape you get.
 `Noise(seed)` gives the same landscape every time for the same seed, and `Noise()` takes its seed
-from the clock, so the landscape differs every time the program runs.
+from the clock, so the landscape differs every time the program runs. `noise.seed()` gives the seed
+back, to build the same landscape again.
 
 ## Shaping noise
 
@@ -92,6 +93,8 @@ then coves within the bays, then rocks within the coves.
   more add finer detail.
 - `falloff` is how strong each layer is compared with the one before it, 0.5 by default, so each
   layer is half as strong as the last. A larger falloff makes the detail rougher and more prominent.
+
+`noise.feature_size()`, `noise.octaves()`, and `noise.falloff()` read these settings back.
 
 Fewer than one octave, or a `falloff` or `feature_size` that isn't more than 0, stops the program.
 

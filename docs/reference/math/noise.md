@@ -48,7 +48,7 @@ def __init__(
 @staticmethod
 def __init__(
     out self,
-    seed: UInt64,
+    seed: Int,
     *,
     octaves: Int = Int(4),
     falloff: Number = 0.5,
@@ -77,3 +77,35 @@ def at(self, position: Point, time: Number) -> Float64
 ```
 
 The plane field, animated: it evolves smoothly as `time` moves. `time` is not divided by `feature_size`; scale it at the call.
+
+### `seed`
+
+```mojo
+def seed(self) -> Int
+```
+
+The seed that decides the field: for a `Noise()`, the one taken from the clock, to save or show.
+
+### `octaves`
+
+```mojo
+def octaves(self) -> Int
+```
+
+How many layers the field is made of.
+
+### `falloff`
+
+```mojo
+def falloff(self) -> Float64
+```
+
+How strong each layer is compared with the one before it.
+
+### `feature_size`
+
+```mojo
+def feature_size(self) -> Float64
+```
+
+The distance over which the field goes from one value to an unrelated one.

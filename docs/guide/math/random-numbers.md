@@ -123,7 +123,10 @@ for _ in range(60):
 
 A fixed seed is useful when a random result should be repeatable: a level generated from a seed the
 player can share, a test that must see the same numbers every time, or a picture you want to draw
-again exactly.
+again exactly. A seed is a whole number, an `Int`, and any one will do.
+
+`random.seed()` gives back the seed a `Random` started from, even one taken from the clock. So a
+program can draw something new every time, and still show the seed of a result worth keeping.
 
 ## One `Random`, kept
 

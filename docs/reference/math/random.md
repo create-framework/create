@@ -9,7 +9,8 @@ A seeded pseudo-random generator: `.float()`, `.int()`, `.bool()`, `.gaussian()`
 `Random()` seeds itself from the clock and `Random(seed)` takes one, which
 is the difference that matters: a seeded generator replays the same
 sequence every run, so a procedurally generated level or a particle burst
-can be reproduced exactly while it is being tuned.
+can be reproduced exactly while it is being tuned. `seed()` gives the seed
+back, whichever it came from.
 
 xoroshiro128++: fast and well-distributed, not cryptographic. Don't render
 keys or tokens from it.
@@ -21,11 +22,24 @@ Implements `Deinitable`, `Movable`.
 ```mojo
 @staticmethod
 def __init__(out self)
-@staticmethod
-def __init__(out self, seed: UInt64)
 ```
 
+```mojo
+@staticmethod
+def __init__(out self, seed: Int)
+```
+
+Started from `seed`, which can be any whole number: the same one always gives the same numbers in the same order.
+
 ## Methods
+
+### `seed`
+
+```mojo
+def seed(self) -> Int
+```
+
+The seed it started from: `Random(random.seed())` gives the same numbers again from the first one. For a `Random()`, it is the one taken from the clock, to save or show.
 
 ### `float`
 

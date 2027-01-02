@@ -209,16 +209,21 @@ def test_prints_as_its_constructor_call() raises -> None:
     )
 
 
-def test_printed_seed_rebuilds_a_clock_seeded_field() raises -> None:
+def test_seed_rebuilds_a_clock_seeded_field() raises -> None:
     var noise = Noise()
-    var printed = String(noise)
-    comptime label = "seed="
-    var start = printed.find(label).value() + label.byte_length()
-    var end = printed.find(",", start).value()
-    var rebuilt = Noise(UInt64(Int(printed[byte=start:end])))
+    assert_true(String(noise).startswith(String("Noise(seed=", noise.seed())))
+    var rebuilt = Noise(noise.seed())
     for i in range(50):
         var p = Point(Float64(i) * 0.23, Float64(i) * 0.41)
         assert_equal(rebuilt.at(p), noise.at(p))
+
+
+def test_settings_read_back() raises -> None:
+    var noise = Noise(-3, octaves=2, falloff=0.25, feature_size=40)
+    assert_equal(noise.seed(), -3)
+    assert_equal(noise.octaves(), 2)
+    assert_equal(noise.falloff(), 0.25)
+    assert_equal(noise.feature_size(), 40)
 
 
 def test_clock_seeded_fields_made_back_to_back_differ() raises -> None:
