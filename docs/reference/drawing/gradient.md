@@ -89,6 +89,24 @@ def radial(
 
 Colours at the given positions out from `center` to the box's edges.
 
+## Methods
+
+### `color_at`
+
+```mojo
+def color_at(self, t: Number) -> Color
+```
+
+The colour `t` of the way along the gradient, from 0 at its start to 1 at its end: what a shape it fills is painted there. Before the first stop and after the last, and so below 0 and above 1, it is the end colour. Where two stops share a position, it is the later's.
+
+Use it to colour things by a number, such as a heat map's cells or a
+health bar:
+
+```mojo
+# In `update`, with a `heat: Gradient` field and a `health` from 0 to 1:
+canvas.fill(self.heat.color_at(self.health))
+```
+
 ## Special methods
 
 ### `__eq__`

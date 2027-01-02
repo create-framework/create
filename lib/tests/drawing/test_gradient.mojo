@@ -1,3 +1,4 @@
+from std.math import nan
 from std.testing import (
     TestSuite,
     assert_almost_equal,
@@ -29,9 +30,9 @@ def test_colours_are_spaced_evenly() raises -> None:
 
 def test_one_colour_is_a_solid() raises -> None:
     var g = Gradient.linear(Color.RED)
-    assert_equal(g._at(0.0), Color.RED)
-    assert_equal(g._at(0.5), Color.RED)
-    assert_equal(g._at(1.0), Color.RED)
+    assert_equal(g.color_at(0.0), Color.RED)
+    assert_equal(g.color_at(0.5), Color.RED)
+    assert_equal(g.color_at(1.0), Color.RED)
 
 
 def test_positions_are_clamped_and_kept_in_order() raises -> None:
@@ -47,6 +48,14 @@ def test_positions_are_clamped_and_kept_in_order() raises -> None:
     assert_equal(g._stops[][1][0], 0.6)
     assert_equal(g._stops[][2][0], 0.6)
     assert_equal(g._stops[][3][0], 1.0)
+
+
+def test_a_colour_outside_the_run_is_the_end_one() raises -> None:
+    var g = Gradient.linear(Color.RED, Color.BLUE)
+    var t = 2
+    assert_equal(g.color_at(-1), Color.RED)
+    assert_equal(g.color_at(t), Color.BLUE)
+    assert_equal(g.color_at(nan[DType.float64]()), Color.RED)
 
 
 def test_positions_take_integers() raises -> None:
@@ -65,10 +74,10 @@ def test_positions_take_integers() raises -> None:
 
 def test_end_colours_carry_on() raises -> None:
     var g = Gradient.linear([(0.25, Color.RED), (0.75, Color.BLUE)])
-    assert_equal(g._at(0.0), Color.RED)
-    assert_equal(g._at(-3.0), Color.RED)
-    assert_equal(g._at(1.0), Color.BLUE)
-    assert_equal(g._at(9.0), Color.BLUE)
+    assert_equal(g.color_at(0.0), Color.RED)
+    assert_equal(g.color_at(-3.0), Color.RED)
+    assert_equal(g.color_at(1.0), Color.BLUE)
+    assert_equal(g.color_at(9.0), Color.BLUE)
 
 
 def test_hard_edge_takes_the_later_stop() raises -> None:
@@ -80,18 +89,18 @@ def test_hard_edge_takes_the_later_stop() raises -> None:
             (1.0, Color.BLUE),
         ]
     )
-    assert_equal(g._at(0.49), Color.RED)
-    assert_equal(g._at(0.5), Color.BLUE)
+    assert_equal(g.color_at(0.49), Color.RED)
+    assert_equal(g.color_at(0.5), Color.BLUE)
 
 
 def test_blends_between_stops() raises -> None:
     var g = Gradient.linear(Color.BLACK, Color.WHITE)
-    assert_equal(g._at(0.5), Color(128, 128, 128))
+    assert_equal(g.color_at(0.5), Color(128, 128, 128))
 
 
 def test_fade_to_transparent_is_not_grey() raises -> None:
     var g = Gradient.linear(Color.RED, Color.TRANSPARENT)
-    var mid = g._at(0.5)
+    var mid = g.color_at(0.5)
     assert_equal(mid.red, 255)
     assert_equal(mid.green, 0)
     assert_equal(mid.blue, 0)
@@ -146,18 +155,18 @@ def test_radial_center_moves_in_unit_space() raises -> None:
 def test_zero_direction_paints_the_first_stop() raises -> None:
     var g = Gradient.linear(Color.RED, Color.BLUE, direction=Vector.ZERO)
     var t = g._t_at(Point(10.0, -10.0), CENTER, SQUARE)
-    assert_equal(g._at(t), Color.RED)
+    assert_equal(g.color_at(t), Color.RED)
 
 
 def test_zero_box_paints_the_first_stop() raises -> None:
     var flat = Vector(0.0, 10.0)
     var across = Gradient.linear(Color.RED, Color.BLUE, direction=Vector.RIGHT)
     assert_equal(
-        across._at(across._t_at(Point(0.0, 5.0), CENTER, flat)), Color.RED
+        across.color_at(across._t_at(Point(0.0, 5.0), CENTER, flat)), Color.RED
     )
     var radial = Gradient.radial(Color.RED, Color.BLUE)
     assert_equal(
-        radial._at(radial._t_at(Point(0.0, 5.0), CENTER, flat)), Color.RED
+        radial.color_at(radial._t_at(Point(0.0, 5.0), CENTER, flat)), Color.RED
     )
 
 

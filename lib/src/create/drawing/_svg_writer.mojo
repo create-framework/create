@@ -246,7 +246,7 @@ def _add_stops(element: XML, gradient: Gradient):
                         var at = last_position + (
                             position - last_position
                         ) * Float64(k) / Float64(_BLEND_STEPS)
-                        var between = gradient._at(at)
+                        var between = gradient.color_at(at)
                         _add_stop(element, at, between, between.alpha)
         _add_stop(element, position, color, color.alpha)
 
@@ -1591,7 +1591,7 @@ struct _SvgWriter(Movable):
             var url = self._define(definition.value(), "gradient")
             element.set("fill", url)
         else:
-            _set_color(element, "fill", gradient.value()._at(0.0))
+            _set_color(element, "fill", gradient.value().color_at(0))
 
     def _region(mut self, c: RenderCommand, m: Transform) raises:
         """A shape with an inside: its fill, its stroke, or both."""

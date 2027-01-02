@@ -42,6 +42,19 @@ var sunset = Gradient.linear(
 Each pair is a `GradientStop`, though you never need to name the type. Here the blue blends into
 purple over the first 70% of the way, and the purple into orange over the rest.
 
+**A gradient can also give you a single colour.** `gradient.color_at(t)` is the colour at position
+`t`, from 0 at the start to 1 at the end, so a gradient works as a scale that turns a number into a
+colour. Below 0 and above 1 it is the colour at that end:
+
+```mojo
+# In `__init__`, building the `heat` field:
+var heat = Gradient.linear(Color.BLUE, Color.YELLOW, Color.RED)
+
+# In `update`, with a `temperature` field from 0 to 40 degrees:
+canvas.fill(self.heat.color_at(self.temperature / 40))
+canvas.circle((0, 0), 50)
+```
+
 ## How a gradient fits a shape
 
 **A gradient stretches to fit each shape it fills.** (A [pattern](patterns.md) doesn't: its tiles
