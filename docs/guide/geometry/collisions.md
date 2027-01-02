@@ -66,6 +66,10 @@ decided only to within that distance, which is far finer than anything visible. 
 treats an `Arc`, `Bezier`, `Spline`, or `Path` inside it the same way, and a
 [`Shape`](shapes.md#shape)'s curves are followed alike in every test it takes part in.
 
+A point counts as on a curve when it lies within a billionth of the curve's size of it, for every
+curve alike. A point worked out along a curve, such as `line.at(0.3)`, is rounded to the nearest
+number a computer can hold, which is often just beside the curve, so an exact test would miss it.
+
 ## Moving shapes
 
 The shapes are plain values, so a moving thing's collider is usually built fresh each frame, at the

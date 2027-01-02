@@ -380,6 +380,25 @@ def test_line_intersects_point_off_segment() raises -> None:
     assert_equal(l.intersects((2.0, 1.0)), False)
 
 
+def test_line_intersects_every_point_along_it() raises -> None:
+    # Each rounds to just beside the line, which no exact test would find.
+    for l in [
+        Line((0.1, 0.2), (7.3, 3.9)),
+        Line((1000.1, -2000.7), (1003.3, -1990.2)),
+    ]:
+        var curve = l.to_beziers()[0]
+        for i in range(101):
+            var p = l.at(Float64(i) / 100.0)
+            assert_true(l.intersects(p))
+            assert_equal(l.intersects(p), curve.intersects(p))
+
+
+def test_line_intersects_no_point_beside_it_or_past_its_ends() raises -> None:
+    var l = Line((0.0, 0.0), (10.0, 0.0))
+    for p in [Point(5.0, 1e-6), Point(-1e-6, 0.0), Point(10.000001, 0.0)]:
+        assert_equal(l.intersects(p), False)
+
+
 def test_line_intersects_circle_passing_through() raises -> None:
     # Crosses the circle without either endpoint inside it.
     var l = Line((-5.0, 0.0), (5.0, 0.0))

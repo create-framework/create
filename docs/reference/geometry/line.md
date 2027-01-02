@@ -10,11 +10,11 @@ A `Curve`, like `Arc`, `Bezier`, and `Spline`: a straight one, as in
 mathematics, with `t` proportional to distance. It has no interior, so
 unlike the `Region`s it has no `area()` or `contains`.
 
-`intersects` and `_point_on_segment`-based checks treat the endpoints
-and any touching/collinear-overlapping point as inclusive. A
-zero-length line (`start == end`) is a degenerate point segment:
-`intersects` and `closest_point` remain exact for it (a point can
-still "intersect" the collapsed line if it coincides with it).
+`intersects` counts the ends, and any touch. It is exact against a
+shape or another line; a point counts as on the line within a billionth
+of the line's size, as on every curve, since a point worked out along a
+line, such as `at(0.3)`, rounds to just beside it. A zero-length line
+(`start == end`) is the one point, and meets only what covers it.
 
 Implements `Copyable`, `Curve`, `Deinitable`, `Equatable`, `Geometry`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
@@ -108,7 +108,7 @@ Whether it crosses or touches the other curve or shape: shares a point with it, 
 def intersects(self, p: Point) -> Bool
 ```
 
-Whether `p` lies on it.
+Whether `p` lies on it, within a billionth of its size: a point worked out along a line, such as `at(0.3)`, rounds to just beside it.
 
 ```mojo
 def intersects(self, a: Arc) -> Bool
