@@ -353,7 +353,8 @@ both keep. Every render call is clipped, its shadow and `background()`
 included; the letterbox is not. The clip's edge is the edge
 `canvas.draw(shape)` would have.
 
-Closes on exit, including on an early return or a raise.
+Closes on exit, including on an early return or a raise. It works
+only as a `with` block: a bare `canvas.clip(shape)` doesn't compile.
 
 ### `view`
 
@@ -395,8 +396,9 @@ def parallax(mut self, factor: Number) -> _ParallaxGuard[origin_of(self)]
 Draw a `with` block as a layer `factor` times as far as the camera moves: a factor of 0 stays put, as a sky does, 0.5 moves half as far, as distant hills do, 1 is the camera itself, and more than 1 moves further, as a foreground does. The camera's position and shake are scaled by `factor`, its zoom is raised to the power `factor`, and its rotation is kept.
 
 Restores the camera on exit, including on an early return or a raise,
-so a change to `canvas.camera` inside the block doesn't last. A
-negative factor stops the program.
+so a change to `canvas.camera` inside the block doesn't last. It
+works only as a `with` block: a bare `canvas.parallax(0.5)` doesn't
+compile. A negative factor stops the program.
 
 ```mojo
 # In `update`:
@@ -418,7 +420,8 @@ def overlay(mut self) -> _OverlayGuard[origin_of(self)]
 Suspend the camera and any active transform for a `with` block, so what's rendered inside lands in screen space regardless of where the camera looks: for a HUD or other UI that must stay put.
 
 Pops back to whatever camera and transform were active on exit,
-including on an early return or a raise.
+including on an early return or a raise. It works only as a `with`
+block: a bare `canvas.overlay()` doesn't compile.
 
 ### `fill`
 

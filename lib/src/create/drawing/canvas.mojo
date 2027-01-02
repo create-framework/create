@@ -234,9 +234,19 @@ struct _TransformGuard[origin: Origin[mut=True]](Movable):
         self._canvas[]._pop_transform()
 
 
-struct _OverlayGuard[origin: Origin[mut=True]](Movable):
+struct _OverlayGuard[origin: Origin[mut=True]](
+    not Deinitable else (
+        "`canvas.overlay()` only works in a `with` block:"
+        " `with canvas.overlay():`"
+    ),
+    Movable,
+):
     """Restores the camera and transform `canvas.overlay` suspended, on scope
-    exit. Only `canvas.overlay` builds one."""
+    exit. Only `canvas.overlay` builds one.
+
+    It can't be dropped without that, so `canvas.overlay()` outside a `with`
+    doesn't compile: nothing would undo it, and the camera lasts from one
+    frame to the next. `_ParallaxGuard` and `_ClipGuard` are the same."""
 
     var _canvas: Pointer[Canvas, Self.origin]
     var _saved_camera: Camera
@@ -253,13 +263,19 @@ struct _OverlayGuard[origin: Origin[mut=True]](Movable):
     def __enter__(mut self):
         pass
 
-    def __exit__(mut self):
+    def __exit__(deinit self):
         self._canvas[].camera = self._saved_camera
         self._canvas[]._user = self._saved_user
         self._canvas[]._sync_transform()
 
 
-struct _ParallaxGuard[origin: Origin[mut=True]](Movable):
+struct _ParallaxGuard[origin: Origin[mut=True]](
+    not Deinitable else (
+        "`canvas.parallax(...)` only works in a `with` block:"
+        " `with canvas.parallax(0.5):`"
+    ),
+    Movable,
+):
     """Restores the camera `canvas.parallax` scaled, on scope exit. Only
     `canvas.parallax` builds one."""
 
@@ -277,7 +293,7 @@ struct _ParallaxGuard[origin: Origin[mut=True]](Movable):
     def __enter__(mut self):
         pass
 
-    def __exit__(mut self):
+    def __exit__(deinit self):
         self._canvas[].camera = self._saved_camera
         self._canvas[]._sync_transform()
 
@@ -319,7 +335,13 @@ struct _StyleGuard[origin: Origin[mut=True]](Movable):
         self._canvas[]._style._resolve_roles(self._canvas[]._state.color_scheme)
 
 
-struct _ClipGuard[origin: Origin[mut=True]](Movable):
+struct _ClipGuard[origin: Origin[mut=True]](
+    not Deinitable else (
+        "`canvas.clip(...)` only works in a `with` block:"
+        " `with canvas.clip(shape):`"
+    ),
+    Movable,
+):
     """Closes the clip `canvas.clip` opened, on scope exit. Only `canvas.clip`
     builds one.
 
@@ -347,7 +369,7 @@ struct _ClipGuard[origin: Origin[mut=True]](Movable):
     def __enter__(mut self):
         pass
 
-    def __exit__(mut self):
+    def __exit__(deinit self):
         self._canvas[]._state._backend[].buffer.clip = self._saved
 
 
@@ -1035,7 +1057,8 @@ struct Canvas(Movable, _GeometryTarget):
         included; the letterbox is not. The clip's edge is the edge
         `canvas.draw(shape)` would have.
 
-        Closes on exit, including on an early return or a raise.
+        Closes on exit, including on an early return or a raise. It works
+        only as a `with` block: a bare `canvas.clip(shape)` doesn't compile.
         """
         self._check_camera()
         var capture = RegionCapture(
@@ -1096,8 +1119,9 @@ struct Canvas(Movable, _GeometryTarget):
         rotation is kept.
 
         Restores the camera on exit, including on an early return or a raise,
-        so a change to `canvas.camera` inside the block doesn't last. A
-        negative factor stops the program.
+        so a change to `canvas.camera` inside the block doesn't last. It
+        works only as a `with` block: a bare `canvas.parallax(0.5)` doesn't
+        compile. A negative factor stops the program.
 
         ```mojo
         # In `update`:
@@ -1126,7 +1150,8 @@ struct Canvas(Movable, _GeometryTarget):
         camera looks: for a HUD or other UI that must stay put.
 
         Pops back to whatever camera and transform were active on exit,
-        including on an early return or a raise.
+        including on an early return or a raise. It works only as a `with`
+        block: a bare `canvas.overlay()` doesn't compile.
         """
         return _OverlayGuard[origin_of(self)](_canvas=self)
 

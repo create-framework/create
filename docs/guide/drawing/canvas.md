@@ -182,6 +182,10 @@ with canvas.transform():
 canvas.rectangle((0, 0), 60, 60)  # upright again
 ```
 
+**`overlay`, `parallax`, and `clip` work only in a `with` block.** Called on their own, such as
+`canvas.overlay()` without the `with`, they would never be undone, so the program doesn't compile,
+and the error says to use a `with` block.
+
 `with canvas.transform(t):` does the same, and also applies the `Transform` `t` for the block. What
 a transform is, the order the calls apply in, and how transforms combine are explained in
 [Transforms](../math/transforms.md). Blocks nest, each one's transform applying inside the one
