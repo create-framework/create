@@ -260,15 +260,15 @@ def test_the_default_italic_is_the_packaged_one() raises -> None:
     var f = t._face(_italic(_style(Align.LEFT)))
     assert_true(f._draws_italic)
     assert_true(f.italic_path(), "the default face has an italic partner")
-    _ = f.has_glyph(ord("a"))
-    assert_false(f._faces[].face(True).sheared)
+    _ = f.has_glyph("a")
+    assert_false(f._faces.value()[].face(True).sheared)
 
 
 def test_italic_falls_back_to_an_italic() raises -> None:
     # Aries is in the symbols face only; italic text gets it slanted.
     var symbol = "\u2648"
-    assert_false(_default_font().has_glyph(0x2648))
-    assert_true(_fallback_font().has_glyph(0x2648))
+    assert_false(_default_font().has_glyph("♈"))
+    assert_true(_fallback_font().has_glyph("♈"))
     var t = TextRenderer()
     var upright = _style(Align.TOP_LEFT)
     var a = MemorySurface(200, 120)
@@ -335,6 +335,8 @@ def test_running_out_of_slots_starts_over() raises -> None:
 def test_an_oversized_font_is_clamped_not_overflowed() raises -> None:
     var big = _style(Align.TOP_LEFT)
     big.font_size = 5000
+    assert_equal(_pixel_size(big, 1.0), _MAX_SIZE)
+    big.font_size = FloatLiteral.infinity
     assert_equal(_pixel_size(big, 1.0), _MAX_SIZE)
     var t = TextRenderer()
     var slot = t._slot(_default_font())

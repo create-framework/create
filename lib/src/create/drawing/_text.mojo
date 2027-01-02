@@ -10,6 +10,7 @@ from create.text.font import (
     _GlyphInfo,
     _default_font,
     _fallback_font,
+    _is_variation_selector,
 )
 from ._blur import blur_alpha
 from ._raster import blit_alpha_mapped, blit_glyph
@@ -53,8 +54,10 @@ ending a frame."""
 
 def _pixel_size(style: TextStyle, pixel_scale: Float64) -> Int:
     """The font size in pixels: world units scaled, at least one and at most
-    `_MAX_SIZE`."""
-    return min(max(Int(style.font_size * pixel_scale + 0.5), 1), _MAX_SIZE)
+    `_MAX_SIZE`. Clamped before it is a whole number, which an infinite size
+    has none of."""
+    var size = style.font_size * pixel_scale + 0.5
+    return Int(min(max(size, 1.0), Float64(_MAX_SIZE)))
 
 
 def _key_weight(style: TextStyle) -> Int:
@@ -124,13 +127,6 @@ comptime _CARRIAGE_RETURN = 13
 comptime _SPACE = 32
 comptime _TAB_SPACES = 4
 """How many spaces a tab is laid out as."""
-
-
-def _is_variation_selector(codepoint: Int) -> Bool:
-    """Whether `codepoint` only picks how the character before it looks,
-    such as U+FE0F, which asks for an emoji's coloured form, and so draws
-    nothing itself."""
-    return 0xFE00 <= codepoint <= 0xFE0F or 0xE0100 <= codepoint <= 0xE01EF
 
 
 comptime NO_WRAP = -1.0
@@ -285,9 +281,9 @@ struct TextRenderer(Movable):
         default, and its italic if the style asks for one. The italic has an
         identity of its own, so it takes a slot of its own."""
         self._ensure_font()
-        var f = (
-            style.font.value().copy() if style.font else self._default.value()
-        )
+        var f = self._default.value()
+        if style.font and not style.font.value()._is_default():
+            f = style.font.value()
         if style.italic:
             return f._italic()
         return f^
@@ -409,7 +405,7 @@ struct TextRenderer(Movable):
         Italic text falls back to the fallback's italic."""
         # A copy shares the face, so its weight is the shared face's.
         var face = self._fonts[slot].copy()
-        if len(self._fallback_font) > 0 and not face.has_glyph(codepoint):
+        if len(self._fallback_font) > 0 and not face._has_glyph(codepoint):
             var italic = face._draws_italic
             face = self._fallback_font[0].copy()
             if italic:

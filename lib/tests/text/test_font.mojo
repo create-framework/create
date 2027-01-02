@@ -47,6 +47,14 @@ comptime _SLNT_FIXTURE = "../fixtures/fonts/RobotoFlex-slnt.ttf"
 whose italic is an axis of the same file."""
 
 
+comptime _STATIC_REGULAR = "../fixtures/fonts/RobotoFlex-static-regular.ttf"
+"""Roboto Flex at one weight, 400, cut down to `I`, `O`, `o`, and the space:
+a font with no axes."""
+
+comptime _STATIC_BOLD = "../fixtures/fonts/RobotoFlex-static-bold.ttf"
+"""The same at 700, which its `OS/2` table says."""
+
+
 def _first_ink(g: _GlyphInfo, row: Int) -> Int:
     """The column of the first half-covered pixel in `row`, or -1."""
     for x in range(g.width):
@@ -87,9 +95,9 @@ def test_a_packaged_face_is_decoded_once() raises -> None:
 
 def test_the_packaged_faces_open_without_their_files() raises -> None:
     var f = _default_font()
-    assert_true(f.has_glyph(ord("A")))
-    assert_true(not f._faces[].face(True).sheared, "Noto Sans Italic")
-    assert_true(_fallback_font().has_glyph(0x2648))
+    assert_true(f.has_glyph("A"))
+    assert_true(not f._faces.value()[].face(True).sheared, "Noto Sans Italic")
+    assert_true(_fallback_font().has_glyph("♈"))
     assert_equal(f.path(), "NotoSans.ttf")
 
 
@@ -178,7 +186,8 @@ def test_the_packaged_italic_is_a_true_italic() raises -> None:
 def test_load_of_a_missing_file_raises() raises -> None:
     with assert_raises(
         contains=(
-            "Font.load: cannot read the file as a font: /nonexistent/face.ttf"
+            "Font.load: cannot open the file (no such file or directory):"
+            " /nonexistent/face.ttf"
         )
     ):
         _ = Font.load("/nonexistent/face.ttf")
@@ -196,7 +205,7 @@ def test_a_copy_shares_the_face() raises -> None:
     var a = Font.load(_NOTO_SANS_FILE)
     var b = a.copy()
     assert_equal(b._id, a._id)
-    assert_equal(Int(a._faces.count()), 2, "one face, two holders")
+    assert_equal(Int(a._faces.value().count()), 2, "one face, two holders")
     _ = b^  # Kept alive to here: Mojo would destroy it after its last use.
 
 
@@ -226,7 +235,10 @@ def test_an_italic_partner_prints_with_the_font() raises -> None:
 
 def test_a_missing_italic_partner_raises_at_load() raises -> None:
     with assert_raises(
-        contains="Font.load: cannot read the file as a font: /nonexistent.ttf"
+        contains=(
+            "Font.load: cannot open the file (no such file or directory):"
+            " /nonexistent.ttf"
+        )
     ):
         _ = Font.load(_NOTO_SANS_FILE, italic_path="/nonexistent.ttf")
 
@@ -245,7 +257,7 @@ def test_an_italic_partner_is_drawn_as_it_is() raises -> None:
     var f = Font.load(_SLNT_FIXTURE, italic_path=_NOTO_SANS_FILE)
     var italic = f._italic()
     assert_equal(_lean(italic._render(ord("I"), 48)), 0)
-    assert_true(not f._faces[].face(True).sheared)
+    assert_true(not f._faces.value()[].face(True).sheared)
 
 
 def test_without_a_partner_the_italic_is_the_fonts_own() raises -> None:
@@ -258,9 +270,11 @@ def test_without_a_partner_the_italic_is_the_fonts_own() raises -> None:
 def test_copies_share_the_italic_once_opened() raises -> None:
     var a = Font.load(_NOTO_SANS_FILE)
     var b = a.copy()
-    assert_true(not a._faces[].italic, "opened on first use")
-    _ = a._italic().has_glyph(ord("I"))
-    assert_true(b._faces[].italic, "opened through one copy, seen by both")
+    assert_true(not a._faces.value()[].italic, "opened on first use")
+    _ = a._italic()._has_glyph(ord("I"))
+    assert_true(
+        b._faces.value()[].italic, "opened through one copy, seen by both"
+    )
 
 
 def _copy_of_a_dropped_font() raises -> Font:
@@ -272,6 +286,92 @@ def test_a_copy_renders_after_the_original_is_gone() raises -> None:
     var copy = _copy_of_a_dropped_font()
     var g = copy._render(ord("A"), 24)
     assert_true(g.width > 0 and g.height > 0)
+
+
+def test_the_default_font_is_a_constant() raises -> None:
+    var f = Font.DEFAULT
+    assert_equal(String(f), "Font.DEFAULT")
+    assert_equal(f.path(), "NotoSans.ttf")
+    assert_equal(f.italic_path().value(), "NotoSans-Italic.ttf")
+
+
+def _has_glyph_without_raising(font: Font, character: String) -> Bool:
+    return font.has_glyph(character)
+
+
+def test_has_glyph_takes_a_character() raises -> None:
+    for font in [Font.DEFAULT, Font.load(_NOTO_SANS_FILE)]:
+        assert_true(_has_glyph_without_raising(font, "é"))
+        assert_false(font.has_glyph("♈"), "drawn from Noto Sans Symbols")
+        assert_true(font.has_glyph("Aé"))
+        assert_false(font.has_glyph("A♈"), "one of them is missing")
+    var cut_down = Font.load(_STATIC_REGULAR)
+    assert_true(cut_down.has_glyph("O"))
+    assert_true(cut_down.has_glyph("O\uFE0F"), "a selector draws nothing")
+    assert_false(cut_down.has_glyph("A"))
+
+
+def _ink(g: _GlyphInfo) -> Int:
+    """The glyph's coverage, in whole pixels."""
+    var total = 0
+    for coverage in g.pixels:
+        total += Int(coverage)
+    return total // 255
+
+
+def _static_face(path: String, slanted: Bool = False) raises -> _Face:
+    return _Face(_FontSource.file(source_path(path)), 48, 400, slanted=slanted)
+
+
+def test_a_static_font_is_thickened_for_a_bold_weight() raises -> None:
+    for slanted in [False, True]:
+        var face = _static_face(_STATIC_REGULAR, slanted)
+        var regular = face.render(ord("I"), 48)
+        face._set_weight(FontWeight.BOLD.value)
+        var bold = face.render(ord("I"), 48)
+        face._set_weight(FontWeight.BLACK.value)
+        var black = face.render(ord("I"), 48)
+        assert_true(_ink(bold) > _ink(regular) * 5 // 4)
+        assert_true(_ink(black) > _ink(bold))
+        # 1/24 of 48 pixels.
+        assert_equal(bold.advance_x, regular.advance_x + 2)
+        face._set_weight(FontWeight.REGULAR.value)
+        assert_true(face.render(ord("I"), 48).pixels == regular.pixels)
+
+
+def test_a_static_font_keeps_its_weight_below_bold() raises -> None:
+    var face = _static_face(_STATIC_REGULAR)
+    var regular = face.render(ord("O"), 48)
+    for weight in [FontWeight.THIN, FontWeight.MEDIUM]:
+        face._set_weight(weight.value)
+        assert_true(face.render(ord("O"), 48).pixels == regular.pixels)
+
+
+def test_a_bold_static_font_is_not_thickened() raises -> None:
+    var face = _static_face(_STATIC_BOLD)
+    var drawn = face.render(ord("O"), 48)
+    face._set_weight(FontWeight.BLACK.value)
+    assert_true(face.render(ord("O"), 48).pixels == drawn.pixels)
+
+
+def test_a_variable_font_is_not_thickened() raises -> None:
+    var face = _Face(_noto_sans(), 48, FontWeight.BLACK.value)
+    assert_equal(face._boldness, 0)
+
+
+def test_a_thickened_outline_matches_its_glyph() raises -> None:
+    var face = _static_face(_STATIC_REGULAR)
+    var regular = face.outline(ord("O"))
+    face._set_weight(FontWeight.BOLD.value)
+    var bold = face.outline(ord("O"))
+    assert_almost_equal(bold.advance - regular.advance, 1.0 / 24.0, atol=0.001)
+    face._set_size(200)
+    var drawn = face.render(ord("O"), 200)
+    var (low, high) = _bounds(bold)
+    assert_true(abs(low.x * 200 - Float64(drawn.bearing_x)) <= 1.5)
+    assert_true(abs((high.x - low.x) * 200 - Float64(drawn.width)) <= 2.0)
+    # The mask is hinted, which moves its top by more than a pixel.
+    assert_true(abs(high.y * 200 - Float64(drawn.bearing_y)) <= 2.0)
 
 
 def _resident_kilobytes() raises -> Int:
@@ -292,11 +392,11 @@ def test_fonts_are_closed_when_dropped() raises -> None:
     comptime if CompilationTarget.is_linux():
         # The first load allocates what stays for the run, such as FreeType's
         # code, so it comes before the count.
-        _ = Font.load(_NOTO_SANS_FILE).has_glyph(ord("A"))
+        _ = Font.load(_NOTO_SANS_FILE).has_glyph("A")
         var before = _resident_kilobytes()
         for _ in range(50):
             var f = Font.load(_NOTO_SANS_FILE)
-            _ = f.has_glyph(ord("A"))
+            _ = f.has_glyph("A")
         var grown = _resident_kilobytes() - before
         assert_true(
             grown < 4000, String("50 dropped fonts kept ", grown, " KB")
@@ -500,6 +600,21 @@ def test_a_one_bit_glyph_is_unpacked() raises -> None:
         for x in range(10):
             var coverage: UInt8 = 255 if expected[y][byte=x] == "#" else 0
             assert_equal(g.pixels[y * 10 + x], coverage, String(x, ", ", y))
+
+
+def test_a_bitmap_glyph_is_bolded_by_whole_pixels() raises -> None:
+    for depth in [1, 8]:
+        var rows: List[String] = ["80", "20"]
+        if depth == 8:
+            rows = ["FF0000", "0000FF"]
+        var face = _bitmap_face(String("bold_", depth), 16, depth, 3, rows)
+        face._set_weight(FontWeight.BOLD.value)
+        var g = face.render(ord("A"), 16)
+        assert_equal(g.width, 4)
+        assert_equal(g.height, 2, "no taller")
+        assert_equal(g.advance_x, 12)
+        var expected: List[UInt8] = [255, 255, 0, 0, 0, 0, 255, 255]
+        assert_true(g.pixels == expected)
 
 
 def test_a_grey_bitmap_glyph_spans_the_full_range() raises -> None:

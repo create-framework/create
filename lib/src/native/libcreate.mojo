@@ -415,6 +415,15 @@ def create_font_load(
 
 
 @export
+def create_font_has_glyph(
+    font: Int, character: Int, layout: Int
+) abi("C") -> Int:
+    if layout != _FONT_LAYOUT:
+        return -1
+    return Int(at[Font](font)._has_glyph_here(at[String](character)))
+
+
+@export
 def create_sound_load(
     path: Int, sound: Int, layout: Int, error: Int
 ) abi("C") -> Bool:

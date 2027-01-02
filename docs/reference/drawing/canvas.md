@@ -1428,7 +1428,7 @@ Paint glyphs in the colour scheme's colour for `role`, such as `ColorRole.ON_SUR
 def font_size(mut self, size: Number)
 ```
 
-Text height in world units, scaled by autoscale like a coordinate. Glyphs are rasterised at whole pixel sizes, so a fractional size rounds once scaled.
+Text height in world units, scaled by autoscale like a coordinate. Glyphs are rasterised at whole pixel sizes, so a fractional size rounds once scaled. A size of 0 or less draws nothing.
 
 ### `font_weight`
 
@@ -1436,7 +1436,7 @@ Text height in world units, scaled by autoscale like a coordinate. Glyphs are ra
 def font_weight(mut self, weight: FontWeight)
 ```
 
-Stroke weight of the face, a `FontWeight`. The packaged Noto faces are variable, so this interpolates rather than swapping files.
+Stroke weight of the face, a `FontWeight`. The packaged Noto faces are variable, so this interpolates rather than swapping files. A font with a single weight is thickened from `FontWeight.SEMI_BOLD` up, and drawn as it is below that.
 
 ### `enable_italic`
 
@@ -1700,7 +1700,7 @@ It lasts until changed, so set it once in `__init__`.
 def font(mut self, font: Font)
 ```
 
-Draw the next text in `font`, a face from `Font.load`.
+Draw the next text in `font`, a face from `Font.load`, or in the packaged Noto Sans again with `Font.DEFAULT`.
 
 Part of the style, like `fill`: set in `__init__`, it holds for
 every frame; set in `update`, for the rest of the frame, or for a

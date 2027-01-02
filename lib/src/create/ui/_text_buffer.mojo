@@ -5,7 +5,7 @@ from std.sys.info import CompilationTarget
 from create.input.action import Action
 from create.input.key import Key
 from create.input.keyboard_event import KeyboardEvent
-from create.drawing._text import _is_variation_selector
+from create.text.font import _is_variation_selector
 
 from create.app import App
 from ._navigation import _next_press, _presses

@@ -63,11 +63,30 @@ with canvas.style(font=self.title_font, font_size=48, font_weight=FontWeight.BOL
   file that makes the call (see [File paths](../data/files.md#file-paths)).
 - A `Font` is kept as a field, like an `Image`: it is a shared asset, cheap to copy, and closed when
   its last copy goes.
-- With no font set, text is in Noto Sans, which comes with Create, and a character Noto Sans lacks
-  is drawn from Noto Sans Symbols instead.
+- With no font set, text is in Noto Sans, which comes with Create. `Font.DEFAULT` names it, so
+  `canvas.font(Font.DEFAULT)` goes back to it after another font.
+- A character the font lacks is drawn from Noto Sans Symbols instead, which comes with Create too.
+  `font.has_glyph("é")` says whether the font itself has a character.
+- A font size of 0 or less draws nothing, so text can shrink away to nothing.
 - Different `text` calls in one frame can use different fonts, and switching fonts costs nothing.
   Like every style call, `canvas.font` lasts for every frame when set in `__init__`, and until the
   end of the frame when set in `update`.
+
+## Weight
+
+`canvas.font_weight(FontWeight.BOLD)`, or `font_weight=` in a style, sets how thick the letters'
+strokes are, from `FontWeight.THIN` (100) to `FontWeight.BLACK` (900). What it does depends on the
+font:
+
+- **A variable font** holds every weight its designer drew, in one file, and draws the one you ask
+  for, `FontWeight(450)` included. The packaged Noto Sans is one.
+- **A static font** holds a single weight. From `FontWeight.SEMI_BOLD` (600) up, Create thickens its
+  letters, more for a heavier weight, and each takes a little more room. Below that, the font is
+  drawn as it is, since letters can't be thinned well. A font that is bold already is never
+  thickened.
+
+A bold drawn by the font's designer looks better than a thickened one. If the font has a bold file,
+load it as a `Font` of its own and set it with `canvas.font`.
 
 ## Italic
 
