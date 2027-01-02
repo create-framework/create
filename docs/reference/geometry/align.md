@@ -25,8 +25,13 @@ needs:
 The one-word constants name an edge's midpoint: `TOP` is top-centre,
 `LEFT` is middle-left, `CENTER` is the middle of the box.
 
-Edges of the box, not typographic baselines: there is no separate
-`text_baseline`. `TOP` and `BOTTOM` mean the visual top and bottom even
+Text has one more line to anchor by, its baseline: the line its letters
+stand on, which the tail of a "g" hangs below. `BASELINE` is the middle
+of it, and `BASELINE_LEFT` and `BASELINE_RIGHT` its ends. Of text over
+several lines it is the first line's. A box that isn't text has no
+baseline, so for a `Rectangle` or an image these are its bottom edge.
+
+`TOP` and `BOTTOM` mean the visual top and bottom even
 though y grows upward, because glyphs are not flipped by the coordinate
 system; only their anchor point is mapped.
 
@@ -43,6 +48,9 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 - `BOTTOM_LEFT = Align(Int(6))`
 - `TOP_RIGHT = Align(Int(7))`
 - `BOTTOM_RIGHT = Align(Int(8))`
+- `BASELINE = Align(Int(9))`
+- `BASELINE_LEFT = Align(Int(10))`
+- `BASELINE_RIGHT = Align(Int(11))`
 
 ## Fields
 

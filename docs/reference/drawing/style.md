@@ -79,6 +79,7 @@ def __init__(
     font_size: OptionalNumber = None,
     font_weight: Optional[FontWeight] = None,
     italic: Optional[Bool] = None,
+    line_spacing: OptionalNumber = None,
     text_alignment: Optional[Align] = None,
     tint: OptionalColor = None,
     opacity: OptionalNumber = None,
@@ -215,6 +216,14 @@ def italic(self) -> Optional[Bool]
 
 Whether text is drawn italic, if set.
 
+### `line_spacing`
+
+```mojo
+def line_spacing(self) -> OptionalNumber
+```
+
+How far apart lines of text are, as a multiple of the font's own line height, if set.
+
 ### `text_alignment`
 
 ```mojo
@@ -324,6 +333,7 @@ def with(
     font_size: OptionalNumber = None,
     font_weight: Optional[FontWeight] = None,
     italic: Optional[Bool] = None,
+    line_spacing: OptionalNumber = None,
     text_alignment: Optional[Align] = None,
     tint: OptionalColor = None,
     opacity: OptionalNumber = None,

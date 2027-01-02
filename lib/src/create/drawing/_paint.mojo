@@ -126,12 +126,15 @@ struct Paint(Copyable, ImplicitlyCopyable, Movable):
 @fieldwise_init
 struct TextStyle(Copyable, ImplicitlyCopyable, Movable):
     """How text is set and coloured: the face (none for the packaged Noto
-    Sans), its size in world units, weight, slant, alignment, and colour.
+    Sans), its size in world units, weight, slant, line spacing, alignment,
+    and colour.
     What a text command carries and what `TextRenderer` lays out with."""
 
     var font: Optional[Font]
     var font_size: Float64
     var font_weight: FontWeight
     var italic: Bool
+    var line_spacing: Float64
+    """A multiple of the font's own line height."""
     var text_alignment: Align
     var text_color: Color

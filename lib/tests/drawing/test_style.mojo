@@ -26,6 +26,7 @@ def test_the_default_style() raises -> None:
     assert_equal(s.font_size, 16)
     assert_equal(s.font_weight, FontWeight.REGULAR)
     assert_false(s.italic)
+    assert_equal(s.line_spacing, 1.0)
     assert_equal(s.text_alignment, Align.CENTER)
     assert_equal(s.tint, Color.WHITE)
     assert_equal(s.opacity, 1.0)
@@ -83,6 +84,7 @@ def test_each_keyword_lands_in_its_field() raises -> None:
             font_size=32,
             font_weight=FontWeight.BOLD,
             italic=True,
+            line_spacing=1.5,
             text_alignment=Align.TOP_LEFT,
             tint=Color.RED,
             opacity=0.5,
@@ -110,6 +112,7 @@ def test_each_keyword_lands_in_its_field() raises -> None:
     assert_equal(s.font_size, 32)
     assert_equal(s.font_weight, FontWeight.BOLD)
     assert_true(s.italic)
+    assert_equal(s.line_spacing, 1.5)
     assert_equal(s.text_alignment, Align.TOP_LEFT)
     assert_equal(s.tint, Color.RED)
     assert_equal(s.opacity, 0.5)
@@ -246,6 +249,7 @@ def test_with_is_the_same_style_laid_over() raises -> None:
         font_size=18,
         font_weight=FontWeight.BOLD,
         italic=True,
+        line_spacing=1.5,
         text_alignment=Align.TOP_LEFT,
         tint=Color.YELLOW,
         opacity=0.5,
@@ -274,6 +278,7 @@ def test_with_is_the_same_style_laid_over() raises -> None:
         font_size=18,
         font_weight=FontWeight.BOLD,
         italic=True,
+        line_spacing=1.5,
         text_alignment=Align.TOP_LEFT,
         tint=Color.YELLOW,
         opacity=0.5,
@@ -300,13 +305,14 @@ def test_style_writes_only_what_it_sets() raises -> None:
             Style(
                 stroke_cap=StrokeCap.ROUND,
                 italic=True,
+                line_spacing=2,
                 text_alignment=Align.LEFT,
                 shadow_offset=Vector(0, -3),
                 shadow_enabled=False,
             )
         ),
         (
-            "Style(stroke_cap=StrokeCap.ROUND, italic=True,"
+            "Style(stroke_cap=StrokeCap.ROUND, italic=True, line_spacing=2.0,"
             " text_alignment=Align.LEFT, shadow_offset=Vector(0.0, -3.0),"
             " shadow_enabled=False)"
         ),

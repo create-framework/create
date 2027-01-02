@@ -271,6 +271,7 @@ def style(
     font_size: OptionalNumber = None,
     font_weight: Optional[FontWeight] = None,
     italic: Optional[Bool] = None,
+    line_spacing: OptionalNumber = None,
     text_alignment: Optional[Align] = None,
     tint: OptionalColor = None,
     opacity: OptionalNumber = None,
@@ -1489,6 +1490,14 @@ def italic(mut self, enabled: Bool)
 
 Draw text in the face's italic or upright as `enabled` says, for a condition such as `canvas.italic(is_quote)`. For a fixed choice, `enable_italic()` and `disable_italic()` read better.
 
+### `line_spacing`
+
+```mojo
+def line_spacing(mut self, spacing: Number)
+```
+
+Set how far apart the lines of the next text are, as a multiple of the font's own line height: 1, the default, is the font's spacing, and 1.5 puts half a line of extra space between each pair. 0 draws every line over the first, as does a number below it.
+
 ### `tint`
 
 ```mojo
@@ -1608,13 +1617,16 @@ Switch shadows on or off as `enabled` says, for a condition. For a fixed choice,
 def text_alignment(mut self, align: Align)
 ```
 
-Anchor the next text at one of the nine points of its box.
+Anchor the next text at one of the nine points of its box, or at its baseline.
 
 One argument covers both axes: `Align.CENTER` (the default) centres
 the text on the position, like every other shape, and
 `Align.TOP_LEFT` hangs it below and to the right of it. The one-word constants name an edge's
 midpoint: `Align.TOP` is top-centre. These are edges of the text box,
-not typographic baselines.
+which leaves room for an accent above and a tail below. `Align.BASELINE`,
+`BASELINE_LEFT`, and `BASELINE_RIGHT` put the line the first line's
+letters stand on at the position instead, so pieces of text in
+different sizes or fonts line up as one.
 
 ### `antialiasing`
 
@@ -1754,7 +1766,31 @@ characters. With the default `Align.CENTER`, that left edge is
 def text_height[T: Writable](self, text: T, *, width: OptionalNumber = None) -> Float64
 ```
 
-How tall `text(text, ...)` would render under the current font and size, in the units the next render call is positioned in: from the font's ascent above the first line to its descent below the last, the box `text_alignment` anchors. Each line break adds the font's line height. Given a `width`, the text is wrapped at it first, and every line it wraps onto is counted.
+How tall `text(text, ...)` would render under the current font and size, in the units the next render call is positioned in: from the font's ascent above the first line to its descent below the last, the box `text_alignment` anchors. Each line break adds `text_line_height()`. Given a `width`, the text is wrapped at it first, and every line it wraps onto is counted.
+
+### `text_ascent`
+
+```mojo
+def text_ascent(self) -> Float64
+```
+
+How far the current font, at the current size, reaches above the baseline, in the units the next render call is positioned in: from the line the letters stand on to the top of the text's box. It is the font's own measure, room for an accented capital included, so it is the same whatever the text says.
+
+### `text_descent`
+
+```mojo
+def text_descent(self) -> Float64
+```
+
+How far the current font, at the current size, reaches below the baseline, as `text_ascent` measures above it: the room for the tail of a "g" or a "y". It is 0 or more. One line's `text_height` is the ascent and the descent together.
+
+### `text_line_height`
+
+```mojo
+def text_line_height(self) -> Float64
+```
+
+How far apart the baselines of two lines of text are in the current style, in the units the next render call is positioned in: the font's own line height times `line_spacing`. Use it to place a line of your own under text drawn with another call.
 
 ### `text`
 
@@ -1770,7 +1806,7 @@ def text[T: Writable](
 
 Draw `text` at `position` in the current text style, anchored by `text_alignment`. `text` is a string, or anything else that can be printed, such as a number, which is drawn as `print` writes it.
 
-A newline starts a new line, the font's line height below; each line
+A newline starts a new line, `text_line_height()` below; each line
 is aligned on its own, and the alignment's top and bottom are those
 of the whole block (see `text_height`).
 

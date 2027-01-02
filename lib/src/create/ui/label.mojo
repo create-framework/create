@@ -135,30 +135,4 @@ struct Label(Copyable, Movable, Widget, _Framed, _Kind, _Looked, _TreeWidget):
 def _anchor(rect: Rectangle, alignment: Align) -> Point:
     """The point of `rect` that text placed by `alignment` is anchored to:
     its centre, or the middle of the edge or the corner `alignment` names."""
-    var x = rect.position.x
-    var y = rect.position.y
-    if (
-        alignment == Align.LEFT
-        or alignment == Align.TOP_LEFT
-        or alignment == Align.BOTTOM_LEFT
-    ):
-        x -= rect.width / 2
-    elif (
-        alignment == Align.RIGHT
-        or alignment == Align.TOP_RIGHT
-        or alignment == Align.BOTTOM_RIGHT
-    ):
-        x += rect.width / 2
-    if (
-        alignment == Align.TOP
-        or alignment == Align.TOP_LEFT
-        or alignment == Align.TOP_RIGHT
-    ):
-        y += rect.height / 2
-    elif (
-        alignment == Align.BOTTOM
-        or alignment == Align.BOTTOM_LEFT
-        or alignment == Align.BOTTOM_RIGHT
-    ):
-        y -= rect.height / 2
-    return Point(x, y)
+    return rect.position - alignment._to_center(rect.width, rect.height)

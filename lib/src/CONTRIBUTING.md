@@ -224,7 +224,7 @@ the exception: `ui[handle].value = …` is how a program changes one, so a widge
 and its `update` checks them. `Style` is an exception the other way: its parts have no rule, but it
 keeps them behind a shared pointer, read with getters (`style.corner_radius()`) and changed with
 `style.with(...)`. Copying a style then costs a reference count rather than a branch for each of its
-26 parts, and the widgets' constructors, which copy several styles, compile about twice as fast.
+27 parts, and the widgets' constructors, which copy several styles, compile about twice as fast.
 
 **NaN never becomes a value that looks right.** A NaN opacity drawn as 1, or a NaN speed played at
 the fastest allowed, hides the calculation that went wrong. What to do with a NaN depends on where

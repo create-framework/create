@@ -1,8 +1,9 @@
 # Text
 
 `canvas.text` draws text, and like a shape it is drawn in the current style and transform. This page
-explains how to choose a font and its size, weight, and slant, how text is placed, and how to draw
-text over several lines or wrapped to fit a column.
+explains how to choose a font and its size, weight, and slant, how text is placed, by its box or its
+baseline, and how to draw text over several lines, set how far apart they are, and wrap text to fit
+a column.
 
 ## Drawing text
 
@@ -106,10 +107,32 @@ the slant, as in CSS, so italic text can stick out slightly past the width it re
 ## Alignment
 
 `canvas.text_alignment(Align.CENTER)`, the default, centres the text on its position, like every
-shape. The other eight values name the point of the text's box that lands on the position: `TOP`,
+shape. Eight other values name the point of the text's box that lands on the position: `TOP`,
 `BOTTOM`, `LEFT`, and `RIGHT` are the middles of its edges, and `TOP_LEFT`, `TOP_RIGHT`,
 `BOTTOM_LEFT`, and `BOTTOM_RIGHT` its corners. So `Align.TOP_LEFT` puts the text's top-left corner
 on the position, and the text hangs below it and to its right.
+
+**To line up text of different sizes, place it by its baseline**, the line its letters stand on. The
+tail of a "g" or a "y" hangs below the baseline, so the bottom of a large word's box is further
+below its letters than the bottom of a small one's, and two words placed by `BOTTOM_LEFT` don't
+stand on one line. `Align.BASELINE_LEFT`, `BASELINE`, and `BASELINE_RIGHT` put the left end, the
+middle, and the right end of the baseline on the position instead:
+
+```mojo
+# In `update`, with a `points: Int` field: a large number, and a small
+# word standing on the same line.
+var corner = Point(-100, 0)
+canvas.text_alignment(Align.BASELINE_LEFT)
+canvas.font_size(64)
+canvas.text(self.points, corner)
+var end = corner + Vector(canvas.text_width(self.points) + 8, 0)
+canvas.font_size(16)
+canvas.text("points", end)
+```
+
+`canvas.text_ascent()` is how far the current font reaches above the baseline, and
+`canvas.text_descent()` how far below it. Together they are the height of one line. They belong to
+the font and its size rather than to any word, so they are the same for "ace" as for "Ég".
 
 ## Several lines
 
@@ -129,6 +152,20 @@ canvas.text_alignment(Align.TOP_LEFT)
 canvas.text(caption, corner)
 var under = corner.y - canvas.text_height(caption) - 4
 canvas.line((corner.x, under), (corner.x + canvas.text_width(caption), under))
+```
+
+**Line spacing** is how far apart the lines are, as a multiple of the font's own line height.
+`canvas.line_spacing(1.5)`, or `line_spacing=1.5` in a style, puts half a line of extra space
+between them, and a number below 1 draws them closer together. `canvas.text_line_height()` is the
+distance from one baseline to the next with the spacing counted, so text drawn that far below
+another piece looks like its next line:
+
+```mojo
+# In `update`: a title, and a line of its own colour under it.
+canvas.line_spacing(1.2)
+canvas.text("The caves", (0, 0))
+canvas.text_color(Color.GRAY)
+canvas.text("Level 1", (0, -canvas.text_line_height()))
 ```
 
 A tab (`"\t"`) is drawn as four spaces.

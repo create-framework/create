@@ -151,6 +151,35 @@ def test_text_height_counts_the_lines() raises -> None:
     assert_equal(canvas.text_width("H\nHi"), canvas.text_width("Hi"))
 
 
+def test_the_font_metrics_add_up_to_the_height() raises -> None:
+    var canvas = _canvas()
+    var ascent = canvas.text_ascent()
+    var descent = canvas.text_descent()
+    assert_true(ascent > descent)
+    assert_true(descent > 0)
+    assert_equal(canvas.text_height("H"), ascent + descent)
+    assert_equal(
+        canvas.text_height("H\nH"),
+        ascent + descent + canvas.text_line_height(),
+    )
+    var line = canvas.text_line_height()
+    canvas.line_spacing(2)
+    assert_equal(canvas.text_line_height(), 2 * line)
+    assert_equal(canvas.text_ascent(), ascent)
+    with canvas.style(line_spacing=1):
+        assert_equal(canvas.text_line_height(), line)
+
+
+def test_bounds_hold_text_on_its_baseline() raises -> None:
+    var canvas = _canvas()
+    var text = Text("Hg\nH", (5, 10))
+    with canvas.style(text_alignment=Align.BASELINE_LEFT):
+        var box = canvas.bounds(text)
+        assert_equal(box.left(), 5.0)
+        assert_equal(box.top(), 10 + canvas.text_ascent())
+        assert_equal(box.height, canvas.text_height("Hg\nH"))
+
+
 def test_wrapped_text_draws_as_its_lines() raises -> None:
     var canvas = _canvas()
     canvas.font_size(12)

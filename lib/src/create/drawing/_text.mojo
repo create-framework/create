@@ -21,6 +21,9 @@ from ._surface import Surface
 
 comptime _MAX_SIZE = 4095
 """The largest pixel size text is rasterised at: 12 bits of the glyph key."""
+comptime _MAX_LINE_HEIGHT = 1e6
+"""The farthest apart lines are set, in pixels: far off any screen, and small
+enough that the lines of a long text still fit in an `Int`."""
 comptime _CODEPOINT_MASK = (1 << 21) - 1
 """The bits of a glyph key that hold its codepoint, the lowest."""
 comptime _MAX_WEIGHT = 1023
@@ -204,7 +207,10 @@ def _first_baseline(
 ) -> Int:
     """How far below the anchor the first of `lines` baselines lies, in
     pixels, for a face with these vertical `metrics`: `align` anchors the box
-    from the first line's ascent to the last line's descent."""
+    from the first line's ascent to the last line's descent, or the first
+    baseline itself."""
+    if align._baseline():
+        return 0
     var (ascent, descent, line_height) = metrics
     var block = (lines - 1) * line_height
     if align._top():
@@ -212,6 +218,17 @@ def _first_baseline(
     if align._bottom():
         return descent - block
     return (ascent + descent - block) // 2
+
+
+def _line_metrics(
+    mut face: Font, style: TextStyle, size: Int
+) raises -> Tuple[Int, Int, Int]:
+    """`face._vertical_metrics(size)` with the line height multiplied by the
+    style's `line_spacing`, which is 0 when below it or not a number."""
+    var (ascent, descent, line_height) = face._vertical_metrics(size)
+    var spacing = style.line_spacing if style.line_spacing > 0.0 else 0.0
+    var apart = min(Float64(line_height) * spacing, _MAX_LINE_HEIGHT)
+    return (ascent, descent, Int(apart + 0.5))
 
 
 struct TextRenderer(Movable):
@@ -541,8 +558,17 @@ struct TextRenderer(Movable):
         var face = self._face(style)
         var slot = self._slot(face)
         var run = self._measure(slot, s, size, _key_weight(style), 0, wrap)
-        var metrics = face._vertical_metrics(size)
+        var metrics = _line_metrics(face, style, size)
         return metrics[0] - metrics[1] + (len(run.lines) - 1) * metrics[2]
+
+    def metrics(
+        mut self, style: TextStyle, pixel_scale: Float64
+    ) raises -> Tuple[Int, Int, Int]:
+        """How far the face `style` draws in reaches above its baseline and
+        below it, the second negative, and how far apart `layout` sets its
+        baselines, in pixels."""
+        var face = self._face(style)
+        return _line_metrics(face, style, _pixel_size(style, pixel_scale))
 
     def layout(
         mut self,
@@ -564,8 +590,9 @@ struct TextRenderer(Movable):
 
         Glyphs lay out upright in pixel space, y down, so `Align.TOP`/`BOTTOM`
         mean the top and bottom of the text box: the first line's ascent to
-        the last line's descent, lines a face's line height apart. Each line
-        is aligned horizontally on its own. Under an upright transform the
+        the last line's descent, lines a face's line height apart, times the
+        style's `line_spacing`. `Align.BASELINE` means the first line's
+        baseline. Each line is aligned horizontally on its own. Under an upright transform the
         caller maps the anchor and the layout is final; under any other it
         lays out around the origin and maps each glyph's rect through
         `glyph_transform`, so the box turns with the text.
@@ -586,7 +613,7 @@ struct TextRenderer(Movable):
         # Two passes: measure every line for alignment, then place.
         var run = self._measure(slot, s, size, weight, blur_px, wrap, offset)
 
-        var metrics = face._vertical_metrics(size)
+        var metrics = _line_metrics(face, style, size)
         var align = style.text_alignment
         var baseline_y = y[0] + _first_baseline(metrics, len(run.lines), align)
 
@@ -654,7 +681,7 @@ struct TextRenderer(Movable):
         var weight = _key_weight(style)
         var run = self._measure(slot, s, size, weight, 0, wrap)
 
-        var metrics = face._vertical_metrics(size)
+        var metrics = _line_metrics(face, style, size)
         var align = style.text_alignment
         var baseline = _first_baseline(metrics, len(run.lines), align)
 

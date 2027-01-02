@@ -23,8 +23,13 @@ struct Align(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     The one-word constants name an edge's midpoint: `TOP` is top-centre,
     `LEFT` is middle-left, `CENTER` is the middle of the box.
 
-    Edges of the box, not typographic baselines: there is no separate
-    `text_baseline`. `TOP` and `BOTTOM` mean the visual top and bottom even
+    Text has one more line to anchor by, its baseline: the line its letters
+    stand on, which the tail of a "g" hangs below. `BASELINE` is the middle
+    of it, and `BASELINE_LEFT` and `BASELINE_RIGHT` its ends. Of text over
+    several lines it is the first line's. A box that isn't text has no
+    baseline, so for a `Rectangle` or an image these are its bottom edge.
+
+    `TOP` and `BOTTOM` mean the visual top and bottom even
     though y grows upward, because glyphs are not flipped by the coordinate
     system; only their anchor point is mapped.
     """
@@ -40,6 +45,9 @@ struct Align(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     comptime BOTTOM_LEFT = Align(6)
     comptime TOP_RIGHT = Align(7)
     comptime BOTTOM_RIGHT = Align(8)
+    comptime BASELINE = Align(9)
+    comptime BASELINE_LEFT = Align(10)
+    comptime BASELINE_RIGHT = Align(11)
 
     def __init__(out self, value: Int):
         self.value = value
@@ -69,6 +77,12 @@ struct Align(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             writer.write("Align.TOP_RIGHT")
         elif self == Align.BOTTOM_RIGHT:
             writer.write("Align.BOTTOM_RIGHT")
+        elif self == Align.BASELINE:
+            writer.write("Align.BASELINE")
+        elif self == Align.BASELINE_LEFT:
+            writer.write("Align.BASELINE_LEFT")
+        elif self == Align.BASELINE_RIGHT:
+            writer.write("Align.BASELINE_RIGHT")
         else:
             writer.write("Align(", self.value, ")")
 
@@ -95,6 +109,7 @@ struct Align(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             self == Align.LEFT
             or self == Align.TOP_LEFT
             or self == Align.BOTTOM_LEFT
+            or self == Align.BASELINE_LEFT
         )
 
     def _right(self) -> Bool:
@@ -102,6 +117,7 @@ struct Align(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             self == Align.RIGHT
             or self == Align.TOP_RIGHT
             or self == Align.BOTTOM_RIGHT
+            or self == Align.BASELINE_RIGHT
         )
 
     def _top(self) -> Bool:
@@ -112,8 +128,18 @@ struct Align(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         )
 
     def _bottom(self) -> Bool:
+        """Whether it is on the bottom edge, where a box without text has its
+        baseline too. Text asks `_baseline` first."""
         return (
             self == Align.BOTTOM
             or self == Align.BOTTOM_LEFT
             or self == Align.BOTTOM_RIGHT
+            or self._baseline()
+        )
+
+    def _baseline(self) -> Bool:
+        return (
+            self == Align.BASELINE
+            or self == Align.BASELINE_LEFT
+            or self == Align.BASELINE_RIGHT
         )

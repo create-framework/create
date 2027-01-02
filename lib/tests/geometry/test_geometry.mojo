@@ -75,7 +75,7 @@ def test_rect_int_constructor() raises -> None:
 
 
 def test_rect_anchor_places_the_named_point() raises -> None:
-    # A 10 by 6 rectangle, each of its nine points put on (1, 2).
+    # A 10 by 6 rectangle, each point an `Align` names put on (1, 2).
     var p = Point(1.0, 2.0)
     var expected: List[Tuple[Align, Point]] = [
         (Align.CENTER, Point(1.0, 2.0)),
@@ -87,6 +87,10 @@ def test_rect_anchor_places_the_named_point() raises -> None:
         (Align.TOP_RIGHT, Point(-4.0, -1.0)),
         (Align.BOTTOM_LEFT, Point(6.0, 5.0)),
         (Align.BOTTOM_RIGHT, Point(-4.0, 5.0)),
+        # No text, so no baseline but the bottom edge.
+        (Align.BASELINE, Point(1.0, 5.0)),
+        (Align.BASELINE_LEFT, Point(6.0, 5.0)),
+        (Align.BASELINE_RIGHT, Point(-4.0, 5.0)),
     ]
     for pair in expected:
         var r = Rectangle(p, 10.0, 6.0, anchor=pair[0])

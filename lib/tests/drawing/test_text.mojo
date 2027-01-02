@@ -3,6 +3,7 @@
 # Hermetic: both faces are packaged in the library, so this asserts on real
 # glyph pixels rather than mocking the rasteriser.
 
+from std.math import nan
 from std.memory import ArcPointer
 from std.testing import TestSuite, assert_equal, assert_true, assert_false
 
@@ -536,6 +537,43 @@ def test_alignment_anchors_the_whole_block() raises -> None:
     var bottom = t.layout("H\nH", 40.0, 30.0, _style(Align.BOTTOM), 1.0)
     var last = t.layout("H", 40.0, 30.0, _style(Align.BOTTOM), 1.0)
     assert_equal(bottom[1].y, last[0].y)
+
+
+def test_a_baseline_anchors_the_first_line() raises -> None:
+    var t = TextRenderer()
+    var small = _style(Align.BASELINE_LEFT)
+    var large = _style(Align.BASELINE_LEFT)
+    large.font_size = 48
+    # An "H" stands on the baseline, whatever its size, the line count, or
+    # the letters beside it.
+    for style in [small, large]:
+        for text in ["H", "H\nH", "Hg"]:
+            var h = t.layout(text, 40.0, 60.0, style, 1.0)[0].copy()
+            assert_equal(h.y + h.height, 60)
+    var left = t.layout("H", 40.0, 60.0, small, 1.0)[0].x
+    var middle = t.layout("H", 40.0, 60.0, _style(Align.BASELINE), 1.0)[0].x
+    var right = t.layout("H", 40.0, 60.0, _style(Align.BASELINE_RIGHT), 1.0)
+    var width = t.width("H", small, 1.0)
+    assert_equal(left - middle, Int(width / 2))
+    assert_equal(left - right[0].x, width)
+
+
+def test_line_spacing_multiplies_the_line_height() raises -> None:
+    var t = TextRenderer()
+    var style = _style(Align.TOP_LEFT)
+    var one = t.height("H", style, 1.0)
+    for pair in [
+        (2.0, 2 * _line_height()),
+        (0.0, 0),
+        (-1.0, 0),
+        (nan[DType.float64](), 0),
+    ]:
+        style.line_spacing = pair[0]
+        var placed = t.layout("H\nH", 40.0, 30.0, style, 1.0)
+        assert_equal(placed[1].y - placed[0].y, pair[1])
+        assert_equal(t.height("H", style, 1.0), one)
+        assert_equal(t.height("H\nH", style, 1.0), one + pair[1])
+        assert_equal(t.metrics(style, 1.0)[2], pair[1])
 
 
 def test_width_is_the_widest_line() raises -> None:

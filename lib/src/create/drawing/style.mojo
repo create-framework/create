@@ -103,6 +103,7 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         font_size: OptionalNumber = None,
         font_weight: Optional[FontWeight] = None,
         italic: Optional[Bool] = None,
+        line_spacing: OptionalNumber = None,
         text_alignment: Optional[Align] = None,
         tint: OptionalColor = None,
         opacity: OptionalNumber = None,
@@ -132,6 +133,7 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
                 font_size=font_size._value,
                 font_weight=font_weight,
                 italic=italic,
+                line_spacing=line_spacing._value,
                 text_alignment=text_alignment,
                 tint=tint,
                 opacity=opacity._value,
@@ -212,6 +214,11 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         """Whether text is drawn italic, if set."""
         return self._parts[].italic
 
+    def line_spacing(self) -> OptionalNumber:
+        """How far apart lines of text are, as a multiple of the font's own
+        line height, if set."""
+        return self._parts[].line_spacing
+
     def text_alignment(self) -> Optional[Align]:
         """Which point of the text its position anchors, if set."""
         return self._parts[].text_alignment
@@ -275,6 +282,7 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         font_size: OptionalNumber = None,
         font_weight: Optional[FontWeight] = None,
         italic: Optional[Bool] = None,
+        line_spacing: OptionalNumber = None,
         text_alignment: Optional[Align] = None,
         tint: OptionalColor = None,
         opacity: OptionalNumber = None,
@@ -316,6 +324,7 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
                 font_size=font_size._value,
                 font_weight=font_weight,
                 italic=italic,
+                line_spacing=line_spacing._value,
                 text_alignment=text_alignment,
                 tint=tint,
                 opacity=opacity._value,
@@ -429,6 +438,13 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         if parts.italic:
             writer.write("" if first else ", ", "italic=", parts.italic.value())
             first = False
+        if parts.line_spacing:
+            writer.write(
+                "" if first else ", ",
+                "line_spacing=",
+                parts.line_spacing.value(),
+            )
+            first = False
         if parts.text_alignment:
             writer.write(
                 "" if first else ", ",
@@ -535,6 +551,8 @@ def _layered(own: _StyleParts, base: Style) -> Style:
         layered.font_weight = own.font_weight
     if own.italic:
         layered.italic = own.italic
+    if own.line_spacing:
+        layered.line_spacing = own.line_spacing
     if own.text_alignment:
         layered.text_alignment = own.text_alignment
     if own.tint:
@@ -600,6 +618,7 @@ struct _StyleParts(Copyable, Movable):
     var font_size: OptionalNumber
     var font_weight: Optional[FontWeight]
     var italic: Optional[Bool]
+    var line_spacing: OptionalNumber
     var text_alignment: Optional[Align]
     var tint: OptionalColor
     var opacity: OptionalNumber
@@ -658,6 +677,9 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
     var font_size: Float64
     var font_weight: FontWeight
     var italic: Bool
+    var line_spacing: Float64
+    """From one baseline to the next, as a multiple of the font's own line
+    height."""
     var text_alignment: Align
     var tint: Color
     var tint_role: Optional[ColorRole]
@@ -691,6 +713,7 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
         font_size: OptionalNumber = None,
         font_weight: FontWeight = FontWeight.REGULAR,
         italic: Bool = False,
+        line_spacing: OptionalNumber = None,
         text_alignment: Align = Align.CENTER,
         tint: Color = Color.WHITE,
         opacity: OptionalNumber = None,
@@ -726,6 +749,7 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
         self.font_size = font_size.or_else(16.0)
         self.font_weight = font_weight
         self.italic = italic
+        self.line_spacing = line_spacing.or_else(1.0)
         self.text_alignment = text_alignment
         self.tint = tint
         self.tint_role = None
@@ -806,6 +830,8 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
             self.font_weight = parts.font_weight.value()
         if parts.italic:
             self.italic = parts.italic.value()
+        if parts.line_spacing:
+            self.line_spacing = parts.line_spacing.value()
         if parts.text_alignment:
             self.text_alignment = parts.text_alignment.value()
         if parts.tint:
@@ -958,6 +984,7 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
             font_size=self.font_size,
             font_weight=self.font_weight,
             italic=self.italic,
+            line_spacing=self.line_spacing,
             text_alignment=self.text_alignment,
             text_color=self.text_color,
         )

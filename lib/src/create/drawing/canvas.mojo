@@ -98,7 +98,13 @@ comptime _SaveSVG = def(Int, Int, Bool, Int, Bool, Int, Int) thin abi(
     "C"
 ) -> Bool
 comptime _SaveScreenshot = def(Int, Int, Bool, Int, Int) thin abi("C") -> Bool
-comptime _Measure = def(Int, Int, Float64, Bool, Int, Int) thin abi("C") -> Bool
+comptime _Measure = def(Int, Int, Float64, Int, Int, Int) thin abi("C") -> Bool
+# What `Canvas._measure` is asked for.
+comptime _TEXT_WIDTH = 0
+comptime _TEXT_HEIGHT = 1
+comptime _TEXT_ASCENT = 2
+comptime _TEXT_DESCENT = 3
+comptime _TEXT_LINE_HEIGHT = 4
 comptime _InternImage = def(Int, Int) thin abi("C") -> Int
 
 
@@ -665,11 +671,15 @@ struct Canvas(Movable, _GeometryTarget):
         `canvas.draw(text)` draws there.
         """
         var wrap = text._wrap()
-        var width = self._measure_width(text.value, wrap)
-        var height = self._measure_height(text.value, wrap)
-        return Rectangle(
-            text.position, width, height, anchor=self._style.text_alignment
-        )
+        var width = self._measure(text.value, wrap, _TEXT_WIDTH)
+        var height = self._measure(text.value, wrap, _TEXT_HEIGHT)
+        var align = self._style.text_alignment
+        var center = text.position + align._to_center(width, height)
+        if align._baseline():
+            # The box hangs from the top of the first line, which stands on
+            # the position.
+            center.y = text.position.y + self.text_ascent() - height / 2
+        return Rectangle(center, width, height)
 
     def bounds(mut self, text: Text, *, style: Style) -> Rectangle:
         """The rectangle `text` covers when drawn in `style`, applied over the
@@ -850,6 +860,7 @@ struct Canvas(Movable, _GeometryTarget):
         font_size: OptionalNumber = None,
         font_weight: Optional[FontWeight] = None,
         italic: Optional[Bool] = None,
+        line_spacing: OptionalNumber = None,
         text_alignment: Optional[Align] = None,
         tint: OptionalColor = None,
         opacity: OptionalNumber = None,
@@ -917,6 +928,8 @@ struct Canvas(Movable, _GeometryTarget):
             self.font_weight(font_weight.value())
         if italic:
             self.italic(italic.value())
+        if line_spacing:
+            self.line_spacing(line_spacing.value())
         if text_alignment:
             self.text_alignment(text_alignment.value())
         if tint:
@@ -2939,6 +2952,13 @@ struct Canvas(Movable, _GeometryTarget):
         `enable_italic()` and `disable_italic()` read better."""
         self._style.italic = enabled
 
+    def line_spacing(mut self, spacing: Number):
+        """Set how far apart the lines of the next text are, as a multiple of
+        the font's own line height: 1, the default, is the font's spacing,
+        and 1.5 puts half a line of extra space between each pair. 0 draws
+        every line over the first, as does a number below it."""
+        self._style.line_spacing = Float64(spacing)
+
     def tint(mut self, color: Color):
         """Multiply whatever is rendered next by `color`, channel by channel.
 
@@ -3057,13 +3077,17 @@ struct Canvas(Movable, _GeometryTarget):
         self._style.shadow_enabled = enabled
 
     def text_alignment(mut self, align: Align):
-        """Anchor the next text at one of the nine points of its box.
+        """Anchor the next text at one of the nine points of its box, or at
+        its baseline.
 
         One argument covers both axes: `Align.CENTER` (the default) centres
         the text on the position, like every other shape, and
         `Align.TOP_LEFT` hangs it below and to the right of it. The one-word constants name an edge's
         midpoint: `Align.TOP` is top-centre. These are edges of the text box,
-        not typographic baselines.
+        which leaves room for an accent above and a tail below. `Align.BASELINE`,
+        `BASELINE_LEFT`, and `BASELINE_RIGHT` put the line the first line's
+        letters stand on at the position instead, so pieces of text in
+        different sizes or fonts line up as one.
         """
         self._style.text_alignment = align
 
@@ -3192,7 +3216,7 @@ struct Canvas(Movable, _GeometryTarget):
         characters. With the default `Align.CENTER`, that left edge is
         `position.x - text_width(line) / 2`.
         """
-        return self._measure_width(String(text), wrap_width(width))
+        return self._measure(String(text), wrap_width(width), _TEXT_WIDTH)
 
     def text_height[
         T: Writable
@@ -3200,27 +3224,38 @@ struct Canvas(Movable, _GeometryTarget):
         """How tall `text(text, ...)` would render under the current font and
         size, in the units the next render call is positioned in: from the
         font's ascent above the first line to its descent below the last, the
-        box `text_alignment` anchors. Each line break adds the font's line
-        height. Given a `width`, the text is wrapped at it first, and every
+        box `text_alignment` anchors. Each line break adds
+        `text_line_height()`. Given a `width`, the text is wrapped at it first, and every
         line it wraps onto is counted.
         """
-        return self._measure_height(String(text), wrap_width(width))
+        return self._measure(String(text), wrap_width(width), _TEXT_HEIGHT)
 
-    def _text_scale(self) -> Float64:
-        """The pixels per unit text is laid out at under the current
-        transform, as the replays lay it out, so a measured string wraps
-        where a drawn one does."""
-        return pixel_scale(self._current_transform(), self._scale)
+    def text_ascent(self) -> Float64:
+        """How far the current font, at the current size, reaches above the
+        baseline, in the units the next render call is positioned in: from
+        the line the letters stand on to the top of the text's box. It is the
+        font's own measure, room for an accented capital included, so it is
+        the same whatever the text says."""
+        return self._measure(String(), NO_WRAP, _TEXT_ASCENT)
 
-    def _measure_width(self, text: String, wrap: Float64) -> Float64:
-        return self._measure(text, wrap, height=False)
+    def text_descent(self) -> Float64:
+        """How far the current font, at the current size, reaches below the
+        baseline, as `text_ascent` measures above it: the room for the tail
+        of a "g" or a "y". It is 0 or more. One line's `text_height` is the
+        ascent and the descent together."""
+        return self._measure(String(), NO_WRAP, _TEXT_DESCENT)
 
-    def _measure_height(self, text: String, wrap: Float64) -> Float64:
-        return self._measure(text, wrap, height=True)
+    def text_line_height(self) -> Float64:
+        """How far apart the baselines of two lines of text are in the
+        current style, in the units the next render call is positioned in:
+        the font's own line height times `line_spacing`. Use it to place a
+        line of your own under text drawn with another call."""
+        return self._measure(String(), NO_WRAP, _TEXT_LINE_HEIGHT)
 
-    def _measure(self, text: String, wrap: Float64, height: Bool) -> Float64:
-        """`text`'s width, or its height, wrapped at `wrap`, through the
-        library, whose text renderer lays it out.
+    def _measure(self, text: String, wrap: Float64, part: Int) -> Float64:
+        """One measurement of `text` wrapped at `wrap`, the one `part` names
+        (`_TEXT_WIDTH` and the constants after it), through the library,
+        whose text renderer lays it out.
 
         It fails only where the font engine or the packaged fonts can't be
         opened, which no program can put right, so it ends the program
@@ -3232,7 +3267,7 @@ struct Canvas(Movable, _GeometryTarget):
                 address(self),
                 address(text),
                 wrap,
-                height,
+                part,
                 result.address(),
                 error.address(),
             )
@@ -3241,36 +3276,27 @@ struct Canvas(Movable, _GeometryTarget):
             abort(String("create: cannot measure text (", e, ")"))
         return result^.take()
 
-    def _measure_width_here(
-        self, text: String, wrap: Float64
+    def _measure_here(
+        self, text: String, wrap: Float64, part: Int
     ) raises -> Float64:
-        var scale = self._text_scale()
-        var pixels = (
-            self._state._backend[]
-            .resources.text[]
-            .width(
-                text,
-                self._style._text_style(),
-                scale,
-                wrap * scale if wrap != NO_WRAP else NO_WRAP,
-            )
-        )
-        return Float64(pixels) / scale
-
-    def _measure_height_here(
-        self, text: String, wrap: Float64
-    ) raises -> Float64:
-        var scale = self._text_scale()
-        var pixels = (
-            self._state._backend[]
-            .resources.text[]
-            .height(
-                text,
-                self._style._text_style(),
-                scale,
-                wrap * scale if wrap != NO_WRAP else NO_WRAP,
-            )
-        )
+        """`_measure`, in the library."""
+        var scale = pixel_scale(self._current_transform(), self._scale)
+        var wrap_pixels = wrap * scale if wrap != NO_WRAP else NO_WRAP
+        var style = self._style._text_style()
+        ref renderer = self._state._backend[].resources.text[]
+        var pixels: Int
+        if part == _TEXT_WIDTH:
+            pixels = renderer.width(text, style, scale, wrap_pixels)
+        elif part == _TEXT_HEIGHT:
+            pixels = renderer.height(text, style, scale, wrap_pixels)
+        else:
+            var (ascent, descent, line_height) = renderer.metrics(style, scale)
+            if part == _TEXT_ASCENT:
+                pixels = ascent
+            elif part == _TEXT_DESCENT:
+                pixels = -descent
+            else:
+                pixels = line_height
         return Float64(pixels) / scale
 
     def text[
@@ -3280,7 +3306,7 @@ struct Canvas(Movable, _GeometryTarget):
         `text_alignment`. `text` is a string, or anything else that can be
         printed, such as a number, which is drawn as `print` writes it.
 
-        A newline starts a new line, the font's line height below; each line
+        A newline starts a new line, `text_line_height()` below; each line
         is aligned on its own, and the alignment's top and bottom are those
         of the whole block (see `text_height`).
 

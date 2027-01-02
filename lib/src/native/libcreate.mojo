@@ -312,14 +312,11 @@ def create_canvas_cancel_recording(canvas: Int, error: Int) abi("C") -> Bool:
 
 @export
 def create_canvas_measure(
-    canvas: Int, text: Int, wrap: Float64, height: Bool, result: Int, error: Int
+    canvas: Int, text: Int, wrap: Float64, part: Int, result: Int, error: Int
 ) abi("C") -> Bool:
     try:
         ref c = at[Canvas](canvas)
-        if height:
-            at[Float64](result) = c._measure_height_here(at[String](text), wrap)
-        else:
-            at[Float64](result) = c._measure_width_here(at[String](text), wrap)
+        at[Float64](result) = c._measure_here(at[String](text), wrap, part)
         return True
     except e:
         at[String](error) = String(e)
