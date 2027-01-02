@@ -53,3 +53,15 @@ def main() raises:
         _ = Time().every(0)
     elif which == "every-since":
         _ = Time().every(1, since=Float64(0.0) / 0.0)
+    elif which == "add-day":
+        _ = DateTime(2026, 2, 29).add(days=1)
+    elif which == "add-hour":
+        _ = DateTime(2026, 1, 1, 24).add(days=1)
+    elif which == "add-far":
+        _ = DateTime(2026, 1, 1).add(days=Int.max)
+    elif which == "add-nan":
+        _ = DateTime(2026, 1, 1).add(hours=Float64(0.0) / 0.0)
+    elif which == "days-until-this":
+        _ = DateTime(2026, 2, 29).days_until(DateTime(2026, 3, 1))
+    elif which == "days-until-other":
+        _ = DateTime(2026, 3, 1).days_until(DateTime(2026, 13, 1))

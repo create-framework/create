@@ -162,5 +162,55 @@ def test_every_needs_an_interval_and_a_start() raises:
     )
 
 
+def test_add_needs_every_field_in_range() raises:
+    assert_stops(
+        "stops_time.mojo",
+        "add-day",
+        "DateTime.add: day must be from 1 to 28 in month 2 of 2026, got 29",
+    )
+    assert_stops(
+        "stops_time.mojo",
+        "add-hour",
+        "DateTime.add: hour must be from 0 to 23, got 24",
+    )
+
+
+def test_add_needs_a_date_the_calendar_holds() raises:
+    assert_stops(
+        "stops_time.mojo",
+        "add-far",
+        (
+            "DateTime.add: the result must be a date the system's calendar can"
+            " hold, got years=0, months=0, days=9223372036854775807,"
+            " hours=0.0, minutes=0.0, seconds=0.0"
+        ),
+    )
+    assert_stops(
+        "stops_time.mojo",
+        "add-nan",
+        (
+            "DateTime.add: the result must be a date the system's calendar can"
+            " hold, got years=0, months=0, days=0, hours=nan, minutes=0.0,"
+            " seconds=0.0"
+        ),
+    )
+
+
+def test_days_until_needs_two_dates() raises:
+    assert_stops(
+        "stops_time.mojo",
+        "days-until-this",
+        (
+            "DateTime.days_until: day must be from 1 to 28 in month 2 of 2026,"
+            " got 29"
+        ),
+    )
+    assert_stops(
+        "stops_time.mojo",
+        "days-until-other",
+        "DateTime.days_until: month must be from 1 to 12, got 13",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

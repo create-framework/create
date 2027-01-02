@@ -298,6 +298,31 @@ midnight at the start of 2027, and the hour, minute, second, and millisecond can
 `now.with(...)` is a copy with some fields changed, so `now.with(hour=0, minute=0, second=0,
 millisecond=0)` is the midnight that started today.
 
+**`now.add(...)` is a later date and time**, or an earlier one for amounts below 0, and it always
+gives a date the calendar has:
+
+```mojo
+# In `update`:
+var now = DateTime.now()
+var tomorrow = now.add(days=1)
+var last_month = now.add(months=-1)
+var alarm = now.add(hours=1.5)
+```
+
+- `years`, `months`, and `days` move the date and keep the time of day. When the new month is too
+  short for the day, it becomes the month's last: a month after 31 January is 28 February.
+- `hours`, `minutes`, and `seconds` are time that passes, and can be fractions. On a night the
+  clocks change, 24 hours later isn't the same time of day as 1 day later.
+
+**`now.days_until(other)` counts the days between two dates**, whatever their times of day: 1 when
+`other` is tomorrow, and below 0 when it is in the past. So it is the number a countdown shows:
+
+```mojo
+# In `update`, with a `new_year: DateTime` field set to `DateTime(2028, 1, 1)`:
+var days = DateTime.now().days_until(self.new_year)
+canvas.text(String(days) + " days to go", (0, 0))
+```
+
 **A reading can say more than its fields:**
 
 - `now.weekday()` is the day of the week, from `DateTime.SUNDAY` (0) to `DateTime.SATURDAY` (6).
@@ -335,12 +360,12 @@ the first.
 **`now.timestamp()` is the moment as one number**, its Unix time: the seconds since the start of
 1970 in UTC, milliseconds included. One number sorts and subtracts as the moments do, so it is what
 to keep in a save file, and `DateTime.from_timestamp(seconds)` reads it back as a local date and
-time. The difference of two is the seconds between them, such as for a countdown:
+time. The difference of two is the seconds between them, such as for a countdown to the second:
 
 ```mojo
-# In `update`, with a `new_year: DateTime` field set to `DateTime(2027, 1, 1)`:
-var left = self.new_year.timestamp() - DateTime.now().timestamp()
-canvas.text(String(Int(left / 86400)) + " days to go", (0, 0))
+# In `update`, with a `deadline: DateTime` field:
+var left = self.deadline.timestamp() - DateTime.now().timestamp()
+canvas.text(String(Int(left)) + " seconds to go", (0, 0))
 ```
 
 **The calendar's rules** are on `DateTime` too. `DateTime.is_leap_year(year)` says whether a year

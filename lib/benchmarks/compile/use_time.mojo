@@ -18,6 +18,8 @@ def exercise() raises:
     print(time.every(2), time.every(0.5, clock=RunClock.REAL))
     var now = DateTime.now()
     print(now.year, now.month, now.day, now.hour, now.minute, now.second, now)
+    var later = now.add(months=1, hours=1.5)
+    print(later, now.days_until(later))
     print(RunClock.SCALED, RunClock.REAL == RunClock.SCALED)
 
 
