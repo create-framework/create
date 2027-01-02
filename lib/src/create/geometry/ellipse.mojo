@@ -101,7 +101,7 @@ struct Ellipse(
 ):
     """An ellipse, upright unless turned by `rotation`: `center`, `area`,
     `bounds`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`,
-    `scale`.
+    `scale`, `with`.
 
     `position` is the centre and `width`/`height` the full width and height,
     as for `Rectangle`: upright, it fills the rectangle of that size.
@@ -317,6 +317,23 @@ struct Ellipse(
             if not self.contains(end):
                 return False
         return True
+
+    def `with`(
+        self,
+        *,
+        position: Optional[Point] = None,
+        width: OptionalNumber = None,
+        height: OptionalNumber = None,
+        rotation: OptionalNumber = None,
+    ) -> Self:
+        """A copy with its `position`, `width`, `height`, or `rotation`
+        changed. A part left out keeps its value: `ellipse.with(width=80)`."""
+        var changed = self
+        changed.position = position.or_else(self.position)
+        changed.width = width.or_else(self.width)
+        changed.height = height.or_else(self.height)
+        changed.rotation = rotation.or_else(self.rotation)
+        return changed
 
     def move_to(self, position: Point) -> Self:
         """It moved so its `position` is at `position`; this one is

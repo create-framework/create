@@ -1,5 +1,5 @@
 from std.math import atan2, min, sqrt
-from create.math import PI, Number, Point, Vector
+from create.math import PI, Number, OptionalNumber, Point, Vector
 from .bezier import _curve_segments
 from .curve import Curve
 from .geometry import Geometry
@@ -29,7 +29,7 @@ struct Capsule(
     """A capsule: every point within `radius` of the segment from `start` to
     `end`: a rectangle along the segment, capped by a half disc at each end.
     `center`, `area`, `bounds`, `closest_point`, `contains`, `move_to`,
-    `move_by`, `rotate`, `scale`.
+    `move_by`, `rotate`, `scale`, `with`.
 
     Like a `Line`, it lies along any direction and is placed by its ends,
     so `center()` is the segment's midpoint and `move_to` moves that. A
@@ -175,6 +175,21 @@ struct Capsule(
         if e._is_flat():
             return self.contains(e._segment())
         return self.contains(e._outline())
+
+    def `with`(
+        self,
+        *,
+        start: Optional[Point] = None,
+        end: Optional[Point] = None,
+        radius: OptionalNumber = None,
+    ) -> Self:
+        """A copy with its `start`, `end`, or `radius` changed. A part left out
+        keeps its value: `capsule.with(radius=4)`."""
+        var changed = self
+        changed.start = start.or_else(self.start)
+        changed.end = end.or_else(self.end)
+        changed.radius = radius.or_else(self.radius)
+        return changed
 
     def move_by(self, delta: Vector) -> Self:
         """It moved by `delta`; this one is unchanged."""

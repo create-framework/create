@@ -1,5 +1,5 @@
 from std.math import sqrt
-from create.math import PI, Number, Point, Vector
+from create.math import PI, Number, OptionalNumber, Point, Vector
 from .bezier import _curve_segments
 from .curve import Curve
 from .geometry import Geometry
@@ -26,7 +26,7 @@ struct Circle(
     _Collider,
 ):
     """A circle: `center`, `area`, `diameter`, `closest_point`, `contains`,
-    `move_to`, `move_by`, `rotate`, `scale`.
+    `move_to`, `move_by`, `rotate`, `scale`, `with`.
 
     `position` is the centre: there is no orientation, so unlike
     `Rectangle`/`Triangle` there is nothing y-up affects beyond the centre's
@@ -160,6 +160,19 @@ struct Circle(
         return Ellipse(
             self.position, self.diameter(), self.diameter()
         ).contains(e)
+
+    def `with`(
+        self,
+        *,
+        position: Optional[Point] = None,
+        radius: OptionalNumber = None,
+    ) -> Self:
+        """A copy with its `position` or `radius` changed. A part left out keeps
+        its value: `circle.with(radius=20)`."""
+        var changed = self
+        changed.position = position.or_else(self.position)
+        changed.radius = radius.or_else(self.radius)
+        return changed
 
     def move_to(self, position: Point) -> Self:
         """It moved so its `position` is at `position`; this one is

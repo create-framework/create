@@ -4,7 +4,7 @@
 struct Capsule
 ```
 
-A capsule: every point within `radius` of the segment from `start` to `end`: a rectangle along the segment, capped by a half disc at each end. `center`, `area`, `bounds`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`.
+A capsule: every point within `radius` of the segment from `start` to `end`: a rectangle along the segment, capped by a half disc at each end. `center`, `area`, `bounds`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`, `with`.
 
 Like a `Line`, it lies along any direction and is placed by its ends,
 so `center()` is the segment's midpoint and `move_to` moves that. A
@@ -109,6 +109,20 @@ def contains(self, e: Ellipse) -> Bool
 ```
 
 Whether `e` is inside, its curve followed by its outline polygon.
+
+### `with`
+
+```mojo
+def with(
+    self,
+    *,
+    start: Optional[Point] = None,
+    end: Optional[Point] = None,
+    radius: OptionalNumber = None,
+) -> Self
+```
+
+A copy with its `start`, `end`, or `radius` changed. A part left out keeps its value: `capsule.with(radius=4)`.
 
 ### `move_by`
 

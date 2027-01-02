@@ -4,7 +4,7 @@
 struct Polygon
 ```
 
-A polygon through `vertices`, in order, closed back to the first: `regular`, `star`, `center`, `area`, `bounds`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`.
+A polygon through `vertices`, in order, closed back to the first: `regular`, `star`, `center`, `area`, `bounds`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`, `with`.
 
 Any vertices make a polygon, concave or crossing itself. What is inside
 follows the nonzero rule: a point is inside when the edges wind round
@@ -168,6 +168,19 @@ def contains(self, c: Capsule) -> Bool
 ```
 
 Whether the whole of the other shape, or the line, lies inside, its boundary included. Rounded corners count, on both.
+
+### `with`
+
+```mojo
+def with(
+    self,
+    *,
+    vertices: Optional[List[Point]] = None,
+    corner_radius: OptionalNumber = None,
+) -> Self
+```
+
+A copy with its `vertices` or `corner_radius` changed. A part left out keeps its value: `polygon.with(corner_radius=4)`.
 
 ### `move_by`
 

@@ -36,7 +36,7 @@ struct Sector(
     """A sector, a slice of pie: the region between two radii of the circle
     around `position` with radius `radius`, from `start_angle` round by
     `sweep_angle`. `end_angle`, `center`, `area`, `arc`, `bounds`,
-    `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`.
+    `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`, `with`.
 
     The angles are an `Arc`'s: radians, counter-clockwise from the +x axis,
     and a signed sweep, so a negative one runs clockwise and a full turn or
@@ -378,6 +378,25 @@ struct Sector(
             if not self._contains_arc(cap):
                 return False
         return True
+
+    def `with`(
+        self,
+        *,
+        position: Optional[Point] = None,
+        radius: OptionalNumber = None,
+        start_angle: OptionalNumber = None,
+        sweep_angle: OptionalNumber = None,
+        corner_radius: OptionalNumber = None,
+    ) -> Self:
+        """A copy with the parts named changed. A part left out keeps its
+        value: `slice.with(sweep_angle=PI)`."""
+        var changed = self
+        changed.position = position.or_else(self.position)
+        changed.radius = radius.or_else(self.radius)
+        changed.start_angle = start_angle.or_else(self.start_angle)
+        changed.sweep_angle = sweep_angle.or_else(self.sweep_angle)
+        changed.corner_radius = corner_radius.or_else(self.corner_radius)
+        return changed
 
     def move_to(self, position: Point) -> Self:
         """It moved so its `position` is at `position`; this one is

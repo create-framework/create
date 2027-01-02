@@ -4,7 +4,7 @@
 struct Circle
 ```
 
-A circle: `center`, `area`, `diameter`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`.
+A circle: `center`, `area`, `diameter`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`, `with`.
 
 `position` is the centre: there is no orientation, so unlike
 `Rectangle`/`Triangle` there is nothing y-up affects beyond the centre's
@@ -105,6 +105,19 @@ def contains(self, e: Ellipse) -> Bool
 ```
 
 Whether the whole of the other shape, or the line, lies inside, its boundary included. Rounded corners count, on both.
+
+### `with`
+
+```mojo
+def with(
+    self,
+    *,
+    position: Optional[Point] = None,
+    radius: OptionalNumber = None,
+) -> Self
+```
+
+A copy with its `position` or `radius` changed. A part left out keeps its value: `circle.with(radius=20)`.
 
 ### `move_to`
 

@@ -4,7 +4,7 @@
 struct Triangle
 ```
 
-A triangle defined by its three vertices `a`, `b`, `c`: `center`, `area`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`.
+A triangle defined by its three vertices `a`, `b`, `c`: `center`, `area`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`, `with`.
 
 Unlike `Rectangle`/`Circle`, a `Triangle` is not centre-positioned in
 its fields: `center()` (the centroid) is derived, and `move_to`
@@ -114,6 +114,21 @@ def contains(self, e: Ellipse) -> Bool
 ```
 
 Whether the whole of the other shape, or the line, lies inside, its boundary included. Rounded corners count, on both.
+
+### `with`
+
+```mojo
+def with(
+    self,
+    *,
+    a: Optional[Point] = None,
+    b: Optional[Point] = None,
+    c: Optional[Point] = None,
+    corner_radius: OptionalNumber = None,
+) -> Self
+```
+
+A copy with a corner, `a`, `b`, or `c`, or its `corner_radius` changed. A part left out keeps its value: `triangle.with(corner_radius=4)`.
 
 ### `move_by`
 

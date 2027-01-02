@@ -4,7 +4,7 @@
 struct Ellipse
 ```
 
-An ellipse, upright unless turned by `rotation`: `center`, `area`, `bounds`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`.
+An ellipse, upright unless turned by `rotation`: `center`, `area`, `bounds`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`, `with`.
 
 `position` is the centre and `width`/`height` the full width and height,
 as for `Rectangle`: upright, it fills the rectangle of that size.
@@ -149,6 +149,21 @@ def contains(self, c: Capsule) -> Bool
 ```
 
 Whether the whole of the other shape, or the line, lies inside, its boundary included. Rounded corners count, on both.
+
+### `with`
+
+```mojo
+def with(
+    self,
+    *,
+    position: Optional[Point] = None,
+    width: OptionalNumber = None,
+    height: OptionalNumber = None,
+    rotation: OptionalNumber = None,
+) -> Self
+```
+
+A copy with its `position`, `width`, `height`, or `rotation` changed. A part left out keeps its value: `ellipse.with(width=80)`.
 
 ### `move_to`
 

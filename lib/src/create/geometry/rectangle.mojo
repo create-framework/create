@@ -344,17 +344,41 @@ struct Rectangle(
         moved.corner_radius = self.corner_radius * f
         return moved^
 
-    def `with`(self, *, corner_radius: OptionalNumber = None) -> Self:
-        """A copy with `corner_radius` changed; left out, it keeps its own.
+    def `with`(
+        self,
+        *,
+        position: Optional[Point] = None,
+        width: OptionalNumber = None,
+        height: OptionalNumber = None,
+        anchor: Align = Align.CENTER,
+        corner_radius: OptionalNumber = None,
+        rotation: OptionalNumber = None,
+    ) -> Self:
+        """A copy with the parts named changed. A part left out keeps its
+        value.
+
+        `anchor` says which of its points stays in place as it changes size or
+        turns, its centre by default, and which one goes to `position` when
+        that is given, as in building a rectangle.
 
         ```mojo
-        # In `update`, with a `card: Rectangle` field: drawn rounded.
-        canvas.draw(self.card.with(corner_radius=16))
+        # In `update`, with a `bar: Rectangle` and a `health` field, from 0 to 1:
+        # a health bar that shrinks towards its left end.
+        canvas.draw(
+            self.bar.with(
+                width=self.bar.width * self.health, anchor=Align.LEFT
+            )
+        )
         ```
         """
-        var rounded = self.copy()
-        rounded.corner_radius = corner_radius.or_else(self.corner_radius)
-        return rounded^
+        return Rectangle(
+            position.or_else(self.anchor(anchor)),
+            width.or_else(self.width),
+            height.or_else(self.height),
+            anchor=anchor,
+            corner_radius=corner_radius.or_else(self.corner_radius),
+            rotation=rotation.or_else(self.rotation),
+        )
 
     def inset(self, amount: Number) -> Rectangle:
         """The rectangle with each side moved in by `amount`, about the same

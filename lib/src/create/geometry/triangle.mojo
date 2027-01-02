@@ -34,7 +34,7 @@ struct Triangle(
     _Collider,
 ):
     """A triangle defined by its three vertices `a`, `b`, `c`: `center`, `area`,
-    `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`.
+    `closest_point`, `contains`, `move_to`, `move_by`, `rotate`, `scale`, `with`.
 
     Unlike `Rectangle`/`Circle`, a `Triangle` is not centre-positioned in
     its fields: `center()` (the centroid) is derived, and `move_to`
@@ -261,6 +261,24 @@ struct Triangle(
         if e._is_flat():
             return self.contains(e._segment())
         return e._to_unit(self).contains(_UNIT_CIRCLE)
+
+    def `with`(
+        self,
+        *,
+        a: Optional[Point] = None,
+        b: Optional[Point] = None,
+        c: Optional[Point] = None,
+        corner_radius: OptionalNumber = None,
+    ) -> Self:
+        """A copy with a corner, `a`, `b`, or `c`, or its `corner_radius`
+        changed. A part left out keeps its value:
+        `triangle.with(corner_radius=4)`."""
+        var changed = self
+        changed.a = a.or_else(self.a)
+        changed.b = b.or_else(self.b)
+        changed.c = c.or_else(self.c)
+        changed.corner_radius = corner_radius.or_else(self.corner_radius)
+        return changed
 
     def move_by(self, delta: Vector) -> Self:
         """It moved by `delta`; this one is unchanged."""

@@ -79,6 +79,23 @@ draw it inside a `canvas.transform` instead (see [Transforms](../math/transforms
 `v.rotate(angle)` turns it about `(0, 0)`. A shape's `rotate` turns it about its centre. Curves
 move, turn, and scale in the same way (see [Curves](curves.md#moving-turning-and-scaling)).
 
+## Changing part of a shape
+
+**`shape.with(…)` is a copy with some of its parts changed.** It takes the same keywords as building
+the shape does, and a part you leave out keeps its value:
+
+```mojo
+# In `update`, with a `card: Rectangle`, a `coin: Circle`, and a `slice: Sector` field,
+# and a `progress` field from 0 to 1:
+canvas.draw(self.card.with(corner_radius=16))  # the same card, rounded
+canvas.draw(self.coin.with(radius=self.coin.radius + 4))
+canvas.draw(self.slice.with(sweep_angle=PI * self.progress))
+```
+
+A point given to `with` is written out as a `Point`: `coin.with(position=Point(10, 20))`. The parts
+of a `Shape` are its outlines, which you add to with `add`, so its `with` changes only its
+`fill_rule`.
+
 ## Corner radius
 
 A rectangle, triangle, polygon, or sector can have rounded corners. `corner_radius` is the radius of
@@ -131,8 +148,10 @@ where to pin a badge to a card. Both follow a turned rectangle, whose corners tu
 `left()` and the others describe its bounding box. They give the sharp corners even when the
 rectangle is rounded.
 
-**`rect.with(corner_radius=…)` is the rectangle rounded differently,** and otherwise the same, so a
-rectangle kept for layout can be drawn rounded: `canvas.draw(card.with(corner_radius=16))`.
+**`rect.with(…)` can change a rectangle from any of its points.** Like every shape, it has a `with`
+(see [Changing part of a shape](#changing-part-of-a-shape)), which takes an `anchor=` too: the point
+that stays where it is while the rest changes. So a health bar that empties towards its left end is
+`bar.with(width=bar.width * health, anchor=Align.LEFT)`.
 
 **A rectangle can be cut into smaller ones,** to lay things out without working out each centre:
 
