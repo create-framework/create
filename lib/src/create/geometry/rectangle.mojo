@@ -1,7 +1,7 @@
 from std.math import cos, min, max, sin
 from create.math import PI, Number, Point, Vector
 from create.math import OptionalNumber
-from ._fillet import rect_corner_radius
+from ._fillet import _Turn, convex_rounded_corners, rect_corner_radius
 from .bezier import _curve_segments
 from .curve import Curve
 from .align import Align
@@ -504,6 +504,15 @@ struct Rectangle(
             self._height() - 2.0 * r,
             rotation=self.rotation,
         )
+
+    def _turns(self) -> List[_Turn]:
+        """Its outline as turns: its corners, sharp or rounded."""
+        var r = self._radius()
+        if r > 0.0:
+            return convex_rounded_corners(
+                self._inner()._points(), self._points(), r
+            )
+        return [_Turn.sharp(p) for p in self._points()]
 
     def _outline(self) -> Polygon:
         """The rectangle as a polygon: its corners, or rounded, each fillet

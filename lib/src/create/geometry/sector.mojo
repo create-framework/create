@@ -1,7 +1,12 @@
 from std.math import min, max, sqrt
 from create.math import TAU, Number, Point, Vector
 from create.math import OptionalNumber
-from ._fillet import rounded_sector_vertices, sector_corner_radii
+from ._fillet import (
+    _Turn,
+    rounded_sector_corners,
+    rounded_sector_vertices,
+    sector_corner_radii,
+)
 from .region import Region
 from ._region_tests import _RegionTests
 from ._shared import (
@@ -307,6 +312,17 @@ struct Sector(
             self._radius(), self.sweep_angle, self.corner_radius
         )
         return radii[0] > 0.0 or radii[1] > 0.0
+
+    def _turns(self) -> List[_Turn]:
+        """Its outline as turns: its tip and its arc, its corners
+        sharp or rounded."""
+        return rounded_sector_corners(
+            self.position,
+            self._radius(),
+            self.start_angle,
+            self.sweep_angle,
+            self.corner_radius,
+        )
 
     def _outline(self) -> Polygon:
         """The rounded sector as a polygon, each curve flattened."""

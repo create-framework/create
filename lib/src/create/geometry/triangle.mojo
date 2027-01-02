@@ -1,7 +1,7 @@
 from std.math import min, max
 from create.math import PI, Point, Vector
 from create.math import Number, OptionalNumber
-from ._fillet import triangle_corner_radius
+from ._fillet import _Turn, convex_rounded_corners, triangle_corner_radius
 from .bezier import _curve_segments
 from .curve import Curve
 from .geometry import Geometry
@@ -351,6 +351,15 @@ struct Triangle(
             incentre + (self.b - incentre) * k,
             incentre + (self.c - incentre) * k,
         )
+
+    def _turns(self) -> List[_Turn]:
+        """Its outline as turns: its corners, sharp or rounded."""
+        var r = self._radius()
+        if r > 0.0:
+            return convex_rounded_corners(
+                self._inner()._points(), self._points(), r
+            )
+        return [_Turn.sharp(p) for p in self._points()]
 
     def _outline(self) -> Polygon:
         return _rounded_outline(

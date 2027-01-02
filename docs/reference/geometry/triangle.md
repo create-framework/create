@@ -181,6 +181,31 @@ def intersects(self, p: Point) -> Bool
 
 Whether `p` is one of its points: on a curve, or inside a `Region`, its boundary included.
 
+### `intersection_points`
+
+```mojo
+def intersection_points[G: Geometry](self, other: G) -> List[Point]
+```
+
+Where its outline meets the outline of `other`, any shape or curve: each point where the two cross or touch, in order along this one. A curve is its own outline, so on a `Line` the first point is the one nearest its `start`.
+
+```mojo
+# In `update`, with a `wall: Rectangle` field: a laser stopped by it.
+var beam = Line((-400, 0), app.input.mouse_position)
+var hits = beam.intersection_points(self.wall)
+canvas.line(beam.start, hits[0] if hits else beam.end)
+```
+
+Empty where the outlines don't meet, even where one shape lies wholly
+inside the other, which `intersects` counts. Where the two run along
+each other, sharing part of an edge, the points are the two ends of what
+they share.
+
+The points are exact, to rounding, for lines, arcs, and the shapes made
+of them. A `Bezier`, `Spline`, `Path`, `Ellipse`, or `Shape` is followed
+as `intersects` follows it, so a point on one lies within a
+ten-thousandth of its size of the crossing.
+
 ### `move_to`
 
 ```mojo

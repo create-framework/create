@@ -16,13 +16,7 @@ from .region import Region
 from ._region_tests import _RegionTests
 from .spline import Spline
 from .triangle import Triangle
-from ._fillet import (
-    _SHARP,
-    _Turn,
-    convex_rounded_corners,
-    rounded_corners,
-    rounded_sector_corners,
-)
+from ._fillet import _SHARP, _Turn
 from ._apart import _apart
 from ._measure import _measure
 from ._outline import _Outline, _Segment, _arc, _line
@@ -186,41 +180,13 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable, _RegionTests):
             for outline in rebind[Shape](g)._outlines:
                 self._add_outline(outline)
         elif G == Rectangle:
-            var r = rebind[Rectangle](g)
-            var radius = r._radius()
-            if radius > 0.0:
-                self._add_turns(
-                    convex_rounded_corners(
-                        r._inner()._points(), r._points(), radius
-                    )
-                )
-            else:
-                self._add_corners(r._points())
+            self._add_turns(rebind[Rectangle](g)._turns())
         elif G == Triangle:
-            var t = rebind[Triangle](g)
-            var radius = t._radius()
-            if radius > 0.0:
-                self._add_turns(
-                    convex_rounded_corners(
-                        t._inner()._points(), t._points(), radius
-                    )
-                )
-            else:
-                self._add_corners(t._points())
+            self._add_turns(rebind[Triangle](g)._turns())
         elif G == Polygon:
-            ref p = rebind[Polygon](g)
-            self._add_turns(rounded_corners(p.vertices, p.corner_radius))
+            self._add_turns(rebind[Polygon](g)._turns())
         elif G == Sector:
-            var s = rebind[Sector](g)
-            self._add_turns(
-                rounded_sector_corners(
-                    s.position,
-                    s._radius(),
-                    s.start_angle,
-                    s.sweep_angle,
-                    s.corner_radius,
-                )
-            )
+            self._add_turns(rebind[Sector](g)._turns())
         elif G == Circle:
             var c = rebind[Circle](g)
             var r = c._radius()
@@ -283,12 +249,6 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable, _RegionTests):
             comptime assert (
                 False
             ), "a Shape is made from the library's shapes and curves"
-
-    def _add_corners[N: Int](mut self, corners: Array[Point, N]):
-        """A new outline through `corners`, each sharp."""
-        self._begin_at(corners[0])
-        for i in range(1, N):
-            self._line_to(corners[i])
 
     def _add_turns(mut self, turns: List[_Turn]):
         """A new outline through `turns`: each sharp corner a point, each

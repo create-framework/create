@@ -1,4 +1,4 @@
-from std.math import acos, ceil, cos, min, max, sin, sqrt, tan
+from std.math import acos, ceil, cos, floor, min, max, sin, sqrt, tan
 from create.math import TAU, Number, Point, Vector
 from .bezier import Bezier, _curve_segments
 from .spline import Spline
@@ -271,72 +271,99 @@ struct Arc(
     def intersects(self, l: Line) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
+        if l.start == l.end:
+            return self.intersects(l.start)
+        var near = self._nearings(l)
+        if not near:
+            return False
+        return self.intersects(l.at(near.value()[0])) or self.intersects(
+            l.at(near.value()[1])
+        )
+
+    def _nearings(self, l: Line) -> Optional[Tuple[Float64, Float64]]:
+        """How far along `l`, as fractions of it, its line enters and leaves
+        the circle, each pulled back onto `l`, or none where the line misses
+        the circle. `l` meets the arc exactly where one of the two is on it. A
+        line touching the circle, just short of it after rounding, still gets
+        its one touching point. `l` must have a length."""
         var d = l.end - l.start
         var len_sq = d.magnitude_squared()
-        if len_sq == 0.0:
-            return self.intersects(l.start)
         var f = l.start - self.position
-        # The line through the segment comes nearest the centre at `t_near`
-        # along it, `h` away, and crosses the circle `half` either side of
-        # there. Each crossing, pulled back onto the segment, is a meeting
-        # exactly when it is on the arc; a tangent just short of the circle
-        # after rounding still gets its one touching point.
+        var r = self._radius()
+        # The line comes nearest the centre at `t_near` along it, `h` away,
+        # and crosses the circle `half` either side of there.
         var length = sqrt(len_sq)
         var h = abs(d.cross(f)) / length
-        if h > self._radius() * (1.0 + _RADIUS_EPSILON):
-            return False
+        if h > r * (1.0 + _RADIUS_EPSILON):
+            return None
         var t_near = -f.dot(d) / len_sq
-        var half = (
-            sqrt(max(0.0, self._radius() * self._radius() - h * h)) / length
-        )
-        var t0 = max(0.0, min(t_near - half, 1.0))
-        var t1 = max(0.0, min(t_near + half, 1.0))
-        return self.intersects(l.start + d * t0) or self.intersects(
-            l.start + d * t1
+        var half = sqrt(max(0.0, r * r - h * h)) / length
+        return (
+            max(0.0, min(t_near - half, 1.0)),
+            max(0.0, min(t_near + half, 1.0)),
         )
 
     def intersects(self, other: Arc) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a
         point with it, a shape's inside included."""
-        if self._radius() == 0.0:
-            return other.intersects(self.position)
-        if other._radius() == 0.0:
-            return self.intersects(other.position)
+        return len(self._meetings(other)) > 0
+
+    def _meetings(self, other: Arc) -> List[Point]:
+        """Where the two arcs meet: where they cross or touch, or for arcs of
+        one circle, the ends of each that lie on the other, which are the
+        ends of what they share. A point may be given twice."""
+        var r = self._radius()
+        var other_r = other._radius()
+        if r == 0.0:
+            if other.intersects(self.position):
+                return [self.position]
+            return []
+        if other_r == 0.0:
+            if self.intersects(other.position):
+                return [other.position]
+            return []
         var between = other.position - self.position
         var d = between.magnitude()
-        var slack = _RADIUS_EPSILON * (self._radius() + other._radius())
+        var slack = _RADIUS_EPSILON * (r + other_r)
         if d <= slack:
-            # One circle: the arcs meet where their sweeps overlap, which
-            # is exactly when one holds an end of the other.
-            if abs(self._radius() - other._radius()) > slack:
-                return False
-            return (
-                self._spans(other.at(0.0))
-                or self._spans(other.at(1.0))
-                or other._spans(self.at(0.0))
-                or other._spans(self.at(1.0))
-            )
-        if (
-            d > self._radius() + other._radius() + slack
-            or d < abs(self._radius() - other._radius()) - slack
-        ):
-            return False
+            if abs(r - other_r) > slack:
+                return []
+            var shared = List[Point]()
+            for p in [other.at(0.0), other.at(1.0)]:
+                if self._spans(p):
+                    shared.append(p)
+            for p in [self.at(0.0), self.at(1.0)]:
+                if other._spans(p):
+                    shared.append(p)
+            return shared^
+        if d > r + other_r + slack or d < abs(r - other_r) - slack:
+            return []
         # The circles cross on the chord `along` from this centre towards
         # the other, `h` either side of the line between them.
-        var along = (
-            d * d
-            + self._radius() * self._radius()
-            - other._radius() * other._radius()
-        ) / (2.0 * d)
-        var h = sqrt(max(0.0, self._radius() * self._radius() - along * along))
+        var along = (d * d + r * r - other_r * other_r) / (2.0 * d)
+        var h = sqrt(max(0.0, r * r - along * along))
         var u = between * (1.0 / d)
         var mid = self.position + u * along
         var side = Vector(-u.y, u.x) * h
-        var p = mid + side
-        var q = mid - side
-        return (self._spans(p) and other._spans(p)) or (
-            self._spans(q) and other._spans(q)
-        )
+        var crossings = List[Point]()
+        for p in [mid + side, mid - side]:
+            if self._spans(p) and other._spans(p):
+                crossings.append(p)
+        return crossings^
+
+    def _fraction_to(self, p: Point) -> Float64:
+        """How far along the arc `p`, a point on it, is, from 0 to 1."""
+        var sweep = self._sweep()
+        if sweep == 0.0:
+            return 0.0
+        var turn = (p - self.position).angle() - self.start_angle
+        if sweep < 0.0:
+            turn = -turn
+        turn -= TAU * floor(turn / TAU)
+        if turn > abs(sweep):
+            # Just off an end, by rounding: the nearer of the two.
+            return 1.0 if turn - abs(sweep) < TAU - turn else 0.0
+        return turn / abs(sweep)
 
     def intersects(self, c: Circle) -> Bool:
         """Whether it crosses or touches the other curve or shape: shares a

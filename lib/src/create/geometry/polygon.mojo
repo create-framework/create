@@ -1,7 +1,7 @@
 from std.math import inf, min, max
 from create.math import PI, TAU, Number, Point, Vector
 from create.math import OptionalNumber
-from ._fillet import rounded_vertices
+from ._fillet import _Turn, rounded_corners, rounded_vertices
 from .region import Region
 from ._region_tests import _RegionTests
 from ._shared import _FILLET_STEP, _closed_outline
@@ -389,6 +389,10 @@ struct Polygon(
 
     def _is_rounded(self) -> Bool:
         return self.corner_radius > 0.0 and len(self.vertices) >= 3
+
+    def _turns(self) -> List[_Turn]:
+        """Its outline as turns: its vertices, sharp or rounded."""
+        return rounded_corners(self.vertices, self.corner_radius)
 
     def _outline(self) -> Polygon:
         """The rounded polygon as a sharp one, each fillet flattened."""

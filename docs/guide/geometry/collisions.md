@@ -101,6 +101,26 @@ if Capsule(previous, self.position, self.radius).intersects(self.wall):
     self.velocity = Vector.ZERO
 ```
 
+## Where two outlines meet
+
+**`a.intersection_points(b)`** is the list of points where the outline of `a` meets the outline of
+`b`, for any two shapes or curves: where a laser strikes a wall, or where two roads cross. They come
+in order along `a`, so on a `Line` the first is the one nearest its start:
+
+```mojo
+# In `update`, with a `wall: Rectangle` field: a laser from the left, stopped by the wall.
+var beam = Line((-400, 0), app.input.mouse_position)
+var hits = beam.intersection_points(self.wall)
+canvas.line(beam.start, hits[0] if hits else beam.end)
+```
+
+- **The list is empty when the outlines don't meet,** even when one shape lies wholly inside the
+  other, which `intersects` counts as touching.
+- **Two edges that run along each other** share a whole stretch rather than a point, so the list has
+  the two ends of that stretch.
+- The points are exact for a `Line`, an `Arc`, and the shapes made of straight edges and arcs. On an
+  `Ellipse`, a `Shape`, or another curve, a point is within a ten-thousandth of that shape's size.
+
 ## Distances
 
 The tests only say whether shapes touch. To know how far apart a point and a shape or curve are, use
