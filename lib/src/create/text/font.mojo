@@ -3,11 +3,19 @@ from std.collections import Optional
 from std.ffi import _DLHandle, _Global, c_long
 from std.memory import ArcPointer, unsafe_memcpy
 from std.math import abs
+from std.os import abort
 from std.sys import size_of
 
 from create._bytes import cstr, decode_base64, le_uint, sign_extend_32
 from create._library import load_library
-from create._native import Slot, address, check, entry, layout_of
+from create._native import (
+    DIFFERENT_VERSION,
+    Slot,
+    address,
+    check,
+    entry,
+    layout_of,
+)
 from create._path import _caller_relative, _open_file
 from create.math import Point
 from ._glyph_outline import _GlyphOutline, _contour
@@ -21,6 +29,11 @@ italic path (an `Optional[String]`), of the `Optional[Font]` to load
 into, the program's `_FONT_LAYOUT`, and the address of the error
 `String`; `False`, having written the error, if a file can't be read as a
 font or the layouts differ."""
+
+comptime _HasGlyph = def(Int, Int, Int) thin abi("C") -> Int
+"""`create_font_has_glyph`: the addresses of the `Font` and of the character,
+and the program's `_FONT_LAYOUT`; 1 if the font has it, 0 if it doesn't, and
+-1 if the layouts differ."""
 
 comptime _FONT_LAYOUT = layout_of[Font, _FontFaces, _Face]()
 """The sizes of `Font` and of the faces it shares, as one number: the program
@@ -109,6 +122,13 @@ def _default_font() raises -> Font:
 def _fallback_font() raises -> Font:
     """Noto Sans Symbols: where a glyph the drawing face lacks comes from."""
     return Font._open(_noto_sans_symbols())
+
+
+def _is_variation_selector(codepoint: Int) -> Bool:
+    """Whether `codepoint` only picks how the character before it looks,
+    such as U+FE0F, which asks for an emoji's coloured form, and so draws
+    nothing itself."""
+    return 0xFE00 <= codepoint <= 0xFE0F or 0xE0100 <= codepoint <= 0xE01EF
 
 
 # FT_FaceRec offsets
@@ -992,8 +1012,39 @@ struct Font(Copyable, ImplicitlyCopyable, Movable, Writable):
             _italic_path=self._italic_path,
         )
 
-    def has_glyph(self, codepoint: Int) raises -> Bool:
-        """Whether this face can render `codepoint`."""
+    def has_glyph(self, character: String) -> Bool:
+        """Whether the font itself can draw `character`, such as `"é"`. In a
+        longer string, whether it can draw every character.
+
+        `canvas.text` draws a character the font lacks from Noto Sans
+        Symbols, or as the font's own mark for a missing one.
+        """
+        # The library looks, so a program compiles none of FreeType's calls.
+        # This can't raise, so a library that can't ends the program.
+        var found: Int
+        try:
+            found = entry[_HasGlyph, "create_font_has_glyph"]()(
+                address(self), address(character), _FONT_LAYOUT
+            )
+        except e:
+            abort(String(e))
+        if found < 0:
+            abort(DIFFERENT_VERSION)
+        return found == 1
+
+    def _has_glyph_here(self, character: String) -> Bool:
+        """`has_glyph`, in the library."""
+        try:
+            for codepoint in character.codepoints():
+                var c = Int(codepoint)
+                if not _is_variation_selector(c) and not self._has_glyph(c):
+                    return False
+            return True
+        except:
+            return False
+
+    def _has_glyph(self, codepoint: Int) raises -> Bool:
+        """Whether the face this copy draws can render `codepoint`."""
         return self._faces[].face(self._draws_italic).has_glyph(codepoint)
 
     def _set_weight(mut self, weight: Int) raises:

@@ -95,9 +95,9 @@ def test_a_packaged_face_is_decoded_once() raises -> None:
 
 def test_the_packaged_faces_open_without_their_files() raises -> None:
     var f = _default_font()
-    assert_true(f.has_glyph(ord("A")))
+    assert_true(f.has_glyph("A"))
     assert_true(not f._faces[].face(True).sheared, "Noto Sans Italic")
-    assert_true(_fallback_font().has_glyph(0x2648))
+    assert_true(_fallback_font().has_glyph("♈"))
     assert_equal(f.path(), "NotoSans.ttf")
 
 
@@ -271,7 +271,7 @@ def test_copies_share_the_italic_once_opened() raises -> None:
     var a = Font.load(_NOTO_SANS_FILE)
     var b = a.copy()
     assert_true(not a._faces[].italic, "opened on first use")
-    _ = a._italic().has_glyph(ord("I"))
+    _ = a._italic()._has_glyph(ord("I"))
     assert_true(b._faces[].italic, "opened through one copy, seen by both")
 
 
@@ -284,6 +284,22 @@ def test_a_copy_renders_after_the_original_is_gone() raises -> None:
     var copy = _copy_of_a_dropped_font()
     var g = copy._render(ord("A"), 24)
     assert_true(g.width > 0 and g.height > 0)
+
+
+def _has_glyph_without_raising(font: Font, character: String) -> Bool:
+    return font.has_glyph(character)
+
+
+def test_has_glyph_takes_a_character() raises -> None:
+    for font in [_default_font(), Font.load(_NOTO_SANS_FILE)]:
+        assert_true(_has_glyph_without_raising(font, "é"))
+        assert_false(font.has_glyph("♈"), "drawn from Noto Sans Symbols")
+        assert_true(font.has_glyph("Aé"))
+        assert_false(font.has_glyph("A♈"), "one of them is missing")
+    var cut_down = Font.load(_STATIC_REGULAR)
+    assert_true(cut_down.has_glyph("O"))
+    assert_true(cut_down.has_glyph("O\uFE0F"), "a selector draws nothing")
+    assert_false(cut_down.has_glyph("A"))
 
 
 def _ink(g: _GlyphInfo) -> Int:
@@ -367,11 +383,11 @@ def test_fonts_are_closed_when_dropped() raises -> None:
     comptime if CompilationTarget.is_linux():
         # The first load allocates what stays for the run, such as FreeType's
         # code, so it comes before the count.
-        _ = Font.load(_NOTO_SANS_FILE).has_glyph(ord("A"))
+        _ = Font.load(_NOTO_SANS_FILE).has_glyph("A")
         var before = _resident_kilobytes()
         for _ in range(50):
             var f = Font.load(_NOTO_SANS_FILE)
-            _ = f.has_glyph(ord("A"))
+            _ = f.has_glyph("A")
         var grown = _resident_kilobytes() - before
         assert_true(
             grown < 4000, String("50 dropped fonts kept ", grown, " KB")

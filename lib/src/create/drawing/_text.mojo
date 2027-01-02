@@ -10,6 +10,7 @@ from create.text.font import (
     _GlyphInfo,
     _default_font,
     _fallback_font,
+    _is_variation_selector,
 )
 from ._blur import blur_alpha
 from ._raster import blit_alpha_mapped, blit_glyph
@@ -126,13 +127,6 @@ comptime _CARRIAGE_RETURN = 13
 comptime _SPACE = 32
 comptime _TAB_SPACES = 4
 """How many spaces a tab is laid out as."""
-
-
-def _is_variation_selector(codepoint: Int) -> Bool:
-    """Whether `codepoint` only picks how the character before it looks,
-    such as U+FE0F, which asks for an emoji's coloured form, and so draws
-    nothing itself."""
-    return 0xFE00 <= codepoint <= 0xFE0F or 0xE0100 <= codepoint <= 0xE01EF
 
 
 comptime NO_WRAP = -1.0
@@ -411,7 +405,7 @@ struct TextRenderer(Movable):
         Italic text falls back to the fallback's italic."""
         # A copy shares the face, so its weight is the shared face's.
         var face = self._fonts[slot].copy()
-        if len(self._fallback_font) > 0 and not face.has_glyph(codepoint):
+        if len(self._fallback_font) > 0 and not face._has_glyph(codepoint):
             var italic = face._draws_italic
             face = self._fallback_font[0].copy()
             if italic:

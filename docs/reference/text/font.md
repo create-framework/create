@@ -55,7 +55,10 @@ The file its italic was loaded from, if it was given one.
 ### `has_glyph`
 
 ```mojo
-def has_glyph(self, codepoint: Int) raises -> Bool
+def has_glyph(self, character: String) -> Bool
 ```
 
-Whether this face can render `codepoint`.
+Whether the font itself can draw `character`, such as `"é"`. In a longer string, whether it can draw every character.
+
+`canvas.text` draws a character the font lacks from Noto Sans
+Symbols, or as the font's own mark for a missing one.

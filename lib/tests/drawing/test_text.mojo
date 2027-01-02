@@ -260,15 +260,15 @@ def test_the_default_italic_is_the_packaged_one() raises -> None:
     var f = t._face(_italic(_style(Align.LEFT)))
     assert_true(f._draws_italic)
     assert_true(f.italic_path(), "the default face has an italic partner")
-    _ = f.has_glyph(ord("a"))
+    _ = f.has_glyph("a")
     assert_false(f._faces[].face(True).sheared)
 
 
 def test_italic_falls_back_to_an_italic() raises -> None:
     # Aries is in the symbols face only; italic text gets it slanted.
     var symbol = "\u2648"
-    assert_false(_default_font().has_glyph(0x2648))
-    assert_true(_fallback_font().has_glyph(0x2648))
+    assert_false(_default_font().has_glyph("♈"))
+    assert_true(_fallback_font().has_glyph("♈"))
     var t = TextRenderer()
     var upright = _style(Align.TOP_LEFT)
     var a = MemorySurface(200, 120)
