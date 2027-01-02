@@ -136,5 +136,21 @@ if color.alpha > 0:
 For an image drawn at its own size, leave out the width and height. For one drawn under a transform,
 pass `canvas.to_local(app.input.mouse_position)` instead of the mouse position.
 
+**To paint where the mouse is**, `buffer.pixel_index(point, drawn_at=…)` gives the column and row of
+the pixel under a point, for a `PixelBuffer` whose image you drew there. It takes the same position,
+width, and height as `image.pixel`, and an `Image` has it too. Off the image, the column or the row
+is outside it, where `set_pixel` does nothing:
+
+```mojo
+# In `update`, with a `buffer` of 32 by 32 pixels and a `picture` field: hold the mouse to paint.
+if app.input.is_pressed(Mouse.LEFT):
+    var (x, y) = self.buffer.pixel_index(
+        app.input.mouse_position, drawn_at=(0, 0), width=640, height=640
+    )
+    self.buffer.set_pixel(x, y, Color.RED)
+    self.picture = self.buffer.snapshot()
+canvas.image(self.picture, (0, 0), 640, 640)
+```
+
 Shapes, text, and gradients go into an image through an offscreen `Canvas` instead (see [Drawing
 into an image](../media/images.md#drawing-into-an-image)).

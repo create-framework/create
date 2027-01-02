@@ -2,6 +2,9 @@ from std.reflection import SourceLocation, call_location
 
 from create._stop import _stop
 from create.color.color import Color
+from create.math.functions import floor
+from create.math.number import Number
+from create.math.point import Point
 from .image import Image
 
 
@@ -102,6 +105,52 @@ struct PixelBuffer(Movable):
             self._data[off + 3],
         )
 
+    def pixel_index(self, point: Point, *, drawn_at: Point) -> Tuple[Int, Int]:
+        """The column and row of the pixel under `point` when the buffer's image is drawn
+        centred on `drawn_at` at its own size, as `canvas.image(image,
+        drawn_at)` draws it: the `x` and `y` that `pixel` takes. A point
+        outside the buffer gives a column or a row outside it too.
+
+        `point` is in the units the image was drawn in: under a transform,
+        pass `canvas.to_local(app.input.mouse_position)` rather than the
+        mouse position itself."""
+        return self.pixel_index(
+            point,
+            drawn_at=drawn_at,
+            width=Float64(self._width),
+            height=Float64(self._height),
+        )
+
+    def pixel_index(
+        self, point: Point, *, drawn_at: Point, width: Number, height: Number
+    ) -> Tuple[Int, Int]:
+        """The column and row of the pixel under `point` when the buffer's image is drawn
+        centred on `drawn_at`, stretched to `width` by `height`, as
+        `canvas.image` draws it: the `x` and `y` that `pixel` takes.
+
+        ```mojo
+        # In `update`, with a `buffer: PixelBuffer` field drawn 400 by 400:
+        var (x, y) = self.buffer.pixel_index(
+            app.input.mouse_position, drawn_at=(0, 0), width=400, height=400
+        )
+        self.buffer.set_pixel(x, y, Color.RED)
+        ```
+
+        A point outside the buffer gives a column or a row outside it too,
+        counted on in pixels of the same size, so a brush whose middle is off
+        the edge still reaches the pixels it covers. When the width or height
+        is 0 or less, or a number is NaN, nothing is drawn to be under the
+        point, and it is `(-1, -1)`. Each pixel covers its left and top edges
+        but not its right and bottom ones."""
+        return _pixel_index(
+            self._width,
+            self._height,
+            point,
+            drawn_at,
+            Float64(width),
+            Float64(height),
+        )
+
     def set_pixel(mut self, x: Int, y: Int, color: Color):
         """Replace the pixel in column `x` of row `y`, counted from the
         top-left corner. Outside the buffer it does nothing."""
@@ -112,6 +161,44 @@ struct PixelBuffer(Movable):
         self._data[off + 1] = color.green
         self._data[off + 2] = color.blue
         self._data[off + 3] = color.alpha
+
+
+def _pixel_index(
+    columns: Int,
+    rows: Int,
+    point: Point,
+    drawn_at: Point,
+    width: Float64,
+    height: Float64,
+) -> Tuple[Int, Int]:
+    """The column and row under `point` of `columns` x `rows` pixels drawn
+    `width` by `height`, centred on `drawn_at`, or `(-1, -1)` when nothing is
+    drawn or a number is NaN."""
+    # How far across and down the pixels `point` is, from 0 at the top-left
+    # corner to 1 at the bottom-right. The canvas's y is up, rows count down.
+    var across = (point.x - drawn_at.x) / width + 0.5
+    var down = (drawn_at.y - point.y) / height + 0.5
+    # Written so that NaN fails too.
+    if not (width > 0.0 and height > 0.0 and across == across and down == down):
+        return (-1, -1)
+    return (_index_at(across, columns), _index_at(down, rows))
+
+
+def _index_at(along: Float64, count: Int) -> Int:
+    """Which of `count` pixels side by side is `along` of the way from the
+    first one's start, 0, to the last one's end, 1: below 0 before the start,
+    and `count` or more from the end on."""
+    # Held where an `Int` has room to spare, infinities included. `along` is
+    # held first, since infinity times a `count` of 0 is NaN.
+    comptime FAR = 1e15
+    var held = min(max(along, -FAR), FAR)
+    var index = Int(floor(min(max(held * Float64(count), -FAR), FAR)))
+    # A value a rounding error from an end stays on its own side of it.
+    if along < 0.0:
+        return min(index, -1)
+    if along < 1.0:
+        return min(index, count - 1)
+    return max(index, count)
 
 
 def _fits_rgba(width: Int, height: Int) -> Bool:

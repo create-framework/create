@@ -801,6 +801,80 @@ def test_pixel_under_a_point_with_no_size_is_transparent() raises -> None:
     )
 
 
+def _assert_index(got: Tuple[Int, Int], column: Int, row: Int) raises:
+    assert_equal(got[0], column)
+    assert_equal(got[1], row)
+
+
+def test_pixel_index_counts_on_outside_the_image() raises -> None:
+    # Drawn 20 by 40 at (100, 0), each pixel is 10 by 20: x 90 to 110, and
+    # y 20 down to -20.
+    var image = _quarters()
+    var at = Point(100, 0)
+    for probe in [
+        (Point(95, 10), 0, 0),
+        (Point(105, -10), 1, 1),
+        (Point(90, 20), 0, 0),
+        (Point(110, -20), 2, 2),
+        (Point(89, 21), -1, -1),
+        (Point(75, 70), -2, -3),
+        (Point(135, -50), 4, 3),
+    ]:
+        _assert_index(
+            image.pixel_index(probe[0], drawn_at=at, width=20, height=40),
+            probe[1],
+            probe[2],
+        )
+    _assert_index(
+        image.pixel_index(Point(100.5, -0.5), drawn_at=at),
+        1,
+        1,
+    )
+
+
+def test_pixel_index_a_rounding_error_from_an_edge() raises -> None:
+    var image = _quarters()
+    var tiny = 1e-320
+    _assert_index(
+        image.pixel_index(
+            Point(-tiny, tiny), drawn_at=(1, -1), width=2, height=2
+        ),
+        0,
+        0,
+    )
+    # Just short of the right and bottom edges, still the last pixel.
+    _assert_index(
+        image.pixel_index(
+            Point(0.4999999999999999, -0.4999999999999999),
+            drawn_at=(0, 0),
+            width=1,
+            height=1,
+        ),
+        1,
+        1,
+    )
+
+
+def test_pixel_index_with_nothing_under_the_point() raises -> None:
+    var image = _quarters()
+    var at = Point(0, 0)
+    var nan = Float64(0.0) / 0.0
+    _assert_index(
+        image.pixel_index(Point(0, 0), drawn_at=at, width=0, height=2), -1, -1
+    )
+    _assert_index(
+        image.pixel_index(Point(0, 0), drawn_at=at, width=2, height=nan), -1, -1
+    )
+    _assert_index(image.pixel_index(Point(nan, 0), drawn_at=at), -1, -1)
+    # Infinitely far is outside, and fits an `Int`.
+    var far = image.pixel_index(Point(1 / Float64(0.0), 0), drawn_at=at)
+    assert_true(far[0] >= 2)
+    # An image with no pixels has none under any point.
+    var empty = Image(PixelBuffer(0, 0))
+    var none = empty.pixel_index(Point(0, 0), drawn_at=at, width=4, height=4)
+    assert_equal(empty.pixel(none[0], none[1]), Color.TRANSPARENT)
+
+
 def _at(x: Int, y: Int) -> Color:
     """The colour `_numbered` gives the pixel in column `x` of row `y`."""
     return Color(UInt8(x), UInt8(y), 7)

@@ -82,6 +82,26 @@ def test_an_empty_image_gives_an_empty_buffer() raises -> None:
     assert_equal(buffer.snapshot().height(), 3)
 
 
+def test_pixel_index_finds_the_pixel_to_set() raises -> None:
+    # Drawn 30 by 20 at (100, 0), each of the 3 x 2 pixels is 10 by 10.
+    var buffer = PixelBuffer(3, 2)
+    var (x, y) = buffer.pixel_index(
+        (112, -3), drawn_at=(100, 0), width=30, height=20
+    )
+    buffer.set_pixel(x, y, Color.RED)
+    assert_equal(buffer.pixel(2, 1), Color.RED)
+    # Its image, drawn there, has that pixel under the same point.
+    assert_equal(
+        buffer.snapshot().pixel(
+            (112, -3), drawn_at=(100, 0), width=30, height=20
+        ),
+        Color.RED,
+    )
+    var (column, row) = buffer.pixel_index((101, 0.5), drawn_at=(100, 0))
+    assert_equal(column, 2)
+    assert_equal(row, 0)
+
+
 def test_each_image_has_its_own_identity() raises -> None:
     var a = Image(PixelBuffer(1, 1))
     var b = Image(PixelBuffer(1, 1))

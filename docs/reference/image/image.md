@@ -127,6 +127,46 @@ pass `canvas.to_local(app.input.mouse_position)` rather than the
 mouse position itself. Each pixel covers its left and top edges but
 not its right and bottom ones.
 
+### `pixel_index`
+
+```mojo
+def pixel_index(self, point: Point, *, drawn_at: Point) -> Tuple[Int, Int]
+```
+
+The column and row of the pixel under `point` when this image is drawn centred on `drawn_at` at its own size, as `canvas.image(image, drawn_at)` draws it: the `x` and `y` that `pixel` takes. A point outside the image gives a column or a row outside it too.
+
+`point` is in the units the image was drawn in: under a transform,
+pass `canvas.to_local(app.input.mouse_position)` rather than the
+mouse position itself.
+
+```mojo
+def pixel_index(
+    self,
+    point: Point,
+    *,
+    drawn_at: Point,
+    width: Number,
+    height: Number,
+) -> Tuple[Int, Int]
+```
+
+The column and row of the pixel under `point` when this image is drawn centred on `drawn_at`, stretched to `width` by `height`, as `canvas.image` draws it: the `x` and `y` that `pixel` takes.
+
+```mojo
+# In `update`, with a `buffer: PixelBuffer` field drawn 400 by 400:
+var (x, y) = self.buffer.pixel_index(
+    app.input.mouse_position, drawn_at=(0, 0), width=400, height=400
+)
+self.buffer.set_pixel(x, y, Color.RED)
+```
+
+A point outside the image gives a column or a row outside it too,
+counted on in pixels of the same size, so a brush whose middle is off
+the edge still reaches the pixels it covers. When the width or height
+is 0 or less, or a number is NaN, nothing is drawn to be under the
+point, and it is `(-1, -1)`. Each pixel covers its left and top edges
+but not its right and bottom ones.
+
 ### `resize`
 
 ```mojo
