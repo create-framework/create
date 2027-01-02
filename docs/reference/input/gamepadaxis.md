@@ -47,7 +47,15 @@ def __init__(out self, value: Int)
 def from_name(name: String) -> Optional[Self]
 ```
 
-The axis whose constant is `name`, case folded: `"left_x"`, `"right_trigger"`. `None` for an unknown name, and for `"none"`, which names no axis.
+The axis whose constant is `name`, case folded: `"left_x"`, `"right_trigger"`, and `"none"` for `NONE`. `None` for an unknown name.
+
+### `name`
+
+```mojo
+def name(self) -> String
+```
+
+The axis's name, for saving: its constant's in lower case, such as `"left_x"`. `from_name` reads it back. An axis without a constant is `"none"`, since no pad has one.
 
 ## Special methods
 

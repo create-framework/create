@@ -85,7 +85,7 @@ def _frame(
     """A frame's body, on a canvas already built: read the actions, call
     `update`, act on the built-in actions, and record the letterbox. Return
     whether `update` drew anything, which `FrameMode.ON_DEMAND` reads."""
-    app.input._read_actions()
+    app.input._read_actions(app.time.real_elapsed)
     var bars = app.window.letterbox_color()
     program.update(app, canvas)
     app._apply_builtin_actions()

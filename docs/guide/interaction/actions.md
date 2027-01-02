@@ -57,6 +57,9 @@ def main() raises:
 - **The bindings of an action merge.** `is_pressed` is true while any of them is held,
   `just_pressed` when the first goes down, and `just_released` when the last comes up. So pressing
   Space while W already holds "jump" is not a second jump.
+- **`just_typed` repeats while the action is held,** as a key does in a text editor, such as to move
+  through a long list. It is true as the action starts, then a key repeats at the system's rate, and
+  a mouse or a gamepad button 10 times a second after 0.4 seconds.
 - **Actions are read once a frame, before `update`.** An action bound or unbound in `update` reads
   its new bindings from the next frame.
 - **Reading needs no `mut`.** A function that takes `app` without `mut`, such as a `draw(self, app:
@@ -99,19 +102,30 @@ self.position = self.position + app.input.vector("move") * 300 * app.time.delta
 
 **An axis is the same in one dimension.** `bind_axis` binds a `negative` and a `positive` key and a
 `gamepad_axis`, and `axis` reads them as a number from -1 to 1. A gamepad axis is one direction of a
-stick, such as `GamepadAxis.LEFT_X`, its sideways push, or a trigger, which reads from 0 to 1:
+stick, such as `GamepadAxis.LEFT_X`, its sideways push. A trigger bound as `negative` or `positive`
+counts by how far it is pulled, so the two triggers can be opposites:
 
 ```mojo
 # In `__init__`: Q and E, or the right stick pushed sideways, turn the ship.
 app.input.bind_axis(
     "turn", negative=Key.Q, positive=Key.E, gamepad_axis=GamepadAxis.RIGHT_X
 )
-# The right trigger, or W, accelerates.
-app.input.bind_axis("throttle", positive=Key.W, gamepad_axis=GamepadAxis.RIGHT_TRIGGER)
+# The right trigger accelerates, and the left one brakes, each by how far it is pulled.
+app.input.bind_axis(
+    "drive", negative=Gamepad.LEFT_TRIGGER, positive=Gamepad.RIGHT_TRIGGER
+)
+# W and S do the same, all the way or not at all.
+app.input.bind_axis("drive", negative=Key.S, positive=Key.W)
 
 # In `update`:
 self.heading -= app.input.axis("turn") * 3 * app.time.delta
 ```
+
+**The mouse's wheel binds too,** as `Mouse.WHEEL_UP`, `WHEEL_DOWN`, `WHEEL_LEFT`, and `WHEEL_RIGHT`.
+To an axis, it adds how many notches it turned this frame, so `bind_axis("zoom",
+negative=Mouse.WHEEL_DOWN, positive=Mouse.WHEEL_UP)` zooms smoothly on a trackpad as well. The axis
+still stops at 1, so a faster turn than one notch a frame reads as one notch; read `mouse_wheel` for
+the whole turn. With `bind`, each whole notch is one press, such as to switch to the next weapon.
 
 **An action is one kind,** buttons, an axis, or a vector, set by the first call that binds it.
 Reading it the wrong way, such as `is_pressed("move")`, stops the program and names the read to use.
@@ -143,6 +157,19 @@ whether they name it by position or by label.
 
 Which binding wins is decided every frame, from the keys held in it. So a player who holds Ctrl+S
 and lets go of Ctrl ends "save" and starts "down" in that frame, while S is still held.
+
+**A shortcut read in one place needs no action.** `is_pressed`, `just_pressed`, and `just_typed`
+take a `Binding` too:
+
+```mojo
+# In `update`: Ctrl+S saves, on the key labelled S.
+if app.input.just_pressed(Binding(Key.S, ctrl=True, by_label=True)):
+    self.save()
+```
+
+With no other bindings to compare it with, it needs exactly its own modifiers: Ctrl+Shift+S isn't
+Ctrl+S. Bind an action for a shortcut the player can change, for one on several keys, or to know
+when it comes up.
 
 In the frame a key goes down, the modifiers held at that moment count too, even if the player lets
 go of them before the frame ends. So Ctrl+S tapped within one frame still saves, and doesn't read as
@@ -177,15 +204,49 @@ if app.input.just_pressed(JUMP):
 ## Changing the controls
 
 `unbind(action)` removes every binding from an action, which then reads as never down. Binding it
-again sets its new keys. Together with `Key.from_name` (see [Keyboard](keyboard.md#key-bindings)),
-this reads the controls from a settings file the player can edit:
+again sets its new keys.
+
+**A binding has a name, for a settings file.** `binding.name()` gives it, and
+`Binding.from_name(name)` reads it back, or gives `None` for a name that isn't one, so a mistyped
+setting can fall back to a default:
 
 ```mojo
 # In `__init__`: the jump key, read from a settings file, Space if it isn't a key.
 var settings = JSON.load("settings.json")
 app.input.unbind("jump")
-app.input.bind("jump", Key.from_name(settings["jump"].string()).or_else(Key.SPACE))
+app.input.bind("jump", Binding.from_name(settings["jump"].string()).or_else(Key.SPACE))
 ```
+
+| Binding | Its name |
+|---|---|
+| `Key.SPACE`, `Key.PAGE_UP` | `"space"`, `"page_up"` |
+| `Binding(Key.S, ctrl=True, shift=True)` | `"ctrl+shift+s"` |
+| `Binding(Key.Z, ctrl=True, by_label=True)` | `"ctrl+label_z"` |
+| `Mouse.LEFT` | `"mouse_left"` |
+| `Gamepad.SOUTH` | `"gamepad_south"` |
+
+**`app.input.label(binding)` is what to call it on the screen.** A key is called what the player's
+own keyboard prints on it, so `label(Key.W)` is `"W"` on a US keyboard and `"Z"` on a French one. It
+is for showing only: save the name, which is the same on every keyboard.
+
+`bindings(action)` lists an action's keys and buttons, and with `direction=` only those that pull an
+axis or a vector that way:
+
+```mojo
+# In `update`, on a settings screen: list the keys that jump, and those that move left.
+var y = 100.0
+for binding in app.input.bindings("jump"):
+    canvas.text("Jump: " + app.input.label(binding), (0, y))
+    y -= 30
+for binding in app.input.bindings("move", direction=Vector.LEFT):
+    canvas.text("Left: " + app.input.label(binding), (0, y))
+    y -= 30
+```
+
+An axis's `negative` bindings pull `Vector.LEFT`, and its `positive` ones `Vector.RIGHT`. Sticks and
+gamepad axes aren't bindings, so `bindings` leaves them out: save a stick's own `name()`, which
+`Stick.from_name` reads back, and likewise a `GamepadAxis`'s. A gamepad button is labelled by where
+it sits, such as `"Gamepad South"`, since pads print different letters on the same button.
 
 ## Players
 
@@ -200,11 +261,15 @@ app.input.bind("jump", Key.SPACE, Gamepad.SOUTH)
 app.input.bind("jump", Gamepad.SOUTH, player=1)
 ```
 
+**`player=None` reads everyone's.** `app.input.just_pressed("pause", player=None)` is true when any
+player's "pause" starts, and `axis` and `vector` give the reading furthest from zero. Players who
+don't have the action bound are left out.
+
 A key or mouse button binding reads the keyboard or the mouse, whichever player's actions hold it,
 so two players sharing a keyboard bind different keys. Every player starts with only the [built-in
-actions](#built-in-actions), and a negative `player` stops the program. A player's actions are made
-when something is first bound for them, or when their pad connects, so reading the actions of a
-player with neither stops the program too.
+actions](#built-in-actions), so an action bound for player 0 alone is unknown to player 1, and
+reading it with `player=1` stops the program, as a mistyped name does. A negative `player` stops the
+program too.
 
 ## Built-in actions
 

@@ -44,6 +44,20 @@ def test_a_key_presses_holds_and_releases_an_action() raises:
     assert_true(app.input.just_released("jump"))
 
 
+def test_a_player_nothing_has_bound_for_reads_the_built_in_actions() raises:
+    """Player 2 has no bindings and no pad, so nothing has made their
+    actions."""
+    var app = App()
+    assert_false(app.input.is_pressed(Action.UI_ACCEPT, player=2))
+    assert_false(app.input.just_pressed(Action.QUIT, player=2))
+    assert_false(app.input.just_released(Action.UI_NEXT, player=2))
+    assert_equal(
+        app.input.bindings(Action.UI_ACCEPT, player=2)[0],
+        Binding(Gamepad.SOUTH),
+    )
+    assert_equal(len(app.input.bindings("jump", player=2)), 0)
+
+
 def test_mouse_and_gamepad_buttons_bind_too() raises:
     var app = App()
     app.input._gamepads._connect(1, "Test pad")
@@ -493,7 +507,7 @@ def test_sticks_and_axes_by_name() raises:
         == GamepadAxis.RIGHT_TRIGGER
     )
     assert_false(GamepadAxis.from_name("z"))
-    assert_false(GamepadAxis.from_name("none"))  # names no axis
+    assert_true(GamepadAxis.from_name("none").value() == GamepadAxis.NONE)
 
 
 def test_a_live_reading_tells_the_keyboard_from_a_gamepad() raises:
@@ -664,6 +678,199 @@ def test_by_label_is_part_of_a_binding() raises:
     )
     # A key without a character on it is the same key either way.
     assert_true(Binding(Key.F1, by_label=True) == Binding(Key.F1))
+
+
+def test_binding_no_gamepad_axis_binds_nothing() raises:
+    var app = App()
+    app.input.bind_axis("turn", positive=Key.E, gamepad_axis=GamepadAxis.NONE)
+    assert_equal(len(app.input._actions[0]._declare("turn").analogs), 0)
+    app.input.bind("jump", Mouse.NONE, Gamepad.NONE)
+    assert_equal(len(app.input.bindings("jump")), 0)
+
+
+def test_bindings_lists_one_direction() raises:
+    var app = App()
+    app.input.bind_vector("move", left=Key.A, right=Key.D, up=Key.W)
+    app.input.bind_vector("move", left=Key.LEFT, stick=Stick.LEFT)
+    var left = app.input.bindings("move", direction=Vector.LEFT)
+    assert_equal(len(left), 2)
+    assert_equal(left[0], Binding(Key.A))
+    assert_equal(left[1], Binding(Key.LEFT))
+    assert_equal(len(app.input.bindings("move", direction=Vector.DOWN)), 0)
+
+    app.input.bind_axis("turn", negative=Key.Q, positive=Key.E)
+    var positive = app.input.bindings("turn", direction=Vector.RIGHT)
+    assert_equal(len(positive), 1)
+    assert_equal(positive[0], Binding(Key.E))
+    assert_equal(len(app.input.bindings("unheard", direction=Vector.UP)), 0)
+
+
+def test_no_player_reads_everyones_actions() raises:
+    """Player 0 has no "jump" and player 1 does, and both have "move"."""
+    var app = App()
+    app.input.bind("jump", Key.SPACE, player=1)
+    app.input.bind_vector("move", left=Key.A)
+    app.input.bind_vector("move", stick=Stick.LEFT, player=1)
+    app.input.bind_axis("turn", positive=Key.E, player=1)
+    app.input._gamepads._connect(1, "Pad 1")
+    app.input._gamepads._connect(2, "Pad 2")
+    _next_frame(app)
+    app.input._key_down(Key.SPACE)
+    app.input._key_down(Key.E)
+    app.input._gamepads._axis_moved(2, GamepadAxis.LEFT_Y.value, -1.0)
+    _read(app)
+    assert_true(app.input.is_pressed("jump", player=None))
+    assert_true(app.input.just_pressed("jump", player=None))
+    assert_equal(app.input.vector("move"), Vector.ZERO)
+    assert_equal(app.input.vector("move", player=None), Vector.UP)
+    assert_equal(app.input.axis("turn", player=None), 1.0)
+
+    _next_frame(app)
+    app.input._key_up(Key.SPACE)
+    _read(app)
+    assert_true(app.input.just_released("jump", player=None))
+
+
+def test_opposite_triggers_pull_an_axis_by_how_far() raises:
+    var app = App()
+    app.input._gamepads._connect(1, "Pad 1")
+    app.input.bind_axis(
+        "drive", negative=Gamepad.LEFT_TRIGGER, positive=Gamepad.RIGHT_TRIGGER
+    )
+    _next_frame(app)
+    app.input._gamepads._axis_moved(1, GamepadAxis.RIGHT_TRIGGER.value, 0.25)
+    _read(app)
+    assert_equal(app.input.axis("drive"), 0.25)
+
+    _next_frame(app)
+    app.input._gamepads._axis_moved(1, GamepadAxis.LEFT_TRIGGER.value, 1.0)
+    _read(app)
+    assert_equal(app.input.axis("drive"), -0.75)
+
+
+def test_the_wheel_binds_to_buttons_and_axes() raises:
+    var app = App()
+    app.input.bind("next", Mouse.WHEEL_DOWN)
+    app.input.bind_axis(
+        "zoom", negative=Mouse.WHEEL_DOWN, positive=Mouse.WHEEL_UP
+    )
+    _next_frame(app)
+    app.input._mouse_scroll(Vector(0, -0.5))
+    _read(app)
+    assert_false(app.input.just_pressed("next"))
+    assert_equal(app.input.axis("zoom"), -0.5)
+
+    _next_frame(app)
+    app.input._mouse_scroll(Vector(0, -0.5))
+    _read(app)
+    assert_true(app.input.just_pressed("next"))
+    assert_true(app.input.just_released("next"))
+    assert_false(app.input.is_pressed("next"))
+
+    _next_frame(app)
+    _read(app)
+    assert_false(app.input.just_pressed("next"))
+    assert_equal(app.input.axis("zoom"), 0.0)
+
+
+def _read_at(mut app: App, now: Float64):
+    """Start a frame with no events, and read the actions at `now`."""
+    _next_frame(app)
+    app.input._read_actions(now)
+
+
+def test_a_held_button_repeats_an_action() raises:
+    var app = App()
+    app.input.bind("next", Gamepad.DPAD_DOWN)
+    app.input._gamepads._connect(1, "Pad 1")
+    _next_frame(app)
+    app.input._gamepads._button_down(1, Gamepad.DPAD_DOWN)
+    app.input._read_actions(1.0)
+    assert_true(app.input.just_typed("next"))
+    _read_at(app, 1.3)
+    assert_false(app.input.just_typed("next"))
+    _read_at(app, 1.45)
+    assert_true(app.input.just_typed("next"))
+    assert_false(app.input.just_pressed("next"))
+    assert_true(app.input.just_typed("next", player=None))
+    _read_at(app, 1.5)
+    assert_false(app.input.just_typed("next"))
+    _read_at(app, 1.6)
+    assert_true(app.input.just_typed("next"))
+
+    _next_frame(app)
+    app.input._gamepads._button_up(1, Gamepad.DPAD_DOWN)
+    app.input._read_actions(2.0)
+    assert_false(app.input.just_typed("next"))
+
+
+def test_a_held_key_repeats_an_action_as_the_system_does() raises:
+    var app = App()
+    app.input.bind("next", Key.DOWN)
+    _press(app, Key.DOWN)
+    assert_true(app.input.just_typed("next"))
+    _read_at(app, 10.0)
+    assert_false(app.input.just_typed("next"))
+    _next_frame(app)
+    app.input._key_down(Key.DOWN)  # SDL's repeat
+    _read(app)
+    assert_true(app.input.just_typed("next"))
+    assert_false(app.input.just_pressed("next"))
+
+
+def test_a_shortcut_reads_without_an_action() raises:
+    var app = App()
+    var save = Binding(Key.S, ctrl=True)
+    _press(app, Key.S)
+    assert_false(app.input.just_pressed(save))
+    assert_false(app.input.is_pressed(save))
+    assert_true(app.input.just_pressed(Binding(Key.S)))
+
+    app = App()
+    _press(app, Key.LEFT_CTRL, Key.S)
+    assert_true(app.input.just_pressed(save))
+    assert_true(app.input.is_pressed(save))
+    assert_true(app.input.just_typed(save))
+    # Exactly its modifiers.
+    assert_false(app.input.just_pressed(Binding(Key.S)))
+
+    _next_frame(app)
+    app.input._key_down(Key.S)  # SDL's repeat
+    assert_false(app.input.just_pressed(save))
+    assert_true(app.input.just_typed(save))
+
+    _press(app, Key.LEFT_SHIFT)
+    assert_false(app.input.is_pressed(save))
+    assert_true(app.input.is_pressed(Binding(Key.S, ctrl=True, shift=True)))
+
+
+def test_a_shortcut_tapped_within_a_frame_reads() raises:
+    """It reads the modifiers as they were when its key went down."""
+    var app = App()
+    _next_frame(app)
+    app.input._key_down(Key.LEFT_CTRL)
+    app.input._key_down(Key.S)
+    app.input._key_up(Key.S)
+    app.input._key_up(Key.LEFT_CTRL)
+    assert_true(app.input.just_pressed(Binding(Key.S, ctrl=True)))
+    assert_false(app.input.just_pressed(Binding(Key.S)))
+
+
+def test_a_modifier_or_a_button_reads_as_a_shortcut() raises:
+    var app = App()
+    app.input._gamepads._connect(1, "Pad 1")
+    app.input._gamepads._connect(2, "Pad 2")
+    _next_frame(app)
+    app.input._key_down(Key.LEFT_SHIFT)
+    app.input._mouse_button_down(Mouse.LEFT, (0, 0))
+    app.input._gamepads._button_down(2, Gamepad.SOUTH)
+    # Shift doesn't need itself held with it.
+    assert_true(app.input.just_pressed(Binding(Key.SHIFT)))
+    assert_true(app.input.is_pressed(Binding(Key.LEFT_SHIFT)))
+    assert_true(app.input.just_pressed(Binding(Mouse.LEFT)))
+    assert_false(app.input.just_pressed(Binding(Gamepad.SOUTH)))
+    assert_true(app.input.just_pressed(Binding(Gamepad.SOUTH), player=1))
+    assert_true(app.input.is_pressed(Binding(Gamepad.SOUTH), player=None))
 
 
 def main() raises:

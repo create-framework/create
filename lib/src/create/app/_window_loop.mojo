@@ -310,8 +310,8 @@ def _finish_frame[
     for rumble in app.input._rumbles:
         win.rumble_gamepad(
             rumble.id,
-            rumble.low_frequency,
-            rumble.high_frequency,
+            rumble.heavy,
+            rumble.light,
             rumble.seconds,
         )
     var refresh_rate = win.refresh_rate() if unpaced else 0

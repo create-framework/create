@@ -42,7 +42,12 @@ struct Controls(Program):
         if input.just_pressed("jump") or input.is_pressed("fire"):
             self.position = self.position + Vector.UP
         if input.just_released("save"):
-            print(input.axis("turn"))
+            print(input.axis("turn"), input.axis("turn", player=None))
+        if input.just_typed("jump") or input.just_pressed(
+            Binding(Key.Z, ctrl=True)
+        ):
+            for binding in input.bindings("move", direction=Vector.LEFT):
+                print(input.label(binding), binding.name())
         self.position = self.position + input.vector("move") * app.time.delta
 
         if input.is_pressed(Key.LEFT) or input.just_pressed(Key.SPACE):
@@ -70,12 +75,14 @@ struct Controls(Program):
             print(
                 input.gamepad_left_stick(),
                 input.gamepad_right_stick(),
+                input.gamepad_stick(Stick.LEFT, player=None),
                 input.just_released(Gamepad.NORTH),
             )
         for event in input.gamepad_events():
             if event.is_press(Gamepad.SOUTH) or event.is_axis():
                 print(event.time)
         print(
+            Binding.from_name("ctrl+space").or_else(Key.NONE),
             Key.from_name("space").or_else(Key.NONE),
             Mouse.from_name("left"),
         )

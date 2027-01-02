@@ -41,7 +41,7 @@ def test_reading_an_action_the_wrong_way_stops() raises:
         "axis-of-buttons",
         (
             'Input.axis: "jump" is bound as buttons; read it with'
-            " Input.is_pressed, just_pressed or just_released"
+            " Input.is_pressed, just_pressed, just_released, or just_typed"
         ),
     )
     assert_stops(
@@ -114,13 +114,45 @@ def test_actions_player_must_not_be_negative() raises:
     )
 
 
-def test_actions_of_a_missing_player_stop_through_an_immutable_input() raises:
+def test_an_action_bound_for_another_player_only_stops() raises:
     assert_stops(
         "stops_input.mojo",
         "actions-missing",
         (
-            "Input.is_pressed: player 1 has no actions yet; bind them first"
-            " with Input.bind"
+            'Input.is_pressed: player 1 has no action named "jump"; bind it'
+            " first with Input.bind, with player=1"
+        ),
+    )
+
+
+def test_reading_an_action_no_player_has_stops() raises:
+    assert_stops(
+        "stops_input.mojo",
+        "is-down-anyone",
+        'Input.is_pressed: no action is named "jupm"; bind it first with',
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "axis-anyone",
+        'Input.axis: "jump" is bound as buttons',
+    )
+
+
+def test_a_dead_zone_out_of_range_stops() raises:
+    assert_stops(
+        "stops_input.mojo",
+        "dead-zone",
+        (
+            "Input.set_gamepad_stick_dead_zone: dead_zone must be 0 or more"
+            " and less than 1, got 1.0"
+        ),
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "dead-zone-nan",
+        (
+            "Input.set_gamepad_stick_dead_zone: dead_zone must be 0 or more"
+            " and less than 1, got nan"
         ),
     )
 
@@ -158,6 +190,11 @@ def test_every_gamepad_reading_stops_on_a_negative_player() raises:
     )
     assert_stops(
         "stops_input.mojo",
+        "gamepad-stick",
+        "Input.gamepad_stick: player must be 0 or more, got -1",
+    )
+    assert_stops(
+        "stops_input.mojo",
         "gamepad-left-trigger",
         "Input.gamepad_left_trigger: player must be 0 or more, got -1",
     )
@@ -185,6 +222,32 @@ def test_every_gamepad_reading_stops_on_a_negative_player() raises:
         "stops_input.mojo",
         "is-down-gamepad",
         "Input.is_pressed: player must be 0 or more, got -1",
+    )
+
+
+def test_just_typed_of_an_unbound_action_stops() raises:
+    assert_stops(
+        "stops_input.mojo",
+        "typed-unbound",
+        'Input.just_typed: no action is named "jupm"; bind it first with',
+    )
+
+
+def test_a_shortcut_of_a_negative_player_stops() raises:
+    assert_stops(
+        "stops_input.mojo",
+        "shortcut-player",
+        "Input.is_pressed: player must be 0 or more, got -1",
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "shortcut-player-pressed",
+        "Input.just_pressed: player must be 0 or more, got -1",
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "shortcut-player-typed",
+        "Input.just_typed: player must be 0 or more, got -1",
     )
 
 

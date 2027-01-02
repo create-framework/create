@@ -37,6 +37,7 @@ from .event import (
     Exposed,
     FocusLost,
     ClipboardChanged,
+    KeyboardLayoutChanged,
     KeyDown,
     KeyUp,
     TextInput,

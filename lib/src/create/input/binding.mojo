@@ -1,7 +1,8 @@
-from std.bit import pop_count
-
 from .key import Key
 from ._keyboard import _KeyboardState
+from ._layout import _KeyboardLayout, _us_label
+from ._modifiers import _Modifiers
+from ._name import _words
 from .keyboard_event import KeyboardEvent
 from ._mouse import _MouseState
 from .mouse import Mouse
@@ -13,12 +14,6 @@ comptime _KEY = 0
 comptime _MOUSE_BUTTON = 1
 comptime _GAMEPAD_BUTTON = 2
 
-# A key binding's modifiers, one bit each.
-comptime _CTRL = 1
-comptime _SHIFT = 2
-comptime _ALT = 4
-comptime _SUPER = 8
-
 
 struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """One key or button bound to an action: a `Key`, a `Mouse`, or a
@@ -26,7 +21,9 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     they are: `bind("jump", Key.SPACE, Gamepad.SOUTH)`.
 
     A trigger is bound as its button, `Gamepad.RIGHT_TRIGGER`, which
-    is held while the trigger is pulled past `Input.GAMEPAD_TRIGGER_PRESS`.
+    is held while the trigger is pulled past `Input.GAMEPAD_TRIGGER_PRESS`,
+    and the wheel as `Mouse.WHEEL_UP` and the other ways it turns. In an axis
+    or a vector, both pull by how far they are pulled or turned.
 
     A key binding can need modifiers held with it, a shortcut such as
     Ctrl+S: `Binding(Key.S, ctrl=True, by_label=True)`. Each modifier is
@@ -40,13 +37,17 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     expect of a shortcut they know by its letter. It makes no difference to a
     key whose label isn't a character, such as `Key.F1`.
 
+    To keep one in a settings file, save its `name`, such as `"ctrl+s"` or
+    `"gamepad_south"`, and read it back with `from_name`. To show one to the
+    player, use `Input.label`, which knows their keyboard.
+
     It prints as it is written in a `bind`: `Key.SPACE`, or
     `Binding(Key.S, ctrl=True)` with modifiers or `by_label`.
     """
 
     var _kind: Int
     var _code: Int
-    var _modifiers: Int
+    var _modifiers: _Modifiers
     var _by_label: Bool
     """Whether its key is found by its label; never set for a key that is
     the same key either way, so two equal bindings compare equal."""
@@ -69,11 +70,8 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         US keyboard."""
         self._kind = _KEY
         self._code = key.value
-        self._modifiers = (
-            (_CTRL if ctrl else 0)
-            | (_SHIFT if shift else 0)
-            | (_ALT if alt else 0)
-            | (_SUPER if super else 0)
+        self._modifiers = _Modifiers(
+            ctrl=ctrl, shift=shift, alt=alt, super=super
         )
         self._by_label = by_label and key._has_label()
 
@@ -82,7 +80,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         """A binding to a mouse button."""
         self._kind = _MOUSE_BUTTON
         self._code = button.value
-        self._modifiers = 0
+        self._modifiers = _Modifiers()
         self._by_label = False
 
     @implicit
@@ -91,7 +89,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         map holds it."""
         self._kind = _GAMEPAD_BUTTON
         self._code = button.value
-        self._modifiers = 0
+        self._modifiers = _Modifiers()
         self._by_label = False
 
     def __eq__(self, other: Binding) -> Bool:
@@ -106,15 +104,17 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         return not self == other
 
     def write_to[W: Writer](self, mut writer: W):
-        if self._kind == _KEY and (self._modifiers != 0 or self._by_label):
+        if self._kind == _KEY and (
+            self._modifiers.count() > 0 or self._by_label
+        ):
             writer.write("Binding(", Key(self._code))
-            if self._modifiers & _CTRL:
+            if self._modifiers.ctrl():
                 writer.write(", ctrl=True")
-            if self._modifiers & _SHIFT:
+            if self._modifiers.shift():
                 writer.write(", shift=True")
-            if self._modifiers & _ALT:
+            if self._modifiers.alt():
                 writer.write(", alt=True")
-            if self._modifiers & _SUPER:
+            if self._modifiers.super():
                 writer.write(", super=True")
             if self._by_label:
                 writer.write(", by_label=True")
@@ -126,48 +126,137 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         else:
             writer.write(Gamepad(self._code))
 
+    @staticmethod
+    def from_name(name: String) -> Optional[Binding]:
+        """The binding called `name`, as `name()` gives it, case folded: a
+        key's name, such as `"space"`, `"page_up"`, or `"/"`, a mouse
+        button's after `mouse_`, such as `"mouse_left"`, or a gamepad
+        button's after `gamepad_`, such as `"gamepad_south"`. A key's
+        modifiers come before it, each followed by a `+`, and `label_` just
+        before the key finds it by its label: `"ctrl+shift+s"`,
+        `"ctrl+label_z"`. Spaces around a part are ignored. `None` for a name
+        that is none of these.
+        """
+        var parts = name.lower().split("+")
+        var last = String(parts[len(parts) - 1].strip())
+        if len(parts) == 1:
+            if last.startswith("mouse_"):
+                var button = Mouse.from_name(String(last[byte=6:]))
+                if button:
+                    return Binding(button.value())
+                return None
+            if last.startswith("gamepad_"):
+                var button = Gamepad.from_name(String(last[byte=8:]))
+                if button:
+                    return Binding(button.value())
+                return None
+        var ctrl = False
+        var shift = False
+        var alt = False
+        var super = False
+        for i in range(len(parts) - 1):
+            var modifier = String(parts[i].strip())
+            if modifier == "ctrl":
+                ctrl = True
+            elif modifier == "shift":
+                shift = True
+            elif modifier == "alt":
+                alt = True
+            elif modifier == "super":
+                super = True
+            else:
+                return None
+        var by_label = last.startswith("label_")
+        var key = Key.from_name(String(last[byte=6:]) if by_label else last)
+        if not key:
+            return None
+        return Binding(
+            key.value(),
+            ctrl=ctrl,
+            shift=shift,
+            alt=alt,
+            super=super,
+            by_label=by_label,
+        )
+
+    def name(self) -> String:
+        """The binding's name, for saving, which `from_name` reads back:
+        `"space"`, `"ctrl+shift+s"`, `"ctrl+label_z"` for a key found by its
+        label, `"mouse_left"`, or `"gamepad_south"`."""
+        if self._kind == _MOUSE_BUTTON:
+            return "mouse_" + Mouse(self._code).name()
+        if self._kind == _GAMEPAD_BUTTON:
+            return "gamepad_" + Gamepad(self._code).name()
+        var name = String()
+        if self._modifiers.ctrl():
+            name += "ctrl+"
+        if self._modifiers.shift():
+            name += "shift+"
+        if self._modifiers.alt():
+            name += "alt+"
+        if self._modifiers.super():
+            name += "super+"
+        if self._by_label:
+            name += "label_"
+        return name + Key(self._code).name()
+
+    def _label(self, layout: _KeyboardLayout) -> String:
+        """What to call it on a screen; see `Input.label`."""
+        if self._kind == _MOUSE_BUTTON:
+            var button = Mouse(self._code)
+            if button == Mouse.NONE:
+                return "None"
+            if Mouse.LEFT.value <= button.value <= Mouse.FORWARD.value:
+                return _words(button.name()) + " Mouse Button"
+            return "Mouse " + _words(button.name())
+        if self._kind == _GAMEPAD_BUTTON:
+            var button = Gamepad(self._code)
+            if button == Gamepad.NONE:
+                return "None"
+            return "Gamepad " + _words(button.name()).replace("Dpad", "D-pad")
+        var label = String()
+        if self._modifiers.ctrl():
+            label += "Ctrl+"
+        if self._modifiers.shift():
+            label += "Shift+"
+        if self._modifiers.alt():
+            label += _us_label(Key.ALT) + "+"
+        if self._modifiers.super():
+            label += _us_label(Key.SUPER) + "+"
+        var key = Key(self._code)
+        return label + (_us_label(key) if self._by_label else layout.label(key))
+
+    def _is_none(self) -> Bool:
+        """Whether it is no key or button at all, which binds nothing."""
+        return (
+            self == Binding(Key.NONE)
+            or self == Binding(Mouse.NONE)
+            or self == Binding(Gamepad.NONE)
+        )
+
     def _is_key(self) -> Bool:
         return self._kind == _KEY
 
     def _modifier_count(self) -> Int:
         """How many modifiers it needs: what makes one key binding more
         specific than another."""
-        return pop_count(self._modifiers)
+        return self._modifiers.count()
 
     def _modifiers_match(self, keyboard: _KeyboardState) -> Bool:
         """Whether every modifier it needs is held, or was as its key went
         down this frame: a shortcut tapped within one frame has let go of
         them by the end of it."""
-        if self._allows(
-            ctrl=keyboard.is_pressed(Key.CTRL),
-            shift=keyboard.is_pressed(Key.SHIFT),
-            alt=keyboard.is_pressed(Key.ALT),
-            super=keyboard.is_pressed(Key.SUPER),
-        ):
+        if keyboard._modifiers().include(self._modifiers):
             return True
         var key = Key(self._code)
         if not keyboard.just_pressed(key, by_label=self._by_label):
             return False
         for ref event in keyboard.events():
-            if event.is_press(key, by_label=self._by_label) and self._allows(
-                ctrl=event.ctrl,
-                shift=event.shift,
-                alt=event.alt,
-                super=event.super_key,
-            ):
+            if event.is_press(
+                key, by_label=self._by_label
+            ) and event._modifiers().include(self._modifiers):
                 return True
         return False
-
-    def _allows(
-        self, *, ctrl: Bool, shift: Bool, alt: Bool, super: Bool
-    ) -> Bool:
-        """Whether the modifiers given as `True` include all it needs."""
-        return (
-            (ctrl or not (self._modifiers & _CTRL))
-            and (shift or not (self._modifiers & _SHIFT))
-            and (alt or not (self._modifiers & _ALT))
-            and (super or not (self._modifiers & _SUPER))
-        )
 
     def _key_matches(self, keyboard: _KeyboardState) -> Bool:
         """Whether its key is held or went down this frame, with its
@@ -204,6 +293,19 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             return mouse.is_pressed(Mouse(self._code))
         return pad.is_pressed(Gamepad(self._code))
 
+    def _pull(
+        self, keyboard: _KeyboardState, mouse: _MouseState, pad: _GamepadState
+    ) -> Float64:
+        """How hard it pulls an axis or a vector: how far a trigger is pulled
+        or the wheel turned this frame, and 1 for anything else held."""
+        if self == Binding(Gamepad.LEFT_TRIGGER):
+            return pad.left_trigger
+        if self == Binding(Gamepad.RIGHT_TRIGGER):
+            return pad.right_trigger
+        if self._kind == _MOUSE_BUTTON and Mouse(self._code)._is_wheel():
+            return mouse.wheel_turn(Mouse(self._code))
+        return 1.0 if self._is_pressed(keyboard, mouse, pad) else 0.0
+
     def _is_gamepad(self) -> Bool:
         return self._kind == _GAMEPAD_BUTTON
 
@@ -216,6 +318,45 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             and self._modifiers_match(keyboard)
         )
 
+    def _needs_exactly(self, modifiers: _Modifiers) -> Bool:
+        """Whether `modifiers` are the ones it needs and no others, leaving
+        out the one its key is."""
+        return modifiers.without(
+            _Modifiers.of(Key(self._code))
+        ) == self._modifiers.without(_Modifiers.of(Key(self._code)))
+
+    def _is_pressed_alone(
+        self, keyboard: _KeyboardState, mouse: _MouseState, pad: _GamepadState
+    ) -> Bool:
+        """Whether its key or button is held, a key with exactly its
+        modifiers: read with no action to say which of several shortcuts on
+        a key is meant."""
+        return self._is_pressed(keyboard, mouse, pad) and (
+            self._kind != _KEY or self._needs_exactly(keyboard._modifiers())
+        )
+
+    def _just_pressed_alone(
+        self,
+        keyboard: _KeyboardState,
+        mouse: _MouseState,
+        pad: _GamepadState,
+        *,
+        repeats: Bool,
+    ) -> Bool:
+        """Whether its key or button went down this frame, a key with
+        exactly its modifiers held at the time, or repeated, with
+        `repeats`."""
+        if self._kind != _KEY:
+            return self._just_pressed(keyboard, mouse, pad)
+        var key = Key(self._code)
+        for ref event in keyboard.events():
+            if (
+                event.is_press(key, by_label=self._by_label)
+                or (repeats and event.is_repeat(key, by_label=self._by_label))
+            ) and self._needs_exactly(event._modifiers()):
+                return True
+        return False
+
     def _pressed_by(self, event: KeyboardEvent) -> Bool:
         """Whether `event` is its key going down or repeating, with its
         modifiers; never, for a button."""
@@ -226,12 +367,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
                 event.is_press(key, by_label=self._by_label)
                 or event.is_repeat(key, by_label=self._by_label)
             )
-            and self._allows(
-                ctrl=event.ctrl,
-                shift=event.shift,
-                alt=event.alt,
-                super=event.super_key,
-            )
+            and event._modifiers().include(self._modifiers)
         )
 
     def _just_released(

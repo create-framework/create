@@ -1,5 +1,6 @@
 """Public `Event` type: window/input events translated from raw SDL3 events."""
 
+from std.memory import ArcPointer
 from std.utils import Variant
 
 from ._sdl import (
@@ -30,6 +31,7 @@ from ._sdl import (
     mouse_y,
     mouse_xrel,
     mouse_yrel,
+    button_clicks,
     button_index,
     button_x,
     button_y,
@@ -133,6 +135,17 @@ struct ClipboardChanged(ImplicitlyCopyable, Movable):
     var text: String
 
 
+struct KeyboardLayoutChanged(ImplicitlyCopyable, Movable):
+    """The user switched to another keyboard layout, which gives the keys
+    `keycodes`, by scancode from 0."""
+
+    var keycodes: ArcPointer[List[Int]]
+    """Shared, so that an event copies as cheaply as the others do."""
+
+    def __init__(out self, var keycodes: List[Int]):
+        self.keycodes = ArcPointer(keycodes^)
+
+
 struct TextInput(ImplicitlyCopyable, Movable):
     """Text the user typed, UTF-8: usually one character, but an IME can
     commit several at once. Arrives beside, not instead of, the `KeyDown`
@@ -188,14 +201,24 @@ struct MouseButtonDown(ImplicitlyCopyable, Movable):
     var x: Float64
     var y: Float64
 
+    var clicks: Int
+    """Which click in a row it is: 2 for the second of a double click."""
+
     var timestamp: Int
     """When SDL saw it, in nanoseconds since SDL started: the window clock.
     0 where nothing stamped it."""
 
     def __init__(
-        out self, button: Int, x: Float64, y: Float64, *, timestamp: Int = 0
+        out self,
+        button: Int,
+        x: Float64,
+        y: Float64,
+        *,
+        clicks: Int = 1,
+        timestamp: Int = 0,
     ):
         self.button = button
+        self.clicks = clicks
         self.x = x
         self.y = y
         self.timestamp = timestamp
@@ -206,14 +229,24 @@ struct MouseButtonUp(ImplicitlyCopyable, Movable):
     var x: Float64
     var y: Float64
 
+    var clicks: Int
+    """Which click in a row it is: 2 for the second of a double click."""
+
     var timestamp: Int
     """When SDL saw it, in nanoseconds since SDL started: the window clock.
     0 where nothing stamped it."""
 
     def __init__(
-        out self, button: Int, x: Float64, y: Float64, *, timestamp: Int = 0
+        out self,
+        button: Int,
+        x: Float64,
+        y: Float64,
+        *,
+        clicks: Int = 1,
+        timestamp: Int = 0,
     ):
         self.button = button
+        self.clicks = clicks
         self.x = x
         self.y = y
         self.timestamp = timestamp
@@ -236,7 +269,6 @@ struct MouseWheel(ImplicitlyCopyable, Movable):
         self.timestamp = timestamp
 
 
-@fieldwise_init
 struct GamepadAdded(ImplicitlyCopyable, Movable):
     """A gamepad was connected, or was already when the window opened. `id`
     names it in every later gamepad event until `GamepadRemoved`; `name` is
@@ -244,6 +276,15 @@ struct GamepadAdded(ImplicitlyCopyable, Movable):
 
     var id: Int
     var name: String
+
+    var timestamp: Int
+    """When SDL saw it, in nanoseconds since SDL started: the window clock.
+    0 where nothing stamped it."""
+
+    def __init__(out self, id: Int, name: String, *, timestamp: Int = 0):
+        self.id = id
+        self.name = name
+        self.timestamp = timestamp
 
 
 struct GamepadRemoved(ImplicitlyCopyable, Movable):
@@ -314,6 +355,7 @@ comptime Event = Variant[
     Exposed,
     FocusLost,
     ClipboardChanged,
+    KeyboardLayoutChanged,
     KeyDown,
     KeyUp,
     TextInput,
@@ -378,6 +420,7 @@ def translate_event(kind: UInt32, ptr: Pointer[UInt8, _]) -> Optional[Event]:
                 Int(button_index(ptr)),
                 Float64(button_x(ptr)),
                 Float64(button_y(ptr)),
+                clicks=Int(button_clicks(ptr)),
                 timestamp=timestamp,
             )
         )
@@ -387,6 +430,7 @@ def translate_event(kind: UInt32, ptr: Pointer[UInt8, _]) -> Optional[Event]:
                 Int(button_index(ptr)),
                 Float64(button_x(ptr)),
                 Float64(button_y(ptr)),
+                clicks=Int(button_clicks(ptr)),
                 timestamp=timestamp,
             )
         )
@@ -446,7 +490,13 @@ def translate_gamepad_device(
         var id = gamepad_id(ptr)
         if not sdl.open_gamepad(id):
             return None
-        return Event(GamepadAdded(Int(id), sdl.gamepad_name(id)))
+        return Event(
+            GamepadAdded(
+                Int(id),
+                sdl.gamepad_name(id),
+                timestamp=Int(event_timestamp(ptr)),
+            )
+        )
     elif kind == SDL_EVENT_GAMEPAD_REMOVED:
         var id = gamepad_id(ptr)
         sdl.close_gamepad(id)

@@ -34,6 +34,28 @@ connects or disconnects, as `just_pressed` and `just_released` are for a button.
 "controller disconnected" message, for example. `gamepad_name` is the pad's name as the system
 reports it, and still holds it in the frame the pad disconnects.
 
+`gamepad_players()` lists the players who have a pad, from the lowest:
+
+```mojo
+# In `update`: move each player who has a pad.
+for player in app.input.gamepad_players():
+    var stick = app.input.gamepad_left_stick(player=player)
+    self.positions[player] = self.positions[player] + stick * 300 * app.time.delta
+```
+
+**Pass `player=None` to read every pad as one,** for a game with a single player, who may pick up
+any of the pads, or a title screen that anyone can start. A button is down if it is down on any pad,
+and a stick or a trigger is the one pushed or pulled furthest:
+
+```mojo
+# In `update`: anyone can start the game.
+if app.input.just_pressed(Gamepad.START, player=None):
+    self.start_game()
+```
+
+What belongs to one pad needs a player: `gamepad_name`, `gamepad_button`, `gamepad_events`, and
+`rumble`.
+
 ## Sticks
 
 The sticks, `gamepad_left_stick` and `gamepad_right_stick`, are `Vector`s, with **y increasing
@@ -43,7 +65,12 @@ stick's length is 1.
 A stick at rest seldom sits exactly at its centre, which would make a character drift on its own. So
 a small dead zone round the centre (`Input.GAMEPAD_STICK_DEAD_ZONE`, the inner 0.2 of the way out)
 reads as zero. Past it, the reading starts again from zero and still reaches 1 at the rim, so a
-slight push gives a slight value rather than a jump.
+slight push gives a slight value rather than a jump. `app.input.set_gamepad_stick_dead_zone(0.1)`
+sets another for every pad, such as from a slider on a settings screen: a smaller one for fine
+aiming, or a larger one for a worn pad that drifts.
+
+`gamepad_stick(Stick.LEFT)` and `gamepad_stick(Stick.RIGHT)` read the same two sticks by value, for
+a program that lets the player choose which one to aim with.
 
 To read a stick together with keys, so a player can move with either, bind both to one action (see
 [Axes and vectors](actions.md#axes-and-vectors)).
@@ -88,6 +115,8 @@ methods ask what happened:
 | `event.is_press()` | A button went down | `button` |
 | `event.is_release()` | A button came up | `button` |
 | `event.is_axis()` | A stick or a trigger moved | `axis`, `value` |
+| `event.is_connect()` | The pad connected | None |
+| `event.is_disconnect()` | The pad disconnected | None |
 
 Every event also has its `time`. `is_press` and `is_release` ask about any button, or about one when
 you name it: `event.is_press(Gamepad.SOUTH)`. A button tapped twice within one frame is two presses,
@@ -109,9 +138,9 @@ press of its button.
 
 ## Rumble
 
-`app.input.rumble(seconds)` makes player 0's pad rumble for that long. Optional `low_frequency=` and
-`high_frequency=` set the strengths of the pad's heavy and light motors, from 0 to 1; both are full
-by default. `player=` picks another pad. A new rumble replaces one that is still running, so
+`app.input.rumble(seconds)` makes player 0's pad rumble for that long. Optional `heavy=` and
+`light=` set how hard the pad's heavy and light motors shake, from 0 to 1; both are full by default.
+`player=` picks another pad. A new rumble replaces one that is still running, so
 `app.input.rumble(0)` stops it. A negative `seconds` does the same.
 
 It takes effect when `update` returns.

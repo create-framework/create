@@ -38,6 +38,14 @@ def from_name(name: String) -> Optional[Self]
 
 The stick whose constant is `name`, case folded: `"left"` or `"right"`. `None` for an unknown name.
 
+### `name`
+
+```mojo
+def name(self) -> String
+```
+
+The stick's name, for saving: `"left"` or `"right"`. `from_name` reads it back.
+
 ## Special methods
 
 ### `__eq__`

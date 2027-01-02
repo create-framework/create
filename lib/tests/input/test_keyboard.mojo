@@ -6,6 +6,7 @@ from std.testing import (
     assert_true,
 )
 from create.input.input import Input
+from create.input._modifiers import _Modifiers
 from create.input.keyboard_event import KeyboardEvent, _KeyboardEventKind
 from create.input.key import Key
 from create.app.app import App
@@ -169,7 +170,7 @@ def test_named_key_ctrl_both_sides() raises -> None:
 
 def test_key_initial() raises -> None:
     var input = Input()
-    assert_equal(input.keyboard_key, Key.NONE)
+    assert_equal(input.keyboard_key(), Key.NONE)
 
 
 def test_key_is_the_most_recent_press_and_outlives_release() raises -> None:
@@ -179,7 +180,7 @@ def test_key_is_the_most_recent_press_and_outlives_release() raises -> None:
     events.append(KeyDown(Key.B.value))
     events.append(KeyUp(Key.B.value))
     _ = apply_events(events, Viewport(), app)
-    assert_equal(app.input.keyboard_key, Key.B)
+    assert_equal(app.input.keyboard_key(), Key.B)
 
 
 def test_key_ignores_auto_repeat_of_a_held_key() raises -> None:
@@ -189,7 +190,7 @@ def test_key_ignores_auto_repeat_of_a_held_key() raises -> None:
     events.append(KeyDown(Key.B.value))
     events.append(KeyDown(Key.A.value))
     _ = apply_events(events, Viewport(), app)
-    assert_equal(app.input.keyboard_key, Key.B)
+    assert_equal(app.input.keyboard_key(), Key.B)
 
 
 def test_key_typed_counts_a_press_and_each_auto_repeat() raises -> None:
@@ -442,7 +443,7 @@ def test_a_key_without_a_scancode_never_reads_as_none() raises -> None:
     assert_false(app.input.is_pressed(Key.NONE))
     assert_false(app.input.just_pressed(Key.NONE))
     assert_false(app.input.just_typed(Key.NONE))
-    assert_equal(app.input.keyboard_key, Key.A)
+    assert_equal(app.input.keyboard_key(), Key.A)
     assert_true(app.input.keyboard_events()[1].is_press())
     assert_true(app.input.keyboard_events()[2].is_repeat())
 
@@ -676,7 +677,10 @@ def test_naming_a_key_asks_about_that_one() raises -> None:
 
 def test_a_keyboard_event_prints_what_happened() raises -> None:
     var event = KeyboardEvent(
-        _kind=_KeyboardEventKind.PRESS, _key=Key.A, _shift=True, _time=0.5
+        _kind=_KeyboardEventKind.PRESS,
+        _key=Key.A,
+        _modifiers=_Modifiers(shift=True),
+        _time=0.5,
     )
     assert_equal(
         String(event),

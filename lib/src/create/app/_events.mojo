@@ -20,6 +20,7 @@ from create.app._platform.event import (
     GamepadButtonDown,
     GamepadButtonUp,
     GamepadRemoved,
+    KeyboardLayoutChanged,
     KeyDown,
     KeyUp,
     MouseButtonDown,
@@ -35,6 +36,7 @@ from create.math.point import Point
 from create.math.vector import Vector
 
 from create.app.app import App
+from create.input._layout import _KeyboardLayout
 from create.input.gamepad import Gamepad
 from create.input.key import Key
 from create.input.mouse import Mouse
@@ -110,6 +112,7 @@ def apply_events(
                 Mouse(e.button),
                 _to_screen(view, e.x, e.y, pointer_scale),
                 app.time._seconds_at(e.timestamp),
+                e.clicks,
             )
         elif event.isa[MouseButtonUp]():
             var e = event[MouseButtonUp]
@@ -117,6 +120,7 @@ def apply_events(
                 Mouse(e.button),
                 _to_screen(view, e.x, e.y, pointer_scale),
                 app.time._seconds_at(e.timestamp),
+                e.clicks,
             )
         elif event.isa[MouseWheel]():
             var e = event[MouseWheel]
@@ -125,7 +129,9 @@ def apply_events(
             )
         elif event.isa[GamepadAdded]():
             ref added = event[GamepadAdded]
-            app.input._gamepads._connect(added.id, added.name)
+            app.input._gamepads._connect(
+                added.id, added.name, app.time._seconds_at(added.timestamp)
+            )
         elif event.isa[GamepadRemoved]():
             ref removed = event[GamepadRemoved]
             app.input._gamepads._disconnect(
@@ -152,6 +158,10 @@ def apply_events(
             )
         elif event.isa[ClipboardChanged]():
             app.input._clipboard = event[ClipboardChanged].text
+        elif event.isa[KeyboardLayoutChanged]():
+            app.input._layout = _KeyboardLayout(
+                event[KeyboardLayoutChanged].keycodes[].copy()
+            )
         elif event.isa[FocusLost]():
             app.input._release_held(
                 app.time._seconds_at(event[FocusLost].timestamp)

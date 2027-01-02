@@ -20,20 +20,29 @@ if app.input.is_pressed(Mouse.RIGHT):  # the right button is held
     canvas.camera.position -= app.input.mouse_movement / canvas.camera.zoom()
 ```
 
-`app.input.mouse_button` is the most recently pressed button, or `Mouse.NONE` before any.
+`app.input.mouse_button()` is the most recently pressed button, or `Mouse.NONE` before any.
 
 ## Position and movement
 
 `app.input` holds the mouse's readings:
 
 - `mouse_position`: where the pointer is, as a `Point`.
-- `mouse_press_position`: where the most recent press happened, also a `Point`. It is handy for
-  dragging, where what matters is how far the pointer has moved since the button went down.
+- `mouse_press_position()`: where the left button was last pressed, also a `Point`, or another
+  button, as in `mouse_press_position(Mouse.RIGHT)`. Each button keeps its own, so a drag with the
+  left button is `mouse_position - mouse_press_position()` even if the right one is pressed during
+  it.
 - `mouse_movement`: how far the pointer moved this frame, as a `Vector`, with y increasing upwards
   like everything else.
 - `mouse_wheel`: how far the wheel scrolled this frame, as a `Vector`. Most wheels only scroll up
   and down, in `mouse_wheel.y`; touchpads and tilting wheels also scroll sideways, in
   `mouse_wheel.x`.
+
+The wheel is also four buttons, `Mouse.WHEEL_UP`, `WHEEL_DOWN`, `WHEEL_LEFT`, and `WHEEL_RIGHT`, for
+when a notch should do one thing, such as choosing the next item.
+`app.input.just_pressed(Mouse.WHEEL_UP)` is true in a frame the wheel turned a whole notch, and the
+small scrolls of a touchpad add up to one. A notch is over as soon as it happens, so `is_pressed` is
+never true of the wheel. It is an `is_wheel()` event, not a press, and `mouse_button()` leaves it
+out.
 
 The positions are in screen space, in the same units as everything else, measured from the centre of
 the screen with y increasing upwards (see [Coordinates](../basics/coordinates.md)), and they don't
@@ -50,13 +59,27 @@ happened:
 | Method | What happened | Fields that are set |
 |---|---|---|
 | `event.is_move()` | The pointer moved | `movement` |
-| `event.is_press()` | A button went down | `button` |
-| `event.is_release()` | A button came up | `button` |
+| `event.is_press()` | A button went down | `button`, `clicks` |
+| `event.is_release()` | A button came up | `button`, `clicks` |
 | `event.is_wheel()` | The wheel turned | `wheel` |
 
 Every event also has `position`, where the pointer was at the time, in screen space like
-`app.input.mouse_position`, and its `time`. `is_press` and `is_release` ask about any button, or
-about one when you name it: `event.is_press(Mouse.LEFT)`.
+`app.input.mouse_position`, and its `time`. It also has `ctrl`, `shift`, `alt`, and `super_key`,
+which say whether each modifier key was held at the time. `is_press` and `is_release` ask about any
+button, or about one when you name it: `event.is_press(Mouse.LEFT)`.
+
+`clicks` tells a double click from a single one: it is 1 for the first press, and 2 for a second
+that comes soon after it in the same place. The system decides how soon is soon enough, so a double
+click feels as it does in every other program:
+
+```mojo
+# In `update`: a double click opens, and a click with Shift held adds to the selection.
+for event in app.input.mouse_events():
+    if event.is_press(Mouse.LEFT) and event.clicks == 2:
+        self.open_at(event.position)
+    elif event.is_press(Mouse.LEFT) and event.shift:
+        self.add_to_selection(event.position)
+```
 
 A drawing program that joins the pointer's positions once a frame draws a quick curve as a few
 straight lines. Joining the positions of the moves follows the curve as the pointer made it.
@@ -94,7 +117,7 @@ def main() raises:
 ```
 
 Two clicks within one frame are two presses, each with its own `position`, while
-`mouse_press_position` holds only the second.
+`mouse_press_position()` holds only the second.
 
 ## What is under the pointer
 

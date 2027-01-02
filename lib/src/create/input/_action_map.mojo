@@ -2,12 +2,12 @@ from std.reflection import SourceLocation
 
 from create._stop import _stop
 from .action import Action
-from ._reading import _Reading
+from ._reading import _REPEAT_DELAY, _REPEAT_INTERVAL, _Reading
 from .binding import Binding
 from ._keyboard import _KeyboardState
 from .keyboard_event import KeyboardEvent
 from ._mouse import _MouseState
-from ._gamepad import _GamepadState
+from ._gamepad import _GamepadState, _longer
 from .gamepad_axis import GamepadAxis
 from .key import Key
 from .gamepad import Gamepad
@@ -36,7 +36,52 @@ def _reader(kind: Int) -> StaticString:
         return "Input.axis"
     if kind == _VECTOR:
         return "Input.vector"
-    return "Input.is_pressed, just_pressed or just_released"
+    return "Input.is_pressed, just_pressed, just_released, or just_typed"
+
+
+def _unbound_message(action: Action, player: Int) -> String:
+    """What is wrong with reading `action`, which player `player` has no
+    binding of."""
+    if player == 0:
+        return String(
+            'no action is named "',
+            action.name,
+            '"; bind it first with Input.bind',
+        )
+    return String(
+        "player ",
+        player,
+        ' has no action named "',
+        action.name,
+        '"; bind it first with Input.bind, with player=',
+        player,
+    )
+
+
+struct _ActionReading(Copyable, ImplicitlyCopyable, Movable):
+    """What an action reads this frame, for one player or for several."""
+
+    var held: Bool
+    var just_pressed: Bool
+    var just_released: Bool
+    var just_typed: Bool
+    var value: Vector
+
+    def __init__(out self):
+        self.held = False
+        self.just_pressed = False
+        self.just_released = False
+        self.just_typed = False
+        self.value = Vector.ZERO
+
+    def merge(mut self, state: _ActionState):
+        """Add what one player's action reads: down if theirs is, and the
+        value furthest from zero."""
+        self.held = self.held or state.held
+        self.just_pressed = self.just_pressed or state.just_pressed
+        self.just_released = self.just_released or state.just_released
+        self.just_typed = self.just_typed or state.just_typed
+        self.value = _longer(self.value, state.value)
 
 
 struct _ActionState(Copyable, Movable):
@@ -55,6 +100,11 @@ struct _ActionState(Copyable, Movable):
     var held: Bool
     var just_pressed: Bool
     var just_released: Bool
+    var just_typed: Bool
+    """Whether it started, or repeated while held, this frame."""
+    var next_repeat: Float64
+    """The real time, in seconds, a button held for it repeats next. A key
+    repeats when the system says so."""
     var value: Vector
     """An axis's or a vector's reading this frame; an axis's along x."""
 
@@ -67,12 +117,14 @@ struct _ActionState(Copyable, Movable):
         self.held = False
         self.just_pressed = False
         self.just_released = False
+        self.just_typed = False
+        self.next_repeat = 0.0
         self.value = Vector.ZERO
 
     def add(mut self, binding: Binding, pull: Vector):
         """Bind `binding`, pulling `pull` while held, unless it already
         pulls that way or is no key at all."""
-        if binding == Key.NONE:
+        if binding._is_none():
             return
         for i in range(len(self.bindings)):
             if self.bindings[i] == binding and self.pulls[i] == pull:
@@ -175,7 +227,7 @@ struct _ActionMapState(Copyable, Movable):
         ref state = self._state_to_bind(action, _AXIS, subject, at)
         state.add(negative, Vector.LEFT)
         state.add(positive, Vector.RIGHT)
-        if gamepad_axis:
+        if gamepad_axis and gamepad_axis.value() != GamepadAxis.NONE:
             state.add_analog(gamepad_axis.value().value)
 
     def _bind_vector(
@@ -206,37 +258,28 @@ struct _ActionMapState(Copyable, Movable):
             self._actions[index].pulls.clear()
             self._actions[index].analogs.clear()
 
-    def _bindings(self, action: Action) -> List[Binding]:
-        """The keys and buttons bound to `action`, in the order they were
-        bound; empty for an action that was never bound."""
+    def _bindings(
+        self, action: Action, direction: Optional[Vector]
+    ) -> List[Binding]:
+        """The keys and buttons bound to `action`, or those that pull it in
+        `direction`; see `Input.bindings`."""
         var index = self._find(action)
         if index == -1:
             return []
-        return self._actions[index].bindings.copy()
-
-    def _buttons(
-        self, action: Action, subject: StaticString, at: SourceLocation
-    ) -> ref[self._actions[0]] _ActionState:
-        """`action`'s state, read as buttons: stops if it isn't one."""
-        return self._state(action, _BUTTONS, subject, at)
+        ref state = self._actions[index]
+        if not direction:
+            return state.bindings.copy()
+        var bindings = List[Binding]()
+        for i in range(len(state.bindings)):
+            if state.pulls[i] == direction.value():
+                bindings.append(state.bindings[i])
+        return bindings^
 
     def _started(self, action: Action) -> Bool:
         """Whether `action` started this frame, as `just_pressed` reads it;
         false for an action not in the map."""
         var index = self._find(action)
         return index != -1 and self._actions[index].just_pressed
-
-    def _axis(
-        self, action: Action, subject: StaticString, at: SourceLocation
-    ) -> Float64:
-        """The axis `action` reads this frame; see `Input.axis`."""
-        return self._state(action, _AXIS, subject, at).value.x
-
-    def _vector(
-        self, action: Action, subject: StaticString, at: SourceLocation
-    ) -> Vector:
-        """The vector `action` reads this frame; see `Input.vector`."""
-        return self._state(action, _VECTOR, subject, at).value
 
     def _find(self, action: Action) -> Int:
         """The index of `action`, or -1 when it was never bound."""
@@ -290,6 +333,7 @@ struct _ActionMapState(Copyable, Movable):
             state.held = False
             state.just_pressed = False
             state.just_released = False
+            state.just_typed = False
             state.value = Vector.ZERO
         return state
 
@@ -297,20 +341,16 @@ struct _ActionMapState(Copyable, Movable):
         self,
         action: Action,
         kind: Int,
+        player: Int,
         subject: StaticString,
         at: SourceLocation,
     ) -> ref[self._actions[0]] _ActionState:
+        """`action`'s state, read as `kind`. One that was never bound stops the
+        program, and so does one of another kind; `player` is whose map this
+        is, for the message."""
         var index = self._find(action)
         if index == -1:
-            _stop(
-                subject,
-                String(
-                    'no action is named "',
-                    action.name,
-                    '"; bind it first with Input.bind',
-                ),
-                at,
-            )
+            _stop(subject, _unbound_message(action, player), at)
         ref state = self._actions[index]
         if state.kind != kind:
             _stop(
@@ -332,8 +372,10 @@ struct _ActionMapState(Copyable, Movable):
         keyboard: _KeyboardState,
         mouse: _MouseState,
         pad: _GamepadState,
+        now: Float64,
     ):
-        """Read every action from the devices as they are this frame.
+        """Read every action from the devices as they are this frame, at
+        `now`, the real time in seconds.
 
         An action starts when one of its bindings went down this frame, or
         became held, unless one of its bindings was held all along, so
@@ -347,12 +389,18 @@ struct _ActionMapState(Copyable, Movable):
         Of the key bindings that match on the same key, only those needing
         the most modifiers count, so Ctrl+S held doesn't also read as S. A
         key's modifiers count as they were when it went down, so Ctrl+S tapped
-        within one frame doesn't either."""
+        within one frame doesn't either.
+
+        A key held repeats an action as the system repeats it, and a button
+        after `_REPEAT_DELAY`, every `_REPEAT_INTERVAL`."""
         for a in range(len(self._actions)):
             var any_held = False
             var any_pressed = False
             var held_along = False
             var handed_over = False
+            var typed = False
+            var button_held = False
+            var button_pressed = False
             var value = Vector.ZERO
             for i in range(len(self._actions[a].bindings)):
                 ref binding = self._actions[a].bindings[i]
@@ -363,16 +411,23 @@ struct _ActionMapState(Copyable, Movable):
                 any_held = any_held or held
                 any_pressed = any_pressed or just_pressed
                 held_along = held_along or (held and not just_pressed)
+                if binding._is_key():
+                    typed = typed or binding._just_typed(keyboard)
+                else:
+                    button_held = button_held or held
+                    button_pressed = button_pressed or just_pressed
                 handed_over = handed_over or (
                     not just_pressed
                     and binding._just_released(keyboard, mouse, pad)
                 )
-                if held:
-                    value = value + self._actions[a].pulls[i]
+                if self._actions[a].kind != _BUTTONS:
+                    value = value + self._actions[a].pulls[i] * binding._pull(
+                        keyboard, mouse, pad
+                    )
             ref state = self._actions[a]
             for analog in state.analogs:
                 if state.kind == _VECTOR:
-                    value = value + _stick(pad, analog)
+                    value = value + pad._stick(Stick(analog))
                 else:
                     value = value + Vector(_gamepad_axis(pad, analog), 0)
             if state.kind == _AXIS:
@@ -390,6 +445,17 @@ struct _ActionMapState(Copyable, Movable):
                 (was_held or state.just_pressed) and not any_held
             )
             state.held = any_held
+            if button_pressed:
+                typed = True
+                state.next_repeat = now + _REPEAT_DELAY
+            elif button_held and now >= state.next_repeat:
+                # A button held since before it was bound starts here, and
+                # waits as a press does.
+                typed = was_held
+                state.next_repeat = now + (
+                    _REPEAT_INTERVAL if was_held else _REPEAT_DELAY
+                )
+            state.just_typed = typed or state.just_pressed
             state.value = value
 
     def _keyboard_reading(
@@ -481,11 +547,6 @@ struct _ActionMapState(Copyable, Movable):
                 ):
                     return True
         return False
-
-
-def _stick(pad: _GamepadState, stick: Int) -> Vector:
-    """Where the stick numbered as `Stick.value` points."""
-    return pad.right_stick if stick == Stick.RIGHT.value else pad.left_stick
 
 
 def _gamepad_axis(pad: _GamepadState, axis: Int) -> Float64:

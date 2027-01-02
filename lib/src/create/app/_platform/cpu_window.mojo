@@ -142,6 +142,9 @@ struct CPUWindow(Movable, NativeWindow):
     def clipboard(self) raises -> String:
         return self._native.clipboard()
 
+    def keyboard_layout(self) raises -> List[Int]:
+        return self._native.keyboard_layout()
+
     def set_clipboard(mut self, text: String) raises:
         self._native.set_clipboard(text)
 

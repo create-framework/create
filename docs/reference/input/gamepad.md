@@ -15,8 +15,8 @@ the one to confirm with. `BACK`/`START` are the two small centre buttons
 A wrapped button number rather than a bare `Int`, like `Key`, so a stray
 number cannot be passed where a button is expected.
 
-`NONE` is no button, what `Input.gamepad_button` reads before any press (SDL's
-invalid button, since `SOUTH` is 0); it is never down.
+`NONE` is no button, what `Input.gamepad_button()` reads before any press
+(SDL's invalid button, since `SOUTH` is 0); it is never down.
 
 Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
@@ -72,7 +72,15 @@ def __init__(out self, value: Int)
 def from_name(name: String) -> Optional[Self]
 ```
 
-The button whose constant is `name`, case folded: `"south"`, `"start"`, `"right_trigger"`. `None` for an unknown name: for a binding read from a file, where a misspelled constant would have failed to compile.
+The button whose constant is `name`, case folded: `"south"`, `"start"`, `"right_trigger"`. A button without a constant is its number, as `name` gives it: `"button_30"`. `None` for an unknown name: for a binding read from a file, where a misspelled constant would have failed to compile.
+
+### `name`
+
+```mojo
+def name(self) -> String
+```
+
+The button's name, for saving: its constant's in lower case, or its number for a button without one, such as `"button_30"`. `from_name` reads it back.
 
 ## Special methods
 

@@ -21,6 +21,7 @@ from create.app._platform.event import (
     GamepadRemoved,
     FocusLost,
 )
+from create.input.stick import Stick
 from create.math.vector import Vector
 
 
@@ -246,9 +247,11 @@ def test_pad_replacing_one_that_left_this_frame_keeps_its_events_and_edges() rai
         ],
     )
     ref log = app.input.gamepad_events()
-    assert_equal(len(log), 4)
+    assert_equal(len(log), 6)
     assert_true(log[2].is_release(Gamepad.SOUTH))
     assert_true(log[3].is_release(Gamepad.EAST))
+    assert_true(log[4].is_disconnect())
+    assert_true(log[5].is_connect())
     assert_true(app.input.just_pressed(Gamepad.SOUTH))
     assert_true(app.input.just_pressed(Gamepad.EAST))
     assert_true(app.input.just_released(Gamepad.SOUTH))
@@ -271,18 +274,113 @@ def test_a_button_let_go_after_focus_lost_is_released_once() raises -> None:
     assert_false(app.input.just_released(Gamepad.SOUTH))
 
 
+def test_gamepad_players_lists_the_connected_pads() raises -> None:
+    var app = App()
+    assert_equal(len(app.input.gamepad_players()), 0)
+    _frame(
+        app,
+        [
+            Event(GamepadAdded(1, "Pad 1")),
+            Event(GamepadAdded(2, "Pad 2")),
+            Event(GamepadAdded(3, "Pad 3")),
+        ],
+    )
+    _frame(app, [Event(GamepadRemoved(2))])
+    var players: List[Int] = [0, 2]
+    assert_equal(app.input.gamepad_players(), players)
+
+
+def test_no_player_reads_every_pad_as_one() raises -> None:
+    var app = App()
+    assert_false(app.input.is_gamepad_connected(player=None))
+    assert_equal(app.input.gamepad_left_stick(player=None), Vector.ZERO)
+    _frame(
+        app,
+        [
+            Event(GamepadAdded(1, "Pad 1")),
+            Event(GamepadAdded(2, "Pad 2")),
+            Event(GamepadAxisMoved(1, 0, 0.5)),
+            Event(GamepadAxisMoved(2, 0, -1.0)),
+            Event(GamepadAxisMoved(2, 2, 1.0)),
+            Event(GamepadAxisMoved(1, 4, 0.25)),
+            Event(GamepadAxisMoved(2, 5, 0.75)),
+            Event(GamepadButtonDown(2, Gamepad.START.value)),
+        ],
+    )
+    assert_true(app.input.is_gamepad_connected(player=None))
+    assert_true(app.input.gamepad_just_connected(player=None))
+    assert_equal(app.input.gamepad_left_stick(player=None), Vector.LEFT)
+    assert_equal(app.input.gamepad_right_stick(player=None), Vector.RIGHT)
+    assert_equal(app.input.gamepad_left_trigger(player=None), 0.25)
+    assert_equal(app.input.gamepad_right_trigger(player=None), 0.75)
+    assert_false(app.input.is_pressed(Gamepad.START))
+    assert_true(app.input.is_pressed(Gamepad.START, player=None))
+    assert_true(app.input.just_pressed(Gamepad.START, player=None))
+
+    _frame(app, [Event(GamepadRemoved(2))])
+    assert_true(app.input.just_released(Gamepad.START, player=None))
+    assert_true(app.input.gamepad_just_disconnected(player=None))
+    assert_true(app.input.is_gamepad_connected(player=None))
+
+
+def test_gamepad_stick_reads_the_stick_named() raises -> None:
+    var app = App()
+    _frame(
+        app,
+        [
+            Event(GamepadAdded(1, "Pad 1")),
+            Event(GamepadAxisMoved(1, 0, 1.0)),
+            Event(GamepadAxisMoved(1, 2, -1.0)),
+        ],
+    )
+    assert_equal(app.input.gamepad_stick(Stick.LEFT), Vector.RIGHT)
+    assert_equal(app.input.gamepad_stick(Stick.RIGHT), Vector.LEFT)
+    assert_equal(app.input.gamepad_stick(Stick.LEFT, player=1), Vector.ZERO)
+    assert_equal(app.input.gamepad_stick(Stick.RIGHT, player=None), Vector.LEFT)
+
+
+def test_the_stick_dead_zone_can_be_set() raises -> None:
+    var app = App()
+    assert_equal(
+        app.input.gamepad_stick_dead_zone(), Input.GAMEPAD_STICK_DEAD_ZONE
+    )
+    _frame(
+        app,
+        [
+            Event(GamepadAdded(1, "Pad 1")),
+            Event(GamepadAxisMoved(1, 0, 0.1)),
+        ],
+    )
+    assert_equal(app.input.gamepad_left_stick(), Vector.ZERO)
+
+    # A stick already pushed reads with it, and so does a pad that joins.
+    app.input.set_gamepad_stick_dead_zone(0)
+    assert_equal(app.input.gamepad_stick_dead_zone(), 0.0)
+    assert_almost_equal(app.input.gamepad_left_stick().x, 0.1)
+    app.input.set_gamepad_stick_dead_zone(0.5)
+    _frame(
+        app,
+        [
+            Event(GamepadAdded(2, "Pad 2")),
+            Event(GamepadAxisMoved(2, 0, 0.75)),
+        ],
+    )
+    assert_equal(app.input.gamepad_left_stick(), Vector.ZERO)
+    assert_almost_equal(app.input.gamepad_left_stick(player=1).x, 0.5)
+
+
 def test_rumble_queues_for_a_connected_pad_only() raises -> None:
     var app = App()
     app.input.rumble(0.5)
     assert_equal(len(app.input._rumbles), 0)
     _frame(app, [Event(GamepadAdded(9, "Pad 9"))])
-    app.input.rumble(0.25, low_frequency=0.5, high_frequency=0.0)
+    app.input.rumble(0.25, heavy=0.5, light=0.0)
     app.input.rumble(1.0, player=1)
     assert_equal(len(app.input._rumbles), 1)
     var rumble = app.input._rumbles[0]
     assert_equal(rumble.id, 9)
-    assert_equal(rumble.low_frequency, 0.5)
-    assert_equal(rumble.high_frequency, 0.0)
+    assert_equal(rumble.heavy, 0.5)
+    assert_equal(rumble.light, 0.0)
     assert_equal(rumble.seconds, 0.25)
 
 
@@ -406,10 +504,10 @@ def test_gamepad_button_from_name() raises -> None:
 
 def test_two_taps_in_one_frame_are_two_presses() raises -> None:
     var app = App()
+    _frame(app, [Event(GamepadAdded(1, "Pad 1"))])
     _frame(
         app,
         [
-            Event(GamepadAdded(1, "Pad 1")),
             Event(GamepadButtonDown(1, Gamepad.SOUTH.value)),
             Event(GamepadButtonUp(1, Gamepad.SOUTH.value)),
             Event(GamepadButtonDown(1, Gamepad.SOUTH.value)),
@@ -427,10 +525,10 @@ def test_axis_events_are_raw_and_y_up() raises -> None:
     # Before the dead zone, so a small move still shows; y flipped as the
     # sticks are.
     var app = App()
+    _frame(app, [Event(GamepadAdded(1, "Pad 1"))])
     _frame(
         app,
         [
-            Event(GamepadAdded(1, "Pad 1")),
             Event(GamepadAxisMoved(1, 0, 0.1)),
             Event(GamepadAxisMoved(1, 1, -0.5)),
         ],
@@ -446,10 +544,10 @@ def test_axis_events_are_raw_and_y_up() raises -> None:
 
 def test_a_trigger_pull_is_an_axis_then_a_press() raises -> None:
     var app = App()
+    _frame(app, [Event(GamepadAdded(1, "Pad 1"))])
     _frame(
         app,
         [
-            Event(GamepadAdded(1, "Pad 1")),
             Event(GamepadAxisMoved(1, 5, 0.3)),
             Event(GamepadAxisMoved(1, 5, 0.9)),
         ],
@@ -471,9 +569,10 @@ def test_an_unplugged_pad_releases_what_it_held() raises -> None:
         ],
     )
     ref log = app.input.gamepad_events()
-    assert_equal(len(log), 2)
+    assert_equal(len(log), 3)
     assert_true(log[0].is_press(Gamepad.EAST))
     assert_true(log[1].is_release(Gamepad.EAST))
+    assert_true(log[2].is_disconnect())
 
 
 def test_focus_lost_releases_each_held_button_as_an_event() raises -> None:
@@ -506,10 +605,10 @@ def test_gamepad_events_clear_each_frame() raises -> None:
 def test_a_gamepad_events_time_is_on_the_real_clock() raises -> None:
     var app = App()
     app.time._start(3_000_000_000)
+    _frame(app, [Event(GamepadAdded(1, "Pad 1"))])
     _frame(
         app,
         [
-            Event(GamepadAdded(1, "Pad 1")),
             Event(
                 GamepadButtonDown(
                     1, Gamepad.SOUTH.value, timestamp=3_400_000_000
@@ -531,15 +630,19 @@ def _kinds(event: GamepadEvent) -> String:
         names += "release "
     if event.is_axis():
         names += "axis "
+    if event.is_connect():
+        names += "connect "
+    if event.is_disconnect():
+        names += "disconnect "
     return names
 
 
 def test_each_event_is_exactly_one_kind_whatever_the_button() raises -> None:
     var app = App()
+    _frame(app, [Event(GamepadAdded(1, "Pad 1"))])
     _frame(
         app,
         [
-            Event(GamepadAdded(1, "Pad 1")),
             Event(GamepadButtonDown(1, Gamepad.EAST.value)),
             Event(GamepadAxisMoved(1, 0, 0.5)),
             Event(GamepadButtonUp(1, Gamepad.EAST.value)),
@@ -551,12 +654,30 @@ def test_each_event_is_exactly_one_kind_whatever_the_button() raises -> None:
     assert_equal(_kinds(log[2]), "release ")
 
 
+def test_connecting_and_disconnecting_are_events() raises -> None:
+    var app = App()
+    app.time._start(1_000_000_000)
+    _frame(app, [Event(GamepadAdded(1, "Pad 1", timestamp=1_500_000_000))])
+    assert_equal(_kinds(app.input.gamepad_events()[0]), "connect ")
+    assert_almost_equal(app.input.gamepad_events()[0].time, 0.5)
+    _frame(app, [Event(GamepadRemoved(1, timestamp=2_000_000_000))])
+    assert_equal(_kinds(app.input.gamepad_events()[0]), "disconnect ")
+    assert_almost_equal(app.input.gamepad_events()[0].time, 1.0)
+    assert_equal(
+        String(app.input.gamepad_events()[0]),
+        (
+            "GamepadEvent(disconnect, button=Gamepad.NONE,"
+            " axis=GamepadAxis.NONE, value=0.0, time=1.0)"
+        ),
+    )
+
+
 def test_naming_a_button_asks_about_that_one() raises -> None:
     var app = App()
+    _frame(app, [Event(GamepadAdded(1, "Pad 1"))])
     _frame(
         app,
         [
-            Event(GamepadAdded(1, "Pad 1")),
             Event(GamepadButtonDown(1, Gamepad.EAST.value)),
             Event(GamepadButtonUp(1, Gamepad.EAST.value)),
         ],

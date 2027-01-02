@@ -40,6 +40,11 @@ struct Stick(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
                 return entry[0]
         return None
 
+    def name(self) -> String:
+        """The stick's name, for saving: `"left"` or `"right"`. `from_name`
+        reads it back."""
+        return "right" if self == Stick.RIGHT else "left"
+
 
 # Every `Stick` constant with its name, for printing and `from_name`.
 comptime _NAMED_STICKS = [

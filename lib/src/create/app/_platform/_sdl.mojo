@@ -55,6 +55,7 @@ comptime SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED: UInt32 = 0x214
 comptime SDL_EVENT_KEY_DOWN: UInt32 = 0x300
 comptime SDL_EVENT_KEY_UP: UInt32 = 0x301
 comptime SDL_EVENT_TEXT_INPUT: UInt32 = 0x303
+comptime SDL_EVENT_KEYMAP_CHANGED: UInt32 = 0x304
 comptime SDL_EVENT_MOUSE_MOTION: UInt32 = 0x400
 comptime SDL_EVENT_MOUSE_BUTTON_DOWN: UInt32 = 0x401
 comptime SDL_EVENT_MOUSE_BUTTON_UP: UInt32 = 0x402
@@ -121,6 +122,7 @@ comptime _OFF_MOTION_XREL = 36
 comptime _OFF_MOTION_YREL = 40
 
 comptime _OFF_BUTTON_INDEX = 24
+comptime _OFF_BUTTON_CLICKS = 26
 comptime _OFF_BUTTON_X = 28
 comptime _OFF_BUTTON_Y = 32
 
@@ -509,6 +511,15 @@ struct SDL(Movable):
         if not self.lib.call["SDL_StartTextInput", Bool](window):
             raise Error("SDL_StartTextInput failed: " + self.get_error())
 
+    def keycode(self, scancode: Int) raises -> Int:
+        """What the user's layout makes of the key `scancode`, unshifted: the
+        keycode its key events carry, 0 for none."""
+        return Int(
+            self.lib.call["SDL_GetKeyFromScancode", UInt32](
+                Int32(scancode), UInt16(0), True
+            )
+        )
+
     def clipboard_text(self) raises -> String:
         """The clipboard's text, or empty when it holds none (or something
         that isn't text)."""
@@ -793,6 +804,12 @@ def mouse_yrel(buf: Pointer[UInt8, _]) -> Float32:
 
 def button_index(buf: Pointer[UInt8, _]) -> UInt8:
     return buf.unsafe_offset(_OFF_BUTTON_INDEX).unsafe_bitcast[UInt8]()[]
+
+
+def button_clicks(buf: Pointer[UInt8, _]) -> UInt8:
+    """Which click in a row it is: 1 for a single click, 2 for the second of a
+    double click."""
+    return buf.unsafe_offset(_OFF_BUTTON_CLICKS).unsafe_bitcast[UInt8]()[]
 
 
 def button_x(buf: Pointer[UInt8, _]) -> Float32:

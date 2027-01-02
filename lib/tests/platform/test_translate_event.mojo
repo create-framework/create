@@ -49,6 +49,7 @@ from create.app._platform._sdl import (
     _OFF_MOTION_Y,
     _OFF_MOTION_XREL,
     _OFF_MOTION_YREL,
+    _OFF_BUTTON_CLICKS,
     _OFF_BUTTON_INDEX,
     _OFF_BUTTON_X,
     _OFF_BUTTON_Y,
@@ -117,6 +118,7 @@ def test_mouse_motion_translates() raises -> None:
 def test_mouse_button_down_translates() raises -> None:
     var buf = new_event_buffer(SDL_EVENT_MOUSE_BUTTON_DOWN)
     write_u8(buf, _OFF_BUTTON_INDEX, 1)
+    write_u8(buf, _OFF_BUTTON_CLICKS, 2)
     write_f32(buf, _OFF_BUTTON_X, 5.0)
     write_f32(buf, _OFF_BUTTON_Y, 6.0)
     var translated = translate_event(
@@ -127,6 +129,7 @@ def test_mouse_button_down_translates() raises -> None:
     assert_equal(e[MouseButtonDown].button, 1)
     assert_equal(e[MouseButtonDown].x, 5)
     assert_equal(e[MouseButtonDown].y, 6)
+    assert_equal(e[MouseButtonDown].clicks, 2)
 
 
 def test_mouse_button_up_translates() raises -> None:

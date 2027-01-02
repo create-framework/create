@@ -21,6 +21,7 @@ from create.drawing._gpu_renderer import GPURenderer
 from create.drawing.canvas import _PersistentCanvasState
 from create.drawing.render_backend import RenderBackend
 from create.app.app import App
+from create.input._layout import _KeyboardLayout
 
 from ._events import apply_events
 from ._step import first_step, step
@@ -415,6 +416,7 @@ def _run_in(
     # Before `__init__`, from `run`'s arguments, as in the CPU loop.
     _wait_for_dimensions(win, state, app)
     app.input._clipboard = win.clipboard()
+    app.input._layout = _KeyboardLayout(win.keyboard_layout())
     var applied = _AppliedWindow(app)
     first_step(driver, app, state)
     _apply_window_dials(win, applied, app)

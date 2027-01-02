@@ -5,6 +5,7 @@ from create.drawing.autoscale import Autoscale
 from create.drawing.render_backend import RenderBackend
 from create.drawing.canvas import _PersistentCanvasState
 from create.app.app import App
+from create.input._layout import _KeyboardLayout
 from create.app.window import _check_size
 from std.reflection import call_location
 from ._events import apply_events
@@ -513,6 +514,7 @@ def _run_in(
     _wait_for_dimensions(win, state, app)
     # Later changes arrive as events; this is what was copied before.
     app.input._clipboard = win.clipboard()
+    app.input._layout = _KeyboardLayout(win.keyboard_layout())
     var applied = _AppliedWindow(app)
     first_step(driver, app, state)
     _apply_window_dials(win, applied, app)
