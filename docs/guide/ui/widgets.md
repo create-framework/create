@@ -133,6 +133,12 @@ the widget.
   100)`. A value outside the range fills it no further than its ends, and `fraction()` gives how
   full it is.
 - **A text field** is explained in [Typing](../interaction/typing.md#text-fields).
+- **A control can carry its own label.** `label=` draws a line of text above a slider, a text field,
+  a number field, a dropdown, a choice group, or a progress bar, as in `Slider(0.8,
+  label="Volume")`. The label is at the top of the control's `rect`, and the control fills the rest,
+  so give a `rect` of your own that much more height; a `UI` does so itself. A press on the label
+  does nothing. To set the text beside the control instead, put a `Label` and the control in a
+  `Row`.
 - **A label** places its text by its `alignment`, or its style's `text_alignment` without one:
   against the left edge of `rect` unless given, in its middle with `Align.CENTER`, and so on. A
   newline in its text starts a new line.
@@ -194,8 +200,7 @@ struct Settings(Program):
     def __init__(out self, mut app: App, mut canvas: Canvas):
         var ui = UI()
         var card = ui.add(Panel())  # fits round what is inside it
-        _ = ui.add(Label("Volume"), card)
-        var volume = ui.add(Slider(0.8, 0, 1), card)
+        var volume = ui.add(Slider(0.8, label="Volume"), card)
         var done = ui.add(Button("Done"), card)
         self.ui = ui^
         self.volume = volume

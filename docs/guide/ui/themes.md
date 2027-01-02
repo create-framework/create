@@ -213,6 +213,9 @@ A text field's `container` is the field, a rectangle, an outline unless styled w
 (taking what it leaves unset from `text_style`), `caret` a line, and `selection` the rectangle
 behind selected text. `padding`, a number, is the gap between the field's sides and its text.
 
+A control's `label`, such as a slider's or a text field's, is styled by its `label_style`, over what
+`ui.set_style(label=...)` sets for every label in a `UI`, so the two kinds of label match.
+
 A picture has one part, its image: its style's `tint` and `opacity` tint and fade it, as they do an
 image drawn with `canvas.image`, and `ui.set_style(picture=...)` styles every picture in a `UI`.
 

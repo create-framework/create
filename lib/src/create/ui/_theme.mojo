@@ -162,6 +162,8 @@ struct _SliderLook(Copyable, Movable):
     var track: _ResolvedStyle
     var active: _ResolvedStyle
     var handle: _ResolvedStyle
+    var label: _ResolvedStyle
+    """The style of the label above it."""
 
 
 @fieldwise_init
@@ -170,6 +172,8 @@ struct _ProgressBarLook(Copyable, Movable):
 
     var track: _ResolvedStyle
     var active: _ResolvedStyle
+    var label: _ResolvedStyle
+    """The style of the label above it."""
 
 
 @fieldwise_init
@@ -196,6 +200,8 @@ struct _ChoiceGroupLook(Copyable, Movable):
     var text: _ResolvedStyle
     """Its options' style, aligned left."""
     var halo: _ResolvedStyle
+    var label: _ResolvedStyle
+    """The style of the label above it."""
 
 
 @fieldwise_init
@@ -227,6 +233,8 @@ struct _DropdownLook(Copyable, Movable):
     var selected_text: _ResolvedStyle
     var layer: _ResolvedStyle
     var thumb: _ResolvedStyle
+    var label: _ResolvedStyle
+    """The style of the label above it."""
 
 
 @fieldwise_init
@@ -269,6 +277,8 @@ struct _TextFieldLook(Copyable, Movable):
     """The placeholder's style."""
     var selection: _ResolvedStyle
     var caret: _ResolvedStyle
+    var label: _ResolvedStyle
+    """The style of the label above it."""
 
 
 def _replace_look[
@@ -504,6 +514,7 @@ struct _Theme(Copyable, Movable):
         call_track: Style,
         call_active_track: Style,
         call_handle: Style,
+        call_label: Style,
         *,
         hovered: Bool,
         dragging: Bool,
@@ -564,10 +575,20 @@ struct _Theme(Copyable, Movable):
                 handle.fill_color = _stepped(
                     handle.fill_color, tint, self.state_layers.hovered
                 )
-        return _SliderLook(track, active, handle)
+        return _SliderLook(
+            track,
+            active,
+            handle,
+            self.label(call_label, None, disabled=disabled),
+        )
 
     def progress_bar(
-        self, call_track: Style, call_active_track: Style, *, disabled: Bool
+        self,
+        call_track: Style,
+        call_active_track: Style,
+        call_label: Style,
+        *,
+        disabled: Bool,
     ) -> _ProgressBarLook:
         """A progress bar's parts, styled by the call's styles for each: a
         slider's track, and its active track."""
@@ -599,7 +620,9 @@ struct _Theme(Copyable, Movable):
             track.stroke_color = _faded(
                 colors.on_surface, states.disabled_container
             )
-        return _ProgressBarLook(track, active)
+        return _ProgressBarLook(
+            track, active, self.label(call_label, None, disabled=disabled)
+        )
 
     def switch(
         self,
@@ -687,6 +710,7 @@ struct _Theme(Copyable, Movable):
         call_selected_circle: Style,
         call_dot: Style,
         call_text: Style,
+        call_label: Style,
         *,
         hovered: Bool,
         pressed: Bool,
@@ -751,7 +775,12 @@ struct _Theme(Copyable, Movable):
             dot.stroke_cap = StrokeCap.ROUND
         dot.stroke_dash = StrokeDash.SOLID
         return _ChoiceGroupLook(
-            circle, selected, dot, _text_look(text, Align.LEFT), halo
+            circle,
+            selected,
+            dot,
+            _text_look(text, Align.LEFT),
+            halo,
+            self.label(call_label, None, disabled=disabled),
         )
 
     def tabs(
@@ -836,6 +865,7 @@ struct _Theme(Copyable, Movable):
         call_text: Style,
         call_list: Style,
         call_item: Style,
+        call_label: Style,
         *,
         hovered: Bool,
         pressed: Bool,
@@ -936,6 +966,7 @@ struct _Theme(Copyable, Movable):
             _text_look(chosen, Align.LEFT),
             layer,
             thumb,
+            self.label(call_label, None, disabled=disabled),
         )
 
     def tooltip(self) -> _TooltipLook:
@@ -1104,6 +1135,7 @@ struct _Theme(Copyable, Movable):
         call_placeholder: Style,
         call_caret: Style,
         call_selection: Style,
+        call_label: Style,
         *,
         hovered: Bool,
         focused: Bool,
@@ -1191,7 +1223,14 @@ struct _Theme(Copyable, Movable):
             ),
             self.colors,
         )
-        return _TextFieldLook(field, typed, hint, selection, caret)
+        return _TextFieldLook(
+            field,
+            typed,
+            hint,
+            selection,
+            caret,
+            self.label(call_label, None, disabled=disabled),
+        )
 
     def ring(self) -> _ResolvedStyle:
         """The focus ring's style: an outline outside the widget's shape."""

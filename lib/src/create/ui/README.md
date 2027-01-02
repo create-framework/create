@@ -35,6 +35,7 @@ rules.
 | `number_field.mojo` | `NumberField`, a widget value built from a `TextField` and two `Button`s of its own: what was typed becomes its value on Enter or as focus leaves, and the buttons, arrows and push step it |
 | `dropdown.mojo` | `Dropdown`, a widget value that owns its chosen option and whether its list is open; where the list opens, its scrolling, and its field and list drawn apart, so a `UI` can draw the list last |
 | `label.mojo` | `Label`, a widget value: text placed in a rectangle, and wrapped to its width when it `wrap`s |
+| `_control_label.mojo` | `_label_height`, `_below_label`, and `_draw_label`: the room a control's own `label` takes at the top of its rect, where the control goes beneath it, and how it is drawn |
 | `_text_size.mojo` | `_measure` and `_measure_height`, how big a widget's text is drawn; `_anchor`, the point of a rectangle text is anchored to |
 | `picture.mojo` | `Picture`, a widget value: an image stretched to fill a rectangle, measured at the image's own size |
 | `panel.mojo` | `Panel`, a widget value: a surface for widgets, with the colour for text on it |

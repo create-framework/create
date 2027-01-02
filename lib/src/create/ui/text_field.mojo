@@ -23,6 +23,12 @@ from .widget import Widget
 from ._tree_widget import _Changing, _TreeWidget
 from ._kind import _Kind
 from ._text_size import _measure
+from ._control_label import (
+    _below_label,
+    _draw_label,
+    _label_height,
+    _with_label,
+)
 from ._standalone import (
     _blank_look_through_library,
     _look_through_library,
@@ -82,6 +88,9 @@ struct TextField(
     which takes what it leaves unset from `text_style`; `caret` is a line,
     so its stroke is the caret's colour and width; and `selection` is the
     rectangle behind selected text.
+
+    A `label` is drawn above the field, at the top of `rect`, and a `UI` gives
+    it the room that takes: `TextField(label="Name")`.
     """
 
     comptime _KIND = 8
@@ -107,6 +116,10 @@ struct TextField(
     """The caret, a line: its stroke is its colour and width."""
     var selection: Style
     """The rectangle behind selected text."""
+    var label: String
+    """Text drawn above it, at the top of `rect`: none when empty."""
+    var label_style: Style
+    """Its label's text, over what `ui.set_style(label=)` sets."""
     var enabled: Bool
     """Whether it reacts to the mouse and keyboard. A disabled field is
     faded, and loses focus."""
@@ -129,6 +142,8 @@ struct TextField(
     var _selection_start: Float64
     var _selection_width: Float64
     var _caret_shown: Bool
+    var _label_room: Float64
+    """The room its label takes at the top of `rect`, as last updated."""
 
     def __init__(
         out self,
@@ -144,6 +159,8 @@ struct TextField(
         placeholder_style: Style = Style(),
         caret: Style = Style(),
         selection: Style = Style(),
+        label: String = "",
+        label_style: Style = Style(),
         enabled: Bool = True,
     ):
         self.rect = rect
@@ -155,7 +172,10 @@ struct TextField(
         self.placeholder_style = placeholder_style
         self.caret = caret
         self.selection = selection
+        self.label = label
+        self.label_style = label_style
         self.enabled = enabled
+        self._label_room = 0
         self._buffer = _TextBuffer(text, max_length=max_length)
         self._pointer = _Pointer()
         self._focused = False
@@ -180,6 +200,7 @@ struct TextField(
                 _ResolvedStyle(),
                 _ResolvedStyle(),
                 _ResolvedStyle(),
+                _ResolvedStyle(),
             )
         )
 
@@ -194,6 +215,7 @@ struct TextField(
                 self.placeholder_style,
                 self.caret,
                 self.selection,
+                self.label_style,
                 hovered=False,
                 focused=False,
                 disabled=not self.enabled,
@@ -226,6 +248,11 @@ struct TextField(
         `UI`'s focus means for it, and `disabled` disables it as part of a
         disabled part of the `UI`, whatever its own `enabled`."""
         var enabled = self.enabled and not disabled
+        self._label_room = _label_height(
+            canvas,
+            self.label,
+            theme.label(self.label_style, None, disabled=False),
+        )
         var pointer = _pointer_in(self.rect, app, canvas)
         var inside = self._hit_shape().contains(pointer)
         self._pointer.update(app.input, inside, free=free, enabled=enabled)
@@ -255,6 +282,7 @@ struct TextField(
                 self.placeholder_style,
                 self.caret,
                 self.selection,
+                self.label_style,
                 hovered=self._pointer.hovered,
                 focused=self._focused,
                 disabled=not enabled,
@@ -338,8 +366,13 @@ struct TextField(
         self, mut canvas: Canvas, theme: _Theme
     ) raises -> Tuple[Float64, Float64]:
         """The size it prefers in `theme`: as wide as a slider,
-        `control_height` tall."""
-        return (_CONTROL_WIDTH, theme.control_height)
+        `control_height` tall beneath its label."""
+        return _with_label(
+            canvas,
+            self.label,
+            theme.label(self.label_style, None, disabled=False),
+            (_CONTROL_WIDTH, theme.control_height),
+        )
 
     # ------------------------------------------------------------ queries
 
@@ -491,10 +524,11 @@ struct TextField(
         self._buffer.paste(app)
 
     def _hit_shape(self) -> Rectangle:
-        """The shape the pointer hits it in: its rect, rounded as its
+        """The shape the pointer hits it in: its rect beneath its
+        label, rounded as its
         container was last drawn, so a rounded corner's empty space misses
         it."""
-        var shape = _upright(self.rect)
+        var shape = _below_label(self.rect, self._label_room)
         shape.corner_radius = self._look[].container.corner_radius
         return shape^
 
@@ -504,6 +538,13 @@ struct TextField(
         return self.rect
 
     def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
+        _draw_label(
+            canvas, rect, self.label, self._label_room, self._look[].label
+        )
+        self._draw_field(canvas, _below_label(self.rect, self._label_room))
+
+    def _draw_field(self, mut canvas: Canvas, rect: Rectangle):
+        """Draw the field and its text in `rect`, beneath its label."""
         ref look = self._look[]
         ref field = look.container
         if _fills(field) or (

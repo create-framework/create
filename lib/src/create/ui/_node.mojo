@@ -438,6 +438,7 @@ def _describe_kind(widget: _Widget) -> _Description:
         described.arrow_axis = group._axis()
         described.push_axis = group._push_axis()
         described.ring_circle = group._ring()
+        described.hit_shapes = [group._control()]
         described.held = group.is_pressed()
         return described^
     if widget.isa[Tabs]():
@@ -460,6 +461,7 @@ def _describe_kind(widget: _Widget) -> _Description:
         described.arrow_axis = slider._axis()
         described.push_axis = slider._axis()
         described.ring = slider._ring()
+        described.hit_shapes = [slider._control()]
         described.held = slider.is_pressed()
         return described^
     if widget.isa[TextField]():

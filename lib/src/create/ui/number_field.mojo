@@ -11,7 +11,7 @@ from create.math import Number, OptionalNumber, Point
 from create.drawing import Canvas, Style
 from .button import Button
 from create.color.color_scheme import ColorScheme
-from ._frame import _turned, _upright
+from ._frame import _frame_transform, _turned, _upright
 from ._theme import _Theme, _Styles
 from ._layout import _UNSIZED
 from ._navigation import _Focus, _keys
@@ -22,6 +22,12 @@ from .slider import _check_step
 from .widget import Widget
 from ._tree_widget import _Changing, _TreeWidget
 from ._kind import _Kind
+from ._control_label import (
+    _below_label,
+    _draw_label,
+    _label_height,
+    _with_label,
+)
 from ._standalone import _draw_through_library, _update_through_library
 
 
@@ -81,7 +87,8 @@ struct NumberField(
 
     Its parts: `container` and `text_style` are the field's, as a text
     field's are, and `buttons` is the style of both buttons, as a button's
-    `style` is.
+    `style` is. A `label` is drawn above the field, at the top of `rect`, and
+    a `UI` gives it the room that takes.
     """
 
     comptime _KIND = 9
@@ -95,7 +102,8 @@ struct NumberField(
     var maximum: Float64
     """The largest value it takes."""
     var rect: Rectangle
-    """Where it is: the field, then the − and + buttons at its right end. A
+    """Where it is: the field, then the − and + buttons at its right end,
+    all beneath its label if it has one. A
     turned `rect` turns all three, their text included."""
     var step: Float64
     """How far the buttons, the arrows, and a gamepad step the value."""
@@ -112,6 +120,10 @@ struct NumberField(
     """Its field's text, as a text field's `text_style` is."""
     var buttons: Style
     """The style of both its buttons, as a button's `style` is."""
+    var label: String
+    """Text drawn above it, at the top of `rect`: none when empty."""
+    var label_style: Style
+    """Its label's text, over what `ui.set_style(label=)` sets."""
     var enabled: Bool
     """Whether it reacts to the mouse and keyboard. A disabled field is
     faded."""
@@ -120,6 +132,8 @@ struct NumberField(
     var _plus: Button
     var _was_focused: Bool
     var _changed: Bool
+    var _label_room: Float64
+    """The room its label takes at the top of `rect`, as last updated."""
 
     def __init__(
         out self,
@@ -134,6 +148,8 @@ struct NumberField(
         container: Style = Style(),
         text_style: Style = Style(),
         buttons: Style = Style(),
+        label: String = "",
+        label_style: Style = Style(),
         enabled: Bool = True,
     ):
         self.minimum = Float64(minimum)
@@ -147,7 +163,10 @@ struct NumberField(
         self.container = container
         self.text_style = text_style
         self.buttons = buttons
+        self.label = label
+        self.label_style = label_style
         self.enabled = enabled
+        self._label_room = 0
         self._field = TextField(_shown(self.value, places))
         # a letter or digit bound to step it isn't typed as well
         self._field._buffer.steps = True
@@ -184,6 +203,11 @@ struct NumberField(
         self._check(at)
         var enabled = self.enabled and not disabled
         var before = self.value
+        self._label_room = _label_height(
+            canvas,
+            self.label,
+            theme.label(self.label_style, None, disabled=False),
+        )
         self._place_parts()
         # its own styles, over the `UI`'s for number fields; the text
         # field's and buttons' kinds then sit beneath those
@@ -199,6 +223,8 @@ struct NumberField(
         ).over(Button.TONAL)
         self._plus.style = self._minus.style
         self._field.placeholder = self.placeholder
+        # its look resolves the label's style with the field's
+        self._field.label_style = self.label_style
         self._field._update(
             app,
             canvas,
@@ -343,9 +369,9 @@ struct NumberField(
 
     def _parts(self) -> Tuple[Rectangle, Rectangle, Rectangle]:
         """Where its field, minus button, and plus button go in `rect`: the
-        buttons square, at its right end, in the frame where `rect` is
+        buttons square, at its right end beneath its label, in the frame where `rect` is
         upright."""
-        var rect = _upright(self.rect)
+        var rect = _below_label(self.rect, self._label_room)
         var side = rect.height
         var y = rect.position.y
         var right = rect.right()
@@ -377,9 +403,15 @@ struct NumberField(
         self, mut canvas: Canvas, theme: _Theme
     ) raises -> Tuple[Float64, Float64]:
         """The size it prefers in `theme`: `_FIELD_WIDTH` for the field and
-        room for two square buttons, `control_height` tall."""
+        room for two square buttons, `control_height` tall beneath its
+        label."""
         var side = theme.control_height
-        return (_FIELD_WIDTH + 2 * (side + _BUTTON_GAP), side)
+        return _with_label(
+            canvas,
+            self.label,
+            theme.label(self.label_style, None, disabled=False),
+            (_FIELD_WIDTH + 2 * (side + _BUTTON_GAP), side),
+        )
 
     def is_focused(self) -> Bool:
         """Whether it has focus, so typing goes into it."""
@@ -451,7 +483,15 @@ struct NumberField(
         _draw_through_library(self, canvas)
 
     def _draw_here(self, mut canvas: Canvas):
-        """Draw its field and buttons: `draw`, in the library."""
+        """Draw its label, field, and buttons: `draw`, in the library."""
+        with canvas.transform(_frame_transform(self.rect)):
+            _draw_label(
+                canvas,
+                _upright(self.rect),
+                self.label,
+                self._label_room,
+                self._field._look[].label,
+            )
         self._field._draw_framed(canvas)
         self._minus._draw_framed(canvas)
         self._plus._draw_framed(canvas)
