@@ -1083,7 +1083,7 @@ struct Canvas(Movable, _GeometryTarget):
         for `screen`: the result is then `Point(nan, nan)`, which no shape
         contains.
         """
-        if not self._user._invertible():
+        if not self._user.is_invertible():
             return Point(nan[DType.float64](), nan[DType.float64]())
         return self._user_inv.apply(self.camera.to_world(screen))
 

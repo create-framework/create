@@ -2,8 +2,10 @@ from std.testing import (
     TestSuite,
     assert_almost_equal,
     assert_equal,
+    assert_false,
     assert_true,
 )
+from std.math import nan
 from create.math import PI
 from create.math.point import Point
 from create.math.vector import Vector
@@ -54,6 +56,39 @@ def test_constructor_with_two_scales() raises:
     var stretched = Transform(scale_x=2, scale_y=-0.5)
     assert_point_close(stretched.apply(Point(1, 0)), Point(2, 0))
     assert_point_close(stretched.apply(Point(0, 1)), Point(0.0, -0.5))
+
+
+def test_one_scale_leaves_the_other_alone() raises:
+    assert_equal(Transform(scale_x=-1).apply(Point(3, 4)), Point(-3, 4))
+    assert_equal(Transform(scale_y=2).apply(Point(3, 4)), Point(3, 8))
+    # Each multiplies `scale`.
+    assert_equal(
+        Transform(scale=2, scale_x=-1), Transform(scale_x=-2, scale_y=2)
+    )
+
+
+def test_about_keeps_its_point_in_place() raises:
+    var pivot = Point(30, -20)
+    var t = Transform(rotation=0.7, scale_x=2, scale_y=-0.5, about=pivot)
+    assert_point_close(t.apply(pivot), pivot)
+    var parts = (
+        Transform(translation=Vector(pivot))
+        @ Transform(rotation=0.7, scale_x=2, scale_y=-0.5)
+        @ Transform(translation=-Vector(pivot))
+    )
+    assert_matrix_close(Matrix[3, 3](t), Matrix[3, 3](parts))
+    # The translation comes after.
+    var moved = Transform(rotation=0.7, translation=Vector(5, 6), about=pivot)
+    assert_point_close(moved.apply(pivot), Point(35, -14))
+
+
+def test_position_is_where_about_ends_up() raises:
+    assert_equal(
+        Transform(position=(3, 4), rotation=0.5, scale=2),
+        Transform(translation=Vector(3, 4), rotation=0.5, scale=2),
+    )
+    var t = Transform(position=(3, 4), rotation=0.5, scale=2, about=(10, 20))
+    assert_point_close(t.apply(Point(10, 20)), Point(3, 4))
 
 
 def test_rotation_turns_counter_clockwise() raises:
@@ -122,6 +157,56 @@ def test_inverse_undoes() raises:
     )
     var p = Point(12, -8)
     assert_point_close(t.inverse().apply(t.apply(p)), p)
+
+
+def test_parts_read_back() raises:
+    var t = Transform(
+        translation=Vector(5, -2), rotation=-2.5, scale_x=3, scale_y=-0.25
+    )
+    assert_equal(t.translation(), Vector(5, -2))
+    assert_almost_equal(t.rotation(), -2.5, atol=1e-12)
+    assert_almost_equal(t.scale_x(), 3, atol=1e-12)
+    assert_almost_equal(t.scale_y(), -0.25, atol=1e-12)
+    assert_equal(Transform().rotation(), 0)
+    assert_equal(Transform().scale_x(), 1)
+    assert_equal(Transform().scale_y(), 1)
+
+
+def test_parts_rebuild_a_mirrored_or_flat_transform() raises:
+    for t in [
+        Transform(scale_x=-1),
+        Transform(scale=-2, rotation=1),
+        Transform(rotation=1, scale_x=0, scale_y=2),
+        Transform(rotation=1, scale_x=2, scale_y=0),
+        Transform(scale=0),
+    ]:
+        var rebuilt = Transform(
+            translation=t.translation(),
+            rotation=t.rotation(),
+            scale_x=t.scale_x(),
+            scale_y=t.scale_y(),
+        )
+        assert_matrix_close(Matrix[3, 3](rebuilt), Matrix[3, 3](t))
+
+
+def test_is_invertible() raises:
+    assert_true(Transform().is_invertible())
+    assert_true(Transform(scale_x=-1e-9, rotation=1).is_invertible())
+    assert_true(Transform(scale=1e-100).is_invertible())
+    assert_false(Transform(scale=0).is_invertible())
+    assert_false(Transform(scale_y=0, rotation=0.3).is_invertible())
+    assert_false(Transform(scale=nan[DType.float64]()).is_invertible())
+
+
+def test_a_flat_combination_is_not_invertible() raises:
+    # Rounding can leave the determinant of these just beside 0.
+    for i in range(1, 200):
+        var turn = Transform(rotation=Float64(i) * 0.37, scale=1.3)
+        var flat = turn @ Transform(scale_y=0) @ turn @ turn
+        assert_false(flat.is_invertible(), String(i))
+    # Rows three times each other, but for rounding in their small entries.
+    var nearly = Matrix[3, 3](1, 1e-6, 0, 3, 3.0000000003e-6, 0, 0, 0, 1)
+    assert_false(Transform(nearly).is_invertible())
 
 
 def test_from_matrix_round_trips() raises:

@@ -40,7 +40,7 @@ struct Clipping(Program):
         with canvas.clip(self.window):
             canvas.disable_stroke()
             with canvas.transform(
-                Transform(translation=Vector(200, 0), rotation=t * 0.5)
+                Transform(position=(200, 0), rotation=t * 0.5)
             ):
                 for i in range(-10, 11):
                     canvas.fill(STRIPE if i % 2 == 0 else OTHER_STRIPE)

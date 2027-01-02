@@ -95,7 +95,7 @@ struct Backends(Program):
         # A turning square: the transform is baked per vertex, so the stroke
         # has to follow the shape rather than stay axis-aligned.
         with canvas.transform(
-            Transform(translation=Vector(centers[2]), rotation=self.angle)
+            Transform(position=centers[2], rotation=self.angle)
         ):
             with canvas.style(
                 fill=Color.YELLOW, stroke=OUTLINE, stroke_thickness=4

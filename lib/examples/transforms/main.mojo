@@ -62,7 +62,7 @@ struct Transforms(Program):
 
         # Spinning rectangles: the same nesting, with another shape.
         # Below and left of centre, so both coordinates are negative.
-        with canvas.transform(Transform(translation=Vector(-232, -165))):
+        with canvas.transform(Transform(position=(-232, -165))):
             canvas.disable_stroke()
             canvas.fill(HUB)
             canvas.circle((0, 0), 8)
@@ -82,7 +82,7 @@ struct Transforms(Program):
                     canvas.rectangle((0, 0), 36, 18)
 
         # A turning fan of triangles.
-        with canvas.transform(Transform(translation=Vector(232, -165))):
+        with canvas.transform(Transform(position=(232, -165))):
             for i in range(5):
                 var a = elapsed * 0.6 + Float64(i) * TAU / 5
                 with canvas.transform():

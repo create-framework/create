@@ -50,7 +50,7 @@ struct Drawables(Program):
             # Each rocket rocks a little out of step with the last.
             var phase = app.time.elapsed * 2 + Float64(i) * 1.3
             var place = Transform(
-                translation=Vector(Float64(i - 1) * SPACING, BOB * sin(phase)),
+                position=(Float64(i - 1) * SPACING, BOB * sin(phase)),
                 rotation=TILT * sin(phase * 0.7),
             )
             with canvas.transform(place):

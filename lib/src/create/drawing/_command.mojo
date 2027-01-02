@@ -412,7 +412,7 @@ def covers_pixels(c: RenderCommand) -> Bool:
     return (
         c.payload.isa[LinePayload]()
         or c.payload.isa[CurvesPayload]()
-        or c.transform._invertible()
+        or c.transform.is_invertible()
     )
 
 

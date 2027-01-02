@@ -98,11 +98,36 @@ than once. Build one from its parts:
 # In `update`:
 var placed = Transform(translation=Vector(100, 0), rotation=PI / 4, scale=2)
 var stretched = Transform(scale_x=2, scale_y=0.5)
+var mirrored = Transform(scale_x=-1)  # left and right swapped
 ```
+
+`scale` applies in both directions. `scale_x` and `scale_y` stretch further, across and up and down,
+and either can be given on its own.
 
 The parts apply in a fixed order, the usual one for placing something: **scaled first, then turned,
 then moved**. So `placed` doubles a drawing's size, turns it an eighth of a turn, then moves it to
 `(100, 0)`. Every part can be left out: `Transform()` changes nothing at all.
+
+**To place something at a point,** give `position` instead of `translation`. A translation is a
+movement, a `Vector`, and a position is a place, a `Point`, which is what a program usually has:
+
+```mojo
+# In `update`, with a `ship` that has a `position: Point` and a `heading: Float64`:
+with canvas.transform(Transform(position=ship.position, rotation=ship.heading)):
+    canvas.triangle((20, 0), (-10, 10), (-10, -10))  # the ship, drawn round the origin
+```
+
+**To turn or scale round a point other than the origin,** give that point as `about`. It stays where
+it is, as the pin through the tracing paper does, and everything else turns round it:
+
+```mojo
+# In `update`, with a `swing: Float64` field: a door turning on its hinge at (50, 0).
+with canvas.transform(Transform(rotation=self.swing, about=(50, 0))):
+    canvas.rectangle((100, 0), 100, 10)
+```
+
+With both, the point `about` ends up at `position`. That places a picture by any point of it, such
+as its bottom corner.
 
 `with canvas.transform(t):` draws the block through the transform `t`, applied inside the current
 one, and puts the current one back when the block ends:
@@ -117,16 +142,13 @@ with canvas.transform(self.placed):
 
 `a @ b` combines two transforms into one that does both. **The one on the right happens first.** So
 `a @ b` moves a point by `b`, then moves the result by `a`. Combining is how to build a transform
-the constructor can't, such as turning round a point other than the origin:
+the constructor can't, such as one that moves first and then turns:
 
 ```mojo
-# In `update`: turn by `angle` round the point `pivot`.
-var to_origin = Transform(translation=Vector(-pivot.x, -pivot.y))
-var back = Transform(translation=Vector(pivot))
-var turn_round_pivot = back @ Transform(rotation=angle) @ to_origin
+# In `update`: out along the x axis, then round the origin by `angle`.
+var orbit = Transform(rotation=angle) @ Transform(position=(100, 0))
 ```
 
-Read from right to left, it moves the pivot to the origin, turns round it, and moves it back.
 Combining with `@` and calling the canvas methods give the same results: `canvas.rotate(a)` changes
 the canvas's current transform `t` to `t @ Transform(rotation=a)`.
 
@@ -139,8 +161,8 @@ is a movement rather than a place, so the translation doesn't move it (see [Poin
 vectors](points-and-vectors.md)):
 
 ```mojo
-# In `update`, with `base: Vector` and `aim: Float64` fields:
-var cannon = Transform(translation=self.base, rotation=self.aim)
+# In `update`, with `base: Point` and `aim: Float64` fields:
+var cannon = Transform(position=self.base, rotation=self.aim)
 var tip = cannon.apply(Point(60, 0))  # the end of a barrel 60 long, pointing along +x
 var direction = cannon.apply(Vector.RIGHT)  # the way the barrel points
 ```
@@ -148,9 +170,21 @@ var direction = cannon.apply(Vector.RIGHT)  # the way the barrel points
 `t.inverse()` is the transform that undoes `t`: it moves every point back to where it started. It
 answers the opposite question, such as where on the turning cannon the mouse is pointing. A
 transform that squashes everything flat, such as `scale=0`, can't be undone, and its inverse holds
-meaningless numbers. `canvas.to_local(app.input.mouse_position)` does this for you inside a
-transform, using the inverse of the current transform and the camera (see
+meaningless numbers. `t.is_invertible()` says whether `t` can be undone, so check it first where a
+scale may reach 0. `canvas.to_local(app.input.mouse_position)` does this for you inside a transform,
+using the inverse of the current transform and the camera (see
 [Coordinates](../basics/coordinates.md#screen-world-and-local-space)).
+
+## Reading a transform's parts
+
+`t.translation()`, `t.rotation()`, `t.scale_x()`, and `t.scale_y()` give a transform's parts back,
+such as to find how far a combination of several turns in all. Building a transform from them again
+gives the same one, unless it slants things, which these four parts can't describe.
+
+The same transform can often be built in more than one way, and these give one of them. The rotation
+is from `-PI` to `PI`. A transform that mirrors always has a negative `scale_y`, so
+`Transform(scale_x=-1)` is read as a half turn and a `scale_y` of -1: different parts, but every
+point goes to the same place.
 
 ## Inside a transform
 

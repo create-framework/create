@@ -18,13 +18,19 @@ struct Transform(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     ```mojo
     var placed = Transform(translation=Vector(100, 0), rotation=PI / 4, scale=2)
     var stretched = Transform(scale_x=2, scale_y=0.5)
+    var mirrored = Transform(scale_x=-1)
+    var turned = Transform(rotation=PI / 4, about=(50, 50))
     ```
 
-    `Transform()` changes nothing. `a @ b` combines two transforms into one
+    `Transform()` changes nothing. It turns and scales about the origin, or
+    about the point given as `about`. `translation` is how far it moves, and
+    `position`, in its place, the point it moves to. `a @ b` combines two transforms into one
     that does both, and the one on the right happens first.
     `t.apply(point)` moves a point, and `t.apply(vector)` turns and scales a
     vector without moving it, since a vector is a movement rather than a
-    place. `t.inverse()` undoes `t`.
+    place. `t.inverse()` undoes `t`, when
+    `t.is_invertible()`. `t.translation()`, `t.rotation()`, `t.scale_x()`, and
+    `t.scale_y()` read its parts back.
 
     A transform is the top two rows of a 3 by 3 matrix whose bottom row is
     always `0 0 1`, which is what makes it affine: straight lines stay
@@ -45,38 +51,54 @@ struct Transform(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         translation: Vector = Vector.ZERO,
         rotation: Number = 0.0,
         scale: Number = 1.0,
+        scale_x: Number = 1.0,
+        scale_y: Number = 1.0,
+        about: Point = (0, 0),
     ):
         """Scaled by `scale`, then turned counter-clockwise by `rotation`
-        radians about the origin, then moved by `translation`. A negative
-        `scale` mirrors through the origin."""
-        self = Self(
-            translation=translation,
-            rotation=rotation,
-            scale_x=scale,
-            scale_y=scale,
+        radians, both about the point `about`, then moved by `translation`.
+
+        `scale_x` and `scale_y` stretch it further, across and up and down:
+        each multiplies `scale`. A negative one mirrors it, so `scale_x=-1`
+        swaps left and right."""
+        var c = cos(Float64(rotation))
+        var s = sin(Float64(rotation))
+        var across = Float64(scale) * Float64(scale_x)
+        var up = Float64(scale) * Float64(scale_y)
+        self._xx = c * across
+        self._xy = 0.0 - s * up  # not -s * up, which prints -0.0
+        self._yx = s * across
+        self._yy = c * up
+        # What puts `about` back where it was, and then the translation.
+        self._x0 = translation.x + (
+            about.x - (self._xx * about.x + self._xy * about.y)
+        )
+        self._y0 = translation.y + (
+            about.y - (self._yx * about.x + self._yy * about.y)
         )
 
     def __init__(
         out self,
         *,
-        translation: Vector = Vector.ZERO,
+        position: Point,
         rotation: Number = 0.0,
-        scale_x: Number,
-        scale_y: Number,
+        scale: Number = 1.0,
+        scale_x: Number = 1.0,
+        scale_y: Number = 1.0,
+        about: Point = (0, 0),
     ):
-        """Stretched by `scale_x` across and `scale_y` up and down, then
-        turned counter-clockwise by `rotation` radians about the origin, then
-        moved by `translation`. A negative scale mirrors along its axis."""
-        var c = cos(Float64(rotation))
-        var s = sin(Float64(rotation))
-        self._xx = c * Float64(scale_x)
-        self._xy = 0.0 - s * Float64(
-            scale_y
-        )  # not -s * scale_y, which prints -0.0
-        self._x0 = translation.x
-        self._yx = s * Float64(scale_x)
-        self._yy = c * Float64(scale_y)
-        self._y0 = translation.y
+        """Scaled and turned about the point `about`, as by the other
+        constructor, then moved so that `about` ends up at `position`. Leave
+        `about` out to place what is drawn round the origin:
+        `Transform(position=ship.position, rotation=ship.heading)`."""
+        self = Self(
+            translation=position - about,
+            rotation=rotation,
+            scale=scale,
+            scale_x=scale_x,
+            scale_y=scale_y,
+            about=about,
+        )
 
     def __init__(
         out self,
@@ -162,10 +184,48 @@ struct Transform(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             self._yx * x + self._yy * y + self._y0,
         )
 
-    def _invertible(self) -> Bool:
-        """Whether `inverse` undoes this transform: false for one that
-        squashes everything onto a line or a point."""
-        return self._xx * self._yy - self._xy * self._yx != 0.0
+    def translation(self) -> Vector:
+        """How far it moves the origin. For a transform that turns or scales
+        about another point, this includes the movement that causes."""
+        return Vector(self._x0, self._y0)
+
+    def rotation(self) -> Float64:
+        """How far it turns, in radians counter-clockwise, from `-PI` to `PI`.
+        One that mirrors is read as mirrored up and down, then turned, so
+        `Transform(scale_x=-1)` has a rotation of `PI` and a `scale_y` of
+        -1, which move every point to the same place."""
+        if self._xx == 0.0 and self._yx == 0.0:
+            # Nothing is left of the x axis, so the y axis tells.
+            return Vector(self._yy, -self._xy).angle()
+        return Vector(self._xx, self._yx).angle()
+
+    def scale_x(self) -> Float64:
+        """How many times as wide it makes what it is applied to, before
+        turning it: 0 or more, since a transform that mirrors has a negative
+        `scale_y`."""
+        return Vector(self._xx, self._yx).magnitude()
+
+    def scale_y(self) -> Float64:
+        """How many times as tall it makes what it is applied to, before
+        turning it: below 0 for a transform that mirrors."""
+        var across = self.scale_x()
+        if across == 0.0:
+            return Vector(self._xy, self._yy).magnitude()
+        return (self._xx * self._yy - self._xy * self._yx) / across
+
+    def is_invertible(self) -> Bool:
+        """Whether `inverse` can undo this transform. `False` for one that
+        squashes everything onto a line or a point, such as `scale=0`, and
+        for one holding NaN."""
+        # A flat transform's two rows are parallel, which makes this 0. In one
+        # combined from several, rounding can leave the rows a little apart,
+        # by an amount that goes with their lengths, and an inverse would blow
+        # that up into huge numbers that mean nothing.
+        var across = Vector(self._xx, self._xy)
+        var up = Vector(self._yx, self._yy)
+        return (
+            abs(across.cross(up)) > 1e-13 * across.magnitude() * up.magnitude()
+        )
 
     def inverse(self) -> Self:
         """The transform that undoes this one: it moves every point back to
@@ -173,7 +233,7 @@ struct Transform(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
         A transform that squashes everything onto a line or a point, such as
         `scale=0`, can't be undone, and its inverse holds meaningless numbers
-        rather than raising an error."""
+        rather than raising an error. `is_invertible` tells the two apart."""
         var det = self._xx * self._yy - self._xy * self._yx
         var xx = self._yy / det
         var xy = -self._xy / det

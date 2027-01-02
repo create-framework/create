@@ -532,19 +532,14 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
     def rotate(self, angle: Number, *, about: Point) -> Self:
         """It turned by `angle` radians, counter-clockwise, about `about`;
         this one is unchanged."""
-        var around = Vector(about)
-        return self._mapped(
-            Transform(translation=around - around.rotate(angle), rotation=angle)
-        )
+        return self._mapped(Transform(rotation=angle, about=about))
 
     def scale(self, factor: Number, *, about: Point) -> Self:
         """It scaled evenly by `factor` about `about`: its outlines, and
         their distance from `about`. A factor below 0 scales as 0,
         collapsing it onto `about`; this one is unchanged."""
         var f = max(Float64(factor), 0.0)
-        return self._mapped(
-            Transform(translation=Vector(about) * (1.0 - f), scale=f)
-        )
+        return self._mapped(Transform(scale=f, about=about))
 
     def _mapped(self, t: Transform) -> Self:
         """Every point mapped by `t`, the flattening with them: `t` keeps
