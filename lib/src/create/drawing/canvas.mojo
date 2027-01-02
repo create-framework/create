@@ -1476,10 +1476,11 @@ struct Canvas(Movable, _GeometryTarget):
     def save_image(
         mut self,
         path: Optional[String] = None,
-        pixel_scale: Number = 1.0,
+        pixel_scale: OptionalNumber = None,
         transparent: Bool = False,
     ) raises:
-        """Save this frame as a PNG at the design size, times `pixel_scale`.
+        """Save this frame as a PNG at the design size, times `pixel_scale`,
+        which is 1 unless given.
 
         Window-independent by construction: the size of the file is the space
         the program renders in, never the size of the window, and the letterbox
@@ -1507,8 +1508,9 @@ struct Canvas(Movable, _GeometryTarget):
         saved several times, at different sizes or to different paths.
 
         An offscreen canvas writes what it has drawn so far too. Its
-        pixels are already rasterised, so a
-        `pixel_scale` other than its own resamples them, and `transparent` keeps
+        pixels are already rasterised, so it writes them as they are, at its
+        own `pixel_scale()`, unless given another `pixel_scale`, which
+        resamples them, and `transparent` keeps
         their alpha rather than dropping a `background` it has painted.
 
         Given a path, the file is saved there, replacing one already there.
@@ -1524,7 +1526,7 @@ struct Canvas(Movable, _GeometryTarget):
             _caller_relative(path.or_else("image.png")),
             not path,
             None,
-            Float64(pixel_scale),
+            self._capture_scale(pixel_scale),
             transparent,
             call_location(),
         )
@@ -1534,7 +1536,7 @@ struct Canvas(Movable, _GeometryTarget):
         mut self,
         region: Rectangle,
         path: Optional[String] = None,
-        pixel_scale: Number = 1.0,
+        pixel_scale: OptionalNumber = None,
         transparent: Bool = False,
     ) raises:
         """Save what this frame has drawn inside `region` as a PNG of
@@ -1563,10 +1565,16 @@ struct Canvas(Movable, _GeometryTarget):
             _caller_relative(path.or_else("image.png")),
             not path,
             region,
-            Float64(pixel_scale),
+            self._capture_scale(pixel_scale),
             transparent,
             call_location(),
         )
+
+    def _capture_scale(self, pixel_scale: OptionalNumber) -> Float64:
+        """The scale a capture given `pixel_scale` is made at: when none was
+        given, an offscreen canvas's own, which takes its pixels as they
+        are, and 1 for the frame's, which doesn't depend on the window."""
+        return pixel_scale.or_else(self._scale if self._offscreen() else 1.0)
 
     def _save_image(
         mut self,
@@ -1830,9 +1838,10 @@ struct Canvas(Movable, _GeometryTarget):
         return backend.frame_read.value().pixel(x, y)
 
     @always_inline
-    def snapshot(mut self, pixel_scale: Number = 1.0) raises -> Image:
+    def snapshot(mut self, pixel_scale: OptionalNumber = None) raises -> Image:
         """What this frame has drawn so far, as an `Image` of the whole
-        screen: `width * pixel_scale` by `height * pixel_scale` pixels.
+        screen: `width * pixel_scale` by `height * pixel_scale` pixels, at a
+        `pixel_scale` of 1 unless given.
 
         Drawn back with `canvas.image(shot, (0, 0), canvas.width(),
         canvas.height())` it lines up with the frame exactly: a feedback
@@ -1841,14 +1850,21 @@ struct Canvas(Movable, _GeometryTarget):
         A scale that is not more than 0 or a size that rounds to zero pixels
         on either side stops the program. Everything `color_at` says about what
         is read applies.
+
+        On an offscreen canvas `pixel_scale` is the canvas's own unless
+        given, which reads its pixels as they are; any other value resamples
+        them, nearest pixel. An image is drawn a unit to each of its pixels,
+        so draw a snapshot of a canvas with a `pixel_scale` of 2 at the
+        canvas's size to have it as it was drawn:
+        `canvas.image(shot, (0, 0), layer.width(), layer.height())`.
         """
         return self._snapshot(
-            self.bounds(), Float64(pixel_scale), call_location()
+            self.bounds(), self._capture_scale(pixel_scale), call_location()
         )
 
     @always_inline
     def snapshot(
-        mut self, region: Rectangle, pixel_scale: Number = 1.0
+        mut self, region: Rectangle, pixel_scale: OptionalNumber = None
     ) raises -> Image:
         """What this frame has drawn so far inside `region`, as an `Image`
         of `region.width * pixel_scale` by `region.height * pixel_scale`
@@ -1859,10 +1875,13 @@ struct Canvas(Movable, _GeometryTarget):
         that rounds to fewer than one pixel on either side stops the program. Outside
         the screen the image is transparent.
 
-        On an offscreen canvas `pixel_scale=canvas.pixel_scale()` reads its pixels as they
-        are; any other value resamples them, nearest pixel.
+        `pixel_scale` is 1 unless given, or on an offscreen canvas the
+        canvas's own, which reads its pixels as they are; any other value
+        resamples them, nearest pixel.
         """
-        return self._snapshot(region, Float64(pixel_scale), call_location())
+        return self._snapshot(
+            region, self._capture_scale(pixel_scale), call_location()
+        )
 
     def _snapshot(
         mut self, region: Rectangle, pixel_scale: Float64, at: SourceLocation

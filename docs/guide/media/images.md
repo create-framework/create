@@ -264,9 +264,11 @@ Build one anywhere, `__init__` included, and keep it as a field to draw into acr
   canvas's own pixels, and then forgets those drawing calls. So a canvas kept for a long time
   doesn't keep growing, and what is drawn after a read lands on top of what is there. Read it when
   something has changed, rather than every frame regardless.
-- **`pixel_scale` fixes its sharpness:** it is how many pixels the canvas has per unit.
-  `snapshot(pixel_scale=canvas.pixel_scale())` reads its pixels as they are, and any other scale
-  resizes them, taking each new pixel from the nearest old one. Choose a fixed `pixel_scale` rather
+- **`pixel_scale` fixes its sharpness:** it is how many pixels the canvas has per unit. `snapshot()`
+  and `save_image()` take its pixels as they are, and given another `pixel_scale` they resize them,
+  taking each new pixel from the nearest old one. An image is drawn one unit to each of its pixels,
+  so give a snapshot of a canvas with a `pixel_scale` of 2 the canvas's size when drawing it:
+  `canvas.image(icon, position, badge.width(), badge.height())`. Choose a fixed `pixel_scale` rather
   than taking it from the frame's canvas in `__init__`, since the window's size can change while the
   program runs (see [The window's size](../basics/programs.md#the-windows-size)).
 - **[`save_image` and `save_screenshot`](capture.md#saving-images) save what it has drawn so far**,
