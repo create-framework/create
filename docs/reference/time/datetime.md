@@ -267,10 +267,10 @@ stops the program.
 
 ```mojo
 @staticmethod
-def month_names(short: Bool = False) -> List[String]
+def month_names(*, short: Bool = False) -> List[String]
 ```
 
-The months' names in English, from January to December, or from Jan to Dec when `short`.
+The months' names in English, from January to December, or from Jan to Dec with `short=True`.
 
 `DateTime.month_names()[now.month - 1]` is this month's name, and
 `Dropdown(DateTime.month_names(), rect)` lets the player pick one.
@@ -279,10 +279,10 @@ The months' names in English, from January to December, or from Jan to Dec when 
 
 ```mojo
 @staticmethod
-def weekday_names(short: Bool = False) -> List[String]
+def weekday_names(*, short: Bool = False) -> List[String]
 ```
 
-The weekdays' names in English, from Sunday to Saturday, or from Sun to Sat when `short`.
+The weekdays' names in English, from Sunday to Saturday, or from Sun to Sat with `short=True`.
 
 They start on Sunday, as `weekday()` counts, so
 `DateTime.weekday_names()[now.weekday()]` is today's name. A
