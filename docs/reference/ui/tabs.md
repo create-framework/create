@@ -69,7 +69,7 @@ def update(mut self, mut app: App, mut canvas: Canvas) raises
 Read what the mouse did to it this frame, selecting the tab clicked, and work out its look: call it before drawing it.
 
 It is drawn in the canvas's colours,
-`canvas.color_scheme()`.
+`canvas.color_scheme()`, its text in the canvas's font.
 
 ### `selected_text`
 
@@ -101,7 +101,7 @@ Whether the pointer is over it, as of its last `update`.
 def just_pressed(self) -> Bool
 ```
 
-Whether the left button went down over it this frame.
+Whether it was pressed this frame: the left button went down over it. In a `UI`, a widget that Enter, Space, or a gamepad's south button press as a click does (a button, checkbox, switch, or dropdown) reports that too, in the same frame as its click.
 
 ### `is_pressed`
 

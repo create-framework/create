@@ -22,6 +22,13 @@ from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _Changing, _TreeWidget
 from ._kind import _Kind
+from ._text_size import _measure
+from ._control_label import (
+    _below_label,
+    _draw_label,
+    _label_height,
+    _with_label,
+)
 from ._standalone import (
     _blank_look_through_library,
     _look_through_library,
@@ -69,8 +76,8 @@ struct TextField(
     ```
 
     `text()` is what has been typed, and `set_text` replaces it. The editing
-    methods (`insert`, `delete_backward`, `select_all`, `copy`, `paste`, and
-    the rest) edit it as the keys do, so a program can drive it from
+    methods (`insert`, `delete_backward`, `select_all`, `copy_selection`,
+    `paste`, and the rest) edit it as the keys do, so a program can drive it from
     buttons of its own; `just_changed()` reports their edits at the next
     `update`, as it does typing.
 
@@ -81,6 +88,9 @@ struct TextField(
     which takes what it leaves unset from `text_style`; `caret` is a line,
     so its stroke is the caret's colour and width; and `selection` is the
     rectangle behind selected text.
+
+    A `label` is drawn above the field, at the top of `rect`, and a `UI` gives
+    it the room that takes: `TextField(label="Name")`.
     """
 
     comptime _KIND = 8
@@ -106,6 +116,10 @@ struct TextField(
     """The caret, a line: its stroke is its colour and width."""
     var selection: Style
     """The rectangle behind selected text."""
+    var label: String
+    """Text drawn above it, at the top of `rect`: none when empty."""
+    var label_style: Style
+    """Its label's text, over what `ui.set_style(label=)` sets."""
     var enabled: Bool
     """Whether it reacts to the mouse and keyboard. A disabled field is
     faded, and loses focus."""
@@ -128,6 +142,8 @@ struct TextField(
     var _selection_start: Float64
     var _selection_width: Float64
     var _caret_shown: Bool
+    var _label_room: Float64
+    """The room its label takes at the top of `rect`, as last updated."""
 
     def __init__(
         out self,
@@ -143,6 +159,8 @@ struct TextField(
         placeholder_style: Style = Style(),
         caret: Style = Style(),
         selection: Style = Style(),
+        label: String = "",
+        label_style: Style = Style(),
         enabled: Bool = True,
     ):
         self.rect = rect
@@ -154,7 +172,10 @@ struct TextField(
         self.placeholder_style = placeholder_style
         self.caret = caret
         self.selection = selection
+        self.label = label
+        self.label_style = label_style
         self.enabled = enabled
+        self._label_room = 0
         self._buffer = _TextBuffer(text, max_length=max_length)
         self._pointer = _Pointer()
         self._focused = False
@@ -179,6 +200,7 @@ struct TextField(
                 _ResolvedStyle(),
                 _ResolvedStyle(),
                 _ResolvedStyle(),
+                _ResolvedStyle(),
             )
         )
 
@@ -193,6 +215,7 @@ struct TextField(
                 self.placeholder_style,
                 self.caret,
                 self.selection,
+                self.label_style,
                 hovered=False,
                 focused=False,
                 disabled=not self.enabled,
@@ -206,7 +229,7 @@ struct TextField(
         call it before drawing it.
 
         It is drawn in the canvas's colours,
-        `canvas.color_scheme()`."""
+        `canvas.color_scheme()`, its text in the canvas's font."""
         _update_through_library(self, app, canvas, call_location())
 
     def _update(
@@ -225,6 +248,11 @@ struct TextField(
         `UI`'s focus means for it, and `disabled` disables it as part of a
         disabled part of the `UI`, whatever its own `enabled`."""
         var enabled = self.enabled and not disabled
+        self._label_room = _label_height(
+            canvas,
+            self.label,
+            theme.label(self.label_style, None, disabled=False),
+        )
         var pointer = _pointer_in(self.rect, app, canvas)
         var inside = self._hit_shape().contains(pointer)
         self._pointer.update(app.input, inside, free=free, enabled=enabled)
@@ -254,6 +282,7 @@ struct TextField(
                 self.placeholder_style,
                 self.caret,
                 self.selection,
+                self.label_style,
                 hovered=self._pointer.hovered,
                 focused=self._focused,
                 disabled=not enabled,
@@ -337,8 +366,13 @@ struct TextField(
         self, mut canvas: Canvas, theme: _Theme
     ) raises -> Tuple[Float64, Float64]:
         """The size it prefers in `theme`: as wide as a slider,
-        `control_height` tall."""
-        return (_CONTROL_WIDTH, theme.control_height)
+        `control_height` tall beneath its label."""
+        return _with_label(
+            canvas,
+            self.label,
+            theme.label(self.label_style, None, disabled=False),
+            (_CONTROL_WIDTH, theme.control_height),
+        )
 
     # ------------------------------------------------------------ queries
 
@@ -347,12 +381,13 @@ struct TextField(
         return self._buffer.text
 
     def set_text(mut self, text: String):
-        """Replace what has been typed with `text`, the caret kept inside
-        it. Not reported by `just_changed()`: the program made the change. It is
-        kept whole, even past `max_length`, which limits only typing and
-        pasting."""
-        self._buffer.text = text
-        self._buffer.edited = False
+        """Replace what has been typed with `text`. A caret at the end of
+        the old text, or in an empty field, goes to the end of `text`, so
+        typing carries on after it; one further in stays where it was, kept
+        inside `text`. Not reported by `just_changed()`: the program made the
+        change. It is kept whole, even past `max_length`, which limits only
+        typing and pasting."""
+        self._buffer.set_text(text)
         self._last_text = text
 
     def max_length(self) -> Optional[Int]:
@@ -473,12 +508,15 @@ struct TextField(
         """Select the whole text, as Ctrl+A does (Cmd+A on macOS)."""
         self._buffer.select_all()
 
-    def copy(self, mut app: App):
-        """Put the selection on the clipboard, if there is one."""
+    def copy_selection(self, mut app: App):
+        """Put the selection on the clipboard, if there is one, as Ctrl+C
+        does (Cmd+C on macOS). `copy()`, without `app`, copies the field
+        itself, as it does any value."""
         self._buffer.copy(app)
 
-    def cut(mut self, mut app: App):
-        """Put the selection on the clipboard and delete it."""
+    def cut_selection(mut self, mut app: App):
+        """Put the selection on the clipboard and delete it, as Ctrl+X does
+        (Cmd+X on macOS)."""
         self._buffer.cut(app)
 
     def paste(mut self, app: App):
@@ -486,10 +524,11 @@ struct TextField(
         self._buffer.paste(app)
 
     def _hit_shape(self) -> Rectangle:
-        """The shape the pointer hits it in: its rect, rounded as its
+        """The shape the pointer hits it in: its rect beneath its
+        label, rounded as its
         container was last drawn, so a rounded corner's empty space misses
         it."""
-        var shape = _upright(self.rect)
+        var shape = _below_label(self.rect, self._label_room)
         shape.corner_radius = self._look[].container.corner_radius
         return shape^
 
@@ -499,6 +538,13 @@ struct TextField(
         return self.rect
 
     def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
+        _draw_label(
+            canvas, rect, self.label, self._label_room, self._look[].label
+        )
+        self._draw_field(canvas, _below_label(self.rect, self._label_room))
+
+    def _draw_field(self, mut canvas: Canvas, rect: Rectangle):
+        """Draw the field and its text in `rect`, beneath its label."""
         ref look = self._look[]
         ref field = look.container
         if _fills(field) or (
@@ -541,16 +587,6 @@ struct TextField(
                 var half = look.typed.font_size * 0.65
                 with canvas._with_style(look.caret):
                     canvas.draw(Line(Point(x, y - half), Point(x, y + half)))
-
-
-def _measure(
-    mut canvas: Canvas, text: String, look: _ResolvedStyle
-) raises -> Float64:
-    """How wide `text` is drawn in `look`'s font, size, and weight."""
-    if not text:
-        return 0
-    with canvas._with_style(look):
-        return canvas.text_width(text)
 
 
 def _offset_at(

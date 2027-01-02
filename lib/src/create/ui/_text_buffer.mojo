@@ -47,7 +47,8 @@ struct _TextBuffer(Copyable, Movable):
     layout. Every edit and move is by whole characters, so a multi-byte
     UTF-8 character is never split, nor is a variation selector parted from
     the character it follows. `text` can be reassigned: the caret and
-    the selection are kept inside it and on character boundaries.
+    the selection are kept inside it and on character boundaries. `set_text`
+    replaces it and keeps a caret at its end there.
     """
 
     var text: String
@@ -198,6 +199,20 @@ struct _TextBuffer(Copyable, Movable):
         return String(self.text[byte=0:start])
 
     # ------------------------------------------------------------ editing
+
+    def set_text(mut self, text: String):
+        """Replace the text, as the program does. A caret at the end of the
+        old text, an empty one's included, goes to the end of the new, so
+        typing carries on after it; one further in stays as far in."""
+        var caret = self._clamp(self._caret)
+        var anchor = self._clamp(self._anchor)
+        var at_end = caret == self.text.byte_length()
+        self.text = text
+        self.edited = False
+        if at_end:
+            self._caret = text.byte_length()
+            if anchor == caret:
+                self._anchor = self._caret
 
     def insert(mut self, typed: String):
         """Put `typed` in place of the selection, or at the caret, and move

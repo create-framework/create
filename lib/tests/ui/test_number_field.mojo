@@ -3,6 +3,7 @@ and a gamepad, and keeping it within its range."""
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from create import *
+from create.ui.number_field import _places
 from _input import (
     connect_pad,
     next_frame,
@@ -331,6 +332,98 @@ def test_a_mouse_button_bound_to_step_it_steps_it() raises -> None:
     driver.app.input._mouse_button_down(Mouse.RIGHT, _FIELD)
     driver.frame()
     assert_equal(driver.field.value, 6.0)
+
+
+def test_a_fractional_step_moves_it_and_shows_its_places() raises -> None:
+    var driver = _Driver(NumberField(0.5, 0, 1, _RECT, step=0.25))
+    assert_equal(driver.field._field.text(), "0.50")
+    driver.click(_PLUS)
+    assert_equal(driver.field.value, 0.75)
+    assert_equal(driver.field._field.text(), "0.75")
+    driver.click(_MINUS)
+    driver.click(_MINUS)
+    assert_equal(driver.field.value, 0.25)
+
+
+def test_a_tenth_step_gathers_no_error() raises -> None:
+    var driver = _Driver(NumberField(0, 0, 1, _RECT, step=0.1))
+    for _ in range(3):
+        driver.click(_PLUS)
+    assert_equal(driver.field.value, 0.3)
+
+
+def test_decimals_win_over_the_places_of_the_step() raises -> None:
+    var driver = _Driver(NumberField(1, 0, 9, _RECT, step=0.5, decimals=2))
+    driver.click(_PLUS)
+    assert_equal(driver.field._field.text(), "1.50")
+
+
+def test_the_places_of_a_step() raises -> None:
+    assert_equal(_places(1, None), 0)
+    assert_equal(_places(20, None), 0)
+    assert_equal(_places(0.5, None), 1)
+    assert_equal(_places(0.01, None), 2)
+    assert_equal(_places(2.125, None), 3)
+    assert_equal(_places(1e-9, None), 9)
+    assert_equal(_places(0.5, 0), 0)
+
+
+def test_a_range_given_either_way_round_is_the_same() raises -> None:
+    var driver = _Driver(NumberField(7, 8, 1, _RECT))
+    driver.click(_PLUS)
+    driver.click(_PLUS)
+    assert_equal(driver.field.value, 8.0)
+    driver.field.minimum = 6  # either end can change later too
+    driver.field.maximum = 3
+    driver.click(_PLUS)
+    assert_equal(driver.field.value, 6.0)
+
+
+def test_an_infinite_range_has_no_limit() raises -> None:
+    var endless = Float64(1) / Float64(0)
+    var driver = _Driver(NumberField(0, -endless, endless, _RECT, step=1000))
+    driver.click(_MINUS)
+    assert_equal(driver.field.value, -1000.0)
+
+
+def test_focus_from_the_program_lets_typing_in() raises -> None:
+    var driver = _Driver(NumberField(2, 1, 8, _RECT))
+    driver.field.focus()
+    assert_true(driver.field.is_focused())
+    driver.key(Key.BACKSPACE)
+    driver.type("6")
+    driver.field.clear_focus()
+    next_frame(driver.app)
+    driver.frame()
+    assert_false(driver.field.is_focused())
+    assert_equal(driver.field.value, 6.0)  # taken as focus left
+    driver.field.enabled = False
+    driver.field.focus()
+    assert_false(driver.field.is_focused())
+
+
+def test_focus_on_it_in_a_ui_is_the_trees() raises -> None:
+    var ui = UI()
+    var players = ui.add(NumberField(2, 1, 8, _RECT))
+    var app = App()
+    var canvas = Canvas(400, 300)
+    ui.update(app, canvas)
+    ui[players].focus()
+    next_frame(app)
+    ui.update(app, canvas)
+    assert_true(ui.is_focused(players))
+    ui[players].clear_focus()
+    next_frame(app)
+    ui.update(app, canvas)
+    assert_false(ui.is_focused(players))
+
+
+def test_its_placeholder_shows_once_its_number_is_deleted() raises -> None:
+    var driver = _Driver(NumberField(2, 1, 8, _RECT, placeholder="1 to 8"))
+    driver.click(_FIELD)
+    driver.key(Key.BACKSPACE)
+    assert_equal(driver.field._field.text(), "")
+    assert_equal(driver.field._field.placeholder, "1 to 8")
 
 
 def main() raises:

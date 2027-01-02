@@ -15,6 +15,8 @@ from create.ui._standalone import (
     _UpdateWidget,
 )
 
+comptime _RECT = Rectangle((0, 0), 120, 40)
+
 
 def _update(mut button: Button, layout: Int) raises -> Tuple[Bool, String]:
     """Call `create_widget_update` on `button` as a program compiled with
@@ -40,21 +42,21 @@ def _update(mut button: Button, layout: Int) raises -> Tuple[Bool, String]:
 
 
 def test_an_update_from_another_layout_is_refused() raises -> None:
-    var button = Button("OK", enabled=False)
+    var button = Button("OK", _RECT, enabled=False)
     var (ok, error) = _update(button, layout_of[Button](_STANDALONE_LAYOUT) + 1)
     assert_false(ok)
     assert_equal(error, DIFFERENT_VERSION)
 
 
 def test_an_update_from_the_same_layout_runs() raises -> None:
-    var button = Button("OK")
+    var button = Button("OK", _RECT)
     var (ok, error) = _update(button, layout_of[Button](_STANDALONE_LAYOUT))
     assert_true(ok)
     assert_equal(error, "")
 
 
 def test_a_draw_from_another_layout_is_refused() raises -> None:
-    var button = Button("OK")
+    var button = Button("OK", _RECT)
     var canvas = Canvas(200, 100)
     var draw = entry[_DrawWidget, "create_widget_draw"]()
     var layout = layout_of[Button](_STANDALONE_LAYOUT)
@@ -68,7 +70,7 @@ def test_a_draw_from_another_layout_is_refused() raises -> None:
 
 
 def test_a_look_from_another_layout_is_refused() raises -> None:
-    var button = Button("OK")
+    var button = Button("OK", _RECT)
     var settle = entry[_SettleLook, "create_widget_look"]()
     var layout = layout_of[Button](_STANDALONE_LAYOUT)
     assert_false(settle(Button._KIND, address(button), layout + 1))
@@ -88,18 +90,18 @@ def test_every_kind_updates_and_draws_on_its_own() raises -> None:
     # its kind's number, which the library dispatches on.
     var app = App()
     var canvas = Canvas(200, 100)
-    var button = Button("OK")
-    var checkbox = Checkbox("Sound")
-    var switch = Switch("Music")
-    var choices = ChoiceGroup(["Easy", "Hard"])
-    var tabs = Tabs(["One", "Two"])
-    var label = Label("Score")
-    var panel = Panel()
-    var slider = Slider(0.5, 0, 1)
-    var field = TextField()
-    var number = NumberField(3, 0, 10)
-    var dropdown = Dropdown(["Red", "Blue"])
-    var progress = ProgressBar(0.5)
+    var button = Button("OK", _RECT)
+    var checkbox = Checkbox("Sound", _RECT)
+    var switch = Switch("Music", _RECT)
+    var choices = ChoiceGroup(["Easy", "Hard"], _RECT)
+    var tabs = Tabs(["One", "Two"], _RECT)
+    var label = Label("Score", _RECT)
+    var panel = Panel(_RECT)
+    var slider = Slider(0.5, 0, 1, _RECT)
+    var field = TextField(rect=_RECT)
+    var number = NumberField(3, 0, 10, _RECT)
+    var dropdown = Dropdown(["Red", "Blue"], _RECT)
+    var progress = ProgressBar(0.5, rect=_RECT)
     button.update(app, canvas)
     checkbox.update(app, canvas)
     switch.update(app, canvas)

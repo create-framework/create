@@ -12,7 +12,7 @@ from ._pointer import _Clickable, _Pointer
 from create.color.color_scheme import ColorScheme
 from ._theme import _CheckboxLook, _Theme, _replace_look
 from ._layout import _UNSIZED
-from .text_field import _measure
+from ._text_size import _measure
 from ._navigation import _Focus
 from .clickable import Clickable
 from .widget import Widget
@@ -152,7 +152,7 @@ struct Checkbox(
         on a click, and work out its look: call it before drawing it.
 
         It is drawn in the canvas's colours,
-        `canvas.color_scheme()`."""
+        `canvas.color_scheme()`, its text in the canvas's font."""
         _update_through_library(self, app, canvas, call_location())
 
     def _update(

@@ -34,13 +34,15 @@ rules.
 | `tabs.mojo` | `Tabs`, a widget value that owns which tab is selected; the tabs' equal shares of its width, the indicator, and the layer over the tab under the pointer |
 | `number_field.mojo` | `NumberField`, a widget value built from a `TextField` and two `Button`s of its own: what was typed becomes its value on Enter or as focus leaves, and the buttons, arrows and push step it |
 | `dropdown.mojo` | `Dropdown`, a widget value that owns its chosen option and whether its list is open; where the list opens, its scrolling, and its field and list drawn apart, so a `UI` can draw the list last |
-| `label.mojo` | `Label`, a widget value: text placed in a rectangle; `_anchor`, the point of a rectangle text is anchored to |
+| `label.mojo` | `Label`, a widget value: text placed in a rectangle, and wrapped to its width when it `wrap`s |
+| `_control_label.mojo` | `_label_height`, `_below_label`, and `_draw_label`: the room a control's own `label` takes at the top of its rect, where the control goes beneath it, and how it is drawn |
+| `_text_size.mojo` | `_measure` and `_measure_height`, how big a widget's text is drawn; `_anchor`, the point of a rectangle text is anchored to |
 | `picture.mojo` | `Picture`, a widget value: an image stretched to fill a rectangle, measured at the image's own size |
 | `panel.mojo` | `Panel`, a widget value: a surface for widgets, with the colour for text on it |
 | `slider.mojo` | `Slider`, a widget value that owns its value; the track's ends, the handle's place, and the value a drag or a key gives |
 | `progress_bar.mojo` | `ProgressBar`, a widget value that shows a fraction and reacts to nothing |
 | `button.mojo` | `Button`, a widget value, with its ready-made styles (`Button.FILLED` and the others, defined in `_theme.mojo` as `_BUTTON_FILLED` and so on, since `_theme.mojo` can't import `button.mojo`). A button, a label, and a panel take a `Style`, and the other widgets a `Style` for each of their parts |
-| `text_field.mojo` | `TextField`, a widget value that owns a `_TextBuffer` and its own focus; `_measure` and `_offset_at`, how it measures text to place its caret |
+| `text_field.mojo` | `TextField`, a widget value that owns a `_TextBuffer` and its own focus; `_offset_at`, the character boundary nearest a click |
 
 ## A widget on its own
 
@@ -191,15 +193,15 @@ its nodes, roots, drawing order, and theme to `_lay_out_tree` (`_tree_layout.moj
 nothing but the nodes and their widgets. First every node is measured, from what is inside it
 outwards: walking the drawing order backwards reaches every child before its parent. A widget's
 `_measure` (through `_measure_widget`) gives the size it prefers in the theme (a control
-`control_height` tall, a label one and a half times its text size); a column sums its children's
-heights with its gaps, a row their widths, and a panel with no size sums its children as a column
-does, with its padding round them. Then every node is placed, from the top level in. A column and a
-row follow one rule along their length (`_shares`): each child starts from its measured size, and
-the room left over goes to the children with a `grow`, in proportion to it; a column then hands
-strips down its width from the top, and a row slots across its height from the left. Across, each
-child is stretched, or, with an `align` of its own or its column's or row's, set at its measured
-size against the side it names (`_across`); a child given a cross size and no `align` is centred. A
-panel places its children as a column does, or as a row does when its `orientation` is `HORIZONTAL`
+`control_height` tall, a label as tall as its text); a column sums its children's heights with its
+gaps, a row their widths, and a panel with no size sums its children as a column does, with its
+padding round them. Then every node is placed, from the top level in. A column and a row follow one
+rule along their length (`_shares`): each child starts from its measured size, and the room left
+over goes to the children with a `grow`, in proportion to it; a column then hands strips down its
+width from the top, and a row slots across its height from the left. Across, each child is
+stretched, or, with an `align` of its own or its column's or row's, set at its measured size against
+the side it names (`_across`); a child given a cross size and no `align` is centred. A panel places
+its children as a column does, or as a row does when its `orientation` is `HORIZONTAL`
 (`_place_stack`), in its inside, inset by its `padding` (twice the `spacing` unless set). A node's
 `_Placement` is what `ui.add` was told about how it fits in its column or row: a `width` or `height`
 given there replaces the measured one, so a column or row places it from that. A node added with no
@@ -242,15 +244,17 @@ is never cut at its edges.** With no size of its own it measures as that stack a
 it, up to its `max_height`, and its bar when it has one. Whether it has one depends on the height it
 is placed at, which `grow` or a row may make taller or shorter than it measured. So `_lay_out_tree`
 measures it with the bar it had at the last layout, and does both passes again when placing changed
-which scroll areas have a bar (`_barred`). Twice is always enough, since no height depends on a
-width. Placing the scroll area clamps the offset between 0 and the stack's height less the window's.
-Every node keeps its `clips`, the windows of the scroll areas it is in, outermost first and each
-turned as its area is, which placing sets from the top level in. They are kept as a list rather than
-overlapped into one window, since two windows turned differently overlap in a shape no rectangle
-holds. Hit-testing leaves out a node where any of its clips leaves out the pointer (`_shows`), and
-drawing clips what is inside a scroll area with `canvas.clip`, which nests, so one scroll area
-inside another shows only what both show; the focus ring is drawn inside each of its widget's clips
-the same way (`_draw_ring_in`).
+which scroll areas have a bar (`_measured_by`). A label that wraps is measured the same way, at the
+width it was last placed with, since its height depends on it. Placing a label anew can change a
+scroll area's bar, which changes the label's width in turn, so the passes repeat until nothing they
+were measured by changes, at most `_MOST_PASSES` times. Placing the scroll area clamps the offset
+between 0 and the stack's height less the window's. Every node keeps its `clips`, the windows of the
+scroll areas it is in, outermost first and each turned as its area is, which placing sets from the
+top level in. They are kept as a list rather than overlapped into one window, since two windows
+turned differently overlap in a shape no rectangle holds. Hit-testing leaves out a node where any of
+its clips leaves out the pointer (`_shows`), and drawing clips what is inside a scroll area with
+`canvas.clip`, which nests, so one scroll area inside another shows only what both show; the focus
+ring is drawn inside each of its widget's clips the same way (`_draw_ring_in`).
 
 **A scroll area moves in its own update.** While its stack is taller than it, it reserves a bar
 `scroll_bar_width()` wide down its right edge, and its stack is placed that much narrower. Its

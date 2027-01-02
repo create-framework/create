@@ -8,18 +8,24 @@ from create.geometry import Circle, Line, Rectangle
 from create.math import Point, Vector
 from create.drawing.style import _ResolvedStyle
 from create.drawing import Canvas, Style, Text
-from ._frame import _Framed, _pointer_in, _upright
+from ._frame import _Framed, _pointer_in
 from ._pointer import _Clickable, _Pointer
 from .checkbox import _TEXT_GAP
 from create.color.color_scheme import ColorScheme
 from ._theme import _ChoiceGroupLook, _Theme
 from ._layout import _UNSIZED
-from .text_field import _measure
+from ._text_size import _measure
 from ._navigation import _Focus, _arrow_axis, _step_along
 from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _Changing, _TreeWidget
 from ._kind import _Kind
+from ._control_label import (
+    _below_label,
+    _draw_label,
+    _label_height,
+    _with_label,
+)
 from ._standalone import (
     _blank_look_through_library,
     _look_through_library,
@@ -72,7 +78,8 @@ struct ChoiceGroup(
     `selected_circle` is the chosen option's, taking what it leaves unset
     from `circle`; `dot` is a point in the chosen circle, so its stroke is
     its colour and its `stroke_thickness` its diameter; and `text_style` is
-    the options' text.
+    the options' text. A `label` is drawn above the options, at the top of
+    `rect`, and a `UI` gives it the room that takes.
     """
 
     comptime _KIND = 3
@@ -81,7 +88,8 @@ struct ChoiceGroup(
     var options: List[String]
     """The options' text, the first at the top."""
     var rect: Rectangle
-    """Where it is: the options share its height, their circles against
+    """Where it is, its label included: the options share the height its
+    label leaves, their circles against
     its left edge. A turned `rect` turns it, its text included."""
     var selected: Int
     """Which option is chosen, counted from 0 at the top. Set it to choose
@@ -96,6 +104,10 @@ struct ChoiceGroup(
     and its `stroke_thickness` its diameter."""
     var text_style: Style
     """The options' text."""
+    var label: String
+    """Text drawn above it, at the top of `rect`: none when empty."""
+    var label_style: Style
+    """Its label's text, over what `ui.set_style(label=)` sets."""
     var enabled: Bool
     """Whether it reacts to the mouse. A disabled group is faded."""
     var _pointer: _Pointer
@@ -107,6 +119,8 @@ struct ChoiceGroup(
     var _changed: Bool
     comptime _Look = _ChoiceGroupLook
     var _look: ArcPointer[Self._Look]
+    var _label_room: Float64
+    """The room its label takes at the top of `rect`, as last updated."""
 
     def __init__(
         out self,
@@ -118,6 +132,8 @@ struct ChoiceGroup(
         selected_circle: Style = Style(),
         dot: Style = Style(),
         text_style: Style = Style(),
+        label: String = "",
+        label_style: Style = Style(),
         enabled: Bool = True,
     ):
         self.options = options^
@@ -127,7 +143,10 @@ struct ChoiceGroup(
         self.selected_circle = selected_circle
         self.dot = dot
         self.text_style = text_style
+        self.label = label
+        self.label_style = label_style
         self.enabled = enabled
+        self._label_room = 0
         self._pointer = _Pointer()
         self._pressed_option = -1
         self._hovered_option = -1
@@ -144,6 +163,7 @@ struct ChoiceGroup(
                 _ResolvedStyle(),
                 _ResolvedStyle(),
                 _ResolvedStyle(),
+                _ResolvedStyle(),
             )
         )
 
@@ -154,6 +174,7 @@ struct ChoiceGroup(
                 self.selected_circle,
                 self.dot,
                 self.text_style,
+                self.label_style,
                 hovered=False,
                 pressed=False,
                 disabled=not self.enabled,
@@ -166,7 +187,7 @@ struct ChoiceGroup(
         clicked, and work out its look: call it before drawing it.
 
         It is drawn in the canvas's colours,
-        `canvas.color_scheme()`."""
+        `canvas.color_scheme()`, its text in the canvas's font."""
         _update_through_library(self, app, canvas, call_location())
 
     def _update(
@@ -185,10 +206,15 @@ struct ChoiceGroup(
         `UI`'s focus means for it, and `disabled` disables it as part of a
         disabled part of the `UI`, whatever its own `enabled`."""
         var enabled = self.enabled and not disabled
+        self._label_room = _label_height(
+            canvas,
+            self.label,
+            theme.label(self.label_style, None, disabled=False),
+        )
         var pointer = _pointer_in(self.rect, app, canvas)
         self._pointer.update(
             app.input,
-            _upright(self.rect).contains(pointer),
+            self._control().contains(pointer),
             free=free,
             enabled=enabled,
         )
@@ -225,6 +251,7 @@ struct ChoiceGroup(
                 self.selected_circle,
                 self.dot,
                 self.text_style,
+                self.label_style,
                 hovered=self._pointer.hovered,
                 pressed=self._pointer.looks_pressed(),
                 disabled=not enabled,
@@ -238,12 +265,14 @@ struct ChoiceGroup(
         self, mut canvas: Canvas, theme: _Theme
     ) raises -> Tuple[Float64, Float64]:
         """The size it prefers in `theme`: its circles, the gap, and its
-        widest option, and `control_height` for each option."""
+        widest option, and `control_height` for each option beneath its label.
+        """
         var look = theme.choice_group(
             self.circle,
             self.selected_circle,
             self.dot,
             self.text_style,
+            self.label_style,
             hovered=False,
             pressed=False,
             disabled=False,
@@ -251,10 +280,20 @@ struct ChoiceGroup(
         var widest = 0.0
         for option in self.options:
             widest = max(widest, _measure(canvas, option, look.text))
-        return (
-            2 * _CIRCLE_RADIUS + _TEXT_GAP + widest,
-            theme.control_height * Float64(len(self.options)),
+        return _with_label(
+            canvas,
+            self.label,
+            look.label,
+            (
+                2 * _CIRCLE_RADIUS + _TEXT_GAP + widest,
+                theme.control_height * Float64(len(self.options)),
+            ),
         )
+
+    def _control(self) -> Rectangle:
+        """Where it is beneath its label, in the frame where its rect is
+        upright: the whole rect when it has no label."""
+        return _below_label(self.rect, self._label_room)
 
     def _axis(self) -> Vector:
         """The arrow that moves the choice to the next option: down, turned
@@ -269,10 +308,11 @@ struct ChoiceGroup(
         return axis if axis.x != 0 else Vector.RIGHT
 
     def _option_height(self) -> Float64:
-        """How tall each option is: an equal share of its height."""
+        """How tall each option is: an equal share of the height beneath its
+        label."""
         if not self.options:
             return 0.0
-        return self.rect.height / Float64(len(self.options))
+        return self._control().height / Float64(len(self.options))
 
     def _option_at(self, point: Point) -> Int:
         """The option `point`, in the frame where its rect is upright, is on,
@@ -281,7 +321,7 @@ struct ChoiceGroup(
         var height = self._option_height()
         if height <= 0:
             return -1
-        var rect = _upright(self.rect)
+        var rect = self._control()
         if point.y > rect.top() or point.y < rect.bottom():
             return -1
         return min(Int((rect.top() - point.y) / height), len(self.options) - 1)
@@ -289,7 +329,7 @@ struct ChoiceGroup(
     def _circle_at(self, option: Int) -> Circle:
         """The circle of the option counted `option` from the top, in the
         frame where its rect is upright."""
-        var rect = _upright(self.rect)
+        var rect = self._control()
         var y = rect.top() - (Float64(option) + 0.5) * self._option_height()
         return Circle(Point(rect.left() + _CIRCLE_RADIUS, y), _CIRCLE_RADIUS)
 
@@ -318,6 +358,9 @@ struct ChoiceGroup(
         return self.rect
 
     def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
+        _draw_label(
+            canvas, rect, self.label, self._label_room, self._look[].label
+        )
         var text_x = rect.left() + 2 * _CIRCLE_RADIUS + _TEXT_GAP
         for i in range(len(self.options)):
             var circle = self._circle_at(i)

@@ -4,7 +4,7 @@
 trait Clickable
 ```
 
-A widget the mouse presses. `is_pressed` reports whether it is held. `just_pressed` and `just_clicked` report events from its most recent `update`.
+A widget that can be pressed and clicked. `is_pressed` reports whether it is held. `just_pressed` and `just_clicked` report events from its most recent `update`.
 
 Implements `Hoverable`.
 
@@ -16,7 +16,7 @@ Implements `Hoverable`.
 def just_pressed(self) -> Bool
 ```
 
-Whether the left button went down over it this frame.
+Whether it was pressed this frame: the left button went down over it. In a `UI`, a widget that Enter, Space, or a gamepad's south button press as a click does (a button, checkbox, switch, or dropdown) reports that too, in the same frame as its click.
 
 ### `is_pressed`
 

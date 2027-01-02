@@ -250,5 +250,35 @@ def test_a_hidden_widget_shown_again_reacts_again() raises -> None:
     assert_true(ui[play].is_hovered())
 
 
+def test_what_is_inside_a_disabled_or_hidden_part_reads_so() raises -> None:
+    var ui = UI()
+    var card = ui.add(Panel())
+    var row = ui.add(Row(), card)
+    var play = ui.add(Button("Play"), row)
+    ui.disable(card)
+    assert_false(ui.is_enabled(row))
+    assert_false(ui.is_enabled(play))
+    ui.enable(play)  # its own switch, which its panel's still overrules
+    assert_false(ui.is_enabled(play))
+    ui.enable(card)
+    assert_true(ui.is_enabled(play))
+    ui.hide(card)
+    assert_false(ui.is_visible(play))
+    ui.show(card)
+    assert_true(ui.is_visible(play))
+
+
+def test_a_page_reads_as_visible_while_its_tab_is_selected() raises -> None:
+    var ui = UI()
+    var tabs = ui.add(Tabs(["One", "Two"]))
+    var first = ui.add(Label("One"), tabs, page=0)
+    var second = ui.add(Label("Two"), tabs, page=1)
+    var app = App()
+    var canvas = Canvas(400, 300)
+    ui.update(app, canvas)
+    assert_true(ui.is_visible(first))
+    assert_false(ui.is_visible(second))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

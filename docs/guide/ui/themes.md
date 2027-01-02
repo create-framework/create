@@ -113,6 +113,7 @@ and read it by name, such as `ui.set_spacing(12)` and `ui.spacing()`.
 
 | Setting | Default | What it sets |
 |---|---|---|
+| `font` | The canvas's | The font of every widget's text, a `Font` (see [below](#the-font)) |
 | `corner_radius` | 4 | How round the controls' corners are: buttons, fields, dropdowns, the highlight behind a tab, a tooltip. A panel and a dropdown's open list are rounded twice as much, so a control in a panel's corner follows its curve, and a checkbox's box at most 4.5, so it stays a box. `self.ui.set_corner_radius(0)` squares them all |
 | `spacing` | 8 | The gap between the widgets in a column or row. A panel's inside is inset by twice it, and a `Space` leaves twice it empty |
 | `control_height` | 40 | How tall a button, slider, checkbox, or text field is when the `UI` sizes it |
@@ -125,6 +126,21 @@ var ui = UI()
 ui.set_corner_radius(8)  # rounder widgets
 ui.set_spacing(12)  # roomier columns and rows
 ```
+
+### The font
+
+**Widgets draw their text in the canvas's font,** the one `canvas.font` sets, so a game's own font
+set once in `__init__` is in its menus too. **`ui.set_font(font)` gives a `UI` one of its own,** and
+`ui.set_font(None)` follows the canvas's again. A widget's own style can still name another:
+
+```mojo
+# In `__init__`, building the `ui` field: every widget in one font, and a title in another.
+ui.set_font(Font.load("fonts/Body.ttf"))
+_ = ui.add(Label("Settings", style=Style(font=Font.load("fonts/Title.ttf"), font_size=22)))
+```
+
+Only the font follows the canvas: a widget's text keeps the size and weight of its kind unless its
+style sets them.
 
 ## Styling one widget
 
@@ -197,15 +213,18 @@ A text field's `container` is the field, a rectangle, an outline unless styled w
 (taking what it leaves unset from `text_style`), `caret` a line, and `selection` the rectangle
 behind selected text. `padding`, a number, is the gap between the field's sides and its text.
 
+A control's `label`, such as a slider's or a text field's, is styled by its `label_style`, over what
+`ui.set_style(label=...)` sets for every label in a `UI`, so the two kinds of label match.
+
 A picture has one part, its image: its style's `tint` and `opacity` tint and fade it, as they do an
 image drawn with `canvas.image`, and `ui.set_style(picture=...)` styles every picture in a `UI`.
 
 A tooltip has one part, `ui.set_style(tooltip=...)`: its box, a rectangle, whose text parts set its
 text, such as `Style(fill=Color.BLACK, text_color=Color.WHITE)`.
 
-A dropdown's `field` is its field, a rectangle with the chosen option's text; `list` is the open
-list, a rectangle, raised with a shadow by default; and `item` is each item's text, the chosen one
-in `primary`.
+A dropdown's `container` is its field, a rectangle, as a text field's is, and `text_style` the
+chosen option's text in it; `list` is the open list, a rectangle, raised with a shadow by default;
+and `item_style` is each item's text, the chosen one in `primary`.
 
 A number field is a text field with two buttons, and is styled as they are: `container` and
 `text_style` are its field's, as a text field's are, and `buttons` is the `style` of both buttons.
@@ -230,7 +249,7 @@ less than the track as it sits inside it, so `track=Style(corner_radius=12)` mak
 round handle.
 
 A progress bar has two parts, each a line, as a slider's track has: `track`, the whole length, and
-`indicator`, from the start to its value, which takes what it leaves unset from `track`.
+`active_track`, from the start to its value, which takes what it leaves unset from `track`.
 
 A scroll area's bar has two parts, each a line: `track`, the length the thumb runs along, and
 `thumb`, whose length shows how much of the list the window shows. The stroke of each is its colour

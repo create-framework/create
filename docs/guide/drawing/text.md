@@ -68,6 +68,8 @@ with canvas.style(font=self.title_font, font_size=48, font_weight=FontWeight.BOL
 - Different `text` calls in one frame can use different fonts, and switching fonts costs nothing.
   Like every style call, `canvas.font` lasts for every frame when set in `__init__`, and until the
   end of the frame when set in `update`.
+- Widgets draw their text in the canvas's font too (see [Themes and
+  styling](../ui/themes.md#the-font)).
 
 ## Italic
 

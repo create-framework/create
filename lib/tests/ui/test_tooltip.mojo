@@ -157,7 +157,7 @@ def test_a_label_and_a_progress_bar_show_theirs() raises -> None:
     # Neither takes the pointer, but each still shows its tooltip.
     var ui = UI()
     var label = ui.add(Label("Volume", Rectangle((0, 60), 120, 30)))
-    var bar = ui.add(ProgressBar(0.5, Rectangle((0, -60), 120, 20)))
+    var bar = ui.add(ProgressBar(0.5, rect=Rectangle((0, -60), 120, 20)))
     ui.set_tooltip(label, String("Label: names what is beside it"))
     ui.set_tooltip(bar, String("Progress bar: a value the program sets"))
     var app = App()

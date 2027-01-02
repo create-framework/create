@@ -18,13 +18,13 @@ User interface: widgets, such as `Button`, `Slider`, and `TextField`, which a pr
 | [`Label`](label.md) | Text placed in a rectangle, by an alignment: against its left edge unless told otherwise, as text in a form reads, in its centre with `Align.CENTER`, and so on. It reacts to nothing. |
 | [`Picture`](picture.md) | An image in a user interface, fitted into its rectangle, such as a logo above a menu or a portrait beside a form. It reacts to nothing. |
 | [`Scaling`](scaling.md) | How a `Picture` sizes its image in its rectangle when the two have different shapes, such as a wide logo in a square. |
-| [`Column`](column.md) | Widgets one under the other, from the top down, each across the column's whole width and as tall as it prefers, or as the `height` it was added with: a button or a slider the `UI`'s `control_height`, a label one and a half times its text's size. A `gap` is left between each and the next. The room left over goes to the widgets added with a `grow`, shared in proportion to it, so a growing `Space` pushes what comes after it to the bottom. |
+| [`Column`](column.md) | Widgets one under the other, from the top down, each across the column's whole width and as tall as it prefers, or as the `height` it was added with: a button or a slider the `UI`'s `control_height`, a label as tall as its text. A `gap` is left between each and the next. The room left over goes to the widgets added with a `grow`, shared in proportion to it, so a growing `Space` pushes what comes after it to the bottom. |
 | [`Row`](row.md) | Widgets side by side, from the left, each as tall as the row and as wide as it prefers, or as the `width` it was added with. |
 | [`Space`](space.md) | Room left empty in a column, or a row, such as to set one group of widgets apart from the next: twice the `UI`'s `spacing` unless given an `amount`. |
 | [`ScrollArea`](scrollarea.md) | A window onto widgets stacked as a column, showing the part that fits. |
 | [`Orientation`](orientation.md) | Which way a `Panel` lays out the widgets a `UI` places in it. |
 | [`Panel`](panel.md) | A surface filling a rectangle, for widgets to sit on: a rounded card in its colours' `surface_container`, unless its `style` says otherwise. It reacts to nothing. |
-| [`Slider`](slider.md) | A handle on a track, dragged to set `value` between `minimum` and `maximum`. |
+| [`Slider`](slider.md) | A handle on a track, dragged to set `value` between `minimum` and `maximum`: 0 and 1 unless given. |
 | [`ProgressBar`](progressbar.md) | A bar filled as far as `value` has got from `minimum` to `maximum`, such as a level loading, a health bar, or a cooldown. It reacts to nothing. |
 | [`TextField`](textfield.md) | A field to type a line of text into. |
 | [`NumberField`](numberfield.md) | A number between `minimum` and `maximum`, typed into a field or stepped with the − and + buttons beside it, such as a count of players or a volume in whole percent. |
@@ -36,4 +36,4 @@ User interface: widgets, such as `Button`, `Slider`, and `TextField`, which a pr
 |---|---|
 | [`Widget`](widget.md) | A value that reacts to input and draws itself: a `Button`, say. |
 | [`Hoverable`](hoverable.md) | A widget the pointer can be over. |
-| [`Clickable`](clickable.md) | A widget the mouse presses. `is_pressed` reports whether it is held. `just_pressed` and `just_clicked` report events from its most recent `update`. |
+| [`Clickable`](clickable.md) | A widget that can be pressed and clicked. `is_pressed` reports whether it is held. `just_pressed` and `just_clicked` report events from its most recent `update`. |

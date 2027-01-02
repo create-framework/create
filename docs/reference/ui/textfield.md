@@ -27,8 +27,8 @@ if self.name.just_submitted():
 ```
 
 `text()` is what has been typed, and `set_text` replaces it. The editing
-methods (`insert`, `delete_backward`, `select_all`, `copy`, `paste`, and
-the rest) edit it as the keys do, so a program can drive it from
+methods (`insert`, `delete_backward`, `select_all`, `copy_selection`,
+`paste`, and the rest) edit it as the keys do, so a program can drive it from
 buttons of its own; `just_changed()` reports their edits at the next
 `update`, as it does typing.
 
@@ -39,6 +39,9 @@ focus (by default its outline turns `primary` and twice as thick);
 which takes what it leaves unset from `text_style`; `caret` is a line,
 so its stroke is the caret's colour and width; and `selection` is the
 rectangle behind selected text.
+
+A `label` is drawn above the field, at the top of `rect`, and a `UI` gives
+it the room that takes: `TextField(label="Name")`.
 
 Implements `Clickable`, `Copyable`, `Deinitable`, `Drawable`, `Hoverable`, `Movable`, `Widget`.
 
@@ -53,6 +56,8 @@ Implements `Clickable`, `Copyable`, `Deinitable`, `Drawable`, `Hoverable`, `Mova
 - `placeholder_style: Style`: The placeholder, taking what it leaves unset from `text_style`.
 - `caret: Style`: The caret, a line: its stroke is its colour and width.
 - `selection: Style`: The rectangle behind selected text.
+- `label: String`: Text drawn above it, at the top of `rect`: none when empty.
+- `label_style: Style`: Its label's text, over what `ui.set_style(label=)` sets.
 - `enabled: Bool`: Whether it reacts to the mouse and keyboard. A disabled field is faded, and loses focus.
 
 ## Constructors
@@ -73,6 +78,8 @@ def __init__(
     placeholder_style: Style = Style(fill=OptionalFill(None), fill_enabled=Optional(None), stroke=OptionalColor(None), stroke_thickness=OptionalNumber(None), stroke_enabled=Optional(None), stroke_alignment=Optional(None), stroke_cap=Optional(None), stroke_join=Optional(None), stroke_dash=Optional(None), corner_radius=OptionalNumber(None), text_color=OptionalColor(None), font=Optional(None), font_size=OptionalNumber(None), font_weight=Optional(None), italic=Optional(None), text_alignment=Optional(None), tint=OptionalColor(None), opacity=OptionalNumber(None), blend_mode=Optional(None), shadow=OptionalColor(None), shadow_offset=Optional(None), shadow_blur=OptionalNumber(None), shadow_spread=OptionalNumber(None), shadow_inset=Optional(None), shadow_follows_transform=Optional(None), shadow_enabled=Optional(None)),
     caret: Style = Style(fill=OptionalFill(None), fill_enabled=Optional(None), stroke=OptionalColor(None), stroke_thickness=OptionalNumber(None), stroke_enabled=Optional(None), stroke_alignment=Optional(None), stroke_cap=Optional(None), stroke_join=Optional(None), stroke_dash=Optional(None), corner_radius=OptionalNumber(None), text_color=OptionalColor(None), font=Optional(None), font_size=OptionalNumber(None), font_weight=Optional(None), italic=Optional(None), text_alignment=Optional(None), tint=OptionalColor(None), opacity=OptionalNumber(None), blend_mode=Optional(None), shadow=OptionalColor(None), shadow_offset=Optional(None), shadow_blur=OptionalNumber(None), shadow_spread=OptionalNumber(None), shadow_inset=Optional(None), shadow_follows_transform=Optional(None), shadow_enabled=Optional(None)),
     selection: Style = Style(fill=OptionalFill(None), fill_enabled=Optional(None), stroke=OptionalColor(None), stroke_thickness=OptionalNumber(None), stroke_enabled=Optional(None), stroke_alignment=Optional(None), stroke_cap=Optional(None), stroke_join=Optional(None), stroke_dash=Optional(None), corner_radius=OptionalNumber(None), text_color=OptionalColor(None), font=Optional(None), font_size=OptionalNumber(None), font_weight=Optional(None), italic=Optional(None), text_alignment=Optional(None), tint=OptionalColor(None), opacity=OptionalNumber(None), blend_mode=Optional(None), shadow=OptionalColor(None), shadow_offset=Optional(None), shadow_blur=OptionalNumber(None), shadow_spread=OptionalNumber(None), shadow_inset=Optional(None), shadow_follows_transform=Optional(None), shadow_enabled=Optional(None)),
+    label: String = "",
+    label_style: Style = Style(fill=OptionalFill(None), fill_enabled=Optional(None), stroke=OptionalColor(None), stroke_thickness=OptionalNumber(None), stroke_enabled=Optional(None), stroke_alignment=Optional(None), stroke_cap=Optional(None), stroke_join=Optional(None), stroke_dash=Optional(None), corner_radius=OptionalNumber(None), text_color=OptionalColor(None), font=Optional(None), font_size=OptionalNumber(None), font_weight=Optional(None), italic=Optional(None), text_alignment=Optional(None), tint=OptionalColor(None), opacity=OptionalNumber(None), blend_mode=Optional(None), shadow=OptionalColor(None), shadow_offset=Optional(None), shadow_blur=OptionalNumber(None), shadow_spread=OptionalNumber(None), shadow_inset=Optional(None), shadow_follows_transform=Optional(None), shadow_enabled=Optional(None)),
     enabled: Bool = True,
 )
 ```
@@ -88,7 +95,7 @@ def update(mut self, mut app: App, mut canvas: Canvas) raises
 Read what the mouse and keyboard did to it this frame, taking focus on a click and typing while it has it, and work out its look: call it before drawing it.
 
 It is drawn in the canvas's colours,
-`canvas.color_scheme()`.
+`canvas.color_scheme()`, its text in the canvas's font.
 
 ### `text`
 
@@ -104,7 +111,7 @@ What has been typed.
 def set_text(mut self, text: String)
 ```
 
-Replace what has been typed with `text`, the caret kept inside it. Not reported by `just_changed()`: the program made the change. It is kept whole, even past `max_length`, which limits only typing and pasting.
+Replace what has been typed with `text`. A caret at the end of the old text, or in an empty field, goes to the end of `text`, so typing carries on after it; one further in stays where it was, kept inside `text`. Not reported by `just_changed()`: the program made the change. It is kept whole, even past `max_length`, which limits only typing and pasting.
 
 ### `max_length`
 
@@ -288,13 +295,21 @@ def select_all(mut self)
 
 Select the whole text, as Ctrl+A does (Cmd+A on macOS).
 
-### `cut`
+### `copy_selection`
 
 ```mojo
-def cut(mut self, mut app: App)
+def copy_selection(self, mut app: App)
 ```
 
-Put the selection on the clipboard and delete it.
+Put the selection on the clipboard, if there is one, as Ctrl+C does (Cmd+C on macOS). `copy()`, without `app`, copies the field itself, as it does any value.
+
+### `cut_selection`
+
+```mojo
+def cut_selection(mut self, mut app: App)
+```
+
+Put the selection on the clipboard and delete it, as Ctrl+X does (Cmd+X on macOS).
 
 ### `paste`
 
@@ -318,7 +333,7 @@ Whether the pointer is over it, as of its last `update`.
 def just_pressed(self) -> Bool
 ```
 
-Whether the left button went down over it this frame.
+Whether it was pressed this frame: the left button went down over it. In a `UI`, a widget that Enter, Space, or a gamepad's south button press as a click does (a button, checkbox, switch, or dropdown) reports that too, in the same frame as its click.
 
 ### `is_pressed`
 

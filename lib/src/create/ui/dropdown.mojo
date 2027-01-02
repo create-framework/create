@@ -23,12 +23,18 @@ from create.color.color_scheme import ColorScheme
 from ._theme import _DropdownLook, _Theme, _replace_look
 from ._layout import _UNSIZED
 from .slider import _CONTROL_WIDTH
-from .text_field import _measure
+from ._text_size import _measure
 from ._navigation import _Focus, _arrow_axis, _step_along
 from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _Changing, _TreeWidget
 from ._kind import _Kind
+from ._control_label import (
+    _below_label,
+    _draw_label,
+    _label_height,
+    _with_label,
+)
 from ._standalone import (
     _draw_through_library,
     _blank_look_through_library,
@@ -99,10 +105,11 @@ struct Dropdown(
     only the dropdown. On its own, draw it after everything else, and keep
     a click that closes it from reaching what is beneath.
 
-    Each part is a shape drawn in a style of its own: `field` is the
-    field, a rectangle with the chosen option's text; `list` is the open
-    list, a rectangle; and `item` is each item's text, the chosen one in
-    the accent colour.
+    Each part is a shape drawn in a style of its own: `container`
+    is the field, a rectangle, and `text_style` the chosen option's text in
+    it; `list` is the open list, a rectangle, and `item_style` each item's
+    text, the chosen one in the accent colour. A `label` is drawn above the
+    field, at the top of `rect`, and a `UI` gives it the room that takes.
     """
 
     comptime _KIND = 10
@@ -111,19 +118,25 @@ struct Dropdown(
     var options: List[String]
     """The options' text, in the order they are listed."""
     var rect: Rectangle
-    """Where its field is. A turned `rect` turns the field, and the list
+    """Where its field is, beneath its label if it has one. A turned `rect` turns the field, and the list
     opens below it in its own frame, turned with it."""
     var selected: Int
     """Which option is chosen, counted from 0. Set it to choose one from
     the program; outside the options, the field is empty."""
     var max_items: Int
     """The most items the open list shows at once."""
-    var field: Style
-    """The field, a rectangle with the chosen option's text."""
+    var container: Style
+    """The field, a rectangle."""
+    var text_style: Style
+    """The chosen option's text, in the field."""
     var list: Style
     """The open list, a rectangle."""
-    var item: Style
+    var item_style: Style
     """Each item's text, the chosen one in the accent colour."""
+    var label: String
+    """Text drawn above it, at the top of `rect`: none when empty."""
+    var label_style: Style
+    """Its label's text, over what `ui.set_style(label=)` sets."""
     var enabled: Bool
     """Whether it reacts to the mouse. A disabled dropdown is faded and
     closed."""
@@ -143,6 +156,8 @@ struct Dropdown(
     var _changed: Bool
     comptime _Look = _DropdownLook
     var _look: ArcPointer[Self._Look]
+    var _label_room: Float64
+    """The room its label takes at the top of `rect`, as last updated."""
 
     def __init__(
         out self,
@@ -151,19 +166,26 @@ struct Dropdown(
         *,
         selected: Int = 0,
         max_items: Int = 6,
-        field: Style = Style(),
+        container: Style = Style(),
+        text_style: Style = Style(),
         list: Style = Style(),
-        item: Style = Style(),
+        item_style: Style = Style(),
+        label: String = "",
+        label_style: Style = Style(),
         enabled: Bool = True,
     ):
         self.options = options^
         self.rect = rect
         self.selected = selected
         self.max_items = max(max_items, 1)
-        self.field = field
+        self.container = container
+        self.text_style = text_style
         self.list = list
-        self.item = item
+        self.item_style = item_style
+        self.label = label
+        self.label_style = label_style
         self.enabled = enabled
+        self._label_room = 0
         self._pointer = _Pointer()
         self._open = False
         self._pressed_item = -1
@@ -187,15 +209,18 @@ struct Dropdown(
                 _ResolvedStyle(),
                 _ResolvedStyle(),
                 _ResolvedStyle(),
+                _ResolvedStyle(),
             )
         )
 
     def _settle_look(mut self):
         self._look = ArcPointer(
             _Theme.default().dropdown(
-                self.field,
+                self.container,
+                self.text_style,
                 self.list,
-                self.item,
+                self.item_style,
+                self.label_style,
                 hovered=False,
                 pressed=False,
                 disabled=not self.enabled,
@@ -208,7 +233,7 @@ struct Dropdown(
         closing, and work out its look: call it before drawing it.
 
         It is drawn in the canvas's colours,
-        `canvas.color_scheme()`."""
+        `canvas.color_scheme()`, its text in the canvas's font."""
         _update_through_library(self, app, canvas, call_location())
 
     def _update(
@@ -228,6 +253,11 @@ struct Dropdown(
         disabled part of the `UI`, whatever its own `enabled`."""
         var enabled = self.enabled and not disabled
         var before = self.selected
+        self._label_room = _label_height(
+            canvas,
+            self.label,
+            theme.label(self.label_style, None, disabled=False),
+        )
         var pointer = canvas.to_local(app.input.mouse_position)
         if not enabled:
             self._open = False
@@ -283,9 +313,11 @@ struct Dropdown(
         _replace_look(
             self._look,
             theme.dropdown(
-                self.field,
+                self.container,
+                self.text_style,
                 self.list,
-                self.item,
+                self.item_style,
+                self.label_style,
                 hovered=self._pointer.hovered and in_field,
                 pressed=self._pointer.looks_pressed() and in_field,
                 disabled=not enabled,
@@ -326,7 +358,7 @@ struct Dropdown(
 
     def _item_height(self) -> Float64:
         """How tall each item in the list is: as tall as the field."""
-        return self.rect.height
+        return self._control().height
 
     def _shown_items(self) -> Int:
         """How many items the open list shows at once."""
@@ -359,7 +391,7 @@ struct Dropdown(
         """Where the open list goes: below the field in the field's own
         frame, turned with it, or above it when that sticks out of the
         canvas less; as wide as the field."""
-        var field = _upright(self.rect)
+        var field = self._control()
         var height = (
             Float64(self._shown_items()) * self._item_height() + 2 * _LIST_GAP
         )
@@ -413,28 +445,40 @@ struct Dropdown(
     ) raises -> Tuple[Float64, Float64]:
         """The size it prefers in `theme`: as wide as its widest option with
         room for the chevron, at least `_CONTROL_WIDTH`, and
-        `control_height` tall."""
+        `control_height` tall beneath its label."""
         var look = theme.dropdown(
-            self.field,
+            self.container,
+            self.text_style,
             self.list,
-            self.item,
+            self.item_style,
+            self.label_style,
             hovered=False,
             pressed=False,
             disabled=False,
         )
         var widest = 0.0
         for option in self.options:
-            widest = max(widest, _measure(canvas, option, look.field_text))
-        return (
-            max(widest + _TEXT_INSET + _CHEVRON_ROOM, _CONTROL_WIDTH),
-            theme.control_height,
+            widest = max(widest, _measure(canvas, option, look.text))
+        return _with_label(
+            canvas,
+            self.label,
+            look.label,
+            (
+                max(widest + _TEXT_INSET + _CHEVRON_ROOM, _CONTROL_WIDTH),
+                theme.control_height,
+            ),
         )
+
+    def _control(self) -> Rectangle:
+        """Where it is beneath its label, in the frame where its rect is
+        upright: the whole rect when it has no label."""
+        return _below_label(self.rect, self._label_room)
 
     def _ring(self) -> Rectangle:
         """The shape its focus ring goes round, and the pointer hits its
-        field in: its rect, rounded as its field was last drawn."""
-        var field = _upright(self.rect)
-        field.corner_radius = self._look[].field.corner_radius
+        field in: its field, rounded as its field was last drawn."""
+        var field = self._control()
+        field.corner_radius = self._look[].container.corner_radius
         return field
 
     def _popup(self) -> Optional[Rectangle]:
@@ -465,17 +509,24 @@ struct Dropdown(
         _draw_through_library(self, canvas)
 
     def _draw_field(self, mut canvas: Canvas):
-        """Draw the field: its box, the chosen option, and the chevron, in
-        its rect's frame."""
-        var field = _upright(self.rect)
-        field.corner_radius = self._look[].field.corner_radius
+        """Draw the label, and the field: its box, the chosen option, and
+        the chevron, in its rect's frame."""
+        var field = self._control()
+        field.corner_radius = self._look[].container.corner_radius
         # a chevron pointing down while closed, up while open
         var tip = Point(field.right() - _CHEVRON_ROOM / 2, field.position.y)
         var lean = 3.0 if self._open else -3.0
         with canvas.transform(_frame_transform(self.rect)):
-            with canvas._with_style(self._look[].field):
+            _draw_label(
+                canvas,
+                _upright(self.rect),
+                self.label,
+                self._label_room,
+                self._look[].label,
+            )
+            with canvas._with_style(self._look[].container):
                 canvas.draw(field)
-            with canvas._with_style(self._look[].field_text):
+            with canvas._with_style(self._look[].text):
                 canvas.draw(
                     Text(
                         self.selected_text(),

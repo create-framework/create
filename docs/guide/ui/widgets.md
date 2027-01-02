@@ -61,6 +61,10 @@ even when its widgets have a `rect` of their own, so call `ui.update` before the
 was pressed on the widget and let go over it. A player can change their mind by letting go away from
 the widget.
 
+**A widget on its own needs a `rect`.** Every widget's `rect` can be left out, but only a `UI` then
+works out a size and a place for it (see [Laying out widgets](#laying-out-widgets)). Updating one on
+its own without a `rect` stops the program, with a message naming the widget.
+
 ## The widgets
 
 | Widget | What it is | What it reports |
@@ -71,10 +75,10 @@ the widget.
 | `ChoiceGroup(options, rect, selected=)` | A few `options` one under the other, one of them chosen | `selected`, `selected_text()`, and `just_changed()` in the frame another is chosen |
 | `Tabs(options, rect, selected=)` | A row of tabs, one of them selected | `selected`, `selected_text()`, and `just_changed()` in the frame another is selected |
 | `Dropdown(options, rect, selected=)` | A field showing the chosen of its `options`, which opens a list of them all | `selected`, `selected_text()`, `is_open()`, and `just_changed()` in the frame another is chosen |
-| `Slider(value, minimum, maximum, rect)` | A track with a handle setting `value` | `value`, and `just_changed()` in the frame it moves |
+| `Slider(value, minimum, maximum, rect)` | A track with a handle setting `value`, from 0 to 1 unless given | `value`, and `just_changed()` in the frame it moves |
 | `TextField(text, rect)` | A field to type a line of text into, holding `text` to start with | `text()`, `just_changed()`, and `just_submitted()` |
 | `NumberField(value, minimum, maximum, rect)` | A number to type, with − and + buttons beside it | `value`, and `just_changed()` in the frame typing, a button, an arrow, or a gamepad changes it |
-| `ProgressBar(value, rect)` | A bar filled as far as `value` has got, from 0 to 1 | Nothing |
+| `ProgressBar(value, minimum, maximum, rect)` | A bar filled as far as `value` has got, from 0 to 1 unless given | Nothing |
 | `Label(text, rect, alignment)` | Text placed in `rect`, against its left edge unless `alignment` says otherwise | Nothing |
 | `Picture(image, rect, scaling=, alignment=)` | `image` fitted into `rect`, unless `scaling` says otherwise | Nothing |
 | `Panel(rect)` | A surface for other widgets to sit on | Nothing |
@@ -111,22 +115,41 @@ the widget.
   list is on top.
 - **A slider** jumps to where it is pressed and follows the pointer while held, even off its track,
   stopping at its ends. `step=` rounds the value to multiples of the step, counted from `minimum`,
-  and must be more than 0. A zero, negative, or NaN step stops the program when the slider is
-  updated. A value outside `minimum` to `maximum` is drawn at the nearer end and left as it is until
-  dragged.
+  and must be more than 0. A step or a range it can't use, such as a step of 0 or an end that isn't
+  finite, stops the program when the slider is updated. `maximum` may be less than `minimum`, which
+  runs the slider the other way. A value outside `minimum` to `maximum` is drawn at the nearer end
+  and left as it is until dragged.
 - **A number field** holds a number between `minimum` and `maximum`. Type into it as into a text
   field: what was typed becomes the `value` on Enter, or when the field loses focus, kept within the
-  range and rounded to `decimals=` places (whole numbers unless given). Text that isn't a number
-  puts the value back, and leaving the field with nothing typed keeps a value the program set
-  meanwhile. The − and + buttons step it by `step=`, 1 unless given, counting from what has been
-  typed so far, and so do the up and down arrows while it has focus, and left and right on a gamepad
-  in a `UI`.
+  range and rounded. Text that isn't a number puts the value back, and leaving the field with
+  nothing typed keeps a value the program set meanwhile. The − and + buttons step it by `step=`, 1
+  unless given, counting from what has been typed so far, and so do the up and down arrows while it
+  has focus, and left and right on a gamepad in a `UI`.
+- **A number field shows as many decimal places as its `step` has:** whole numbers with the step of
+  1, and `0.50` with `step=0.25`. `decimals=` sets how many instead. The two ends of its range may
+  be given either way round, and an infinite one is no limit. A step it can't use stops the program
+  when the field is updated, as a slider's does, and so does one too small to show in the places
+  `decimals` gives.
+- **A number field takes focus from the program** as a text field does, with `focus()` and
+  `clear_focus()`, and its `placeholder=` shows once its number has been deleted, such as `1 to 8`.
 - **A progress bar** shows how far something has got, such as a level loading or a health bar. Set
-  its `value` as that moves on; `minimum=` and `maximum=` change its range from 0 to 1. A value
-  outside the range fills it no further than its ends, and `fraction()` gives how full it is.
+  its `value` as that moves on. Its range is 0 to 1, or the one given, as in `ProgressBar(30, 0,
+  100)`. A value outside the range fills it no further than its ends, and `fraction()` gives how
+  full it is.
 - **A text field** is explained in [Typing](../interaction/typing.md#text-fields).
+- **A control can carry its own label.** `label=` draws a line of text above a slider, a text field,
+  a number field, a dropdown, a choice group, or a progress bar, as in `Slider(0.8,
+  label="Volume")`. The label is at the top of the control's `rect`, and the control fills the rest,
+  so give a `rect` of your own that much more height; a `UI` does so itself. A press on the label
+  does nothing. To set the text beside the control instead, put a `Label` and the control in a
+  `Row`.
 - **A label** places its text by its `alignment`, or its style's `text_alignment` without one:
-  against the left edge of `rect` unless given, in its middle with `Align.CENTER`, and so on.
+  against the left edge of `rect` unless given, in its middle with `Align.CENTER`, and so on. A
+  newline in its text starts a new line.
+- **A label with `wrap=True` wraps its text to its width**, such as a paragraph on a card, and in a
+  `UI` is as tall as the lines that makes. It prefers the width of its text on one line, so hold it
+  narrower: `ui.add(Label(story, wrap=True), card, width=300)`, or a column or a panel with a width
+  of its own. In a row, add it with `width=0, grow=1` to take the room left over.
 - **A picture** shows an image, such as a logo above a menu or a portrait beside a form. Added to a
   `UI` without a `rect`, it takes its image's own size, as a label takes its text's. To draw an
   image in a game's world, such as a sprite, use `canvas.image` instead (see
@@ -181,8 +204,7 @@ struct Settings(Program):
     def __init__(out self, mut app: App, mut canvas: Canvas):
         var ui = UI()
         var card = ui.add(Panel())  # fits round what is inside it
-        _ = ui.add(Label("Volume"), card)
-        var volume = ui.add(Slider(0.8, 0, 1), card)
+        var volume = ui.add(Slider(0.8, label="Volume"), card)
         var done = ui.add(Button("Done"), card)
         self.ui = ui^
         self.volume = volume
@@ -241,8 +263,8 @@ inside:
 
 - **`Column(rect)`** places the widgets in it one under the other, from the top down, each as tall
   as it prefers and stretched across the column's width: a button, checkbox, slider, or text field
-  is the `UI`'s `control_height` tall, 40 unless changed, and a label one and a half times the size
-  of its text. `gap=` sets the space between them, the `UI`'s `spacing` unless given.
+  is the `UI`'s `control_height` tall, 40 unless changed, and a label as tall as its text. `gap=`
+  sets the space between them, the `UI`'s `spacing` unless given.
 - **`Row(rect)`** places them side by side, from the left, each as wide as it prefers and stretched
   across the row's height. In a column, a row is as tall as its tallest widget.
 - **`Space(amount)`** leaves room in a column, twice the `UI`'s `spacing` unless given, such as to
@@ -281,7 +303,8 @@ inside:
   its widgets.
 
 **How a widget fits in a column, row, panel, or scroll area is set when it is added**, with keywords
-on `ui.add`:
+on `ui.add`. They are for a widget the `UI` places: given with a widget that has a `rect` of its
+own, any but `page=` stops the program.
 
 - **`width=` and `height=` set the size it starts from**, in place of the one it prefers:
   `ui.add(Button("OK"), buttons, width=120)`. Two buttons given the same `width` are as wide as each
@@ -488,7 +511,8 @@ can't be added to a `UI` yet, which holds only the built-in kinds: keep it in a 
 click or a change, and takes no focus, but still covers what is beneath it, so a click on it doesn't
 fall through. In a `UI`, **`ui.disable(handle)`** disables a widget and everything inside it, such
 as a whole panel, without changing each widget's own `enabled`, and `ui.enable(handle)` lets it
-react again. `ui.set_enabled(handle, enabled)` takes a condition instead:
+react again. `ui.is_enabled(handle)` is false for everything inside a disabled part of the `UI`, and
+leaves the widget's own `enabled` out. `ui.set_enabled(handle, enabled)` takes a condition instead:
 
 ```mojo
 # In `update`: grey the online section out while offline.
@@ -501,9 +525,10 @@ looks switched off.
 ## Hiding and removing widgets
 
 **`ui.hide(handle)` hides a widget and everything inside it** until `ui.show(handle)` shows them
-again, and `ui.set_visible(handle, visible)` takes a condition. A hidden part of the tree isn't
-drawn, reacts to nothing, and takes no focus; a widget that had focus loses it. It takes no room
-either, so the widgets after it in a column or row close up. Each widget keeps its fields while
+again, and `ui.set_visible(handle, visible)` takes a condition. `ui.is_visible(handle)` is false for
+everything inside a hidden part, and for a page whose tab isn't selected. A hidden part of the tree
+isn't drawn, reacts to nothing, and takes no focus; a widget that had focus loses it. It takes no
+room either, so the widgets after it in a column or row close up. Each widget keeps its fields while
 hidden, so a slider comes back at the value it had. The next `ui.update` finds a widget its place,
 so one shown or added after `update` is drawn from the next frame:
 

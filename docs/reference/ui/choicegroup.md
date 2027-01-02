@@ -30,19 +30,22 @@ option's circle, an outline unless its style fills it;
 `selected_circle` is the chosen option's, taking what it leaves unset
 from `circle`; `dot` is a point in the chosen circle, so its stroke is
 its colour and its `stroke_thickness` its diameter; and `text_style` is
-the options' text.
+the options' text. A `label` is drawn above the options, at the top of
+`rect`, and a `UI` gives it the room that takes.
 
 Implements `Clickable`, `Copyable`, `Deinitable`, `Drawable`, `Hoverable`, `Movable`, `Widget`.
 
 ## Fields
 
 - `options: List[String]`: The options' text, the first at the top.
-- `rect: Rectangle`: Where it is: the options share its height, their circles against its left edge. A turned `rect` turns it, its text included.
+- `rect: Rectangle`: Where it is, its label included: the options share the height its label leaves, their circles against its left edge. A turned `rect` turns it, its text included.
 - `selected: Int`: Which option is chosen, counted from 0 at the top. Set it to choose one from the program; outside the options, none is.
 - `circle: Style`: Each option's circle: an outline unless its style fills it.
 - `selected_circle: Style`: The chosen option's circle, taking what it leaves unset from `circle`.
 - `dot: Style`: The dot in the chosen circle, a point: its stroke is its colour, and its `stroke_thickness` its diameter.
 - `text_style: Style`: The options' text.
+- `label: String`: Text drawn above it, at the top of `rect`: none when empty.
+- `label_style: Style`: Its label's text, over what `ui.set_style(label=)` sets.
 - `enabled: Bool`: Whether it reacts to the mouse. A disabled group is faded.
 
 ## Constructors
@@ -59,6 +62,8 @@ def __init__(
     selected_circle: Style = Style(fill=OptionalFill(None), fill_enabled=Optional(None), stroke=OptionalColor(None), stroke_thickness=OptionalNumber(None), stroke_enabled=Optional(None), stroke_alignment=Optional(None), stroke_cap=Optional(None), stroke_join=Optional(None), stroke_dash=Optional(None), corner_radius=OptionalNumber(None), text_color=OptionalColor(None), font=Optional(None), font_size=OptionalNumber(None), font_weight=Optional(None), italic=Optional(None), text_alignment=Optional(None), tint=OptionalColor(None), opacity=OptionalNumber(None), blend_mode=Optional(None), shadow=OptionalColor(None), shadow_offset=Optional(None), shadow_blur=OptionalNumber(None), shadow_spread=OptionalNumber(None), shadow_inset=Optional(None), shadow_follows_transform=Optional(None), shadow_enabled=Optional(None)),
     dot: Style = Style(fill=OptionalFill(None), fill_enabled=Optional(None), stroke=OptionalColor(None), stroke_thickness=OptionalNumber(None), stroke_enabled=Optional(None), stroke_alignment=Optional(None), stroke_cap=Optional(None), stroke_join=Optional(None), stroke_dash=Optional(None), corner_radius=OptionalNumber(None), text_color=OptionalColor(None), font=Optional(None), font_size=OptionalNumber(None), font_weight=Optional(None), italic=Optional(None), text_alignment=Optional(None), tint=OptionalColor(None), opacity=OptionalNumber(None), blend_mode=Optional(None), shadow=OptionalColor(None), shadow_offset=Optional(None), shadow_blur=OptionalNumber(None), shadow_spread=OptionalNumber(None), shadow_inset=Optional(None), shadow_follows_transform=Optional(None), shadow_enabled=Optional(None)),
     text_style: Style = Style(fill=OptionalFill(None), fill_enabled=Optional(None), stroke=OptionalColor(None), stroke_thickness=OptionalNumber(None), stroke_enabled=Optional(None), stroke_alignment=Optional(None), stroke_cap=Optional(None), stroke_join=Optional(None), stroke_dash=Optional(None), corner_radius=OptionalNumber(None), text_color=OptionalColor(None), font=Optional(None), font_size=OptionalNumber(None), font_weight=Optional(None), italic=Optional(None), text_alignment=Optional(None), tint=OptionalColor(None), opacity=OptionalNumber(None), blend_mode=Optional(None), shadow=OptionalColor(None), shadow_offset=Optional(None), shadow_blur=OptionalNumber(None), shadow_spread=OptionalNumber(None), shadow_inset=Optional(None), shadow_follows_transform=Optional(None), shadow_enabled=Optional(None)),
+    label: String = "",
+    label_style: Style = Style(fill=OptionalFill(None), fill_enabled=Optional(None), stroke=OptionalColor(None), stroke_thickness=OptionalNumber(None), stroke_enabled=Optional(None), stroke_alignment=Optional(None), stroke_cap=Optional(None), stroke_join=Optional(None), stroke_dash=Optional(None), corner_radius=OptionalNumber(None), text_color=OptionalColor(None), font=Optional(None), font_size=OptionalNumber(None), font_weight=Optional(None), italic=Optional(None), text_alignment=Optional(None), tint=OptionalColor(None), opacity=OptionalNumber(None), blend_mode=Optional(None), shadow=OptionalColor(None), shadow_offset=Optional(None), shadow_blur=OptionalNumber(None), shadow_spread=OptionalNumber(None), shadow_inset=Optional(None), shadow_follows_transform=Optional(None), shadow_enabled=Optional(None)),
     enabled: Bool = True,
 )
 ```
@@ -74,7 +79,7 @@ def update(mut self, mut app: App, mut canvas: Canvas) raises
 Read what the mouse did to it this frame, choosing the option clicked, and work out its look: call it before drawing it.
 
 It is drawn in the canvas's colours,
-`canvas.color_scheme()`.
+`canvas.color_scheme()`, its text in the canvas's font.
 
 ### `selected_text`
 
@@ -106,7 +111,7 @@ Whether the pointer is over it, as of its last `update`.
 def just_pressed(self) -> Bool
 ```
 
-Whether the left button went down over it this frame.
+Whether it was pressed this frame: the left button went down over it. In a `UI`, a widget that Enter, Space, or a gamepad's south button press as a click does (a button, checkbox, switch, or dropdown) reports that too, in the same frame as its click.
 
 ### `is_pressed`
 

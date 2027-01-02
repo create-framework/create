@@ -19,7 +19,7 @@ from ._theme import (
 )
 from ._frame import _Framed, _upright
 from ._layout import _UNSIZED
-from .text_field import _measure
+from ._text_size import _measure
 from ._navigation import _Focus
 from .clickable import Clickable
 from .widget import Widget
@@ -148,7 +148,7 @@ struct Button(
         call it before drawing it.
 
         It is drawn in the canvas's colours,
-        `canvas.color_scheme()`."""
+        `canvas.color_scheme()`, its text in the canvas's font."""
         _update_through_library(self, app, canvas, call_location())
 
     def _update(

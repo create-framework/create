@@ -16,7 +16,7 @@ from create._native import layout_of
 from create.color import Color
 from std.math import clamp
 from create.math import Vector
-from create.text import FontWeight
+from create.text import Font, FontWeight
 from create.drawing import StrokeAlign, StrokeCap, StrokeDash, Style
 from create.geometry import Align
 from create.drawing.style import _ResolvedStyle
@@ -79,7 +79,7 @@ struct _Styles(Copyable, Movable):
     comptime CHECKBOX_BOX = 6
     comptime CHECKBOX_CHECKED_BOX = 7
     comptime CHECKBOX_TICK = 8
-    comptime CHECKBOX_LABEL_STYLE = 9
+    comptime CHECKBOX_TEXT_STYLE = 9
     comptime TEXT_FIELD_CONTAINER = 10
     comptime TEXT_FIELD_FOCUSED = 11
     comptime TEXT_FIELD_TEXT_STYLE = 12
@@ -89,7 +89,7 @@ struct _Styles(Copyable, Movable):
     comptime SCROLL_AREA_TRACK = 16
     comptime SCROLL_AREA_THUMB = 17
     comptime PROGRESS_BAR_TRACK = 18
-    comptime PROGRESS_BAR_INDICATOR = 19
+    comptime PROGRESS_BAR_ACTIVE_TRACK = 19
     comptime SWITCH_TRACK = 20
     comptime SWITCH_ON_TRACK = 21
     comptime SWITCH_HANDLE = 22
@@ -105,12 +105,13 @@ struct _Styles(Copyable, Movable):
     comptime NUMBER_FIELD_CONTAINER = 32
     comptime NUMBER_FIELD_TEXT_STYLE = 33
     comptime NUMBER_FIELD_BUTTONS = 34
-    comptime DROPDOWN_FIELD = 35
-    comptime DROPDOWN_LIST = 36
-    comptime DROPDOWN_ITEM = 37
-    comptime TOOLTIP = 38
-    comptime PICTURE = 39
-    comptime COUNT = 40
+    comptime DROPDOWN_CONTAINER = 35
+    comptime DROPDOWN_TEXT_STYLE = 36
+    comptime DROPDOWN_LIST = 37
+    comptime DROPDOWN_ITEM_STYLE = 38
+    comptime TOOLTIP = 39
+    comptime PICTURE = 40
+    comptime COUNT = 41
     """How many parts there are."""
 
     var _all: List[Style]
@@ -161,6 +162,8 @@ struct _SliderLook(Copyable, Movable):
     var track: _ResolvedStyle
     var active: _ResolvedStyle
     var handle: _ResolvedStyle
+    var label: _ResolvedStyle
+    """The style of the label above it."""
 
 
 @fieldwise_init
@@ -168,7 +171,9 @@ struct _ProgressBarLook(Copyable, Movable):
     """A progress bar's parts, resolved: two lines."""
 
     var track: _ResolvedStyle
-    var indicator: _ResolvedStyle
+    var active: _ResolvedStyle
+    var label: _ResolvedStyle
+    """The style of the label above it."""
 
 
 @fieldwise_init
@@ -195,6 +200,8 @@ struct _ChoiceGroupLook(Copyable, Movable):
     var text: _ResolvedStyle
     """Its options' style, aligned left."""
     var halo: _ResolvedStyle
+    var label: _ResolvedStyle
+    """The style of the label above it."""
 
 
 @fieldwise_init
@@ -214,18 +221,20 @@ struct _TabsLook(Copyable, Movable):
 
 @fieldwise_init
 struct _DropdownLook(Copyable, Movable):
-    """A dropdown's parts, resolved for its state: its field, the text and
+    """A dropdown's parts, resolved for its state: its box, the text and
     chevron on it, its open list, the items' text, the layer over the item
     under the pointer, and the list's thumb."""
 
-    var field: _ResolvedStyle
-    var field_text: _ResolvedStyle
+    var container: _ResolvedStyle
+    var text: _ResolvedStyle
     var chevron: _ResolvedStyle
     var list: _ResolvedStyle
     var item_text: _ResolvedStyle
     var selected_text: _ResolvedStyle
     var layer: _ResolvedStyle
     var thumb: _ResolvedStyle
+    var label: _ResolvedStyle
+    """The style of the label above it."""
 
 
 @fieldwise_init
@@ -268,6 +277,8 @@ struct _TextFieldLook(Copyable, Movable):
     """The placeholder's style."""
     var selection: _ResolvedStyle
     var caret: _ResolvedStyle
+    var label: _ResolvedStyle
+    """The style of the label above it."""
 
 
 def _replace_look[
@@ -316,6 +327,10 @@ struct _Theme(Copyable, Movable):
     """What `ui.set_style` sets, shared rather than copied: the styles are
     large, and a theme is copied for every panel and widget a `UI`
     updates."""
+    var font: Optional[Font]
+    """The font of every widget's text but one whose style names its own:
+    the `UI`'s, or else the canvas's, and `None` for the packaged Noto
+    Sans."""
     var corner_radius: Float64
     var spacing: Float64
     var control_height: Float64
@@ -329,13 +344,17 @@ struct _Theme(Copyable, Movable):
     `on_surface`."""
 
     @staticmethod
-    def default(colors: ColorScheme = ColorScheme.light()) -> Self:
-        """`colors`, the light ones unless given, and the settings.
+    def default(
+        colors: ColorScheme = ColorScheme.light(),
+        font: Optional[Font] = None,
+    ) -> Self:
+        """`colors`, the light ones unless given, `font`, and the settings'
         defaults, outside any panel: what a widget is drawn in on its own.
         """
         return Self(
             colors=colors,
             styles=ArcPointer(_Styles()),
+            font=font,
             corner_radius=_CORNER_RADIUS,
             spacing=_SPACING,
             control_height=_CONTROL_HEIGHT,
@@ -350,6 +369,20 @@ struct _Theme(Copyable, Movable):
         controls' `corner_radius`, so a rounded control inside one sits
         well in its corner."""
         return 2 * self.corner_radius
+
+    def _body_text(self) -> Style:
+        """The text of labels, checkboxes, and text fields, unless
+        styled."""
+        return Style(
+            font=self.font, font_size=16, font_weight=FontWeight.REGULAR
+        )
+
+    def _label_text(self) -> Style:
+        """The text on buttons and tabs, unless styled: as large as the
+        body text beside them, and set apart by its weight."""
+        return Style(
+            font=self.font, font_size=16, font_weight=FontWeight.MEDIUM
+        )
 
     def _step(self, hovered: Bool, pressed: Bool) -> Float64:
         """How far a hovered or pressed widget's lightness steps: 0 when
@@ -372,7 +405,7 @@ struct _Theme(Copyable, Movable):
         """A button `height` tall, styled `call`, in its state."""
         var colors = self.colors
         var look = call.over(self.styles[][_Styles.BUTTON]).over(
-            _BUTTON_FILLED.over(_label_text())
+            _BUTTON_FILLED.over(self._label_text())
         )
         var resolved = _ResolvedStyle()
         resolved.apply(look, self.colors)
@@ -454,7 +487,7 @@ struct _Theme(Copyable, Movable):
         """A label's text styled `call`, aligned by `alignment`, else by its
         style's `text_alignment`, else against its left edge."""
         var look = call.over(self.styles[][_Styles.LABEL]).over(
-            _body_text().with(text_color=self.content)
+            self._body_text().with(text_color=self.content)
         )
         var resolved = _ResolvedStyle()
         resolved.apply(look, self.colors)
@@ -481,6 +514,7 @@ struct _Theme(Copyable, Movable):
         call_track: Style,
         call_active_track: Style,
         call_handle: Style,
+        call_label: Style,
         *,
         hovered: Bool,
         dragging: Bool,
@@ -541,13 +575,23 @@ struct _Theme(Copyable, Movable):
                 handle.fill_color = _stepped(
                     handle.fill_color, tint, self.state_layers.hovered
                 )
-        return _SliderLook(track, active, handle)
+        return _SliderLook(
+            track,
+            active,
+            handle,
+            self.label(call_label, None, disabled=disabled),
+        )
 
     def progress_bar(
-        self, call_track: Style, call_indicator: Style, *, disabled: Bool
+        self,
+        call_track: Style,
+        call_active_track: Style,
+        call_label: Style,
+        *,
+        disabled: Bool,
     ) -> _ProgressBarLook:
         """A progress bar's parts, styled by the call's styles for each: a
-        slider's track, and its active track as the indicator."""
+        slider's track, and its active track."""
         var colors = self.colors
         ref block = self.styles[]
         var track_look = call_track.over(
@@ -561,22 +605,24 @@ struct _Theme(Copyable, Movable):
         )
         var track = _ResolvedStyle()
         track.apply(track_look, self.colors)
-        var indicator = _ResolvedStyle()
-        indicator.apply(
-            call_indicator.over(block[_Styles.PROGRESS_BAR_INDICATOR]).over(
-                track_look.with(stroke=colors.primary)
-            ),
+        var active = _ResolvedStyle()
+        active.apply(
+            call_active_track.over(
+                block[_Styles.PROGRESS_BAR_ACTIVE_TRACK]
+            ).over(track_look.with(stroke=colors.primary)),
             self.colors,
         )
         if disabled:
             var states = self.state_layers
-            indicator.stroke_color = _faded(
+            active.stroke_color = _faded(
                 colors.on_surface, states.disabled_content
             )
             track.stroke_color = _faded(
                 colors.on_surface, states.disabled_container
             )
-        return _ProgressBarLook(track, indicator)
+        return _ProgressBarLook(
+            track, active, self.label(call_label, None, disabled=disabled)
+        )
 
     def switch(
         self,
@@ -632,7 +678,7 @@ struct _Theme(Copyable, Movable):
         var text = _ResolvedStyle()
         text.apply(
             call_text.over(block[_Styles.SWITCH_TEXT_STYLE]).over(
-                _body_text().with(text_color=self.content)
+                self._body_text().with(text_color=self.content)
             ),
             self.colors,
         )
@@ -664,6 +710,7 @@ struct _Theme(Copyable, Movable):
         call_selected_circle: Style,
         call_dot: Style,
         call_text: Style,
+        call_label: Style,
         *,
         hovered: Bool,
         pressed: Bool,
@@ -703,7 +750,7 @@ struct _Theme(Copyable, Movable):
         var text = _ResolvedStyle()
         text.apply(
             call_text.over(block[_Styles.CHOICE_GROUP_TEXT_STYLE]).over(
-                _body_text().with(text_color=self.content)
+                self._body_text().with(text_color=self.content)
             ),
             self.colors,
         )
@@ -728,7 +775,12 @@ struct _Theme(Copyable, Movable):
             dot.stroke_cap = StrokeCap.ROUND
         dot.stroke_dash = StrokeDash.SOLID
         return _ChoiceGroupLook(
-            circle, selected, dot, _text_look(text, Align.LEFT), halo
+            circle,
+            selected,
+            dot,
+            _text_look(text, Align.LEFT),
+            halo,
+            self.label(call_label, None, disabled=disabled),
         )
 
     def tabs(
@@ -754,7 +806,7 @@ struct _Theme(Copyable, Movable):
                 stroke_enabled=False,
                 corner_radius=self.corner_radius,
                 text_color=colors.on_surface_variant,
-            ).over(_label_text())
+            ).over(self._label_text())
         )
         var tab = _ResolvedStyle()
         tab.apply(tab_look, self.colors)
@@ -809,9 +861,11 @@ struct _Theme(Copyable, Movable):
 
     def dropdown(
         self,
-        call_field: Style,
+        call_container: Style,
+        call_text: Style,
         call_list: Style,
         call_item: Style,
+        call_label: Style,
         *,
         hovered: Bool,
         pressed: Bool,
@@ -822,17 +876,25 @@ struct _Theme(Copyable, Movable):
         item's text in `primary`."""
         var colors = self.colors
         ref block = self.styles[]
-        var field_look = call_field.over(block[_Styles.DROPDOWN_FIELD]).over(
-            Style(
-                fill_enabled=False,
-                stroke=colors.outline,
-                stroke_thickness=1,
-                corner_radius=self.corner_radius,
-                text_color=colors.on_surface,
-            ).over(_body_text())
-        )
         var field = _ResolvedStyle()
-        field.apply(field_look, self.colors)
+        field.apply(
+            call_container.over(block[_Styles.DROPDOWN_CONTAINER]).over(
+                Style(
+                    fill_enabled=False,
+                    stroke=colors.outline,
+                    stroke_thickness=1,
+                    corner_radius=self.corner_radius,
+                )
+            ),
+            self.colors,
+        )
+        var text = _ResolvedStyle()
+        text.apply(
+            call_text.over(block[_Styles.DROPDOWN_TEXT_STYLE]).over(
+                self._body_text().with(text_color=colors.on_surface)
+            ),
+            self.colors,
+        )
         var list = _ResolvedStyle()
         list.apply(
             call_list.over(block[_Styles.DROPDOWN_LIST]).over(
@@ -848,8 +910,8 @@ struct _Theme(Copyable, Movable):
             ),
             self.colors,
         )
-        var item_look = call_item.over(block[_Styles.DROPDOWN_ITEM]).over(
-            _body_text().with(text_color=colors.on_surface)
+        var item_look = call_item.over(block[_Styles.DROPDOWN_ITEM_STYLE]).over(
+            self._body_text().with(text_color=colors.on_surface)
         )
         var item = _ResolvedStyle()
         item.apply(item_look, self.colors)
@@ -883,7 +945,7 @@ struct _Theme(Copyable, Movable):
             )
             field.fill_source = None
             field.stroke_color = faded
-            field.text_color = faded
+            text.text_color = faded
             chevron.stroke_color = faded
         else:
             # a hovered or pressed field steps its fill, as a button's does;
@@ -891,19 +953,20 @@ struct _Theme(Copyable, Movable):
             var step = self._step(hovered, pressed)
             if step > 0 and _fills(field) and not field.fill_source:
                 field.fill_color = _stepped(
-                    field.fill_color, field.text_color, step
+                    field.fill_color, text.text_color, step
                 )
             elif step > 0 and field.stroke_enabled:
-                field.stroke_color = field.text_color
+                field.stroke_color = text.text_color
         return _DropdownLook(
             field,
-            _text_look(field, Align.LEFT),
+            _text_look(text, Align.LEFT),
             chevron,
             list,
             _text_look(item, Align.LEFT),
             _text_look(chosen, Align.LEFT),
             layer,
             thumb,
+            self.label(call_label, None, disabled=disabled),
         )
 
     def tooltip(self) -> _TooltipLook:
@@ -917,6 +980,7 @@ struct _Theme(Copyable, Movable):
                 stroke_enabled=False,
                 corner_radius=self.corner_radius,
                 text_color=colors.surface,
+                font=self.font,
                 font_size=14,
             )
         )
@@ -1039,8 +1103,8 @@ struct _Theme(Copyable, Movable):
         )
         var text = _ResolvedStyle()
         text.apply(
-            call_label.over(block[_Styles.CHECKBOX_LABEL_STYLE]).over(
-                _body_text().with(text_color=self.content)
+            call_label.over(block[_Styles.CHECKBOX_TEXT_STYLE]).over(
+                self._body_text().with(text_color=self.content)
             ),
             self.colors,
         )
@@ -1071,6 +1135,7 @@ struct _Theme(Copyable, Movable):
         call_placeholder: Style,
         call_caret: Style,
         call_selection: Style,
+        call_label: Style,
         *,
         hovered: Bool,
         focused: Bool,
@@ -1081,7 +1146,7 @@ struct _Theme(Copyable, Movable):
         ref block = self.styles[]
         var text_look = call_text.over(
             block[_Styles.TEXT_FIELD_TEXT_STYLE]
-        ).over(_body_text().with(text_color=colors.on_surface))
+        ).over(self._body_text().with(text_color=colors.on_surface))
         var typed = _ResolvedStyle()
         typed.apply(text_look, self.colors)
         var hint = _ResolvedStyle()
@@ -1158,7 +1223,14 @@ struct _Theme(Copyable, Movable):
             ),
             self.colors,
         )
-        return _TextFieldLook(field, typed, hint, selection, caret)
+        return _TextFieldLook(
+            field,
+            typed,
+            hint,
+            selection,
+            caret,
+            self.label(call_label, None, disabled=disabled),
+        )
 
     def ring(self) -> _ResolvedStyle:
         """The focus ring's style: an outline outside the widget's shape."""
@@ -1168,17 +1240,6 @@ struct _Theme(Copyable, Movable):
             stroke_thickness=self.focus_ring.thickness,
             stroke_alignment=StrokeAlign.OUTSIDE,
         )
-
-
-def _body_text() -> Style:
-    """The text of labels, checkboxes, and text fields, unless styled."""
-    return Style(font_size=16, font_weight=FontWeight.REGULAR)
-
-
-def _label_text() -> Style:
-    """The text on buttons and tabs, unless styled: as large as the body
-    text beside them, and set apart by its weight."""
-    return Style(font_size=16, font_weight=FontWeight.MEDIUM)
 
 
 def _text_look(style: _ResolvedStyle, alignment: Align) -> _ResolvedStyle:

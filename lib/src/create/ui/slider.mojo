@@ -1,14 +1,13 @@
 """`Slider`: a handle dragged along a track to set a value."""
 
 from std.memory import ArcPointer
-from std.os import abort
 from std.reflection import SourceLocation, call_location
 
 from create._stop import _stop
 from create.app import App
 from create.geometry import Line, Rectangle
 from create.input import Key
-from std.math import ceil, clamp, floor
+from std.math import ceil, clamp, floor, isfinite
 from create.math import Number, Point, Vector
 from create.drawing.style import _ResolvedStyle
 from create.drawing import Canvas, Style, StrokeCap
@@ -17,12 +16,18 @@ from ._pointer import _Clickable, _Pointer
 from create.color.color_scheme import ColorScheme
 from ._theme import _SliderLook, _Theme, _replace_look
 from ._layout import _UNSIZED
-from ._frame import _Framed, _pointer_in, _upright
+from ._frame import _Framed, _pointer_in
 from ._navigation import _Focus, _arrow_axis, _step_along
 from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _Changing, _TreeWidget
 from ._kind import _Kind
+from ._control_label import (
+    _below_label,
+    _draw_label,
+    _label_height,
+    _with_label,
+)
 from ._standalone import (
     _blank_look_through_library,
     _look_through_library,
@@ -48,11 +53,11 @@ struct Slider(
     _TreeWidget,
 ):
     """A handle on a track, dragged to set `value` between `minimum` and
-    `maximum`.
+    `maximum`: 0 and 1 unless given.
 
     ```mojo
     # In `__init__`, building the `volume` field:
-    var volume = Slider(0.8, 0, 1, Rectangle((0, 0), 240, 32))
+    var volume = Slider(0.8, rect=Rectangle((0, 0), 240, 32))
 
     # In `update`:
     self.volume.update(app, canvas)
@@ -63,8 +68,9 @@ struct Slider(
 
     Pressing anywhere in `rect` moves the handle there, and dragging moves
     it on, even once the pointer leaves `rect`. `step` rounds the value to
-    multiples of it counted from `minimum`. Updating with a step that is
-    zero, negative, or NaN stops the program. A
+    multiples of it counted from `minimum`. Updating it stops the program
+    when `step` isn't finite and more than 0, or when `minimum` or `maximum`
+    isn't finite. A
     `value` outside `minimum` to `maximum` is drawn at the nearer end, and
     left as it is until dragged. `maximum` may be less than `minimum`, which
     runs the slider the other way.
@@ -81,6 +87,9 @@ struct Slider(
     the `UI`'s `control_height` square unless given. Its centre runs from
     half its width inside the left end of `rect` to as far inside the right
     end, so the whole handle stays inside `rect`.
+
+    A `label` is drawn above the track, at the top of `rect`, which then has
+    to be taller by a line of text. A `UI` gives it that room.
     """
 
     comptime _KIND = 7
@@ -93,8 +102,8 @@ struct Slider(
     var maximum: Float64
     """The value at the right end."""
     var rect: Rectangle
-    """Where it is: the track runs across its middle, and a press anywhere
-    in it moves the handle. A turned `rect` turns the track, and the arrow
+    """Where it is, its label included: the track runs across the middle of
+    what its label leaves, and a press anywhere there moves the handle. A turned `rect` turns the track, and the arrow
     nearest its turned direction steps it."""
     var step: OptionalNumber
     """What the value is rounded to a multiple of, from `minimum`; `None`
@@ -112,6 +121,10 @@ struct Slider(
     """How wide the handle is; `None` for half the `control_height`."""
     var handle_height: OptionalNumber
     """How tall the handle is; `None` for half the `control_height`."""
+    var label: String
+    """Text drawn above it, at the top of `rect`: none when empty."""
+    var label_style: Style
+    """Its label's text, over what `ui.set_style(label=)` sets."""
     var enabled: Bool
     """Whether it reacts to the mouse. A disabled slider is faded."""
     var _pointer: _Pointer
@@ -120,12 +133,14 @@ struct Slider(
     var _look: ArcPointer[Self._Look]
     var _handle_size: Tuple[Float64, Float64]
     """The handle's width and height as last updated."""
+    var _label_room: Float64
+    """The room its label takes at the top of `rect`, as last updated."""
 
     def __init__(
         out self,
         value: Number,
-        minimum: Number,
-        maximum: Number,
+        minimum: Number = 0,
+        maximum: Number = 1,
         rect: Rectangle = _UNSIZED,
         *,
         step: OptionalNumber = None,
@@ -133,6 +148,8 @@ struct Slider(
         active_track: Style = Style(),
         handle: Style = Style(),
         handle_size: OptionalNumber = None,
+        label: String = "",
+        label_style: Style = Style(),
         enabled: Bool = True,
     ):
         """A slider whose handle is `handle_size` square, or half the
@@ -147,17 +164,25 @@ struct Slider(
         self.handle = handle
         self.handle_width = handle_size._value
         self.handle_height = handle_size._value
+        self.label = label
+        self.label_style = label_style
         self.enabled = enabled
         self._pointer = _Pointer()
         self._changed = False
         self._look = _blank_look_through_library[Self]()
         self._handle_size = (0.0, 0.0)
+        self._label_room = 0
         _look_through_library(self)
 
     @staticmethod
     def _blank_look() -> ArcPointer[Self._Look]:
         return ArcPointer(
-            _SliderLook(_ResolvedStyle(), _ResolvedStyle(), _ResolvedStyle())
+            _SliderLook(
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+                _ResolvedStyle(),
+            )
         )
 
     def _settle_look(mut self):
@@ -167,6 +192,7 @@ struct Slider(
                 self.track,
                 self.active_track,
                 self.handle,
+                self.label_style,
                 hovered=False,
                 dragging=False,
                 disabled=not self.enabled,
@@ -177,8 +203,8 @@ struct Slider(
     def __init__(
         out self,
         value: Number,
-        minimum: Number,
-        maximum: Number,
+        minimum: Number = 0,
+        maximum: Number = 1,
         rect: Rectangle = _UNSIZED,
         *,
         handle_width: Number,
@@ -187,6 +213,8 @@ struct Slider(
         track: Style = Style(),
         active_track: Style = Style(),
         handle: Style = Style(),
+        label: String = "",
+        label_style: Style = Style(),
         enabled: Bool = True,
     ):
         """A slider whose handle is `handle_width` wide and `handle_height`
@@ -200,6 +228,8 @@ struct Slider(
             track=track,
             active_track=active_track,
             handle=handle,
+            label=label,
+            label_style=label_style,
             enabled=enabled,
         )
         self.handle_width = Float64(handle_width)
@@ -216,19 +246,14 @@ struct Slider(
         )
 
     @always_inline
-    def update(mut self, mut app: App, mut canvas: Canvas):
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
         """Read what the mouse did to it this frame, moving the handle while
         it is dragged, and work out its look: call it before drawing it.
-        A step that is zero, negative, or NaN stops the program.
+        A `step` or a range it can't use stops the program.
 
         It is drawn in the canvas's colours,
-        `canvas.color_scheme()`."""
-        try:
-            _update_through_library(self, app, canvas, call_location())
-        except e:
-            # `update` doesn't raise, so a library that can't update the
-            # slider ends the program, as drawing a `UI` through one does.
-            abort(String(e))
+        `canvas.color_scheme()`, its label in the canvas's font."""
+        _update_through_library(self, app, canvas, call_location())
 
     def _update(
         mut self,
@@ -240,17 +265,34 @@ struct Slider(
         focus: _Focus = _Focus.standalone(),
         disabled: Bool = False,
         at: SourceLocation,
-    ):
+    ) raises:
         """`update` in `theme`, as a `UI` updates it; `free` is false when
         another widget is over it at the pointer, and `focus` is what the
         `UI`'s focus means for it, and `disabled` disables it as part of a
         disabled part of the `UI`, whatever its own `enabled`."""
-        _check_step(self.step, at)
+        if self.step:
+            _check_step("Slider", self.step.value(), at)
+        if not (isfinite(self.minimum) and isfinite(self.maximum)):
+            _stop(
+                "Slider",
+                String(
+                    "minimum and maximum must be finite, got minimum=",
+                    self.minimum,
+                    ", maximum=",
+                    self.maximum,
+                ),
+                at,
+            )
         var enabled = self.enabled and not disabled
+        self._label_room = _label_height(
+            canvas,
+            self.label,
+            theme.label(self.label_style, None, disabled=False),
+        )
         var pointer = _pointer_in(self.rect, app, canvas)
         self._pointer.update(
             app.input,
-            _upright(self.rect).contains(pointer),
+            self._control().contains(pointer),
             free=free,
             enabled=enabled,
         )
@@ -260,6 +302,7 @@ struct Slider(
                 self.track,
                 self.active_track,
                 self.handle,
+                self.label_style,
                 hovered=self._pointer.hovered,
                 dragging=self._pointer.dragged,
                 disabled=not enabled,
@@ -268,9 +311,7 @@ struct Slider(
         self._handle_size = self._handle_in(theme)
         self._changed = False
         if self._pointer.dragged:
-            var ends = _slider_ends(
-                _upright(self.rect), self._handle_size[0] / 2
-            )
+            var ends = _slider_ends(self._control(), self._handle_size[0] / 2)
             var moved = _dragged_value(
                 pointer.x,
                 ends[0],
@@ -304,8 +345,18 @@ struct Slider(
         self, mut canvas: Canvas, theme: _Theme
     ) raises -> Tuple[Float64, Float64]:
         """The size it prefers in `theme`: `_CONTROL_WIDTH` wide,
-        `control_height` tall."""
-        return (_CONTROL_WIDTH, theme.control_height)
+        `control_height` tall beneath its label."""
+        return _with_label(
+            canvas,
+            self.label,
+            theme.label(self.label_style, None, disabled=False),
+            (_CONTROL_WIDTH, theme.control_height),
+        )
+
+    def _control(self) -> Rectangle:
+        """Where it is beneath its label, in the frame where its rect is
+        upright: the whole rect when it has no label."""
+        return _below_label(self.rect, self._label_room)
 
     def just_changed(self) -> Bool:
         """Whether its last `update` changed `value`."""
@@ -326,7 +377,7 @@ struct Slider(
     def _handle_rect(self) -> Rectangle:
         """Where the handle is drawn, in the frame where its rect is upright:
         a rectangle centred on the track at the value."""
-        var rect = _upright(self.rect)
+        var rect = self._control()
         var width = self._handle_size[0]
         var ends = _slider_ends(rect, width / 2)
         var x = _handle_x(
@@ -343,7 +394,10 @@ struct Slider(
         return self.rect
 
     def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
-        var y = rect.position.y
+        _draw_label(
+            canvas, rect, self.label, self._label_room, self._look[].label
+        )
+        var y = self._control().position.y
         var handle = self._handle_rect()
         # The track spans `rect`, its caps included: a line's round or
         # square cap reaches half its thickness past its end.
@@ -363,10 +417,14 @@ struct Slider(
             canvas.draw(handle)
 
 
-def _check_step(step: OptionalNumber, at: SourceLocation):
-    if step and not step.value() > 0:  # NaN included
+def _check_step(subject: StaticString, step: Float64, at: SourceLocation):
+    """Stop the program on a `step` that a slider or a number field,
+    `subject`, can't move by."""
+    if not (step > 0 and isfinite(step)):  # NaN included
         _stop(
-            "Slider", String("step must be more than 0, got ", step.value()), at
+            subject,
+            String("step must be finite and more than 0, got ", step),
+            at,
         )
 
 

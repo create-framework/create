@@ -19,25 +19,25 @@ comptime _BAR = Rectangle((0, 0), 200, 20)
 
 def test_it_fills_as_far_as_its_value() raises -> None:
     var colors = ColorScheme.light()
-    var half = _drawn(ProgressBar(0.5, _BAR))
+    var half = _drawn(ProgressBar(0.5, rect=_BAR))
     assert_equal(half.color_at((-50, 0)), colors.primary)
     assert_equal(half.color_at((50, 0)), colors.outline_variant)
-    var empty = _drawn(ProgressBar(0, _BAR))
+    var empty = _drawn(ProgressBar(0, rect=_BAR))
     assert_equal(empty.color_at((-90, 0)), colors.outline_variant)
 
 
 def test_a_value_past_its_ends_fills_it_no_further() raises -> None:
     var colors = ColorScheme.light()
-    var over = _drawn(ProgressBar(2, _BAR))
+    var over = _drawn(ProgressBar(2, rect=_BAR))
     assert_equal(over.color_at((90, 0)), colors.primary)
-    var under = _drawn(ProgressBar(-1, _BAR))
+    var under = _drawn(ProgressBar(-1, rect=_BAR))
     assert_equal(under.color_at((-90, 0)), colors.outline_variant)
-    assert_equal(ProgressBar(2, _BAR).fraction(), 1.0)
-    assert_equal(ProgressBar(-1, _BAR).fraction(), 0.0)
+    assert_equal(ProgressBar(2, rect=_BAR).fraction(), 1.0)
+    assert_equal(ProgressBar(-1, rect=_BAR).fraction(), 0.0)
 
 
 def test_a_maximum_below_the_minimum_runs_it_the_other_way() raises -> None:
-    var bar = ProgressBar(0.25, _BAR, minimum=1, maximum=0)
+    var bar = ProgressBar(0.25, 1, 0, _BAR)
     assert_equal(bar.fraction(), 0.75)
     var colors = ColorScheme.light()
     var canvas = _drawn(bar^)
@@ -48,7 +48,7 @@ def test_a_maximum_below_the_minimum_runs_it_the_other_way() raises -> None:
 def test_a_ui_sizes_it_and_styles_it() raises -> None:
     var ui = UI()
     var loading = ui.add(ProgressBar(1))
-    ui.set_style(progress_bar_indicator=Style(stroke=Color.RED))
+    ui.set_style(progress_bar_active_track=Style(stroke=Color.RED))
     var app = App()
     var canvas = Canvas(400, 300, antialiasing=Antialiasing.OFF)
     ui.update(app, canvas)
@@ -56,6 +56,13 @@ def test_a_ui_sizes_it_and_styles_it() raises -> None:
     assert_equal(ui[loading].rect.width, 200.0)
     assert_equal(ui[loading].rect.height, 20.0)  # half `control_height`
     assert_equal(canvas.color_at((0, 0)), Color.RED)
+
+
+def test_it_takes_its_range_as_a_slider_does() raises -> None:
+    assert_equal(ProgressBar(30, 0, 120, _BAR).fraction(), 0.25)
+    var volume = Slider(0.5)
+    assert_equal(volume.minimum, 0.0)
+    assert_equal(volume.maximum, 1.0)
 
 
 def main() raises:

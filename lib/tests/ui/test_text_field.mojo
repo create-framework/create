@@ -302,5 +302,41 @@ def test_a_field_without_focus_asks_for_no_frame() raises -> None:
     assert_false(Bool(app.time._frame_wanted_at))
 
 
+def test_set_text_keeps_a_caret_at_the_end_there() raises -> None:
+    var form = _Form()
+    form.click(_FIRST.position)
+    form.fields[0].set_text("cave")  # an empty field: its start is its end
+    form.type("s")
+    assert_equal(form.fields[0].text(), "caves")
+    form.fields[0].set_text("castle")
+    form.type("s")
+    assert_equal(form.fields[0].text(), "castles")
+
+
+def test_set_text_keeps_a_caret_further_in_where_it_was() raises -> None:
+    var form = _Form()
+    form.click(_FIRST.position)
+    form.type("hello")
+    form.fields[0].move_to_start()
+    form.fields[0].move_right()
+    form.fields[0].set_text("HELLO")
+    form.type("x")
+    assert_equal(form.fields[0].text(), "HxELLO")
+
+
+def test_copy_selection_leaves_copy_to_the_field_itself() raises -> None:
+    var field = TextField("hello")
+    var app = App()
+    field.select_all()
+    var twin = field.copy()
+    twin.cut_selection(app)
+    assert_equal(twin.text(), "")
+    assert_equal(field.text(), "hello")
+    field.copy_selection(app)
+    field.move_to_end()
+    field.paste(app)
+    assert_equal(field.text(), "hellohello")
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

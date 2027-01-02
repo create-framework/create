@@ -5,6 +5,8 @@ from std.sys import argv
 
 from create import *
 
+comptime _RECT = Rectangle((0, 0), 160, 40)
+
 
 def _dropped_ui_handle() -> WidgetHandle[Slider]:
     """A handle to a slider whose `UI` is gone."""
@@ -53,7 +55,7 @@ def main() raises:
             _ = other.add(Button("OK"))
             _ = other[stale].value
     elif which == "zero-slider-step":
-        var slider = Slider(0.5, 0, 1, step=0)
+        var slider = Slider(0.5, 0, 1, _RECT, step=0)
         var app = App()
         var canvas = Canvas(200, 100)
         slider.update(app, canvas)
@@ -64,10 +66,52 @@ def main() raises:
         var canvas = Canvas(200, 100)
         ui.update(app, canvas)
     elif which == "nan-slider-step":
-        var slider = Slider(0.5, 0, 1, step=Float64(0.0) / 0.0)
+        var slider = Slider(0.5, 0, 1, _RECT, step=Float64(0.0) / 0.0)
         var app = App()
         var canvas = Canvas(200, 100)
         slider.update(app, canvas)
+    elif which == "infinite-slider-range":
+        var slider = Slider(0.5, 0, Float64(1.0) / 0.0, _RECT)
+        var app = App()
+        var canvas = Canvas(200, 100)
+        slider.update(app, canvas)
+    elif which == "zero-number-step":
+        var number = NumberField(1, 0, 9, _RECT, step=0)
+        var app = App()
+        var canvas = Canvas(200, 100)
+        number.update(app, canvas)
+    elif which == "nan-number-range":
+        var number = NumberField(1, 0, Float64(0.0) / 0.0, _RECT)
+        var app = App()
+        var canvas = Canvas(200, 100)
+        number.update(app, canvas)
+    elif which == "small-number-step":
+        var number = ui.add(NumberField(1, 0, 9), column)
+        ui[number].step = 0.05
+        ui[number].decimals = 1
+        var app = App()
+        var canvas = Canvas(200, 100)
+        ui.update(app, canvas)
+    elif which == "grow-by-hand":
+        _ = ui.add(Button("OK", _RECT), column, grow=1)
+    elif which == "align-by-hand":
+        _ = ui.add(Button("OK", _RECT), column, align=Align.LEFT)
+    elif which.startswith("no-rect-"):
+        # One for each way the library reads a widget's rect.
+        var app = App()
+        var canvas = Canvas(200, 100)
+        if which == "no-rect-button":
+            var button = Button("OK")
+            button.update(app, canvas)
+        elif which == "no-rect-panel":
+            var panel = Panel()
+            panel.update(app, canvas)
+        elif which == "no-rect-dropdown":
+            var dropdown = Dropdown(["A", "B"])
+            dropdown.update(app, canvas)
+        elif which == "no-rect-number":
+            var number = NumberField(1, 0, 9)
+            number.update(app, canvas)
     elif which == "empty-place":
         var button = ui.add(Button("OK"), column)
         ui.place(button, Rectangle((0, 0), 0, 30))

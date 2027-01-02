@@ -15,6 +15,7 @@ from create.geometry import Align, Circle, Rectangle
 from create.input import Action, Key, Mouse
 from create.math import Number, OptionalNumber, Point, Vector
 from create.drawing import Canvas, Drawable, Style, Text
+from create.text import Font
 from create._native import (
     DIFFERENT_VERSION,
     Slot,
@@ -67,7 +68,7 @@ from ._node import (
 from .space import Space
 from .scroll_area import ScrollArea
 from .tabs import Tabs
-from .text_field import _measure
+from ._text_size import _measure, _measure_height
 from ._theme import (
     _CONTROL_HEIGHT,
     _CORNER_RADIUS,
@@ -116,7 +117,8 @@ comptime _TOOLTIP_DELAY = 0.5
 shows."""
 
 comptime _TOOLTIP_PADDING = 8.0
-"""The room round a tooltip's text, inside its box."""
+"""The room either side of a tooltip's text, inside its box, and half of it
+above and below."""
 
 comptime _TOOLTIP_GAP = 6.0
 """The gap between a widget and its tooltip."""
@@ -203,6 +205,11 @@ struct UI(Drawable, Movable):
     var _canvas_color_scheme: ColorScheme
     """The canvas's colour scheme at the last `update`, which it draws in
     unless `_color_scheme` is set."""
+    var _font: Optional[Font]
+    """The font set with `set_font`, if any."""
+    var _canvas_font: Optional[Font]
+    """The canvas's font at the last `update`, which it draws its text in
+    unless `_font` is set."""
     var _styles: ArcPointer[_Styles]
     """What `set_style` sets, on the heap: seventeen `Style`s inline made a `UI`
     12 KB, and moving one through a pointer, as `run` moves a program,
@@ -297,6 +304,8 @@ struct UI(Drawable, Movable):
         self._reveal = None
         self._color_scheme = None
         self._canvas_color_scheme = ColorScheme.light()
+        self._font = None
+        self._canvas_font = None
         self._styles = ArcPointer(_Styles())
         self._corner_radius = _CORNER_RADIUS
         self._spacing = _SPACING
@@ -370,8 +379,9 @@ struct UI(Drawable, Movable):
         sets where it sits across the column or row, in place of the
         column's or row's own `align`, and a widget given a `width` in a
         column, or a `height` in a row, is centred across it unless aligned.
-        A negative or NaN `grow`, `width`,
-        or `height` stops the program.
+        A negative or NaN `grow`, `width`, or `height` stops the program,
+        and so does any of the four given with a widget that has a `rect` of
+        its own, which the column or row doesn't place.
 
         Added to `Tabs`, `widget` is the page of the tab `page` counts from
         0 at the left, shown beneath the tabs while that tab is selected and
@@ -431,7 +441,19 @@ struct UI(Drawable, Movable):
         var placement = _Placement(
             grow.or_else(0), width._value, height._value, align, page
         )
-        return self._new_node(widget^, inside, placement^)
+        var handle = self._new_node(widget^, inside, placement^)
+        if (grow or width or height or align) and not self._nodes[
+            handle._index
+        ].sized_by_ui:
+            _stop(
+                "UI.add",
+                (
+                    "grow, width, height, and align are for a widget the UI"
+                    " places, and this one has a rect of its own"
+                ),
+                call_location(),
+            )
+        return handle
 
     @always_inline
     def _new_node[
@@ -766,11 +788,13 @@ struct UI(Drawable, Movable):
 
     @always_inline
     def is_visible[W: Copyable](self, handle: WidgetHandle[W]) -> Bool:
-        """Whether the tree shows the widget `handle` names, apart from what
-        it is inside: `True` unless set."""
-        return self._nodes[
+        """Whether the widget `handle` names is shown: neither it nor
+        anything it is inside is hidden. A page of `Tabs`, with what is
+        inside it, is shown while its tab is selected, as of the tree's last
+        `update`."""
+        return not self._hidden(
             self._index_of(handle, "UI.is_visible", call_location())
-        ].visible
+        )
 
     @always_inline
     def set_visible[
@@ -814,7 +838,7 @@ struct UI(Drawable, Movable):
 
         ```mojo
         # In `update`: the menu closes once a choice is made.
-        if self.ui[self.start].just_pressed():
+        if self.ui[self.start].just_clicked():
             self.ui.hide(self.menu)
         ```
         """
@@ -914,6 +938,24 @@ struct UI(Drawable, Movable):
         one dark panel on a light screen; `None` follows the canvas's
         again."""
         self._color_scheme = scheme
+
+    def font(self) -> Optional[Font]:
+        """The font its widgets' text is drawn in: the one set with
+        `set_font(font)`, or else the canvas's as of its last `update`;
+        `None` for the packaged Noto Sans."""
+        return self._font if self._font else self._canvas_font
+
+    def set_font(mut self, font: Optional[Font]):
+        """Draw its widgets' text in `font`, whatever the canvas's is;
+        `None` follows the canvas's again. A widget's own style, or one set
+        with `set_style`, can still name another.
+
+        ```mojo
+        # In `__init__`, building the `ui` field:
+        ui.set_font(Font.load("fonts/Title.ttf"))
+        ```
+        """
+        self._font = font
 
     def corner_radius(self) -> Float64:
         """How round its controls' corners are: 4 unless set. A panel and
@@ -1080,7 +1122,7 @@ struct UI(Drawable, Movable):
         scroll_area_track: Optional[Style] = None,
         scroll_area_thumb: Optional[Style] = None,
         progress_bar_track: Optional[Style] = None,
-        progress_bar_indicator: Optional[Style] = None,
+        progress_bar_active_track: Optional[Style] = None,
         switch_track: Optional[Style] = None,
         switch_on_track: Optional[Style] = None,
         switch_handle: Optional[Style] = None,
@@ -1096,9 +1138,10 @@ struct UI(Drawable, Movable):
         number_field_container: Optional[Style] = None,
         number_field_text_style: Optional[Style] = None,
         number_field_buttons: Optional[Style] = None,
-        dropdown_field: Optional[Style] = None,
+        dropdown_container: Optional[Style] = None,
+        dropdown_text_style: Optional[Style] = None,
         dropdown_list: Optional[Style] = None,
-        dropdown_item: Optional[Style] = None,
+        dropdown_item_style: Optional[Style] = None,
         tooltip: Optional[Style] = None,
         picture: Optional[Style] = None,
     ):
@@ -1136,7 +1179,7 @@ struct UI(Drawable, Movable):
         if checkbox_tick:
             styles[_Styles.CHECKBOX_TICK] = checkbox_tick.value()
         if checkbox_text_style:
-            styles[_Styles.CHECKBOX_LABEL_STYLE] = checkbox_text_style.value()
+            styles[_Styles.CHECKBOX_TEXT_STYLE] = checkbox_text_style.value()
         if text_field_container:
             styles[_Styles.TEXT_FIELD_CONTAINER] = text_field_container.value()
         if text_field_focused_container:
@@ -1161,10 +1204,10 @@ struct UI(Drawable, Movable):
             styles[_Styles.SCROLL_AREA_THUMB] = scroll_area_thumb.value()
         if progress_bar_track:
             styles[_Styles.PROGRESS_BAR_TRACK] = progress_bar_track.value()
-        if progress_bar_indicator:
+        if progress_bar_active_track:
             styles[
-                _Styles.PROGRESS_BAR_INDICATOR
-            ] = progress_bar_indicator.value()
+                _Styles.PROGRESS_BAR_ACTIVE_TRACK
+            ] = progress_bar_active_track.value()
         if switch_track:
             styles[_Styles.SWITCH_TRACK] = switch_track.value()
         if switch_on_track:
@@ -1203,12 +1246,14 @@ struct UI(Drawable, Movable):
             ] = number_field_text_style.value()
         if number_field_buttons:
             styles[_Styles.NUMBER_FIELD_BUTTONS] = number_field_buttons.value()
-        if dropdown_field:
-            styles[_Styles.DROPDOWN_FIELD] = dropdown_field.value()
+        if dropdown_container:
+            styles[_Styles.DROPDOWN_CONTAINER] = dropdown_container.value()
+        if dropdown_text_style:
+            styles[_Styles.DROPDOWN_TEXT_STYLE] = dropdown_text_style.value()
         if dropdown_list:
             styles[_Styles.DROPDOWN_LIST] = dropdown_list.value()
-        if dropdown_item:
-            styles[_Styles.DROPDOWN_ITEM] = dropdown_item.value()
+        if dropdown_item_style:
+            styles[_Styles.DROPDOWN_ITEM_STYLE] = dropdown_item_style.value()
         if tooltip:
             styles[_Styles.TOOLTIP] = tooltip.value()
         if picture:
@@ -1221,6 +1266,7 @@ struct UI(Drawable, Movable):
         return _Theme(
             colors=colors,
             styles=self._styles,
+            font=self.font(),
             corner_radius=self._corner_radius,
             spacing=self._spacing,
             control_height=self._control_height,
@@ -1259,6 +1305,7 @@ struct UI(Drawable, Movable):
         if self._claimant == 0:
             self._claimant = app.input._new_claimant()
         self._canvas_color_scheme = canvas.color_scheme()
+        self._canvas_font = canvas._style.font
         var frame = app.time.frame_count()
         self._frame = frame
         self._drawing_request = app.time._drawing_request
@@ -1403,11 +1450,12 @@ struct UI(Drawable, Movable):
 
     @always_inline
     def is_enabled[W: Copyable](self, handle: WidgetHandle[W]) -> Bool:
-        """Whether the tree lets the widget `handle` names react, apart from
-        its own `enabled`: `True` unless set."""
-        return self._nodes[
+        """Whether the tree lets the widget `handle` names react: neither it
+        nor anything it is inside is disabled. The widget's own `enabled`,
+        which it has beside this, isn't counted."""
+        return not self._disabled(
             self._index_of(handle, "UI.is_enabled", call_location())
-        ].enabled
+        )
 
     @always_inline
     def set_enabled[
@@ -1610,7 +1658,7 @@ struct UI(Drawable, Movable):
         var text = self._nodes[index].tooltip.value()
         var look = self._theme().tooltip()
         var width = _measure(canvas, text, look.text) + 2 * _TOOLTIP_PADDING
-        var height = look.text.font_size * 1.5 + _TOOLTIP_PADDING
+        var height = _measure_height(canvas, text, look.text) + _TOOLTIP_PADDING
         var widget = self._describe(index).rect
         # below the widget in its own frame, or above it where that sticks
         # out of the canvas less, turned with it

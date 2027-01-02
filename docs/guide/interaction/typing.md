@@ -76,10 +76,11 @@ Copying and pasting go through the system clipboard, which a program can also us
 
 `text()` is what has been typed, and `just_changed()` is true in the frame typing changed it.
 `set_text(text)` replaces it from the program, such as `self.name.set_text("")` to empty the field
-once it has been submitted; that isn't reported as a change. `max_length=` caps how many characters
-the field can hold: typing and pasting stop adding once it is full. In a `UI`, while a field has
-focus, `self.ui.wants_keyboard(app)` is true, so a game can leave the keys alone while the player
-types.
+once it has been submitted; that isn't reported as a change. A caret at the end of the text, as in
+an empty field, goes to the end of the new text, and one further in stays where it was.
+`max_length=` caps how many characters the field can hold: typing and pasting stop adding once it is
+full. In a `UI`, while a field has focus, `self.ui.wants_keyboard(app)` is true, so a game can leave
+the keys alone while the player types.
 
 **Focus from the program.** `field.focus()` gives a field on its own focus, as a click would, and
 `field.clear_focus()` takes it away; `field.is_focused()` reads it, and `field.set_focused(focused)`
@@ -96,6 +97,6 @@ the selection, so the program can draw the letters its own way. See
 whether it is right.
 
 **Editing from the program.** The field's editing methods are the ones typing uses: `insert`,
-`delete_backward`, `delete_forward`, the moves, `select_all`, `copy`, `cut`, and `paste`. So the
-program's own keys or buttons can drive the field. `just_changed()` reports their edits at the next
-`update`, as it does typing.
+`delete_backward`, `delete_forward`, the moves, `select_all`, `copy_selection`, `cut_selection`, and
+`paste`. So the program's own keys or buttons can drive the field. `just_changed()` reports their
+edits at the next `update`, as it does typing.

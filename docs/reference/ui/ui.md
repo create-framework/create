@@ -112,8 +112,9 @@ proportion to it. A `width` of 0 with a `grow` gives exact shares:
 sets where it sits across the column or row, in place of the
 column's or row's own `align`, and a widget given a `width` in a
 column, or a `height` in a row, is centred across it unless aligned.
-A negative or NaN `grow`, `width`,
-or `height` stops the program.
+A negative or NaN `grow`, `width`, or `height` stops the program,
+and so does any of the four given with a widget that has a `rect` of
+its own, which the column or row doesn't place.
 
 Added to `Tabs`, `widget` is the page of the tab `page` counts from
 0 at the left, shown beneath the tabs while that tab is selected and
@@ -162,7 +163,7 @@ for i in range(len(self.items)):
 def is_visible[W: Copyable](self, handle: WidgetHandle[W]) -> Bool
 ```
 
-Whether the tree shows the widget `handle` names, apart from what it is inside: `True` unless set.
+Whether the widget `handle` names is shown: neither it nor anything it is inside is hidden. A page of `Tabs`, with what is inside it, is shown while its tab is selected, as of the tree's last `update`.
 
 ### `set_visible`
 
@@ -200,7 +201,7 @@ Hide the widget `handle` names, and everything inside it: it isn't drawn, takes 
 
 ```mojo
 # In `update`: the menu closes once a choice is made.
-if self.ui[self.start].just_pressed():
+if self.ui[self.start].just_clicked():
     self.ui.hide(self.menu)
 ```
 
@@ -238,6 +239,27 @@ def set_color_scheme(mut self, scheme: Optional[ColorScheme])
 ```
 
 Draw its widgets in `scheme`, whatever the canvas's is, such as one dark panel on a light screen; `None` follows the canvas's again.
+
+### `font`
+
+```mojo
+def font(self) -> Optional[Font]
+```
+
+The font its widgets' text is drawn in: the one set with `set_font(font)`, or else the canvas's as of its last `update`; `None` for the packaged Noto Sans.
+
+### `set_font`
+
+```mojo
+def set_font(mut self, font: Optional[Font])
+```
+
+Draw its widgets' text in `font`, whatever the canvas's is; `None` follows the canvas's again. A widget's own style, or one set with `set_style`, can still name another.
+
+```mojo
+# In `__init__`, building the `ui` field:
+ui.set_font(Font.load("fonts/Title.ttf"))
+```
 
 ### `corner_radius`
 
@@ -413,7 +435,7 @@ def set_style(
     scroll_area_track: Optional[Style] = None,
     scroll_area_thumb: Optional[Style] = None,
     progress_bar_track: Optional[Style] = None,
-    progress_bar_indicator: Optional[Style] = None,
+    progress_bar_active_track: Optional[Style] = None,
     switch_track: Optional[Style] = None,
     switch_on_track: Optional[Style] = None,
     switch_handle: Optional[Style] = None,
@@ -429,9 +451,10 @@ def set_style(
     number_field_container: Optional[Style] = None,
     number_field_text_style: Optional[Style] = None,
     number_field_buttons: Optional[Style] = None,
-    dropdown_field: Optional[Style] = None,
+    dropdown_container: Optional[Style] = None,
+    dropdown_text_style: Optional[Style] = None,
     dropdown_list: Optional[Style] = None,
-    dropdown_item: Optional[Style] = None,
+    dropdown_item_style: Optional[Style] = None,
     tooltip: Optional[Style] = None,
     picture: Optional[Style] = None,
 )
@@ -495,7 +518,7 @@ if (
 def is_enabled[W: Copyable](self, handle: WidgetHandle[W]) -> Bool
 ```
 
-Whether the tree lets the widget `handle` names react, apart from its own `enabled`: `True` unless set.
+Whether the tree lets the widget `handle` names react: neither it nor anything it is inside is disabled. The widget's own `enabled`, which it has beside this, isn't counted.
 
 ### `set_enabled`
 
