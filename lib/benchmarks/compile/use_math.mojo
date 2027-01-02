@@ -38,6 +38,7 @@ def exercise() raises:
     var n = Matrix[2, 3](1, 2, 3, 4, 5, 6)
     m[0, 1] = 2.5
     print(m @ identity[3](), inverse(m), n.transpose(), m[1, 1], Transform(m))
+    print(2 * m + m - m * 3, m.is_invertible())
 
     # Scalar helpers and the maths functions.
     print(lerp(1, 2, 0.5), map(5, 0, 10, 0, 1), inverse_lerp(3, 0, 10))

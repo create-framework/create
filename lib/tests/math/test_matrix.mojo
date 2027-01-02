@@ -2,9 +2,10 @@ from std.testing import (
     TestSuite,
     assert_equal,
     assert_almost_equal,
+    assert_false,
     assert_true,
 )
-from std.math import abs
+from std.math import abs, inf, nan
 from create.math.matrix import Matrix, identity, inverse
 
 
@@ -213,6 +214,40 @@ def test_inverse_of_singular_matrix_is_garbage() raises -> None:
     # The product is nowhere near identity — this is not a usable inverse.
     var off = abs(prod[0, 0] - 1.0)
     assert_true(off > 0.01)
+
+
+def test_is_invertible() raises -> None:
+    assert_true(identity[3]().is_invertible())
+    assert_true(Matrix[2, 2](0, 1, 1, 0).is_invertible())  # needs a swap
+    # Tiny or uneven numbers don't make a matrix flat.
+    assert_true((identity[3]() * 1e-200).is_invertible())
+    assert_true(Matrix[2, 2](1e-20, 0, 0, 1).is_invertible())
+    # Flat: row 2 = row 0 + row 1, which rounding hides from the pivots.
+    assert_false(Matrix[3, 3](1, 2, 3, 4, 5, 6, 5, 7, 9).is_invertible())
+    assert_false(Matrix[2, 2](0.1, 0.3, 0.2, 0.6).is_invertible())
+    assert_false(Matrix[2, 2](1, 1e-6, 3, 3.0000000003e-6).is_invertible())
+    assert_false(Matrix[2, 2](1, 0, 1, 0).is_invertible())
+    assert_false(Matrix[3, 3]().is_invertible())
+    assert_false(Matrix[2, 3](1, 2, 3, 4, 5, 6).is_invertible())
+    assert_false(Matrix[2, 2](nan[DType.float64](), 0, 0, 1).is_invertible())
+    assert_false(Matrix[2, 2](inf[DType.float64](), 0, 0, 1).is_invertible())
+
+
+def test_adds_subtracts_and_scales() raises -> None:
+    var a = Matrix[2, 3](1, 2, 3, 4, 5, 6)
+    var b = Matrix[2, 3](10, 20, 30, 40, 50, 60)
+    assert_equal(a + b, Matrix[2, 3](11, 22, 33, 44, 55, 66))
+    assert_equal(b - a, Matrix[2, 3](9, 18, 27, 36, 45, 54))
+    assert_equal(a * 2, Matrix[2, 3](2, 4, 6, 8, 10, 12))
+    assert_equal(2 * a, a * 2)
+    var total = a
+    total += b
+    assert_equal(total, a + b)
+    total -= b
+    assert_equal(total, a)
+    total *= 3
+    assert_equal(total, a * 3)
+    assert_equal(a, Matrix[2, 3](1, 2, 3, 4, 5, 6))
 
 
 def test_copy_ctor_is_independent() raises -> None:
