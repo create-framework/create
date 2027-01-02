@@ -114,13 +114,13 @@ def test_actions_player_must_not_be_negative() raises:
     )
 
 
-def test_actions_of_a_missing_player_stop_through_an_immutable_input() raises:
+def test_an_action_bound_for_another_player_only_stops() raises:
     assert_stops(
         "stops_input.mojo",
         "actions-missing",
         (
-            "Input.is_pressed: player 1 has no actions yet; bind them first"
-            " with Input.bind"
+            'Input.is_pressed: player 1 has no action named "jump"; bind it'
+            " first with Input.bind, with player=1"
         ),
     )
 

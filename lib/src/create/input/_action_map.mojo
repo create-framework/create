@@ -39,6 +39,25 @@ def _reader(kind: Int) -> StaticString:
     return "Input.is_pressed, just_pressed or just_released"
 
 
+def _unbound_message(action: Action, player: Int) -> String:
+    """What is wrong with reading `action`, which player `player` has no
+    binding of."""
+    if player == 0:
+        return String(
+            'no action is named "',
+            action.name,
+            '"; bind it first with Input.bind',
+        )
+    return String(
+        "player ",
+        player,
+        ' has no action named "',
+        action.name,
+        '"; bind it first with Input.bind, with player=',
+        player,
+    )
+
+
 struct _ActionState(Copyable, Movable):
     """One action's bindings, and what they read this frame.
 
@@ -215,10 +234,14 @@ struct _ActionMapState(Copyable, Movable):
         return self._actions[index].bindings.copy()
 
     def _buttons(
-        self, action: Action, subject: StaticString, at: SourceLocation
+        self,
+        action: Action,
+        player: Int,
+        subject: StaticString,
+        at: SourceLocation,
     ) -> ref[self._actions[0]] _ActionState:
         """`action`'s state, read as buttons: stops if it isn't one."""
-        return self._state(action, _BUTTONS, subject, at)
+        return self._state(action, _BUTTONS, player, subject, at)
 
     def _started(self, action: Action) -> Bool:
         """Whether `action` started this frame, as `just_pressed` reads it;
@@ -227,16 +250,24 @@ struct _ActionMapState(Copyable, Movable):
         return index != -1 and self._actions[index].just_pressed
 
     def _axis(
-        self, action: Action, subject: StaticString, at: SourceLocation
+        self,
+        action: Action,
+        player: Int,
+        subject: StaticString,
+        at: SourceLocation,
     ) -> Float64:
         """The axis `action` reads this frame; see `Input.axis`."""
-        return self._state(action, _AXIS, subject, at).value.x
+        return self._state(action, _AXIS, player, subject, at).value.x
 
     def _vector(
-        self, action: Action, subject: StaticString, at: SourceLocation
+        self,
+        action: Action,
+        player: Int,
+        subject: StaticString,
+        at: SourceLocation,
     ) -> Vector:
         """The vector `action` reads this frame; see `Input.vector`."""
-        return self._state(action, _VECTOR, subject, at).value
+        return self._state(action, _VECTOR, player, subject, at).value
 
     def _find(self, action: Action) -> Int:
         """The index of `action`, or -1 when it was never bound."""
@@ -297,20 +328,16 @@ struct _ActionMapState(Copyable, Movable):
         self,
         action: Action,
         kind: Int,
+        player: Int,
         subject: StaticString,
         at: SourceLocation,
     ) -> ref[self._actions[0]] _ActionState:
+        """`action`'s state, read as `kind`. One that was never bound stops the
+        program, and so does one of another kind; `player` is whose map this
+        is, for the message."""
         var index = self._find(action)
         if index == -1:
-            _stop(
-                subject,
-                String(
-                    'no action is named "',
-                    action.name,
-                    '"; bind it first with Input.bind',
-                ),
-                at,
-            )
+            _stop(subject, _unbound_message(action, player), at)
         ref state = self._actions[index]
         if state.kind != kind:
             _stop(

@@ -44,6 +44,20 @@ def test_a_key_presses_holds_and_releases_an_action() raises:
     assert_true(app.input.just_released("jump"))
 
 
+def test_a_player_nothing_has_bound_for_reads_the_built_in_actions() raises:
+    """Player 2 has no bindings and no pad, so nothing has made their
+    actions."""
+    var app = App()
+    assert_false(app.input.is_pressed(Action.UI_ACCEPT, player=2))
+    assert_false(app.input.just_pressed(Action.QUIT, player=2))
+    assert_false(app.input.just_released(Action.UI_NEXT, player=2))
+    assert_equal(
+        app.input.bindings(Action.UI_ACCEPT, player=2)[0],
+        Binding(Gamepad.SOUTH),
+    )
+    assert_equal(len(app.input.bindings("jump", player=2)), 0)
+
+
 def test_mouse_and_gamepad_buttons_bind_too() raises:
     var app = App()
     app.input._gamepads._connect(1, "Test pad")

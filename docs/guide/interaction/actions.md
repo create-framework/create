@@ -202,9 +202,9 @@ app.input.bind("jump", Gamepad.SOUTH, player=1)
 
 A key or mouse button binding reads the keyboard or the mouse, whichever player's actions hold it,
 so two players sharing a keyboard bind different keys. Every player starts with only the [built-in
-actions](#built-in-actions), and a negative `player` stops the program. A player's actions are made
-when something is first bound for them, or when their pad connects, so reading the actions of a
-player with neither stops the program too.
+actions](#built-in-actions), so an action bound for player 0 alone is unknown to player 1, and
+reading it with `player=1` stops the program, as a mistyped name does. A negative `player` stops the
+program too.
 
 ## Built-in actions
 

@@ -115,6 +115,9 @@ struct Input(Copyable, Movable):
     """What a slot no pad holds reads as: all zero and not connected."""
     var _actions: List[_ActionMapState]
     """Each player's actions, by player; grown by binding a player's."""
+    var _new_player: _ActionMapState
+    """What a player past those of `_actions` reads: the built-in actions, as
+    every player starts with them, none of them down."""
     var _lock_mouse: Bool
     var _text_input: Bool
     var _text_input_requested: Bool
@@ -147,6 +150,7 @@ struct Input(Copyable, Movable):
         self._gamepads = _GamepadSlots()
         self._no_pad = _GamepadState()
         self._actions = [_ActionMapState._for_player(0)]
+        self._new_player = _ActionMapState._for_player(1)
         self._lock_mouse = False
         self._text_input = False
         self._text_input_requested = False
@@ -185,7 +189,11 @@ struct Input(Copyable, Movable):
         or bound as an axis or a vector, stops the program."""
         comptime subject = "Input.is_pressed"
         var at = call_location()
-        return self._map(player, subject, at)._buttons(action, subject, at).held
+        return (
+            self._map(player, subject, at)
+            ._buttons(action, player, subject, at)
+            .held
+        )
 
     def just_pressed(self, key: Key, *, by_label: Bool = False) -> Bool:
         """Whether `key` went down this frame: true once per press.
@@ -217,7 +225,7 @@ struct Input(Copyable, Movable):
         var at = call_location()
         return (
             self._map(player, subject, at)
-            ._buttons(action, subject, at)
+            ._buttons(action, player, subject, at)
             .just_pressed
         )
 
@@ -249,7 +257,7 @@ struct Input(Copyable, Movable):
         var at = call_location()
         return (
             self._map(player, subject, at)
-            ._buttons(action, subject, at)
+            ._buttons(action, player, subject, at)
             .just_released
         )
 
@@ -579,7 +587,7 @@ struct Input(Copyable, Movable):
         or not bound as an axis, stops the program."""
         comptime subject = "Input.axis"
         var at = call_location()
-        return self._map(player, subject, at)._axis(action, subject, at)
+        return self._map(player, subject, at)._axis(action, player, subject, at)
 
     @always_inline
     def vector(self, action: Action, *, player: Int = 0) -> Vector:
@@ -591,7 +599,9 @@ struct Input(Copyable, Movable):
         never bound, or not bound as a vector, stops the program."""
         comptime subject = "Input.vector"
         var at = call_location()
-        return self._map(player, subject, at)._vector(action, subject, at)
+        return self._map(player, subject, at)._vector(
+            action, player, subject, at
+        )
 
     # The input settings.
 
@@ -691,27 +701,19 @@ struct Input(Copyable, Movable):
 
     def _map(
         self, player: Int, subject: StaticString, at: SourceLocation
-    ) -> ref[self._actions[0]] _ActionMapState:
-        """Player `player`'s actions, to read. A negative `player`, or one
-        whose actions nothing has made yet (no binding and no pad), stops
-        the program, naming `subject`."""
+    ) -> ref[self._actions[0], self._new_player] _ActionMapState:
+        """Player `player`'s actions, to read: the built-in ones, none of them
+        down, for a player nothing has made any for yet (no binding and no
+        pad). A negative `player` stops the program, naming `subject`."""
         if player < 0:
             _stop(
                 subject,
                 String("player must be 0 or more, got ", player),
                 at,
             )
-        if player >= len(self._actions):
-            _stop(
-                subject,
-                String(
-                    "player ",
-                    player,
-                    " has no actions yet; bind them first with Input.bind",
-                ),
-                at,
-            )
-        return self._actions[player]
+        if player < len(self._actions):
+            return self._actions[player]
+        return self._new_player
 
     def _map_to_bind(
         mut self, player: Int, subject: StaticString, at: SourceLocation
