@@ -15,6 +15,12 @@ from std.ffi import _DLHandle
 
 from create._bytes import cstr
 from create._library import load_library
+from create._path import (
+    _partial_file,
+    _remove_if_there,
+    _replace_with_partial,
+    _sync_file,
+)
 
 comptime _PNG_IMAGE_VERSION = 1
 
@@ -85,13 +91,32 @@ def _control(width: Int, height: Int) -> List[UInt8]:
     return img^
 
 
+def save_png(pixels: List[UInt8], width: Int, height: Int, path: String) raises:
+    """Write `width` x `height` RGBA bytes to `path` as a PNG, whole or not
+    at all, creating any missing folders on the way to it.
+
+    It is written to a temporary file beside `path`, which is flushed to the
+    disk and then renamed over it, as `_write_text_file` saves text. The
+    error names `path` but not the call, as `write_png`'s does.
+    """
+    var partial = _partial_file(path)
+    try:
+        write_png(pixels, width, height, partial.path)
+    except e:
+        _remove_if_there(partial.path)
+        raise Error(String(e).replace(partial.path, path))
+    _sync_file(path, partial.path)
+    _replace_with_partial(path, partial)
+
+
 def write_png(
     pixels: List[UInt8],
     width: Int,
     height: Int,
     path: String,
 ) raises:
-    """Write `width` x `height` RGBA bytes to `path` as a PNG.
+    """Write `width` x `height` RGBA bytes straight to `path` as a PNG:
+    `save_png` without the temporary file.
 
     `pixels` is row-major with the top row first and four bytes per pixel:
     the layout every `Surface` in this library uses, and the one libpng's

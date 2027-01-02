@@ -113,8 +113,9 @@ file is transparent past the edge of the screen either way.
 
 ### When a save fails
 
-**Saving can fail**, such as when the folder has been deleted, the disk is full, or the program may
-not write there. The call then raises an error. Catch it with `try` to tell the player and carry on,
+**Saving can fail**, such as when the disk is full, or the program may not write there. The file is
+then left as it was: a save writes a temporary file first, and replaces the old one only once the
+new one is complete. The call raises an error. Catch it with `try` to tell the player and carry on,
 rather than end the program (see [Errors](../basics/mojo.md#errors)):
 
 ```mojo
@@ -138,8 +139,8 @@ highest number already in the folder and carries on from there, so a new run nev
 earlier one saved.
 
 **With a path, the file is saved there**, replacing a file already there, so
-`save_image("poster.png")` always leaves one `poster.png`, the latest. The folder must exist
-already, except for a recording, which creates it.
+`save_image("poster.png")` always leaves one `poster.png`, the latest. Any folders in the path that
+don't exist yet are created.
 
 **To number a path of your own, pass it through `numbered_path`**, which adds the next number before
 the extension. It works for every file a program saves, not only captures (see [Numbering

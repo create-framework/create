@@ -11,10 +11,6 @@ from create._path import (
     _caller_relative,
     _file_read_error,
     _open_file,
-    _partial_file,
-    _remove_if_there,
-    _replace_with_partial,
-    _sync_file,
 )
 from create._stop import _stop
 from create.color.blend_mode import BlendMode
@@ -26,7 +22,7 @@ from create.math.transform import Transform
 from create.math.vector import Vector
 from ._blur import blur_rgba
 from ._jpeg import mend_jpeg_header
-from ._png import write_png
+from ._png import save_png
 from ._filters import (
     blend_rgba,
     dilate_rgba,
@@ -899,14 +895,7 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
 
     def _save(self, path: String) raises:
         """`save`, to a path already resolved: the library's half."""
-        var partial = _partial_file(path)
-        try:
-            write_png(self._pixels[], self._width, self._height, partial.path)
-        except e:
-            _remove_if_there(partial.path)
-            raise Error(String(e).replace(partial.path, path))
-        _sync_file(path, partial.path)
-        _replace_with_partial(path, partial)
+        save_png(self._pixels[], self._width, self._height, path)
 
     @staticmethod
     def _load(path: String) raises -> Image:

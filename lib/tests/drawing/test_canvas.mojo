@@ -2731,7 +2731,7 @@ struct SaveImageFails[screenshot: Bool](Program):
             else:
                 canvas.save_image(path)
         except e:
-            if "cannot write the PNG (not a directory)" in String(e):
+            if "cannot create the folder (file exists)" in String(e):
                 self.failures += 1
         var caught = self.failures == app.time.frame_count()
         canvas.background(Color.GREEN if caught else Color.RED)

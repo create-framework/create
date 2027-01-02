@@ -7,8 +7,6 @@ from std.os.path import exists
 from std.testing import (
     TestSuite,
     assert_equal,
-    assert_false,
-    assert_raises,
     assert_true,
 )
 
@@ -72,7 +70,7 @@ def test_it_writes_what_is_drawn_when_it_is_called() raises -> None:
     remove(beside)
 
 
-struct IntoNoFolder(Program):
+struct IntoNewFolders(Program):
     def __init__(out self, mut app: App, mut canvas: Canvas) raises:
         pass
 
@@ -80,15 +78,12 @@ struct IntoNoFolder(Program):
         canvas.save_svg(_ROOT + "not/there.svg")
 
 
-def test_a_missing_folder_raises() raises -> None:
-    with assert_raises(
-        contains=(
-            "Canvas.save_svg: cannot open the file (no such file or"
-            " directory): /tmp/create_test_save_svg/not/there.svg"
-        )
-    ):
-        _ = run_headless[IntoNoFolder](100, 60)
-    assert_false(exists(_ROOT + "not"))
+def test_missing_folders_are_created() raises -> None:
+    if exists(_ROOT + "not"):
+        remove(_ROOT + "not/there.svg")
+        rmdir(_ROOT + "not")
+    _ = run_headless[IntoNewFolders](100, 60)
+    assert_equal(listdir(_ROOT + "not"), ["there.svg"])
 
 
 struct Trail(Program):

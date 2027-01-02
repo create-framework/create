@@ -748,9 +748,7 @@ after the call is not in it. So save at the end of `update` for the
 whole frame, or earlier to leave out what is drawn after, such as a
 HUD. With the autoclear off, it starts from the last frame's pixels,
 as the frame did: those are the window's, sampled to the image's
-size, so that part depends on the window and the backend. A failure to write, such as a folder that doesn't
-exist or a full disk, raises here, so a `try` around the call can
-report it and carry on. Every call writes a file, so one frame can be
+size, so that part depends on the window and the backend. Every call writes a file, so one frame can be
 saved several times, at different sizes or to different paths.
 
 An offscreen canvas writes what it has drawn so far too. Its
@@ -758,6 +756,12 @@ pixels are already rasterised, so it writes them as they are, at its
 own `pixel_scale()`, unless given another `pixel_scale`, which
 resamples them, and `transparent` keeps
 their alpha rather than dropping a `background` it has painted.
+
+The save happens whole or not at all, as `Image.save`'s does, so a
+crash or a full disk during it leaves an older file as it was. Any
+missing folders in the path are created. A failure to write, such as
+a full disk, raises here, so a `try` around the call can report it
+and carry on.
 
 Given a path, the file is saved there, replacing one already there.
 With no path, it is saved as `image-0001.png`, `image-0002.png`, and
@@ -834,8 +838,9 @@ Given a path, the file is saved there, replacing one already there.
 With no path, it is saved as `image-0001.svg`, `image-0002.svg`, and
 so on, numbered as `save_image`'s files are. A relative `path` is resolved against the directory of the calling source file.
 
-A failure to write, such as a folder that doesn't exist, raises. An
-offscreen canvas has already turned its shapes into pixels, so calling
+Any missing folders in the path are created, and the file is written
+whole or not at all, as `save_image`'s is. A failure to write, such
+as a full disk, raises. An offscreen canvas has already turned its shapes into pixels, so calling
 this on one stops the program.
 
 ```mojo
@@ -956,7 +961,9 @@ edges.
 
 As `save_image` does, it writes when it is called, holding what the
 frame has drawn so far, and starting from the last frame's pixels
-with the autoclear off. A failure to write raises here.
+with the autoclear off. It creates any missing folders in the path
+and writes the file whole or not at all, as `save_image` does, and a
+failure to write raises here.
 
 An offscreen canvas writes at once: its own pixels, at its own
 density, alpha kept: it has no window to have been seen in.
