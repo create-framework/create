@@ -233,6 +233,24 @@ def test_a_number_field_stops_on_a_step_or_range_it_cannot_use() raises:
     )
 
 
+def test_a_widget_used_on_its_own_without_a_rect_stops() raises:
+    for stop in [
+        ("no-rect-button", "Button"),
+        ("no-rect-panel", "Panel"),
+        ("no-rect-dropdown", "Dropdown"),
+        ("no-rect-number", "NumberField"),
+    ]:
+        assert_stops(
+            "stops_ui.mojo",
+            stop[0],
+            String(
+                stop[1],
+                ": needs a rect to be used on its own: only a UI gives one to",
+                " a widget added without it",
+            ),
+        )
+
+
 def test_a_case_that_doesnt_stop_fails() raises:
     with assert_raises(contains="didn't stop the program"):
         assert_stops("stops_ui.mojo", "fine", "anything")

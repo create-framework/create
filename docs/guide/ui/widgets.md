@@ -61,6 +61,10 @@ even when its widgets have a `rect` of their own, so call `ui.update` before the
 was pressed on the widget and let go over it. A player can change their mind by letting go away from
 the widget.
 
+**A widget on its own needs a `rect`.** Every widget's `rect` can be left out, but only a `UI` then
+works out a size and a place for it (see [Laying out widgets](#laying-out-widgets)). Updating one on
+its own without a `rect` stops the program, with a message naming the widget.
+
 ## The widgets
 
 | Widget | What it is | What it reports |

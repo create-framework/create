@@ -1,10 +1,11 @@
 """Internal: the nodes a `UI` keeps, and the only code that knows which
 kinds of widget a node holds."""
 
-from std.reflection import SourceLocation
+from std.reflection import SourceLocation, reflect
 from std.utils import Variant
 
 from create._native import at, hand_over, layout_of, take
+from create._stop import _stop
 from create.app import App, Cursor
 from create.geometry import Align, Circle, Rectangle
 from create.math import OptionalNumber, Point, Vector
@@ -16,7 +17,7 @@ from .label import Label
 from .picture import Picture
 from ._navigation import _Focus
 from ._frame import _Framed, _from_frame, _turned
-from ._layout import _Placement
+from ._layout import _Placement, _UNSIZED
 from ._tree_widget import _Changing, _TreeWidget
 from .column import Column
 from .row import Row
@@ -129,7 +130,8 @@ def _update_alone(
 ) raises:
     """Update the widget of kind `kind` at `widget`, used on its own, in
     the canvas's colours and font: the library's half of a widget's public
-    `update`."""
+    `update`. One without a rect stops the program: only a `UI` gives a
+    widget one, so on its own it would be drawn as nothing."""
     comptime for i in range(len(_Widget.Ts)):
         comptime T = _Widget.Ts[i]
         if kind == i:
@@ -137,12 +139,40 @@ def _update_alone(
                 canvas.color_scheme(), canvas._style.font
             )
             comptime if conforms_to(T, _TreeWidget):
+                if _rect_of(at[T](widget)) == _UNSIZED:
+                    _stop_without_a_rect[T](location)
                 at[T](widget)._update(
                     app, canvas, theme, free=True, at=location
                 )
             elif i == Panel._KIND:
+                if at[Panel](widget).rect == _UNSIZED:
+                    _stop_without_a_rect[Panel](location)
                 at[Panel](widget)._update(app, canvas, theme)
             return
+
+
+def _rect_of[W: AnyType](widget: W) -> Rectangle:
+    """The rect of a widget that can be used on its own."""
+    comptime if conforms_to(W, _Framed):
+        return widget._frame()
+    elif conforms_to(W, _Kind):
+        comptime if W._KIND == Dropdown._KIND:
+            return rebind[Dropdown](widget).rect
+        elif W._KIND == NumberField._KIND:
+            return rebind[NumberField](widget).rect
+    return Rectangle(Point(0.0, 0.0), 0.0, 0.0)
+
+
+def _stop_without_a_rect[W: AnyType](at: SourceLocation):
+    """Stop the program for a `W` updated on its own without a rect."""
+    _stop(
+        reflect[W].base_name(),
+        (
+            "needs a rect to be used on its own: only a UI gives one to a"
+            " widget added without it"
+        ),
+        at,
+    )
 
 
 def _draw_alone(kind: Int, widget: Int, mut canvas: Canvas):
