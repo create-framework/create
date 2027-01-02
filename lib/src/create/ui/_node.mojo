@@ -320,6 +320,9 @@ struct _Description(Copyable, Movable):
     hovered or held, and nothing otherwise."""
     var selected: Int
     """The selected tab of `Tabs`, whose pages show: -1 for other kinds."""
+    var wraps: Bool
+    """Whether it is as tall as its width makes it, as a label that wraps
+    is."""
 
     def __init__(out self, kind: Int, rect: Rectangle, takes_pointer: Bool):
         self.kind = kind
@@ -347,6 +350,7 @@ struct _Description(Copyable, Movable):
         self.hit_shapes = []
         self.cursor = None
         self.selected = -1
+        self.wraps = False
 
     def hit(self, point: Point) -> Bool:
         """Whether `point` hits it: inside one of its `hit_shapes`, or its
@@ -507,7 +511,10 @@ def _describe_kind(widget: _Widget) -> _Description:
         return _Description(_WIDGET, widget[ProgressBar].rect, False)
     if widget.isa[Label]():
         # the pointer passes through text
-        return _Description(_WIDGET, widget[Label].rect, False)
+        ref label = widget[Label]
+        var described = _Description(_WIDGET, label.rect, False)
+        described.wraps = label.wrap
+        return described^
     if widget.isa[Picture]():
         # the pointer passes through it, as through text
         return _Description(_WIDGET, widget[Picture].rect, False)

@@ -133,7 +133,12 @@ the widget.
   outside the range fills it no further than its ends, and `fraction()` gives how full it is.
 - **A text field** is explained in [Typing](../interaction/typing.md#text-fields).
 - **A label** places its text by its `alignment`, or its style's `text_alignment` without one:
-  against the left edge of `rect` unless given, in its middle with `Align.CENTER`, and so on.
+  against the left edge of `rect` unless given, in its middle with `Align.CENTER`, and so on. A
+  newline in its text starts a new line.
+- **A label with `wrap=True` wraps its text to its width**, such as a paragraph on a card, and in a
+  `UI` is as tall as the lines that makes. It prefers the width of its text on one line, so hold it
+  narrower: `ui.add(Label(story, wrap=True), card, width=300)`, or a column or a panel with a width
+  of its own. In a row, add it with `width=0, grow=1` to take the room left over.
 - **A picture** shows an image, such as a logo above a menu or a portrait beside a form. Added to a
   `UI` without a `rect`, it takes its image's own size, as a label takes its text's. To draw an
   image in a game's world, such as a sprite, use `canvas.image` instead (see
@@ -248,8 +253,8 @@ inside:
 
 - **`Column(rect)`** places the widgets in it one under the other, from the top down, each as tall
   as it prefers and stretched across the column's width: a button, checkbox, slider, or text field
-  is the `UI`'s `control_height` tall, 40 unless changed, and a label one and a half times the size
-  of its text. `gap=` sets the space between them, the `UI`'s `spacing` unless given.
+  is the `UI`'s `control_height` tall, 40 unless changed, and a label as tall as its text. `gap=`
+  sets the space between them, the `UI`'s `spacing` unless given.
 - **`Row(rect)`** places them side by side, from the left, each as wide as it prefers and stretched
   across the row's height. In a column, a row is as tall as its tallest widget.
 - **`Space(amount)`** leaves room in a column, twice the `UI`'s `spacing` unless given, such as to

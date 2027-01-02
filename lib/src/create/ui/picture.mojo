@@ -11,7 +11,7 @@ from create.math import Vector
 from ._theme import _Theme, _replace_look
 from ._frame import _Framed
 from ._layout import _UNSIZED
-from .label import _anchor
+from ._text_size import _anchor
 from .scaling import Scaling
 from .widget import Widget
 from ._tree_widget import _TreeWidget

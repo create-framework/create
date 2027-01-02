@@ -22,6 +22,7 @@ from .clickable import Clickable
 from .widget import Widget
 from ._tree_widget import _Changing, _TreeWidget
 from ._kind import _Kind
+from ._text_size import _measure
 from ._standalone import (
     _blank_look_through_library,
     _look_through_library,
@@ -545,16 +546,6 @@ struct TextField(
                 var half = look.typed.font_size * 0.65
                 with canvas._with_style(look.caret):
                     canvas.draw(Line(Point(x, y - half), Point(x, y + half)))
-
-
-def _measure(
-    mut canvas: Canvas, text: String, look: _ResolvedStyle
-) raises -> Float64:
-    """How wide `text` is drawn in `look`'s font, size, and weight."""
-    if not text:
-        return 0
-    with canvas._with_style(look):
-        return canvas.text_width(text)
 
 
 def _offset_at(

@@ -37,27 +37,41 @@ def _lay_out_tree(
     every widget, from what is inside it outwards, then place them, from
     the top level inwards."""
     _take_moves(nodes, widgets)
-    # A scroll area's width has room for its bar, but whether it has one
-    # depends on its height, which is known only once it is placed. So it is
-    # measured with the bar it had, and the tree is laid out again when a
-    # bar came or went. Heights never depend on widths, so once is enough.
-    var barred = _barred(nodes, widgets)
-    _size_and_place(nodes, widgets, roots, order, canvas, theme)
-    if _barred(nodes, widgets) != barred:
+    # Two kinds of node are measured by how they were last placed: a scroll
+    # area's width has room for its bar, but whether it has one depends on
+    # its height, and a label that wraps is as tall as its width makes it.
+    # So the tree is laid out again until placing changes neither: twice
+    # when one of them changed, and once more when a taller label gives a
+    # scroll area its bar, which narrows the label.
+    var before = _measured_by(nodes, widgets)
+    for _ in range(_MOST_PASSES):
         _size_and_place(nodes, widgets, roots, order, canvas, theme)
+        var after = _measured_by(nodes, widgets)
+        if after == before:
+            break
+        before = after^
 
 
-def _barred(nodes: List[_Node], widgets: _Widgets) -> List[Int]:
-    """The scroll areas that have a scroll bar, as last placed: those whose
-    stack is taller than they are."""
-    var barred = List[Int]()
+comptime _MOST_PASSES = 5
+"""The most times one layout sizes and places the tree: more than any tree
+should need, so that one which never settles can't hang the program."""
+
+
+def _measured_by(nodes: List[_Node], widgets: _Widgets) -> List[Float64]:
+    """What the next measuring reads of how the tree was last placed: which
+    scroll areas have a bar, their stack being taller than they are, and the
+    width of each label that wraps."""
+    var measured_by = List[Float64]()
     for index in range(len(nodes)):
-        if (
-            not nodes[index].removed
-            and _describe_widget(widgets[index]).overflows
-        ):
-            barred.append(index)
-    return barred^
+        if nodes[index].removed:
+            continue
+        var node = _describe_widget(widgets[index])
+        if node.overflows:
+            measured_by.append(Float64(index))
+        if node.wraps:
+            measured_by.append(Float64(index))
+            measured_by.append(node.rect.width)
+    return measured_by^
 
 
 def _size_and_place(
@@ -438,8 +452,17 @@ def _place_stack(
     var placed_sizes = List[Tuple[Float64, Float64]]()
     var placements = List[_Placement]()
     for child in placed:
-        placed_sizes.append(sizes[child])
-        placements.append(nodes[child].placement.copy())
+        var size = sizes[child]
+        ref placement = nodes[child].placement
+        if (
+            column
+            and not placement.width
+            and _describe_widget(widgets[child]).wraps
+        ):
+            # set at a side rather than stretched, it still wraps to fit
+            size[0] = min(size[0], rect.width)
+        placed_sizes.append(size)
+        placements.append(placement.copy())
     var places = _stack(rect, placed_sizes, placements, align, gap, column)
     var next = 0
     for child in nodes[index].children.copy():

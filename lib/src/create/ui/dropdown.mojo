@@ -23,7 +23,7 @@ from create.color.color_scheme import ColorScheme
 from ._theme import _DropdownLook, _Theme, _replace_look
 from ._layout import _UNSIZED
 from .slider import _CONTROL_WIDTH
-from .text_field import _measure
+from ._text_size import _measure
 from ._navigation import _Focus, _arrow_axis, _step_along
 from .clickable import Clickable
 from .widget import Widget

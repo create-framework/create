@@ -68,7 +68,7 @@ from ._node import (
 from .space import Space
 from .scroll_area import ScrollArea
 from .tabs import Tabs
-from .text_field import _measure
+from ._text_size import _measure, _measure_height
 from ._theme import (
     _CONTROL_HEIGHT,
     _CORNER_RADIUS,
@@ -117,7 +117,8 @@ comptime _TOOLTIP_DELAY = 0.5
 shows."""
 
 comptime _TOOLTIP_PADDING = 8.0
-"""The room round a tooltip's text, inside its box."""
+"""The room either side of a tooltip's text, inside its box, and half of it
+above and below."""
 
 comptime _TOOLTIP_GAP = 6.0
 """The gap between a widget and its tooltip."""
@@ -1641,7 +1642,7 @@ struct UI(Drawable, Movable):
         var text = self._nodes[index].tooltip.value()
         var look = self._theme().tooltip()
         var width = _measure(canvas, text, look.text) + 2 * _TOOLTIP_PADDING
-        var height = look.text.font_size * 1.5 + _TOOLTIP_PADDING
+        var height = _measure_height(canvas, text, look.text) + _TOOLTIP_PADDING
         var widget = self._describe(index).rect
         # below the widget in its own frame, or above it where that sticks
         # out of the canvas less, turned with it

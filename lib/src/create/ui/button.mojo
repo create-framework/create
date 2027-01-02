@@ -19,7 +19,7 @@ from ._theme import (
 )
 from ._frame import _Framed, _upright
 from ._layout import _UNSIZED
-from .text_field import _measure
+from ._text_size import _measure
 from ._navigation import _Focus
 from .clickable import Clickable
 from .widget import Widget

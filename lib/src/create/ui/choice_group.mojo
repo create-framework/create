@@ -14,7 +14,7 @@ from .checkbox import _TEXT_GAP
 from create.color.color_scheme import ColorScheme
 from ._theme import _ChoiceGroupLook, _Theme
 from ._layout import _UNSIZED
-from .text_field import _measure
+from ._text_size import _measure
 from ._navigation import _Focus, _arrow_axis, _step_along
 from .clickable import Clickable
 from .widget import Widget

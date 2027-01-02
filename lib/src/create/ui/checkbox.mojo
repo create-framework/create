@@ -12,7 +12,7 @@ from ._pointer import _Clickable, _Pointer
 from create.color.color_scheme import ColorScheme
 from ._theme import _CheckboxLook, _Theme, _replace_look
 from ._layout import _UNSIZED
-from .text_field import _measure
+from ._text_size import _measure
 from ._navigation import _Focus
 from .clickable import Clickable
 from .widget import Widget

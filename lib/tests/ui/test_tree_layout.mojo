@@ -16,8 +16,8 @@ from _input import next_frame, point_at, press, release
 # The defaults: `spacing` 8, `control_height` 40, a label's text 16.
 comptime _GAP = 8.0
 comptime _CONTROL = 40.0
-comptime _LABEL = 24.0
-"""A label's height: one and a half times its text's size."""
+comptime _LABEL = 23.0
+"""A line of a label's text, 16 in the packaged font."""
 
 
 def _laid_out(mut ui: UI) raises:
@@ -595,6 +595,69 @@ def test_an_empty_column_moves_back_to_the_centre() raises -> None:
     ui[empty] = Column()
     _laid_out(ui)
     assert_equal(ui[empty].rect.position, Point(100, 0))
+
+
+comptime _STORY = (
+    "The caves run deeper than the old maps show, and nobody came back."
+)
+
+
+def _height_at(width: Float64) raises -> Float64:
+    """How tall `_STORY` is in a label's style, wrapped at `width`."""
+    var canvas = Canvas(400, 300)
+    with canvas.style(font_size=16):
+        return canvas.text_height(_STORY, width=width)
+
+
+def test_a_label_is_as_tall_as_its_lines() raises -> None:
+    var ui = UI()
+    var one = ui.add(Label("One"))
+    var two = ui.add(Label("One\nTwo"))
+    var empty = ui.add(Label(""))
+    _laid_out(ui)
+    assert_equal(ui[one].rect.height, _LABEL)
+    assert_true(ui[two].rect.height > 1.9 * _LABEL)
+    assert_equal(ui[empty].rect.height, _LABEL)
+
+
+def test_a_wrapping_label_is_as_tall_as_its_width_makes_it() raises -> None:
+    var ui = UI()
+    var column = ui.add(Column(Rectangle((0, 0), 160, 260)))
+    var story = ui.add(Label(_STORY, wrap=True), column)
+    var after = ui.add(Button("Next"), column)
+    _laid_out(ui)
+    assert_equal(ui[story].rect.width, 160.0)
+    assert_equal(ui[story].rect.height, _height_at(160))
+    assert_true(ui[story].rect.height > 2 * _LABEL)
+    assert_equal(ui[after].rect.top(), ui[story].rect.bottom() - _GAP)
+
+
+def test_a_panel_fits_round_a_wrapping_label_given_a_width() raises -> None:
+    var ui = UI()
+    var card = ui.add(Panel())
+    var story = ui.add(Label(_STORY, wrap=True), card, width=200)
+    _laid_out(ui)
+    assert_equal(ui[story].rect.width, 200.0)
+    assert_equal(ui[card].rect.width, 200.0 + 4 * _GAP)
+    assert_equal(ui[card].rect.height, _height_at(200) + 4 * _GAP)
+
+
+def test_an_aligned_wrapping_label_stays_in_its_column() raises -> None:
+    var ui = UI()
+    var column = ui.add(Column(Rectangle((0, 0), 160, 260), align=Align.CENTER))
+    var story = ui.add(Label(_STORY, wrap=True), column)
+    _laid_out(ui)
+    assert_equal(ui[story].rect.width, 160.0)
+    assert_equal(ui[story].rect.height, _height_at(160))
+
+
+def test_a_wrapping_label_makes_room_for_the_bar_it_brings() raises -> None:
+    var ui = UI()
+    var window = ui.add(ScrollArea(Rectangle((0, 0), 200, 60)))
+    var story = ui.add(Label(_STORY, wrap=True), window)
+    _laid_out(ui)
+    assert_true(ui[window]._overflows())
+    assert_equal(ui[story].rect.height, _height_at(ui[story].rect.width))
 
 
 def main() raises:

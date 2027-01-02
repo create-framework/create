@@ -4,14 +4,14 @@ from std.memory import ArcPointer
 from std.reflection import SourceLocation, call_location
 from create.app import App
 from create.geometry import Align, Rectangle
-from create.math import Point
-from create.drawing import Canvas, Style, Text
+from create.drawing import Canvas, Style
+from create.drawing._text import NO_WRAP
 from create.drawing.style import _ResolvedStyle
 from create.color.color_scheme import ColorScheme
 from ._theme import _Theme, _replace_look
 from ._frame import _Framed
 from ._layout import _UNSIZED
-from .text_field import _measure
+from ._text_size import _anchor, _measure, _measure_height
 from .widget import Widget
 from ._tree_widget import _TreeWidget
 from ._navigation import _Focus
@@ -39,8 +39,24 @@ struct Label(Copyable, Movable, Widget, _Framed, _Kind, _Looked, _TreeWidget):
     ```
 
     Its text is drawn in its colours' text colour, in its own `style`
-    over that; `Style(font_size=22)` makes a heading of it. The text is not
-    wrapped or cut to the rectangle: the rectangle only places it.
+    over that; `Style(font_size=22)` makes a heading of it. A newline starts
+    a new line.
+
+    With `wrap=True`, its text wraps onto as many lines as keep each within
+    the rectangle's width. In a `UI`, it is then as tall as its lines at the
+    width it is given, so a paragraph pushes what is beneath it down:
+
+    ```mojo
+    # In `__init__`, building the `ui` field: a paragraph on a card.
+    var card = ui.add(Panel())
+    _ = ui.add(Label(story, wrap=True), card, width=300)
+    ```
+
+    It prefers to be as wide as its text on one line, so something has to
+    hold it narrower: a `width` as here, or a column or panel with a width of
+    its own. In a row, add it with `width=0, grow=1` for the room left over.
+    Without `wrap`, the text is not wrapped or cut to the rectangle: the
+    rectangle only places it.
     """
 
     comptime _KIND = 5
@@ -54,6 +70,8 @@ struct Label(Copyable, Movable, Widget, _Framed, _Kind, _Looked, _TreeWidget):
     """Which point of `rect` the text is anchored to: the style's
     `text_alignment` when `None`, and its left edge when that is unset
     too."""
+    var wrap: Bool
+    """Whether its text wraps to the width of `rect`."""
     var style: Style
     """Its own style, over the default text style."""
     comptime _Look = _ResolvedStyle
@@ -65,11 +83,13 @@ struct Label(Copyable, Movable, Widget, _Framed, _Kind, _Looked, _TreeWidget):
         rect: Rectangle = _UNSIZED,
         alignment: Optional[Align] = None,
         *,
+        wrap: Bool = False,
         var style: Style = Style(),
     ):
         self.text = text
         self.rect = rect
         self.alignment = alignment
+        self.wrap = wrap
         self.style = style^
         self._look = _blank_look_through_library[Self]()
         _look_through_library(self)
@@ -116,49 +136,30 @@ struct Label(Copyable, Movable, Widget, _Framed, _Kind, _Looked, _TreeWidget):
     def _measure(
         self, mut canvas: Canvas, theme: _Theme
     ) raises -> Tuple[Float64, Float64]:
-        """The size it prefers in `theme`: its text's width, and one and a
-        half times its text's size tall."""
+        """The size it prefers in `theme`: as wide as its text on one line,
+        and as tall as its lines, wrapped at the width it was last placed
+        with when it wraps."""
         var look = theme.label(self.style, self.alignment, disabled=False)
         var width = _measure(canvas, self.text, look)
-        return (width, look.font_size * 1.5)
+        return (
+            width,
+            _measure_height(canvas, self.text, look, self._wrap_width()),
+        )
+
+    def _wrap_width(self) -> Float64:
+        """The width its text wraps at: its rect's when it wraps, once it has
+        one."""
+        if self.wrap and self.rect.width > 0:
+            return self.rect.width
+        return NO_WRAP
 
     def _frame(self) -> Rectangle:
         return self.rect
 
     def _draw_upright(self, mut canvas: Canvas, rect: Rectangle):
         with canvas._with_style(self._look[]):
-            canvas.draw(
-                Text(self.text, _anchor(rect, self._look[].text_alignment))
+            canvas._text(
+                self.text,
+                _anchor(rect, self._look[].text_alignment),
+                self._wrap_width(),
             )
-
-
-def _anchor(rect: Rectangle, alignment: Align) -> Point:
-    """The point of `rect` that text placed by `alignment` is anchored to:
-    its centre, or the middle of the edge or the corner `alignment` names."""
-    var x = rect.position.x
-    var y = rect.position.y
-    if (
-        alignment == Align.LEFT
-        or alignment == Align.TOP_LEFT
-        or alignment == Align.BOTTOM_LEFT
-    ):
-        x -= rect.width / 2
-    elif (
-        alignment == Align.RIGHT
-        or alignment == Align.TOP_RIGHT
-        or alignment == Align.BOTTOM_RIGHT
-    ):
-        x += rect.width / 2
-    if (
-        alignment == Align.TOP
-        or alignment == Align.TOP_LEFT
-        or alignment == Align.TOP_RIGHT
-    ):
-        y += rect.height / 2
-    elif (
-        alignment == Align.BOTTOM
-        or alignment == Align.BOTTOM_LEFT
-        or alignment == Align.BOTTOM_RIGHT
-    ):
-        y -= rect.height / 2
-    return Point(x, y)
