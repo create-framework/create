@@ -27,8 +27,8 @@ if self.name.just_submitted():
 ```
 
 `text()` is what has been typed, and `set_text` replaces it. The editing
-methods (`insert`, `delete_backward`, `select_all`, `copy`, `paste`, and
-the rest) edit it as the keys do, so a program can drive it from
+methods (`insert`, `delete_backward`, `select_all`, `copy_selection`,
+`paste`, and the rest) edit it as the keys do, so a program can drive it from
 buttons of its own; `just_changed()` reports their edits at the next
 `update`, as it does typing.
 
@@ -104,7 +104,7 @@ What has been typed.
 def set_text(mut self, text: String)
 ```
 
-Replace what has been typed with `text`, the caret kept inside it. Not reported by `just_changed()`: the program made the change. It is kept whole, even past `max_length`, which limits only typing and pasting.
+Replace what has been typed with `text`. A caret at the end of the old text, or in an empty field, goes to the end of `text`, so typing carries on after it; one further in stays where it was, kept inside `text`. Not reported by `just_changed()`: the program made the change. It is kept whole, even past `max_length`, which limits only typing and pasting.
 
 ### `max_length`
 
@@ -288,13 +288,21 @@ def select_all(mut self)
 
 Select the whole text, as Ctrl+A does (Cmd+A on macOS).
 
-### `cut`
+### `copy_selection`
 
 ```mojo
-def cut(mut self, mut app: App)
+def copy_selection(self, mut app: App)
 ```
 
-Put the selection on the clipboard and delete it.
+Put the selection on the clipboard, if there is one, as Ctrl+C does (Cmd+C on macOS). `copy()`, without `app`, copies the field itself, as it does any value.
+
+### `cut_selection`
+
+```mojo
+def cut_selection(mut self, mut app: App)
+```
+
+Put the selection on the clipboard and delete it, as Ctrl+X does (Cmd+X on macOS).
 
 ### `paste`
 
