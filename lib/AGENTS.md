@@ -55,7 +55,7 @@ page:
 | [shaders](../docs/guide/drawing/shaders.md) | `Shader` and `Pixel` (`position`, `local`, `color`, `sample`), a shader's settings as its fields, shader fills (`canvas.fill`, `Style(fill=)`, `canvas.background`), `image.filter`, `canvas.filter` and clips, the cost and a smaller offscreen canvas |
 | [shadows](../docs/guide/drawing/shadows.md) | drop and inset shadows, blur, spread, offset |
 | [text](../docs/guide/drawing/text.md) | `canvas.text`, `Font`, `FontWeight`, italic, `Align`, lines, wrapping, measuring text |
-| [pixels](../docs/guide/drawing/pixels.md) | `color_at`, `snapshot`, `PixelBuffer`, `image.pixel` |
+| [pixels](../docs/guide/drawing/pixels.md) | `color_at`, `snapshot`, `PixelBuffer` (`set_pixel`, `snapshot`, `PixelBuffer(image)`), `image.pixel`, `pixel_index` |
 | [input](../docs/guide/interaction/input.md) | `Input`, read as `app.input`: `is_pressed`/`just_pressed`/`just_released` on any key or button, the readings named after their device (`mouse_position`, `gamepad_left_stick`), the event logs (`keyboard_events()`, `mouse_events()`, `gamepad_events()`, an event's `time`), focus loss, `from_name` |
 | [keyboard](../docs/guide/interaction/keyboard.md) | `Key`, `KeyboardEvent` and its `is_` methods, keys by position and by label (`by_label=True`), modifiers, key bindings |
 | [typing](../docs/guide/interaction/typing.md) | `typed_text`, `just_typed`, `enable_text_input`/`disable_text_input`, `TextField` and its focus (`focus`, `clear_focus`), the clipboard |

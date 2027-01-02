@@ -18,6 +18,8 @@ from std.memory import unsafe_memcpy
 
 from create.color.blend_mode import BlendMode, _blend_lanes
 from create.color.color import Color, _encode, _linear, _luminance
+from create.math.point import Point
+from ._resample import _image_edge
 from .pixel_buffer import PixelBuffer
 
 
@@ -202,20 +204,28 @@ def _pick[
         return candidate if gray < best_gray else best
 
 
-def _pick_rgba[
-    so: Origin, //, lightest: Bool
-](src: Pointer[UInt8, so], width: Int, height: Int) -> PixelBuffer:
-    """Each pixel replaced, whole, alpha included, by the lightest (`dilate`)
-    or darkest (`erode`) of itself and its four neighbours, by gray value
-    weighed by alpha; a neighbour past the edge is the edge pixel itself. A
-    tie keeps the pixel.
+def _pick_pass[
+    lightest: Bool
+](
+    source: PixelBuffer,
+    grays: List[Float32],
+    mut out: PixelBuffer,
+    mut out_grays: List[Float32],
+):
+    """`source` into `out`, of the same size, with each pixel replaced, whole,
+    alpha included, by the lightest (`dilate`) or darkest (`erode`) of itself
+    and its four neighbours, by `grays`, its gray values weighed by alpha; a
+    neighbour past the edge is the edge pixel itself. A tie keeps the pixel.
+    `out_grays` becomes `out`'s gray values.
 
     The columns between the first and the last go four at a time, compared
     in the same order as one at a time."""
-    var grays = gray_values[by_alpha=True](src, width, height)
+    var width = source._width
+    var height = source._height
+    var src = source._data.unsafe_ptr()
     var g = grays.unsafe_ptr()
-    var out = PixelBuffer(_width=width, _height=height)
     var dst = out._data.unsafe_ptr()
+    var dst_grays = out_grays.unsafe_ptr()
     for y in range(height):
         var up = max(y - 1, 0) * width
         var row = y * width
@@ -254,6 +264,7 @@ def _pick_rgba[
                     )
                 )
                 dst.unsafe_store[width=16](offset=(row + x) * 4, val=pixels)
+                dst_grays.unsafe_store(offset=row + x, val=best_gray)
                 x += 4
                 continue
             var left = max(x - 1, 0)
@@ -269,22 +280,48 @@ def _pick_rgba[
             dst[unsafe_offset=d + 1] = src[unsafe_offset=s + 1]
             dst[unsafe_offset=d + 2] = src[unsafe_offset=s + 2]
             dst[unsafe_offset=d + 3] = src[unsafe_offset=s + 3]
+            dst_grays[unsafe_offset=row + x] = g[unsafe_offset=best]
             x += 1
+
+
+def _pick_rgba[
+    so: Origin, //, lightest: Bool
+](src: Pointer[UInt8, so], width: Int, height: Int, radius: Int) -> PixelBuffer:
+    """Each pixel replaced by the lightest or darkest of those at most
+    `radius` steps away across and down, `_pick_pass` taken `radius` times.
+    The gray values go along with the pixels, so they are worked out once."""
+    var out = PixelBuffer(_width=width, _height=height)
+    var count = width * height
+    if count == 0:
+        return out^
+    unsafe_memcpy(dest=out._data.unsafe_ptr(), src=src, count=count * 4)
+    # From one corner to the one across from it: a further pass changes
+    # nothing.
+    var passes = min(radius, width + height - 2)
+    if passes <= 0:
+        return out^
+    var grays = gray_values[by_alpha=True](src, width, height)
+    var before = PixelBuffer(_width=width, _height=height)
+    var grays_before = List[Float32](length=count, fill=0.0)
+    for _ in range(passes):
+        swap(before, out)
+        swap(grays_before, grays)
+        _pick_pass[lightest](before, grays_before, out, grays)
     return out^
 
 
 def erode_rgba[
     so: Origin
-](src: Pointer[UInt8, so], width: Int, height: Int) -> PixelBuffer:
-    """Each pixel replaced by the darkest of itself and its neighbours."""
-    return _pick_rgba[lightest=False](src, width, height)
+](src: Pointer[UInt8, so], width: Int, height: Int, radius: Int) -> PixelBuffer:
+    """Each pixel replaced by the darkest within `radius` steps of it."""
+    return _pick_rgba[lightest=False](src, width, height, radius)
 
 
 def dilate_rgba[
     so: Origin
-](src: Pointer[UInt8, so], width: Int, height: Int) -> PixelBuffer:
-    """Each pixel replaced by the lightest of itself and its neighbours."""
-    return _pick_rgba[lightest=True](src, width, height)
+](src: Pointer[UInt8, so], width: Int, height: Int, radius: Int) -> PixelBuffer:
+    """Each pixel replaced by the lightest within `radius` steps of it."""
+    return _pick_rgba[lightest=True](src, width, height, radius)
 
 
 @always_inline
@@ -460,23 +497,34 @@ def blend_rgba[
     other: Pointer[UInt8, oo],
     other_width: Int,
     other_height: Int,
+    position: Point,
     mode: BlendMode,
     opacity: UInt8,
 ) -> PixelBuffer:
     """`src` with `other` blended into it by `mode`, as the canvas's image
     blit blends a texel: its alpha times `opacity` as the canvas fades it,
     then `Color.over` under `NORMAL` and `_blend_lanes` under any other
-    mode. `other` is centred as `canvas.image` centres it, half a pixel
+    mode. `other` is centred on `position`, measured from `src`'s centre with
+    y up, and lands on whole pixels as `canvas.image` places it, half a pixel
     rounding right and down; what of it falls outside `src` is cut off."""
     var out = PixelBuffer(_width=width, _height=height)
     var dst = out._data.unsafe_ptr()
     if width == 0 or height == 0:
         return out^
     unsafe_memcpy(dest=dst, src=src, count=width * height * 4)
-    # Where `other`'s top-left pixel lands, and the rows and columns of
-    # `src` it covers.
-    var left = (width - other_width + 1) // 2
-    var top = (height - other_height + 1) // 2
+    # Where `other`'s top-left corner lands, x across and y down from `src`'s.
+    var corner_x = Float64(width - other_width) / 2.0 + position.x
+    var corner_y = Float64(height - other_height) / 2.0 - position.y
+    # Wholly off `src`: checked before rounding, so that a far or a NaN
+    # position never becomes an `Int`.
+    if not (
+        -Float64(other_width) - 1.0 < corner_x < Float64(width) + 1.0
+        and -Float64(other_height) - 1.0 < corner_y < Float64(height) + 1.0
+    ):
+        return out^
+    # Its top-left pixel, and the rows and columns of `src` it covers.
+    var left = _image_edge(corner_x)
+    var top = _image_edge(corner_y)
     var x_lo = max(left, 0)
     var x_hi = min(left + other_width, width)
     var y_lo = max(top, 0)

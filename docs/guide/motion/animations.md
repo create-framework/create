@@ -26,7 +26,7 @@ if self.velocity.x != 0:
     self.animator.set_animation(self.run)
 else:
     self.animator.set_animation(self.idle)
-canvas.image(self.animator, self.position, 128, 128)
+canvas.image(self.animator, self.position, 128, 128, scaling=ImageScaling.SHARP)
 ```
 
 ## Making an animation

@@ -227,6 +227,7 @@ def image_layer[
             r.height,
             silhouette,
             image.tint,
+            image.scaling,
         )
         return PlacedSurface(scratch^, box.x0, box.y0)
     var mapping = image_mapping(
@@ -253,6 +254,7 @@ def image_layer[
         silhouette,
         image.tint,
         grid,
+        image.scaling,
     )
     return PlacedSurface(scratch^, box.x0, box.y0)
 

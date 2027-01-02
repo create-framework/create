@@ -315,5 +315,57 @@ def test_clear_inside_a_clip_clears_the_whole_frame() raises -> None:
     assert_true(buffer.autoclear_head)
 
 
+struct HairlineThenReads(Program):
+    """With the autoclear off: in `__init__`, black over one window pixel's
+    width on white, in a window of two pixels to the unit."""
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        canvas.disable_autoclear()
+        canvas.background(Color.WHITE)
+        with canvas.style(fill=Color.BLACK, stroke_enabled=False):
+            canvas.rectangle((0.25, 0), 0.5, 50)
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        if app.time.frame_count() == 2:
+            var read = canvas.color_at((0.5, 0))
+            assert_true(abs(Int(read.red) - 128) <= 1, String(read))
+            assert_equal(canvas.snapshot().pixel(50, 25), read)
+            assert_equal(
+                canvas.snapshot(pixel_scale=2).pixel(100, 50), Color.BLACK
+            )
+
+
+def test_a_read_averages_the_last_frames_pixels() raises -> None:
+    _ = run_headless[HairlineThenReads](
+        100, 50, 2, window_size=(200, 100), antialiasing=Antialiasing.OFF
+    )
+
+
+struct HalvesThenReads(Program):
+    """With the autoclear off: in `__init__`, black on the right half of
+    white, read at two pixels to the window's one."""
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        canvas.disable_autoclear()
+        canvas.background(Color.WHITE)
+        with canvas.style(fill=Color.BLACK, stroke_enabled=False):
+            canvas.rectangle((25, 0), 50, 50)
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        if app.time.frame_count() != 2:
+            return
+        # A quarter of the way from a white pixel's centre to a black one's.
+        var smooth = canvas.snapshot(pixel_scale=2).pixel(99, 50)
+        assert_true(abs(Int(smooth.red) - 191) <= 1, String(smooth))
+        canvas.image_scaling(ImageScaling.SHARP)
+        var sharp = canvas.snapshot(pixel_scale=2)
+        assert_equal(sharp.pixel(99, 50), Color.WHITE)
+        assert_equal(sharp.pixel(100, 50), Color.BLACK)
+
+
+def test_a_larger_read_enlarges_the_last_frame_by_the_style() raises -> None:
+    _ = run_headless[HalvesThenReads](100, 50, 2, antialiasing=Antialiasing.OFF)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

@@ -55,6 +55,7 @@ from create.geometry._outline import _line, _Outline, _Segment
 from create.geometry._rings import _pieces
 from create.geometry.bezier import Bezier
 from create.image._png import encode_png
+from create.image.image_scaling import ImageScaling
 from create.math import TAU, Point, Transform, Vector
 
 from ._backend import Backend
@@ -119,13 +120,17 @@ alphas is written in."""
 
 
 def frame_svg(
-    mut backend: Backend, region: Rectangle, transparent: Bool
+    mut backend: Backend,
+    region: Rectangle,
+    transparent: Bool,
+    scaling: ImageScaling,
 ) raises -> XML:
     """The frame recorded so far, inside `region` (screen space, upright), as
     an SVG document of the region's size. `transparent` leaves out its clears,
     and the last frame's pixels, which a frame drawn with the autoclear off
-    otherwise starts from."""
-    var writer = _SvgWriter(region, transparent)
+    otherwise starts from: `scaling` enlarges them where the window has fewer
+    pixels than the document."""
+    var writer = _SvgWriter(region, transparent, scaling)
     writer.write(backend)
     return writer.root
 
@@ -930,12 +935,16 @@ struct _SvgWriter(Movable):
     """Window pixels, which commands are mapped to, to the document's
     coordinates."""
     var transparent: Bool
+    var scaling: ImageScaling
+    """How the last frame's pixels are enlarged."""
     var ids: Int
     """How many definitions have been named."""
     var waiting: List[RenderCommand]
     """Commands to embed as one image before the next element."""
 
-    def __init__(out self, region: Rectangle, transparent: Bool):
+    def __init__(
+        out self, region: Rectangle, transparent: Bool, scaling: ImageScaling
+    ):
         self.width = region.width
         self.height = region.height
         self.region = region
@@ -946,6 +955,7 @@ struct _SvgWriter(Movable):
         )
         self.from_device = Transform()
         self.transparent = transparent
+        self.scaling = scaling
         self.defined = Dict[String, String]()
         self.images = Dict[String, String]()
         self.groups = List[Tuple[Int, XML]]()
@@ -1317,7 +1327,9 @@ struct _SvgWriter(Movable):
             var last = backend._window_frame()
             if last:
                 _force_opaque(last.value().data)
-                backend._seed_from_window(mem, last.value(), to_image)
+                backend._seed_from_window(
+                    mem, last.value(), to_image, self.scaling
+                )
         backend.replay(
             mem.surface(),
             self.waiting,
@@ -1382,14 +1394,7 @@ struct _SvgWriter(Movable):
         var top_left = payload.center + Vector(-payload.w, payload.h) / 2.0
         var to_document = _texels_to(m, top_left, texel)
         _set_matrix(use, "transform", to_document)
-        if (
-            Vector(to_document._xx, to_document._yx).magnitude() > 1.0 + 1e-9
-            or Vector(to_document._xy, to_document._yy).magnitude() > 1.0 + 1e-9
-        ):
-            # Create draws an enlarged image as sharp squares. Drawing
-            # programs know the first name for that, and browsers the second.
-            use.set("image-rendering", "optimizeSpeed")
-            _add_style(use, "image-rendering:pixelated")
+        _scale_image(use, to_document, payload.scaling)
 
     def _use(
         mut self,
@@ -1457,12 +1462,9 @@ struct _SvgWriter(Movable):
         pattern.set("patternUnits", "userSpaceOnUse")
         pattern.set("width", _number(width))
         pattern.set("height", _number(height))
-        _set_matrix(
-            pattern,
-            "patternTransform",
-            _texels_to(placing.points, corner, texel),
-        )
-        _ = self._use(
+        var to_document = _texels_to(placing.points, corner, texel)
+        _set_matrix(pattern, "patternTransform", to_document)
+        var use = self._use(
             pattern,
             fill.id,
             fill.image._pixels,
@@ -1470,6 +1472,7 @@ struct _SvgWriter(Movable):
             fill.image.height(),
             fill.tint,
         )
+        _scale_image(use, to_document, fill.scaling)
         return self._define(pattern, "pattern")
 
     # Text
@@ -1831,6 +1834,22 @@ struct _SvgWriter(Movable):
         if ring.has_attribute("stroke-opacity"):
             ring.set("stroke-opacity", "1")
         return self._define(mask, "mask")
+
+
+def _scale_image(
+    mut use: XML, to_document: Transform, scaling: ImageScaling
+) raises:
+    """Ask for the image `use` shows, its pixels placed by `to_document`, to be
+    drawn as sharp squares if it is enlarged and `scaling` is sharp. A program
+    that reads an SVG blends an enlarged image otherwise."""
+    if scaling == ImageScaling.SHARP and (
+        Vector(to_document._xx, to_document._yx).magnitude() > 1.0 + 1e-9
+        or Vector(to_document._xy, to_document._yy).magnitude() > 1.0 + 1e-9
+    ):
+        # Drawing programs know the first name for that, and browsers the
+        # second.
+        use.set("image-rendering", "optimizeSpeed")
+        _add_style(use, "image-rendering:pixelated")
 
 
 def _texels_to(m: Transform, top_left: Point, texel: Vector) -> Transform:

@@ -43,7 +43,14 @@ from ._command import (
 from ._curve import _MIN_CIRCLE_SEGMENTS, circle_segments
 from ._lower import is_plain_triangle, shape_pieces
 from ._pieces import Pieces
-from ._image_mapping import image_corners, upright, upright_rect
+from create.image.image_scaling import ImageScaling
+from ._image_mapping import (
+    _enlarges,
+    image_corners,
+    image_mapping,
+    upright,
+    upright_rect,
+)
 from create.geometry._fillet import rect_corner_radius
 from ._shadow import (
     SIL_RECT,
@@ -86,14 +93,15 @@ comptime MODE_MASK: Float32 = 1.0
 0 for a turned one, which reads the atlas bilinearly."""
 comptime MODE_TEXTURE: Float32 = 2.0
 """Image: the sampled RGBA multiplies the vertex colour. `s0` is the image
-slot the texture is on (`FramePlanner._bind`). `s1` is 1 for an image, whose
-texels are mixed premultiplied, so a transparent texel's colour doesn't bleed
-into its edge, and 0 for pixels shaded or drawn for the frame, read one texel a
-pixel."""
+slot the texture is on (`FramePlanner._bind`). `s1` is 0 for pixels shaded or
+drawn for the frame, read one texel a pixel. For an image it is 1, and its texels
+are mixed premultiplied, so a transparent texel's colour doesn't bleed into its
+edge, plus what `_snap_bits` adds."""
 comptime MODE_SILHOUETTE: Float32 = 3.0
 """Image shadow: the vertex colour, its alpha scaled by the sampled alpha.
 `s0` is the image slot, as for `MODE_TEXTURE`, and `s1` 1 to read the texel
-whole, for an upright glyph too large for the atlas (see `emit_glyph`)."""
+whole, for an upright glyph too large for the atlas (see `emit_glyph`), or for
+an image what `_snap_bits` gives."""
 comptime MODE_SHADOW_BOX: Float32 = 4.0
 """Blurred rectangle, rounded rectangle, circle, or flat- or square-capped
 line shadow: `uv` is the
@@ -116,8 +124,8 @@ The colour is unread."""
 comptime MODE_IMAGE_FILL: Float32 = 10.0
 """Image fill, `_ImageFill._sample` in the shader's `image_fill`: `uv` is the
 texel coordinate at the vertex, `s0` the image slot, `s1` 1 for a covering
-image (clamped at its edges) and 0 for a tiled one (wrapped), and `s2, s3`
-the width and height of the image's texture in texels. The colour is the tint."""
+image (clamped at its edges) and 0 for a tiled one (wrapped), plus what
+`_snap_bits` adds, and `s2, s3` the width and height of the image's texture in texels. The colour is the tint."""
 comptime MODE_SHADOW_CAPSULE: Float32 = 9.0
 """Blurred round-capped line shadow, `capsule_coverage`: `uv` is the position
 relative to the capsule's centre in its own frame, `s0` its core's
@@ -556,6 +564,9 @@ def _shade_fill(
         var held_height = Float64(
             texture_size(image.image.height(), vb.max_texture_size)
         )
+        # Before the texture's own size comes into it, as the CPU decides it.
+        var bits = _snap_bits(image._snaps(texels))
+        var clamps = 1.0 if image.cover else 0.0
         texels.u *= held_width / width
         texels.v *= held_height / height
         var tint = SIMD[DType.uint8, 4](
@@ -571,7 +582,7 @@ def _shade_fill(
             vb.data[at + _COLOR] = bitcast[DType.float32, 1](tint)
             vb.data[at + _MODE] = MODE_IMAGE_FILL
             vb.data[at + _SHAPE] = Float32(fill_slot)
-            vb.data[at + _SHAPE + 1] = 1.0 if image.cover else 0.0
+            vb.data[at + _SHAPE + 1] = Float32(clamps + bits)
             vb.data[at + _SHAPE + 2] = Float32(held_width)
             vb.data[at + _SHAPE + 3] = Float32(held_height)
         return
@@ -921,6 +932,13 @@ def emit_letterbox(
         vb.quad(cx1, cy0, w, cy0, w, cy1, cx1, cy1, col)
 
 
+def _snap_bits(snaps: Tuple[Bool, Bool]) -> Float64:
+    """What a vertex's `s1` carries for an image read a whole texel at a time
+    across (2) and down (4), under `ImageScaling.SHARP`: bits the shader's
+    `snapped` reads."""
+    return (2.0 if snaps[0] else 0.0) + (4.0 if snaps[1] else 0.0)
+
+
 def emit_image(
     mut vb: VertexBuffer,
     c: RenderCommand,
@@ -947,6 +965,19 @@ def emit_image(
     var s0 = Float64(slot)
     var s1 = 0.0 if image.silhouette else 1.0
     if not upright(m):
+        if image.scaling == ImageScaling.SHARP:
+            var at = image_mapping(
+                m,
+                image.center.x,
+                image.center.y,
+                image.w,
+                image.h,
+                image.image_w,
+                image.image_h,
+            )
+            s1 += _snap_bits(
+                (_enlarges(at.u_dx, at.u_dy), _enlarges(at.v_dx, at.v_dy))
+            )
         var p = image_corners(
             m, image.center.x, image.center.y, image.w, image.h
         )
@@ -958,6 +989,8 @@ def emit_image(
         vb.join_quad(first)
         return
     var r = upright_rect(m, image.center.x, image.center.y, image.w, image.h)
+    if image.scaling == ImageScaling.SHARP:
+        s1 += _snap_bits((r.width >= image.image_w, r.height >= image.image_h))
     var x0 = Float64(r.x)
     var y0 = Float64(r.y)
     var x1 = Float64(r.x + r.width)

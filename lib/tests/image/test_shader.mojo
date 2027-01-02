@@ -58,7 +58,7 @@ def _numbered(width: Int, height: Int) -> Image:
     var buffer = PixelBuffer(width, height)
     for y in range(height):
         for x in range(width):
-            buffer.set(x, y, Color(UInt8(x * 10), UInt8(y * 10), 100))
+            buffer.set_pixel(x, y, Color(UInt8(x * 10), UInt8(y * 10), 100))
     return Image(buffer^)
 
 
@@ -126,8 +126,8 @@ def test_sample_past_the_edge_reads_the_edge() raises -> None:
 
 def test_sample_between_pixels_mixes_them() raises -> None:
     var buffer = PixelBuffer(2, 1)
-    buffer.set(0, 0, Color(0, 0, 0))
-    buffer.set(1, 0, Color(200, 0, 0))
+    buffer.set_pixel(0, 0, Color(0, 0, 0))
+    buffer.set_pixel(1, 0, Color(200, 0, 0))
     var image = Image(buffer^)
     var filtered = image.filter(_Shift(Vector32(0.5, 0)))
     assert_equal(filtered.pixel(0, 0), Color(100, 0, 0))
@@ -135,8 +135,8 @@ def test_sample_between_pixels_mixes_them() raises -> None:
 
 def test_sample_doesnt_take_a_transparent_pixels_colour() raises -> None:
     var buffer = PixelBuffer(2, 1)
-    buffer.set(0, 0, Color(0, 0, 255, 0))
-    buffer.set(1, 0, Color(200, 0, 0))
+    buffer.set_pixel(0, 0, Color(0, 0, 255, 0))
+    buffer.set_pixel(1, 0, Color(200, 0, 0))
     var image = Image(buffer^)
     var filtered = image.filter(_Shift(Vector32(0.5, 0)))
     assert_equal(filtered.pixel(0, 0), Color(200, 0, 0, 128))

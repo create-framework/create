@@ -3,8 +3,10 @@ from std.testing import TestSuite, assert_equal, assert_true
 from create.color.blend_mode import BlendMode
 from create.color.color import Color, _encode, _linear, _luminance
 from create.drawing.canvas import Canvas
+from create.image.image_scaling import ImageScaling
 from create.image._filters import _byte, _pick, _sobel, gray_values
 from create.image.image import Image
+from create.math.point import Point
 from create.math.random import Random
 from create.image.pixel_buffer import PixelBuffer
 
@@ -15,8 +17,8 @@ def _dot(size: Int, color: Color, background: Color) -> Image:
     var buffer = PixelBuffer(size, size)
     for y in range(size):
         for x in range(size):
-            buffer.set(x, y, background)
-    buffer.set(size // 2, size // 2, color)
+            buffer.set_pixel(x, y, background)
+    buffer.set_pixel(size // 2, size // 2, color)
     return Image(buffer^)
 
 
@@ -116,7 +118,7 @@ def _swatches() -> Image:
     ]
     var buffer = PixelBuffer(len(colors), 1)
     for i in range(len(colors)):
-        buffer.set(i, 0, colors[i])
+        buffer.set_pixel(i, 0, colors[i])
     return Image(buffer^)
 
 
@@ -203,7 +205,7 @@ def _plus(size: Int) -> Image:
             var on = (x == c and abs(y - c) <= 1) or (
                 y == c and abs(x - c) <= 1
             )
-            buffer.set(x, y, Color.WHITE if on else Color.BLACK)
+            buffer.set_pixel(x, y, Color.WHITE if on else Color.BLACK)
     return Image(buffer^)
 
 
@@ -227,6 +229,39 @@ def test_erode_and_dilate_copy_whole_pixels() raises -> None:
             assert_true(found)
 
 
+def test_a_radius_erodes_and_dilates_as_repeating_does() raises -> None:
+    # Wide enough for the rows taken four pixels at a time.
+    var image = _patterned(13, 6, 3, alpha=True)
+    var eroded = image
+    var dilated = image
+    for radius in range(1, 5):
+        eroded = eroded.erode()
+        dilated = dilated.dilate()
+        _assert_same_pixels(image.erode(radius), eroded)
+        _assert_same_pixels(image.dilate(radius), dilated)
+
+
+def test_a_radius_of_zero_or_less_changes_nothing() raises -> None:
+    var image = _patterned(6, 3, 4, alpha=True)
+    for radius in [0, -1, Int.min]:
+        _assert_same_pixels(image.erode(radius), image)
+        _assert_same_pixels(image.dilate(radius), image)
+
+
+def test_a_radius_past_the_image_gives_one_colour() raises -> None:
+    # The dot in a corner reaches the corner across from it.
+    var buffer = PixelBuffer(6, 4)
+    for y in range(4):
+        for x in range(6):
+            buffer.set_pixel(x, y, Color.BLACK)
+    buffer.set_pixel(0, 0, Color.WHITE)
+    var image = Image(buffer^)
+    _assert_same_pixels(image.dilate(Int.max), _filled(6, 4, Color.WHITE))
+    _assert_same_pixels(image.erode(Int.max), _filled(6, 4, Color.BLACK))
+    assert_equal(image.dilate(7).pixel(5, 3), Color.BLACK)
+    assert_equal(Image(PixelBuffer(0, 4)).dilate(3).height(), 4)
+
+
 def _square(color: Color, background: Color) -> Image:
     """A 7 x 7 image of `background` with a 3 x 3 square of `color` at its
     centre."""
@@ -234,7 +269,7 @@ def _square(color: Color, background: Color) -> Image:
     for y in range(7):
         for x in range(7):
             var on = abs(x - 3) <= 1 and abs(y - 3) <= 1
-            buffer.set(x, y, color if on else background)
+            buffer.set_pixel(x, y, color if on else background)
     return Image(buffer^)
 
 
@@ -273,7 +308,7 @@ def test_edges_are_white_along_a_step() raises -> None:
     var buffer = PixelBuffer(6, 3)
     for y in range(3):
         for x in range(6):
-            buffer.set(x, y, Color.WHITE if x >= 3 else Color.BLACK)
+            buffer.set_pixel(x, y, Color.WHITE if x >= 3 else Color.BLACK)
     var edges = Image(buffer^).edges()
     for y in range(3):
         for x in range(6):
@@ -294,7 +329,7 @@ def _filled(width: Int, height: Int, color: Color) -> Image:
     var buffer = PixelBuffer(width, height)
     for y in range(height):
         for x in range(width):
-            buffer.set(x, y, color)
+            buffer.set_pixel(x, y, color)
     return Image(buffer^)
 
 
@@ -303,7 +338,7 @@ def _rainbow() -> Image:
     var buffer = PixelBuffer(4, 4)
     for y in range(4):
         for x in range(4):
-            buffer.set(
+            buffer.set_pixel(
                 x,
                 y,
                 Color(UInt8(x * 60), UInt8(y * 60), 200, UInt8(255 - x * 20)),
@@ -347,9 +382,9 @@ def test_a_mask_scales_alpha_and_keeps_the_colour() raises -> None:
 def test_a_mask_of_another_size_is_stretched() raises -> None:
     # A 1x2 mask, white over black, keeps the top half of a 4x4 image.
     var buffer = PixelBuffer(1, 2)
-    buffer.set(0, 0, Color.WHITE)
-    buffer.set(0, 1, Color.BLACK)
-    var masked = _rainbow().mask(Image(buffer^))
+    buffer.set_pixel(0, 0, Color.WHITE)
+    buffer.set_pixel(0, 1, Color.BLACK)
+    var masked = _rainbow().mask(Image(buffer^), scaling=ImageScaling.SHARP)
     for y in range(4):
         for x in range(4):
             var kept = masked.pixel(x, y).alpha
@@ -357,6 +392,18 @@ def test_a_mask_of_another_size_is_stretched() raises -> None:
                 assert_equal(kept, _rainbow().pixel(x, y).alpha)
             else:
                 assert_equal(kept, 0)
+
+
+def test_a_larger_mask_is_averaged_to_fit() raises -> None:
+    # A mask of stripes finer than the image's pixels keeps half of each.
+    var buffer = PixelBuffer(8, 8)
+    for y in range(8):
+        for x in range(8):
+            buffer.set_pixel(x, y, Color.WHITE if x % 2 == 0 else Color.BLACK)
+    var masked = _filled(4, 4, Color.RED).mask(Image(buffer^))
+    for y in range(4):
+        for x in range(4):
+            assert_equal(masked.pixel(x, y), Color.RED.with(alpha=128))
 
 
 def test_a_mask_is_a_new_image() raises -> None:
@@ -374,7 +421,7 @@ def _patterned(width: Int, height: Int, seed: Int, alpha: Bool) -> Image:
             var a = 255
             if alpha:
                 a = [0, 64, 128, 200, 255][(x + 2 * y + seed) % 5]
-            buffer.set(
+            buffer.set_pixel(
                 x,
                 y,
                 Color(
@@ -388,14 +435,18 @@ def _patterned(width: Int, height: Int, seed: Int, alpha: Bool) -> Image:
 
 
 def _drawn(
-    base: Image, other: Image, mode: BlendMode, opacity: Float64
+    base: Image,
+    other: Image,
+    mode: BlendMode,
+    opacity: Float64,
+    position: Point = Point(0, 0),
 ) raises -> Image:
     """`other` drawn over `base` on an offscreen canvas of `base`'s size,
-    each centred, with `mode` and `opacity`."""
+    centred on `position`, with `mode` and `opacity`."""
     var canvas = Canvas(base.width(), base.height())
     canvas.image(base, (0, 0))
     with canvas.style(blend_mode=mode, opacity=opacity):
-        canvas.image(other, (0, 0))
+        canvas.image(other, position)
     return canvas.snapshot()
 
 
@@ -448,6 +499,40 @@ def test_blend_centres_the_other_image_as_drawing_does() raises -> None:
         _assert_same_pixels(blended, _drawn(base, other, BlendMode.NORMAL, 1.0))
         assert_equal(blended.width(), size[0])
         assert_equal(blended.height(), size[1])
+
+
+def test_blend_places_the_other_image_as_drawing_does() raises -> None:
+    var base = _patterned(9, 8, 7, alpha=False)
+    var other = _patterned(4, 3, 8, alpha=True)
+    for at in [
+        Point(2, 1),
+        Point(-2, -3),
+        Point(0.5, 0.5),
+        Point(-1.25, 2.75),
+        Point(5, -4),
+        Point(-6.5, 0),
+        Point(40, 0),
+    ]:
+        for mode in [BlendMode.NORMAL, BlendMode.MULTIPLY]:
+            _assert_same_pixels(
+                base.blend(other, mode, position=at),
+                _drawn(base, other, mode, 1.0, at),
+            )
+
+
+def test_blend_measures_its_position_up_from_the_centre() raises -> None:
+    var base = _filled(5, 5, Color.BLACK)
+    var blended = base.blend(_filled(1, 1, Color.RED), position=(2, 1))
+    assert_equal(blended.pixel(4, 1), Color.RED)
+    assert_equal(blended.pixel(2, 2), Color.BLACK)
+
+
+def test_blend_at_no_place_keeps_this_image() raises -> None:
+    var base = _patterned(5, 4, 9, alpha=False)
+    var other = _filled(3, 3, Color.RED)
+    var nan = Float64(0.0) / 0.0
+    for at in [Point(nan, 0), Point(0, nan), Point(1e300, 0), Point(0, -1e300)]:
+        _assert_same_pixels(base.blend(other, position=at), base)
 
 
 def test_blend_outside_the_other_image_keeps_this_one() raises -> None:
@@ -519,7 +604,7 @@ def _noise(width: Int, height: Int) -> Image:
             )
             if x > 0 and rng.int(0, 3) == 0:
                 c = buffer.pixel(x - 1, y)
-            buffer.set(x, y, c)
+            buffer.set_pixel(x, y, c)
     return Image(buffer^)
 
 
@@ -544,7 +629,7 @@ def _picked(image: Image, lightest: Bool) -> Image:
                     best = _pick[True](g, best, at)
                 else:
                     best = _pick[False](g, best, at)
-            out.set(x, y, image.pixel(best % w, best // w))
+            out.set_pixel(x, y, image.pixel(best % w, best // w))
     return Image(out^)
 
 
@@ -571,7 +656,9 @@ def _edged(image: Image) -> Image:
                     _sobel(alphas.unsafe_ptr(), up, row, down, left, x, right),
                 )
             )
-            out.set(x, y, Color(level, level, level, image.pixel(x, y).alpha))
+            out.set_pixel(
+                x, y, Color(level, level, level, image.pixel(x, y).alpha)
+            )
     return Image(out^)
 
 

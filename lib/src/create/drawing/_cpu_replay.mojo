@@ -1456,7 +1456,9 @@ struct CpuReplay(Movable):
             var needed = ShadowPart.needed(r, visible, blur)
             if needed.box.is_empty():
                 return
-            var key = shadow_mask_key(image.image, r.width, r.height, blur)
+            var key = shadow_mask_key(
+                image.image, r.width, r.height, blur, image.scaling
+            )
             p.cached_shadow = self.shadow_masks.find(key, needed)
             if not p.cached_shadow:
                 var part = ShadowPart.around(r, surface, blur)
@@ -1467,6 +1469,7 @@ struct CpuReplay(Movable):
                         img.height,
                         part,
                         Float64(blur) / 2.0,
+                        image.scaling,
                     )
                 )
                 _ = self.shadow_masks.add(key, part, made)
@@ -2349,6 +2352,7 @@ struct CpuReplay(Movable):
                 silhouette,
                 image.tint,
                 self.antialiasing._cpu_grid(),
+                image.scaling,
             )
             return
         var r = upright_rect(
@@ -2365,6 +2369,7 @@ struct CpuReplay(Movable):
             r.height,
             silhouette,
             image.tint,
+            image.scaling,
         )
 
     def _image_shadow[

@@ -31,8 +31,8 @@ struct Filters(Program):
             picture.invert(),
             picture.gray().threshold(0.5),
             picture.posterize(3),
-            picture.erode().erode(),
-            picture.dilate().dilate(),
+            picture.erode(2),
+            picture.dilate(2),
             picture.edges(),
         ]
         self.captions = [
@@ -42,8 +42,8 @@ struct Filters(Program):
             "invert()",
             "threshold(0.5)",
             "posterize(3)",
-            "erode() twice",
-            "dilate() twice",
+            "erode(2)",
+            "dilate(2)",
             "edges()",
         ]
 

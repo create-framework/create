@@ -70,9 +70,10 @@ Reading works the same on both backends: the frame so far is drawn again on the 
 **An `Image` never changes** once it is made, like every asset (see [Assets and
 playheads](../basics/programs.md#assets-and-playheads)): `image.pixel(x, y)` reads one of its
 pixels, but nothing writes them. To build an image pixel by pixel, start with a `PixelBuffer`, which
-begins transparent, and set its pixels with `set(x, y, color)` (and read them back with `pixel(x,
-y)`). Then turn it into an image with `Image(buffer^)`, which takes the pixels over without copying
-them. The buffer's width and height must each be 0 or more. A negative size stops the program.
+begins transparent, and set its pixels with `set_pixel(x, y, color)` (and read them back with
+`pixel(x, y)`). Then turn it into an image with `Image(buffer^)`, which takes the pixels over
+without copying them. The buffer's width and height must each be 0 or more. A negative size stops
+the program.
 
 ```mojo
 # In `__init__`: an 8 by 8 chessboard.
@@ -80,7 +81,7 @@ var buffer = PixelBuffer(8, 8)
 for y in range(8):
     for x in range(8):
         if (x + y) % 2 == 0:
-            buffer.set(x, y, Color.BLACK)
+            buffer.set_pixel(x, y, Color.BLACK)
 var board = Image(buffer^)
 ```
 
@@ -89,6 +90,34 @@ origin is the image's top-left pixel, y increases *downwards*, and x and y are w
 (`Int`), one per pixel. This is the one place a position is two numbers rather than a `Point`, since
 a pixel of an image is not a point on the screen. Reading off the image gives transparent, and
 writing off it does nothing.
+
+**To keep changing the pixels while you show them,** keep the `PixelBuffer` in a field and draw
+`buffer.snapshot()`, an image of the pixels so far. `Image(buffer^)` uses the buffer up, while
+`snapshot` copies the pixels and leaves the buffer as it was. Each snapshot is a new image, so take
+one when the pixels have changed and keep it in a field, rather than taking one every frame:
+
+```mojo
+# In `update`, with a `buffer` and a `picture` field, and a `random` field: Space adds a dot.
+if app.input.just_pressed(Key.SPACE):
+    var x = self.random.int(0, self.buffer.width())
+    var y = self.random.int(0, self.buffer.height())
+    self.buffer.set_pixel(x, y, Color.RED)
+    self.picture = self.buffer.snapshot()
+canvas.image(self.picture, (0, 0))
+```
+
+**To change an image's pixels,** such as those of one loaded from a file, copy them into a buffer
+with `PixelBuffer(image)`. The image stays as it was:
+
+```mojo
+# In `__init__`, with a `cutout` field: a picture with its white pixels made transparent.
+var pixels = PixelBuffer(Image.load("assets/hero.png"))
+for y in range(pixels.height()):
+    for x in range(pixels.width()):
+        if pixels.pixel(x, y) == Color.WHITE:
+            pixels.set_pixel(x, y, Color.TRANSPARENT)
+self.cutout = Image(pixels^)
+```
 
 **To read the pixel under the mouse**, give `image.pixel` the point and where you drew the image:
 the same position, width, and height you gave `canvas.image`. It works out the image coordinates for
@@ -106,6 +135,23 @@ if color.alpha > 0:
 
 For an image drawn at its own size, leave out the width and height. For one drawn under a transform,
 pass `canvas.to_local(app.input.mouse_position)` instead of the mouse position.
+
+**To paint where the mouse is**, `buffer.pixel_index(point, drawn_at=…)` gives the column and row of
+the pixel under a point, for a `PixelBuffer` whose image you drew there. It takes the same position,
+width, and height as `image.pixel`, and an `Image` has it too. Off the image, the column or the row
+is outside it, where `set_pixel` does nothing:
+
+```mojo
+# In `update`, with a `buffer` of 32 by 32 pixels and a `picture` field: hold the mouse to paint.
+if app.input.is_pressed(Mouse.LEFT):
+    var (x, y) = self.buffer.pixel_index(
+        app.input.mouse_position, drawn_at=(0, 0), width=640, height=640
+    )
+    self.buffer.set_pixel(x, y, Color.RED)
+    self.picture = self.buffer.snapshot()
+# Each pixel of the buffer as a hard-edged block.
+canvas.image(self.picture, (0, 0), 640, 640, scaling=ImageScaling.SHARP)
+```
 
 Shapes, text, and gradients go into an image through an offscreen `Canvas` instead (see [Drawing
 into an image](../media/images.md#drawing-into-an-image)).

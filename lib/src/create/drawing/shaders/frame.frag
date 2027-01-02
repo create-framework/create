@@ -107,6 +107,18 @@ int wrapped(int i, int n) {
     return i >= 0 ? i % n : n - 1 - (-1 - i) % n;
 }
 
+// Texel coordinates `p` moved to the centre of the texel they are in, along
+// each axis `flags` has read whole texels: a vertex's `s1`, 2 for across and 4
+// for down (`_tessellate.mojo`'s `_snap_bits`). There, mixing texels gives that
+// one alone. Nudged, since interpolation may leave a pixel that lands between
+// two texels just short of the later one, which the CPU takes.
+vec2 snapped(vec2 p, int flags) {
+    vec2 whole = floor(p + 1.0 / 512.0) + 0.5;
+    return vec2(
+        (flags & 2) != 0 ? whole.x : p.x, (flags & 4) != 0 ? whole.y : p.y
+    );
+}
+
 // An image fill: `_image_fill.mojo`'s `_ImageFill._sample`, term for term;
 // and, as `cover`, an image drawn by `canvas.image`.
 // Bilinear by hand between the four nearest texels rather than through
@@ -229,6 +241,7 @@ float capsule_coverage(vec2 p, float core_half, float radius) {
 }
 
 void main() {
+    int flags = int(v_shape.y + 0.5);
     if (v_mode < 0.5) {
         frag_color = v_color;
     } else if (v_mode < 1.5) {
@@ -241,26 +254,27 @@ void main() {
             : texture(u_atlas, v_uv).r;
         frag_color = vec4(v_color.rgb, v_color.a * coverage);
     } else if (v_mode < 2.5) {
-        // An image (`v_shape.y` 1) is mixed premultiplied, as an image fill
+        // An image (`flags` 1) is mixed premultiplied, as an image fill
         // is: the sampler would mix in the colour of transparent texels,
         // often black, and darken its edges. Pixels made for this frame lie
         // texel on pixel, so the sampler reads each one whole.
         vec2 size = image_size(v_shape.x);
-        frag_color = v_color * (v_shape.y > 0.5
-            ? image_fill(v_uv * size, v_shape.x, true, size)
+        frag_color = v_color * ((flags & 1) != 0
+            ? image_fill(
+                snapped(v_uv * size, flags), v_shape.x, true, size
+            )
             : image_texel(v_shape.x, v_uv));
     } else if (v_mode < 3.5) {
-        // An upright glyph too large for the atlas (`v_shape.y` 1) reads its
+        // An upright glyph too large for the atlas (`flags` 1) reads its
         // texel whole, as one in the atlas does.
-        float coverage = v_shape.y > 0.5
-            ? image_fetch(
-                v_shape.x, ivec2(v_uv * image_size(v_shape.x))
-            ).a
-            : image_texel(v_shape.x, v_uv).a;
+        vec2 size = image_size(v_shape.x);
+        float coverage = (flags & 1) != 0
+            ? image_fetch(v_shape.x, ivec2(v_uv * size)).a
+            : image_texel(v_shape.x, snapped(v_uv * size, flags) / size).a;
         frag_color = vec4(v_color.rgb, v_color.a * coverage);
     } else if (v_mode > 9.5) {
         frag_color = v_color * image_fill(
-            v_uv, v_shape.x, v_shape.y > 0.5, v_shape.zw
+            snapped(v_uv, flags), v_shape.x, (flags & 1) != 0, v_shape.zw
         );
     } else if (v_mode > 8.5) {
         float c = capsule_coverage(v_uv, v_shape.x, v_shape.y);

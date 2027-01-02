@@ -484,7 +484,17 @@ def test_image_replays_from_an_interned_image() raises -> None:
     var cmds = List[RenderCommand]()
     cmds.append(clear_command(Color.BLACK))
     cmds.append(
-        image_command(_base(), _ResolvedStyle(), 0.0, 0.0, 20.0, 10.0, id, 2, 1)
+        image_command(
+            _base(),
+            _ResolvedStyle(image_scaling=ImageScaling.SHARP),
+            0.0,
+            0.0,
+            20.0,
+            10.0,
+            id,
+            2,
+            1,
+        )
     )
     backend.replay(mem.surface(), cmds, 1.0)
     assert_equal(mem.pixel(45, 50), Color.RED)
@@ -1451,7 +1461,8 @@ def test_text_takes_an_inset_shadow_inside_its_letters() raises -> None:
 def test_an_image_takes_an_inset_shadow_inside_its_opaque_pixels() raises -> (
     None
 ):
-    # An 8 x 8 white disc on transparency, drawn 48 units wide.
+    # An 8 x 8 white disc on transparency, drawn 48 units wide, its edge kept
+    # hard so the shadow's band is a solid red.
     var src = List[UInt8](length=8 * 8 * 4, fill=0)
     for y in range(8):
         for x in range(8):
@@ -1463,6 +1474,7 @@ def test_an_image_takes_an_inset_shadow_inside_its_opaque_pixels() raises -> (
     var backend = Backend()
     var id = backend.resources.intern_image(9, ArcPointer(src^), 8, 8)
     var s = _inset(Color.WHITE, Vector(3, -3))
+    s.image_scaling = ImageScaling.SHARP
     var plain = s.copy()
     plain.shadow_enabled = False
     for turn in [0.0, 0.5]:

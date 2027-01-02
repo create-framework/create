@@ -14,6 +14,8 @@ from create.image._blur import (
     box_widths,
 )
 
+from create.image._resample import _sampled, _spans
+from create.image.image_scaling import ImageScaling
 from ._image_mapping import UprightRect
 from ._pixel_box import PixelBox
 
@@ -25,11 +27,15 @@ grow it without limit. Both backends' caches (CPU masks, GPU textures) use
 it."""
 
 
-def shadow_mask_key(image: Int, width: Int, height: Int, blur: Int) -> Int:
-    """Pack what a blurred image mask depends on into one key: 24 bits of
-    image id, 15 each of device width and height, and 10 of blur."""
+def shadow_mask_key(
+    image: Int, width: Int, height: Int, blur: Int, scaling: ImageScaling
+) -> Int:
+    """Pack what a blurred image mask depends on into one key: 23 bits of
+    image id, one of whether it is scaled sharply, 15 each of device width and
+    height, and 10 of blur."""
     return (
         image
+        | (Int(scaling == ImageScaling.SHARP) << 23)
         | (min(width, 0x7FFF) << 24)
         | (min(height, 0x7FFF) << 39)
         | (min(blur, 0x3FF) << 54)
@@ -216,25 +222,24 @@ def blur_image_alpha[
     src_height: Int,
     part: ShadowPart,
     sigma: Float64,
+    scaling: ImageScaling = ImageScaling.SMOOTH,
 ) -> BlurredMask:
     """The alpha of the `src_width` x `src_height` RGBA image at `src`,
     resampled to `part`'s whole size, cut to its box, and blurred by `sigma`
     pixels.
 
-    Resampled first, nearest-neighbour, as `blit_image` maps an image drawn
-    at its size or larger, so the blur is in device pixels: blurring a small image before
-    scaling it up would magnify its blur into blocks.
+    Resampled first, by `scaling`, as `blit_image` draws the image, so the
+    blur is in device pixels: blurring a small image before scaling it up
+    would magnify its blur into blocks.
     """
     var width = part.box.width()
     var height = part.box.height()
+    var columns = _spans(src_width, part.width, scaling)
+    var rows = _spans(src_height, part.height, scaling)
     var alpha = List[UInt8](length=width * height, fill=0)
     for row in range(height):
-        var src_row = (
-            (part.box.y0 + row) * src_height // part.height
-        ) * src_width
+        ref down = rows[part.box.y0 + row]
         for col in range(width):
-            var src_col = (part.box.x0 + col) * src_width // part.width
-            alpha[row * width + col] = src[
-                unsafe_offset=(src_row + src_col) * 4 + 3
-            ]
+            ref across = columns[part.box.x0 + col]
+            alpha[row * width + col] = _sampled(src, src_width, across, down)[3]
     return blur_alpha(alpha, width, height, sigma)

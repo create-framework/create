@@ -11,6 +11,7 @@ on which path an image takes and where it lands.
 
 from std.math import ceil, floor, max, min
 
+from create.image._resample import _image_edge
 from create.math.transform import Transform
 from create.math.point import Point
 
@@ -32,18 +33,6 @@ struct UprightRect(Copyable, ImplicitlyCopyable, Movable):
     var height: Int
 
 
-comptime _EDGE_NUDGE = 1e-6
-"""Added to an image's edge before it is rounded, in pixels. The edge two
-tiles share is worked out from each one's own centre and size, so the two
-sums may differ by a rounding error: without the nudge, an edge halfway
-between two pixels could round down for one tile and up for the other."""
-
-
-def _edge(position: Float64) -> Int:
-    """The whole pixel nearest to an image's edge at `position`."""
-    return Int(floor(position + 0.5 + _EDGE_NUDGE))
-
-
 def upright_rect(
     m: Transform, cx: Float64, cy: Float64, w: Float64, h: Float64
 ) -> UprightRect:
@@ -58,13 +47,13 @@ def upright_rect(
     var p = m._apply_xy(cx, cy)
     var half_w = w * m._xx / 2.0
     var half_h = h * -m._yy / 2.0
-    var x0 = _edge(p[0] - half_w)
-    var y0 = _edge(p[1] - half_h)
+    var x0 = _image_edge(p[0] - half_w)
+    var y0 = _image_edge(p[1] - half_h)
     return UprightRect(
         x0,
         y0,
-        max(_edge(p[0] + half_w) - x0, 1),
-        max(_edge(p[1] + half_h) - y0, 1),
+        max(_image_edge(p[0] + half_w) - x0, 1),
+        max(_image_edge(p[1] + half_h) - y0, 1),
     )
 
 
@@ -167,6 +156,13 @@ def image_mapping(
         -i._yx * sv,
         -i._yy * sv,
     )
+
+
+def _enlarges(per_x: Float64, per_y: Float64) -> Bool:
+    """Whether an axis of an image is drawn at its size or larger, given the
+    texels it advances per device pixel right and down: a texel or fewer. Off
+    1 by a rounding error still counts, so a turn alone does."""
+    return per_x * per_x + per_y * per_y <= 1.0 + 1e-9
 
 
 def mask_mapping(

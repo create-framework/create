@@ -4,22 +4,26 @@
 struct Image
 ```
 
-An RGBA image, row-major, 8 bits per channel: an asset, never changed once made.
+A picture, loaded from a file or made by the program, and drawn with `canvas.image`: an asset, never changed once made. Each of its pixels is a `Color`, and copying an image is cheap, since copies share their pixels.
 
-Decoded once at load (`Image.load` picks a BMP, PNG, or JPEG decoder by
-file extension), and blitted many times afterwards. `Image(buffer^)`
-takes over the pixels of a `PixelBuffer`, the way to build one pixel by
-pixel; `Image.solid` and `Image.from_rgba` build one without a file,
-`resize` returns a resampled copy, `crop` a region of it, and the
-filters (`blur`, `gray`, `mask`, `blend`, …) a filtered copy. `pixel` reads one
-pixel, by its column and row or under a point where the image is drawn,
-and `save` writes the image to a PNG file. Since nothing changes an
-image, a backend's cached copy of one is never stale.
+- **Making one:** `Image.load` reads a PNG, JPEG, or BMP file,
+  `Image.solid` and `Image.from_rgba` make one without a file,
+  `Image(buffer^)` takes over the pixels of a `PixelBuffer`, built one by
+  one, and `canvas.snapshot` gives what a canvas has drawn.
+- **Changing a copy:** `resize`, `crop`, `mask`, `blend`, and the filters
+  (`blur`, `gray`, `erode`, and the rest, and `filter` with a `Shader` of
+  your own) each return a new image and leave this one as it was.
+  `PixelBuffer(image)` copies the pixels to change them one at a time.
+- **Reading one:** `pixel` reads one pixel, by its column and row or under
+  a point where the image is drawn, and `pixel_index` gives the column
+  and row under a point. `save` writes the image to a PNG file.
 
-Deliberately not a render type: `_raster.blit_image` takes a pixel pointer
-with a width and a height rather than this struct, so the image decoders
-stay out of the render path and the rasteriser is written against no layout
-but its own.
+```mojo
+# In `__init__`, with a `hero: Image` field:
+self.hero = Image.load("hero.png").resize(width=128)
+# In `update`:
+canvas.image(self.hero, (0, 0))
+```
 
 Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`.
 
@@ -127,13 +131,78 @@ pass `canvas.to_local(app.input.mouse_position)` rather than the
 mouse position itself. Each pixel covers its left and top edges but
 not its right and bottom ones.
 
+### `pixel_index`
+
+```mojo
+def pixel_index(self, point: Point, *, drawn_at: Point) -> Tuple[Int, Int]
+```
+
+The column and row of the pixel under `point` when this image is drawn centred on `drawn_at` at its own size, as `canvas.image(image, drawn_at)` draws it: the `x` and `y` that `pixel` takes. A point outside the image gives a column or a row outside it too.
+
+`point` is in the units the image was drawn in: under a transform,
+pass `canvas.to_local(app.input.mouse_position)` rather than the
+mouse position itself.
+
+```mojo
+def pixel_index(
+    self,
+    point: Point,
+    *,
+    drawn_at: Point,
+    width: Number,
+    height: Number,
+) -> Tuple[Int, Int]
+```
+
+The column and row of the pixel under `point` when this image is drawn centred on `drawn_at`, stretched to `width` by `height`, as `canvas.image` draws it: the `x` and `y` that `pixel` takes.
+
+```mojo
+# In `update`, with a `buffer: PixelBuffer` field drawn 400 by 400:
+var (x, y) = self.buffer.pixel_index(
+    app.input.mouse_position, drawn_at=(0, 0), width=400, height=400
+)
+self.buffer.set_pixel(x, y, Color.RED)
+```
+
+A point outside the image gives a column or a row outside it too,
+counted on in pixels of the same size, so a brush whose middle is off
+the edge still reaches the pixels it covers. When the width or height
+is 0 or less, or a number is NaN, nothing is drawn to be under the
+point, and it is `(-1, -1)`. Each pixel covers its left and top edges
+but not its right and bottom ones.
+
 ### `resize`
 
 ```mojo
-def resize(self, width: Int, height: Int) -> Self
+def resize(
+    self,
+    width: Optional[Int] = None,
+    height: Optional[Int] = None,
+    *,
+    scaling: ImageScaling = ImageScaling.SMOOTH,
+) -> Self
 ```
 
-A copy of this image at `width` x `height`, nearest-neighbour sampled. This image is unchanged; the copy is a new image, with its own identity. The same size rules as `PixelBuffer` apply.
+A copy of this image at `width` x `height`. Given only one of them, the other is kept in proportion, rounded to a whole pixel and at least 1, as `canvas.draw` sizes a `Drawing`; given neither, the copy is this image's size.
+
+```mojo
+# In `__init__`: a photo 400 pixels wide, as tall as its shape makes it.
+self.photo = Image.load("photo.jpg").resize(width=400)
+# A 16-pixel sprite 64 pixels wide, its pixels still hard-edged.
+var hero = Image.load("hero.png")
+self.hero = hero.resize(width=64, scaling=ImageScaling.SHARP)
+```
+
+The copy is sampled as `canvas.image` samples it on an offscreen
+canvas. Made smaller, each pixel averages the ones it covers, so fine
+detail blends rather than being skipped, and a transparent pixel's
+colour doesn't tint its neighbours. Made larger, each pixel blends the
+ones around it, so a photo stays smooth; with
+`scaling=ImageScaling.SHARP` it takes the nearest one, so pixel art
+keeps its hard edges. This image is unchanged; the copy is a new image,
+with its own identity. The same size rules as `PixelBuffer` apply. An
+image with no pixels has no proportions, and stays empty when given one
+size.
 
 ### `filter`
 
@@ -232,23 +301,35 @@ image is unchanged; the copy is a new image, with its own identity.
 ### `erode`
 
 ```mojo
-def erode(self) -> Self
+def erode(self, radius: Int = Int(1)) -> Self
 ```
 
-A copy of this image with its light parts shrunk by a pixel: each pixel becomes the darkest of itself and its four neighbours, by its gray as `gray` makes it times its alpha, so a transparent pixel counts as dark whatever its colour. The neighbour is taken whole, alpha included, so no new colour appears, and a sprite on a transparent background shrinks. Past the image's edge, the neighbour is the edge pixel itself. Call it again to shrink further. This image is unchanged; the copy is a new image, with its own identity.
+A copy of this image with its light parts shrunk by `radius` pixels: each pixel becomes the darkest of those at most `radius` steps from it, a step being one pixel left, right, up, or down. So `erode(3)` is `erode()` three times over, and a radius of 0 or less changes nothing.
+
+Pixels are compared by their gray as `gray` makes it times their
+alpha, so a transparent pixel counts as dark whatever its colour. The
+darkest is taken whole, alpha included, so no new colour appears, and
+a sprite on a transparent background shrinks. This image is unchanged;
+the copy is a new image, with its own identity.
 
 ### `dilate`
 
 ```mojo
-def dilate(self) -> Self
+def dilate(self, radius: Int = Int(1)) -> Self
 ```
 
-A copy of this image with its light parts grown by a pixel: each pixel becomes the lightest of itself and its four neighbours, by its gray as `gray` makes it times its alpha, so a transparent pixel counts as dark whatever its colour. The neighbour is taken whole, alpha included, so no new colour appears, and a sprite on a transparent background grows. Past the image's edge, the neighbour is the edge pixel itself. Call it again to grow further. This image is unchanged; the copy is a new image, with its own identity.
+A copy of this image with its light parts grown by `radius` pixels: each pixel becomes the lightest of those at most `radius` steps from it, a step being one pixel left, right, up, or down. So `dilate(3)` is `dilate()` three times over, and a radius of 0 or less changes nothing.
+
+Pixels are compared by their gray as `gray` makes it times their
+alpha, so a transparent pixel counts as dark whatever its colour. The
+lightest is taken whole, alpha included, so no new colour appears, and
+a sprite on a transparent background grows. This image is unchanged;
+the copy is a new image, with its own identity.
 
 ### `mask`
 
 ```mojo
-def mask(self, mask: Self) -> Self
+def mask(self, mask: Self, *, scaling: ImageScaling = ImageScaling.SMOOTH) -> Self
 ```
 
 A copy of this image showing only where `mask` is white: each pixel keeps as much of its alpha as the pixel of `mask` at the same place is light and opaque. This image is unchanged; the copy is a new image, with its own identity.
@@ -260,7 +341,8 @@ soft edge. So a mask can be either kind of file: a white shape on a
 transparent background, as a PNG often is, or white on black, as a
 grayscale JPEG is. Brightness is measured as `gray` measures it, and
 red, green, and blue are kept as they are. A `mask` of another size
-is stretched to this image's size first, as `resize` stretches it.
+is stretched to this image's size first, as `resize` stretches it by
+`scaling`, which makes a mask that is enlarged soft or hard-edged.
 
 ```mojo
 # In `__init__`: a portrait cut to a soft-edged circle.
@@ -276,16 +358,20 @@ def blend(
     other: Self,
     mode: BlendMode = BlendMode.NORMAL,
     opacity: Number = 1,
+    position: Point = Point(Number(0), Number(0)),
 ) -> Self
 ```
 
 A copy of this image with `other` blended into it by `mode`, as drawing `other` over this image with that `blend_mode` would combine them. This image is unchanged; the copy is a new image, with its own identity.
 
-The copy is this image's size, and `other` is centred on it, as
-`canvas.image` centres an image on its position. Where the two
-widths differ by an odd number, `other` can't be centred exactly, and
-lies half a pixel right of the centre; likewise for the heights, half
-a pixel below it. Outside `other`, the pixels are this image's; what
+The copy is this image's size, with `other` centred on `position`, as
+`canvas.image(other, position)` places it on an offscreen canvas of
+this image's size: `(0, 0)` is this image's centre, which is where
+`other` goes if `position` is left out, and y increases upwards, in
+pixels. `other` lands on whole pixels, an edge halfway between two
+going right or down, so one that differs from this image's width by
+an odd number lies half a pixel right of the centre. A `position` of
+NaN blends nothing. Outside `other`, the pixels are this image's; what
 of `other` falls outside this image is cut off. Each pixel follows
 `BlendMode`'s formula, the one drawing uses, and `opacity` fades
 `other` as the style's `opacity` fades an image: 1 blends it fully,
@@ -300,6 +386,9 @@ shape: `sprite.blend(paper, mode).mask(sprite.threshold(0))`.
 # In `__init__`: a light leak screened over a photo.
 var photo = Image.load("photo.jpg")
 self.lit = photo.blend(Image.load("light-leak.png"), BlendMode.SCREEN)
+# A logo 100 pixels right of the centre and 50 above it.
+var logo = Image.load("logo.png")
+self.signed = photo.blend(logo, position=(100, 50))
 ```
 
 ### `edges`
@@ -323,7 +412,7 @@ Save the image to a PNG file, replacing anything there, with every pixel as it i
 var buffer = PixelBuffer(64, 64)
 for y in range(64):
     for x in range(64):
-        buffer.set(x, y, Color.hsv(Float64(x + y) * 2.8, 0.6, 1.0))
+        buffer.set_pixel(x, y, Color.hsv(Float64(x + y) * 2.8, 0.6, 1.0))
 Image(buffer^).save("texture.png")
 ```
 

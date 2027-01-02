@@ -18,8 +18,10 @@ from create._native import (
     entry,
     layout_of,
 )
+from create.drawing.canvas import Canvas
 from create.image._png import encode_png, write_png
 from create.image.image import Image, _LoadImage, _SaveImage
+from create.image.image_scaling import ImageScaling
 from create.image.pixel_buffer import PixelBuffer
 
 
@@ -444,8 +446,8 @@ def test_resize_dimensions() raises -> None:
 
 
 def test_resize_uniform_image_stays_uniform() raises -> None:
-    # A uniform-colour source can't reveal which source pixel nearest-neighbour
-    # sampled -- only that whichever it picked was the same colour everywhere.
+    # A uniform-colour source can't reveal which source pixels were sampled,
+    # only that averaging them gives the same colour everywhere.
     var s = Image.solid(4, 4, Color(255, 0, 0))
     s = s.resize(2, 2)
     var ptr = s._pixels[].unsafe_ptr()
@@ -457,7 +459,7 @@ def test_resize_uniform_image_stays_uniform() raises -> None:
         assert_equal(Int(ptr[unsafe_offset=off + 3]), 255)  # A
 
 
-def test_resize_downscale_nearest_neighbour() raises -> None:
+def test_resize_downscale_keeps_even_areas() raises -> None:
     # A 4x4 source with four distinct quadrant colours, downscaled to 2x2 --
     # each destination pixel must land in the matching source quadrant, which
     # a uniform-colour source could never prove.
@@ -491,7 +493,165 @@ def test_resize_downscale_nearest_neighbour() raises -> None:
     assert_equal(Int(dst[unsafe_offset=14]), 255)
 
 
-def test_resize_upscale_block_replication() raises -> None:
+def _assert_resizes_as_drawn(
+    image: Image, width: Int, height: Int, scaling: ImageScaling
+) raises:
+    """`image` resized holds the pixels that drawing it at that size on an
+    offscreen canvas gives."""
+    var canvas = Canvas(width, height)
+    canvas.image(image, (0, 0), width, height, scaling=scaling)
+    var drawn = canvas.snapshot()
+    var resized = image.resize(width, height, scaling=scaling)
+    for y in range(height):
+        for x in range(width):
+            var got = resized.pixel(x, y)
+            var want = drawn.pixel(x, y)
+            # A clear pixel's colour can't be seen, and isn't drawn.
+            if got.alpha != 0 or want.alpha != 0:
+                assert_equal(got, want)
+
+
+def test_resize_gives_the_pixels_drawing_gives() raises -> None:
+    var buffer = PixelBuffer(11, 7)
+    for y in range(7):
+        for x in range(11):
+            var n = x * 37 + y * 59
+            buffer.set_pixel(
+                x,
+                y,
+                Color(
+                    UInt8(n % 256),
+                    UInt8(n * 3 % 256),
+                    UInt8(n * 7 % 256),
+                    UInt8([0, 90, 255][(x + y) % 3]),
+                ),
+            )
+    var image = Image(buffer^)
+    # The same size, smaller, larger, and one of each.
+    for size in [(11, 7), (4, 3), (1, 1), (25, 16), (5, 20), (30, 2)]:
+        for scaling in [ImageScaling.SMOOTH, ImageScaling.SHARP]:
+            _assert_resizes_as_drawn(image, size[0], size[1], scaling)
+
+
+def test_resize_by_one_side_keeps_the_proportions() raises -> None:
+    var image = Image.solid(40, 30, Color.RED)
+    # Asked for, and given.
+    var by_width = [(20, 15), (80, 60), (41, 31), (1, 1), (0, 0)]
+    for size in by_width:
+        var resized = image.resize(width=size[0])
+        assert_equal(resized.width(), size[0])
+        assert_equal(resized.height(), size[1])
+    var by_height = [(15, 20), (60, 80), (31, 41), (1, 1), (0, 0)]
+    for size in by_height:
+        var resized = image.resize(height=size[0])
+        assert_equal(resized.height(), size[0])
+        assert_equal(resized.width(), size[1])
+
+
+def test_resize_by_one_side_never_loses_the_other() raises -> None:
+    var line = Image.solid(1000, 1, Color.RED).resize(width=10)
+    assert_equal(line.width(), 10)
+    assert_equal(line.height(), 1)
+    assert_equal(line.pixel(5, 0), Color.RED)
+
+
+def test_resize_by_neither_side_keeps_the_size() raises -> None:
+    var image = Image.solid(3, 2, Color.RED).resize()
+    assert_equal(image.width(), 3)
+    assert_equal(image.height(), 2)
+
+
+def test_resize_of_an_empty_image_by_one_side_is_empty() raises -> None:
+    var image = Image(PixelBuffer(0, 4)).resize(width=5)
+    assert_equal(image.width(), 5)
+    assert_equal(image.height(), 0)
+
+
+def test_resize_smaller_averages() raises -> None:
+    # Black and white stripes a pixel wide turn gray, rather than all one or
+    # the other.
+    var buffer = PixelBuffer(4, 2)
+    for y in range(2):
+        for x in range(4):
+            buffer.set_pixel(x, y, Color.WHITE if x % 2 == 0 else Color.BLACK)
+    var small = Image(buffer^).resize(2, 1)
+    assert_equal(small.pixel(0, 0), Color(128, 128, 128))
+    assert_equal(small.pixel(1, 0), Color(128, 128, 128))
+
+
+def test_resize_smaller_ignores_a_clear_pixels_colour() raises -> None:
+    var image = Image.from_rgba(2, 1, [200, 0, 0, 255, 0, 255, 0, 0])
+    assert_equal(image.resize(1, 1).pixel(0, 0), Color(200, 0, 0, 128))
+
+
+def test_resize_to_the_same_size_keeps_every_byte() raises -> None:
+    var image = Image.from_rgba(2, 1, [200, 1, 2, 255, 9, 255, 7, 0])
+    assert_equal(image.resize(2, 1).pixel(1, 0), Color(9, 255, 7, 0))
+
+
+def test_resize_larger_blends() raises -> None:
+    # The new pixels' centres land a quarter and three quarters of the way
+    # from black's to white's, and at the edges, where the edge's colour goes
+    # on.
+    var image = Image.from_rgba(2, 1, [0, 0, 0, 255, 255, 255, 255, 255])
+    var large = image.resize(4, 1)
+    for x, gray in enumerate([0, 64, 191, 255]):
+        assert_equal(
+            large.pixel(x, 0), Color(UInt8(gray), UInt8(gray), UInt8(gray))
+        )
+
+
+def test_resize_larger_ignores_a_clear_pixels_colour() raises -> None:
+    var image = Image.from_rgba(2, 1, [200, 0, 0, 255, 0, 255, 0, 0])
+    assert_equal(image.resize(4, 1).pixel(1, 0), Color(200, 0, 0, 191))
+
+
+def test_resize_blends_along_the_enlarged_side_alone() raises -> None:
+    # Twice as wide and half as tall: each column averages its two rows, then
+    # blends with the column beside it.
+    var image = Image.from_rgba(
+        2,
+        2,
+        [
+            0, 0, 0, 255,   200, 200, 200, 255,
+            0, 0, 0, 255,   100, 100, 100, 255,
+        ],
+    )  # fmt: skip
+    var smooth = image.resize(4, 1)
+    var sharp = image.resize(4, 1, scaling=ImageScaling.SHARP)
+    assert_equal(smooth.pixel(0, 0), Color(0, 0, 0))
+    assert_equal(smooth.pixel(1, 0), Color(38, 38, 38))
+    assert_equal(smooth.pixel(3, 0), Color(150, 150, 150))
+    assert_equal(sharp.pixel(1, 0), Color(0, 0, 0))
+    assert_equal(sharp.pixel(2, 0), Color(150, 150, 150))
+
+
+def test_a_sharp_resize_takes_the_pixel_under_each_centre() raises -> None:
+    var image = Image.from_rgba(
+        3, 1, [1, 0, 0, 255, 2, 0, 0, 255, 3, 0, 0, 255]
+    )
+    var large = image.resize(5, 1, scaling=ImageScaling.SHARP)
+    for x, red in enumerate([1, 1, 2, 3, 3]):
+        assert_equal(Int(large.pixel(x, 0).red), red)
+
+
+def test_an_enlarged_mask_is_soft_unless_sharp() raises -> None:
+    var photo = Image.solid(4, 1, Color.RED)
+    var mask = Image.from_rgba(2, 1, [0, 0, 0, 255, 255, 255, 255, 255])
+    assert_equal(Int(photo.mask(mask).pixel(1, 0).alpha), 64)
+    var sharp = photo.mask(mask, scaling=ImageScaling.SHARP)
+    assert_equal(Int(sharp.pixel(1, 0).alpha), 0)
+    assert_equal(Int(sharp.pixel(2, 0).alpha), 255)
+
+
+def test_image_scaling_writes_its_name() raises -> None:
+    assert_equal(String(ImageScaling.SMOOTH), "ImageScaling.SMOOTH")
+    assert_equal(String(ImageScaling.SHARP), "ImageScaling.SHARP")
+    assert_equal(String(ImageScaling(7)), "ImageScaling(7)")
+    assert_true(ImageScaling.SMOOTH != ImageScaling.SHARP)
+
+
+def test_a_sharp_resize_repeats_each_pixel_in_a_block() raises -> None:
     # Nearest-neighbour upscaling replicates each source pixel into a block --
     # a 2x2 source blown up to 4x4 must show each quadrant colour unchanged
     # across its whole 2x2 destination block, not blended or interpolated.
@@ -505,7 +665,7 @@ def test_resize_upscale_block_replication() raises -> None:
     ptr[unsafe_offset=11] = 255
     for i in range(4):
         ptr[unsafe_offset=12 + i] = 255  # (1,1) white
-    var s = Image(buffer^).resize(4, 4)
+    var s = Image(buffer^).resize(4, 4, scaling=ImageScaling.SHARP)
     var dst = s._pixels[].unsafe_ptr()
     for row in range(2):
         for col in range(2):
@@ -729,10 +889,10 @@ def test_a_load_from_another_layout_is_refused() raises -> None:
 def _quarters() raises -> Image:
     """A 2 by 2 image: red, green on the top row; blue, white below."""
     var buffer = PixelBuffer(2, 2)
-    buffer.set(0, 0, Color(255, 0, 0))
-    buffer.set(1, 0, Color(0, 255, 0))
-    buffer.set(0, 1, Color(0, 0, 255))
-    buffer.set(1, 1, Color(255, 255, 255))
+    buffer.set_pixel(0, 0, Color(255, 0, 0))
+    buffer.set_pixel(1, 0, Color(0, 255, 0))
+    buffer.set_pixel(0, 1, Color(0, 0, 255))
+    buffer.set_pixel(1, 1, Color(255, 255, 255))
     return Image(buffer^)
 
 
@@ -801,6 +961,80 @@ def test_pixel_under_a_point_with_no_size_is_transparent() raises -> None:
     )
 
 
+def _assert_index(got: Tuple[Int, Int], column: Int, row: Int) raises:
+    assert_equal(got[0], column)
+    assert_equal(got[1], row)
+
+
+def test_pixel_index_counts_on_outside_the_image() raises -> None:
+    # Drawn 20 by 40 at (100, 0), each pixel is 10 by 20: x 90 to 110, and
+    # y 20 down to -20.
+    var image = _quarters()
+    var at = Point(100, 0)
+    for probe in [
+        (Point(95, 10), 0, 0),
+        (Point(105, -10), 1, 1),
+        (Point(90, 20), 0, 0),
+        (Point(110, -20), 2, 2),
+        (Point(89, 21), -1, -1),
+        (Point(75, 70), -2, -3),
+        (Point(135, -50), 4, 3),
+    ]:
+        _assert_index(
+            image.pixel_index(probe[0], drawn_at=at, width=20, height=40),
+            probe[1],
+            probe[2],
+        )
+    _assert_index(
+        image.pixel_index(Point(100.5, -0.5), drawn_at=at),
+        1,
+        1,
+    )
+
+
+def test_pixel_index_a_rounding_error_from_an_edge() raises -> None:
+    var image = _quarters()
+    var tiny = 1e-320
+    _assert_index(
+        image.pixel_index(
+            Point(-tiny, tiny), drawn_at=(1, -1), width=2, height=2
+        ),
+        0,
+        0,
+    )
+    # Just short of the right and bottom edges, still the last pixel.
+    _assert_index(
+        image.pixel_index(
+            Point(0.4999999999999999, -0.4999999999999999),
+            drawn_at=(0, 0),
+            width=1,
+            height=1,
+        ),
+        1,
+        1,
+    )
+
+
+def test_pixel_index_with_nothing_under_the_point() raises -> None:
+    var image = _quarters()
+    var at = Point(0, 0)
+    var nan = Float64(0.0) / 0.0
+    _assert_index(
+        image.pixel_index(Point(0, 0), drawn_at=at, width=0, height=2), -1, -1
+    )
+    _assert_index(
+        image.pixel_index(Point(0, 0), drawn_at=at, width=2, height=nan), -1, -1
+    )
+    _assert_index(image.pixel_index(Point(nan, 0), drawn_at=at), -1, -1)
+    # Infinitely far is outside, and fits an `Int`.
+    var far = image.pixel_index(Point(1 / Float64(0.0), 0), drawn_at=at)
+    assert_true(far[0] >= 2)
+    # An image with no pixels has none under any point.
+    var empty = Image(PixelBuffer(0, 0))
+    var none = empty.pixel_index(Point(0, 0), drawn_at=at, width=4, height=4)
+    assert_equal(empty.pixel(none[0], none[1]), Color.TRANSPARENT)
+
+
 def _at(x: Int, y: Int) -> Color:
     """The colour `_numbered` gives the pixel in column `x` of row `y`."""
     return Color(UInt8(x), UInt8(y), 7)
@@ -812,7 +1046,7 @@ def _numbered(width: Int, height: Int) -> Image:
     var buffer = PixelBuffer(width, height)
     for y in range(height):
         for x in range(width):
-            buffer.set(x, y, _at(x, y))
+            buffer.set_pixel(x, y, _at(x, y))
     return Image(buffer^)
 
 
@@ -873,12 +1107,12 @@ def _scratch(name: String) raises -> String:
 def _four_colours() -> Image:
     """A 3x2 image of different colours, one of them half transparent."""
     var buffer = PixelBuffer(3, 2)
-    buffer.set(0, 0, Color(255, 0, 0))
-    buffer.set(1, 0, Color(0, 255, 0))
-    buffer.set(2, 0, Color(0, 0, 255, 128))
-    buffer.set(0, 1, Color(10, 20, 30))
-    buffer.set(1, 1, Color(255, 255, 255, 0))
-    buffer.set(2, 1, Color(200, 100, 50))
+    buffer.set_pixel(0, 0, Color(255, 0, 0))
+    buffer.set_pixel(1, 0, Color(0, 255, 0))
+    buffer.set_pixel(2, 0, Color(0, 0, 255, 128))
+    buffer.set_pixel(0, 1, Color(10, 20, 30))
+    buffer.set_pixel(1, 1, Color(255, 255, 255, 0))
+    buffer.set_pixel(2, 1, Color(200, 100, 50))
     return Image(buffer^)
 
 

@@ -6,7 +6,20 @@ from std.sys import size_of
 from create.color.blend_mode import BlendMode, _blend_lanes
 from create.color.color import Color, _multiplied
 from create.color.color import _tinted as _tinted_color
+from create.image._resample import (
+    _EDGE_NUDGE,
+    _Span,
+    _averaged,
+    _bilinear,
+    _footprints,
+    _sampled,
+    _snapped,
+    _spans,
+    _texel_centers,
+    _texel_under,
+)
 from create.image._source import _Source
+from create.image.image_scaling import ImageScaling
 from create.math._transform32 import _Transform32
 from ._shader_paint import _ShadeRow, _ShaderPaint
 from create.text.font import _GlyphInfo
@@ -21,7 +34,7 @@ from create.drawing.gradient import (
 )
 from ._blur import PlacedMask
 from ._image_fill import _ImageFill, _TexelMapping, _image_lanes
-from ._lanes import (
+from create.color._lanes import (
     ALPHA_LANES,
     _alpha_of,
     _alphas,
@@ -30,7 +43,7 @@ from ._lanes import (
     _spread,
 )
 from ._surface import Surface
-from ._image_mapping import ImageMapping
+from ._image_mapping import ImageMapping, _enlarges
 from create.math.point import Point
 
 
@@ -486,7 +499,9 @@ struct _ImageShade(Copyable, ImplicitlyCopyable, Movable):
     def at(self, x: Int, y: Int) -> Color:
         """The colour at device pixel `(x, y)`, sampled at its centre."""
         var texel = self.mapping.at(Float64(x) + 0.5, Float64(y) + 0.5)
-        return self.fill._sample(texel[0], texel[1])
+        return self.fill._sample(
+            texel[0], texel[1], self.fill._snaps(self.mapping)
+        )
 
 
 @fieldwise_init
@@ -700,6 +715,7 @@ def _shade_span[
             off,
             count,
             _ImageRun(
+                fill._snaps(m),
                 px,
                 fill.image.width(),
                 fill.image.height(),
@@ -761,6 +777,8 @@ struct _ImageRun(_LaneSource):
     """An image fill placed for a run: its pixels, and the texel coordinates
     at the run's first pixel centre and their step along the row."""
 
+    var snaps: Tuple[Bool, Bool]
+    """Whether each axis reads whole texels (`_ImageFill._snaps`)."""
     var px: Pointer[UInt8, ImmUntrackedOrigin]
     var width: Int
     var height: Int
@@ -774,14 +792,16 @@ struct _ImageRun(_LaneSource):
     @always_inline
     def lanes(self, i: Int) -> SIMD[DType.uint16, 16]:
         var at = _STEPS + Float64(i)
+        var u = self.u0 + self.du * at
+        var v = self.v0 + self.dv * at
         return _image_lanes(
             self.px,
             self.width,
             self.height,
             self.cover,
             self.tint,
-            self.u0 + self.du * at,
-            self.v0 + self.dv * at,
+            _snapped(u) if self.snaps[0] else u,
+            _snapped(v) if self.snaps[1] else v,
         )
 
 
@@ -1227,118 +1247,6 @@ def _shaded_texels(
     return out.cast[DType.uint16]()
 
 
-def _averaged[
-    so: Origin
-](
-    src: Pointer[UInt8, so],
-    sw: Int,
-    x_lo: Int,
-    x_hi: Int,
-    y_lo: Int,
-    y_hi: Int,
-) -> SIMD[DType.uint8, 4]:
-    """The average of the texels in columns `x_lo..<x_hi` and rows
-    `y_lo..<y_hi` of the `sw`-wide RGBA buffer at `src`, as RGBA bytes:
-    what a device pixel covering them all shows. Each texel's colour counts
-    by its alpha, so a transparent texel's colour, often black, never
-    darkens an opaque neighbour; the alpha is the plain average.
-
-    Each product is at most 65,025, and the rounding term `_averaged_in`
-    adds before dividing at most 127.5 a texel, so up to 32,960 texels
-    sum in `Int32` lanes, which convert to `Float64` in one instruction; a
-    larger footprint sums in `UInt64` instead."""
-    if (x_hi - x_lo) * (y_hi - y_lo) <= 32960:
-        return _averaged_in[DType.int32](src, sw, x_lo, x_hi, y_lo, y_hi)
-    return _averaged_in[DType.uint64](src, sw, x_lo, x_hi, y_lo, y_hi)
-
-
-@always_inline
-def _averaged_in[
-    dtype: DType, so: Origin
-](
-    src: Pointer[UInt8, so],
-    sw: Int,
-    x_lo: Int,
-    x_hi: Int,
-    y_lo: Int,
-    y_hi: Int,
-) -> SIMD[DType.uint8, 4]:
-    """`_averaged`, summing in `dtype` lanes, wide enough for the
-    footprint.
-
-    A texel's three products and its alpha add up in one vector, four
-    texels of a row at a time, their products in 16 bits. The four
-    divisions round to nearest as one `Float64` division, which is exact
-    here: a quotient is at most 255, and one that isn't whole is at least
-    `1 / a` short of the next whole number, far more than a `Float64`'s
-    rounding step at 255."""
-    var alpha_lane = SIMD[DType.bool, 16](fill=False)
-    comptime for k in range(3, 16, 4):
-        alpha_lane[k] = True
-    var keep_alpha = SIMD[dtype, 4](0, 0, 0, 1)
-    var sums = SIMD[dtype, 4](0)
-    for y in range(y_lo, y_hi):
-        var off = (y * sw + x_lo) * 4
-        var x = x_lo
-        var fours = SIMD[dtype, 16](0)
-        while x + 4 <= x_hi:
-            var bytes = src.unsafe_load[width=16](offset=off)
-            # r, g, and b times the alpha, and the alpha times one.
-            var weights = alpha_lane.select(
-                SIMD[DType.uint16, 16](1), _alphas(bytes)
-            )
-            fours += (bytes.cast[DType.uint16]() * weights).cast[dtype]()
-            off += 16
-            x += 4
-        sums += (
-            fours.slice[4, offset=0]()
-            + fours.slice[4, offset=4]()
-            + fours.slice[4, offset=8]()
-            + fours.slice[4, offset=12]()
-        )
-        while x < x_hi:
-            var texel = src.unsafe_load[width=4](offset=off).cast[dtype]()
-            sums += texel * keep_alpha.eq(1).select(
-                keep_alpha, SIMD[dtype, 4](texel[3])
-            )
-            off += 4
-            x += 1
-    var a = sums[3]
-    if a == 0:
-        return SIMD[DType.uint8, 4](0)
-    var n = Scalar[dtype]((x_hi - x_lo) * (y_hi - y_lo))
-    var half = SIMD[dtype, 4](a // 2, a // 2, a // 2, n // 2)
-    var by = SIMD[dtype, 4](a, a, a, n)
-    var quotient = floor(
-        (sums + half).cast[DType.float64]() / by.cast[DType.float64]()
-    )
-    return quotient.cast[DType.int32]().cast[DType.uint8]()
-
-
-def _footprints(source: Int, device: Int) -> List[Int]:
-    """For each of `device` pixels along one axis of an image `source`
-    texels long, the texels it shows, as `lo, hi` pairs (`hi` exclusive).
-
-    Drawn smaller than its size, a pixel covers the texels whose centres
-    fall inside its footprint, `[i, i + 1) * source / device`: at least one,
-    since the footprint is a texel or more long. Drawn at its size or
-    larger, it shows the one texel its left edge lands on, as the
-    nearest-neighbour walk does."""
-    var spans = List[Int](capacity=device * 2)
-    for i in range(device):
-        if source > device:
-            # ceil((2 * i * source - device) / (2 * device)), the first
-            # texel whose centre, `t + 0.5`, is at or past the footprint's
-            # start; the next pixel's first is this one's end.
-            spans.append(-((device - 2 * i * source) // (2 * device)))
-            spans.append(-((device - 2 * (i + 1) * source) // (2 * device)))
-        else:
-            var t = i * source // device
-            spans.append(t)
-            spans.append(t + 1)
-    return spans^
-
-
 struct _TexelPaint(Copyable, ImplicitlyCopyable, Movable):
     """How `blit_image` paints a texel: tinted (`_tinted`), or as the
     image's silhouette in `silhouette`'s colour (`_silhouette`), composited
@@ -1446,6 +1354,7 @@ def blit_image[
     dh: Int,
     silhouette: Optional[Color] = None,
     tint: Color = Color.WHITE,
+    scaling: ImageScaling = ImageScaling.SMOOTH,
 ):
     """Blit the `sw` x `sh` RGBA buffer at `src` into the device rect at
     `(x0, y0)` sized `dw` x `dh`, every texel multiplied by `tint` (the
@@ -1463,20 +1372,22 @@ def blit_image[
 
     Into an upright destination: a rotated, sheared, or mirrored one goes
     through `blit_image_mapped` instead. A 1:1 blit skips the source-index
-    division rather than relying on it cancelling. Drawn larger than its
-    size on both axes, each pixel takes one texel, nearest-neighbour. Drawn
-    smaller on either, each pixel averages the texels it covers
+    division rather than relying on it cancelling. Along an axis drawn
+    smaller than its size, each pixel averages the texels it covers
     (`_footprints`, `_averaged`), so detail finer than a pixel blends rather
-    than shimmering in and out as the image moves or scales.
+    than shimmering in and out as the image moves or scales. Along one drawn
+    larger, `scaling` has it mix the two texels beside its centre (`_bilinear`,
+    or `_sampled` when the other axis is drawn smaller), or take the one under
+    it. `Image.resize` gives the same pixels.
 
     Destination rows and columns are clipped once against the surface up
     front, the way `fill_pixels` already clips, instead of testing `dx`/`dy`
-    against the bounds on every pixel. The resampled path (`dw != sw` or
-    `dh != sh`) also drops the per-column `col * sw // dw` division: `src_col`
-    and `err` are a fixed-point walk of that same division (`err` holds
-    `(col * sw) mod dw` and advances by `sw` each column, folding a `dw` back
-    out (and bumping `src_col`) whenever it would overflow), so `src_col`
-    equals `col * sw // dw` at every step without dividing there. One
+    against the bounds on every pixel. A sharp, enlarged blit also drops the
+    per-column division of `_texel_under`, `(2 * col + 1) * sw // (2 * dw)`:
+    `src_col` and `err` are a fixed-point walk of that same division (`err`
+    holds its remainder and advances by `2 * sw` each column, folding a
+    `2 * dw` back out (and bumping `src_col`) whenever it would overflow), so
+    `src_col` equals it at every step without dividing there. One
     division seeds `src_col`/`err` at the start of each run, which need not be
     column 0.
 
@@ -1500,6 +1411,12 @@ def blit_image[
     # Drawn smaller than its size on either axis, a pixel averages the
     # texels it covers, rather than showing one and skipping the rest.
     var minified = dw < sw or dh < sh
+    var smooth = scaling != ImageScaling.SHARP and (dw > sw or dh > sh)
+    # Shrunk along one axis and smoothly enlarged along the other, which the
+    # loops below don't mix.
+    var mixed = smooth and minified
+    var across = _spans(sw, dw, scaling) if mixed else List[_Span]()
+    var down = _spans(sh, dh, scaling) if mixed else List[_Span]()
     var columns = _footprints(sw, dw) if minified else List[Int]()
     var rows = _footprints(sh, dh) if minified else List[Int]()
 
@@ -1515,11 +1432,12 @@ def blit_image[
             y_lo = row_spans[unsafe_offset=row * 2]
             y_hi = row_spans[unsafe_offset=row * 2 + 1]
         elif not one_to_one:
-            src_row_off = (row * sh // dh) * sw * 4
+            src_row_off = _texel_under(row, sh, dh) * sw * 4
         # Each pixel's texel, then the pixels composited four at a time
         # (`_TexelPaint.composite`), and a run's last few one at a time. A
-        # 1:1 row reads its texels straight; an enlarged one walks the
-        # nearest-neighbour columns; a shrunk one averages each footprint.
+        # 1:1 row reads its texels straight; a shrunk one averages each
+        # footprint; an enlarged one mixes its texels, or, if sharp, walks the
+        # columns that take one each.
         # Each has a loop of its own, so none tests the others' cases per
         # pixel.
         var runs = _row_runs(s, y0 + row)
@@ -1547,6 +1465,40 @@ def blit_image[
                         cover,
                     )
                     col += 1
+            elif mixed:
+                while col < end:
+                    paint.composite_one(
+                        s,
+                        dst_row_off + (x0 + col) * 4,
+                        _sampled(sp, sw, across[col], down[row]),
+                        cover,
+                    )
+                    col += 1
+            elif smooth:
+                var v = SIMD[DType.float64, 4](_texel_centers(row, sh, dh)[0])
+                while col < end:
+                    var texels = _bilinear(
+                        sp, sw, sh, True, _texel_centers(col, sw, dw), v
+                    ).cast[DType.uint8]()
+                    if col + 4 <= end:
+                        paint.composite(
+                            s, dst_row_off + (x0 + col) * 4, texels, cover
+                        )
+                        col += 4
+                        continue
+                    for k in range(end - col):
+                        paint.composite_one(
+                            s,
+                            dst_row_off + (x0 + col + k) * 4,
+                            SIMD[DType.uint8, 4](
+                                texels[k * 4],
+                                texels[k * 4 + 1],
+                                texels[k * 4 + 2],
+                                texels[k * 4 + 3],
+                            ),
+                            cover,
+                        )
+                    col = end
             elif minified:
                 while col + 4 <= end:
                     var texels = Array[SIMD[DType.uint8, 4], 4](fill=0)
@@ -1584,17 +1536,17 @@ def blit_image[
                     )
                     col += 1
             else:
-                var src_col = col * sw // dw
-                var err = (col * sw) % dw
+                var src_col = _texel_under(col, sw, dw)
+                var err = (2 * col + 1) * sw % (2 * dw)
                 while col + 4 <= end:
                     var texels = Array[SIMD[DType.uint8, 4], 4](fill=0)
                     comptime for k in range(4):
                         texels[k] = sp.unsafe_load[width=4](
                             offset=src_row_off + src_col * 4
                         )
-                        err += sw
-                        while err >= dw:
-                            err -= dw
+                        err += 2 * sw
+                        while err >= 2 * dw:
+                            err -= 2 * dw
                             src_col += 1
                     paint.composite(
                         s,
@@ -1614,24 +1566,24 @@ def blit_image[
                         ),
                         cover,
                     )
-                    err += sw
-                    while err >= dw:
-                        err -= dw
+                    err += 2 * sw
+                    while err >= 2 * dw:
+                        err -= 2 * dw
                         src_col += 1
                     col += 1
 
 
 @always_inline
-def _footprint(at: Float64, reach: Float64, size: Int) -> Tuple[Int, Int]:
+def _footprint(at: Float64, reach: Float64, size: Int) -> _Span:
     """The texels, `lo` to `hi` exclusive, along one axis of an image `size`
     texels long whose centres fall within `reach` of `at`: the one under
     `at` when none do, as when the image is drawn larger than its size."""
     var lo = min(max(Int(ceil(at - reach - 0.5)), 0), size - 1)
     var hi = min(Int(ceil(at + reach - 0.5)), size)
     if hi <= lo:
-        lo = min(max(Int(floor(at)), 0), size - 1)
+        lo = min(max(Int(floor(at + _EDGE_NUDGE)), 0), size - 1)
         hi = lo + 1
-    return (lo, hi)
+    return _Span(lo, hi, 0, 0.0)
 
 
 def blit_image_mapped[
@@ -1645,20 +1597,21 @@ def blit_image_mapped[
     silhouette: Optional[Color] = None,
     tint: Color = Color.WHITE,
     grid: Int = 1,
+    scaling: ImageScaling = ImageScaling.SMOOTH,
 ):
     """Blit the `sw` x `sh` RGBA buffer at `src` through `mapping`, rotated,
     sheared, or mirrored as it says: `blit_image` for a destination that is
-    not an upright rect. Every device pixel in `mapping`'s bounds takes the texel its centre lands on,
-    nearest-neighbour, or, where the image is drawn smaller than its size,
-    the average of the texels its footprint covers, as the upright blit
-    samples. The footprint averaged is the box `reach_u` by `reach_v` around
+    not an upright rect. Every device pixel in `mapping`'s bounds mixes the
+    four texels around its centre, or, if `scaling` is sharp, takes the one
+    its centre lands on. Where the image is drawn smaller than its size, it
+    averages the texels its footprint covers, as the upright blit does. The footprint averaged is the box `reach_u` by `reach_v` around
     the centre, the parallelogram's bounds. Tint and silhouette as there.
 
     A pixel whose footprint lies wholly inside the image is painted whole.
     One straddling the image's edge is covered by the share of its
     `grid` x `grid` sample centres that land inside, as a shape's edge is
-    (`composite_coverage`), and takes the texel nearest its centre with its
-    alpha scaled by that share. A grid of 1 is the centre alone: covered or
+    (`composite_coverage`), and is sampled at its centre, kept to the image's
+    edge, with its alpha scaled by that share. A grid of 1 is the centre alone: covered or
     not.
 
     The texel coordinate is affine in the device pixel, so it is evaluated
@@ -1685,6 +1638,14 @@ def blit_image_mapped[
         or mapping.u_dy * mapping.u_dy + mapping.v_dy * mapping.v_dy
         > 1.0 + 1e-9
     )
+    # Smoothly enlarged along each of the image's own axes, and so along both.
+    var smooth_u = scaling != ImageScaling.SHARP and _enlarges(
+        mapping.u_dx, mapping.u_dy
+    )
+    var smooth_v = scaling != ImageScaling.SHARP and _enlarges(
+        mapping.v_dx, mapping.v_dy
+    )
+    var smooth = smooth_u and smooth_v
     var samples = grid * grid
     var step = 1.0 / Float64(grid)
     var first = step / 2.0 - 0.5
@@ -1719,16 +1680,33 @@ def blit_image_mapped[
         if inked == 0:
             return Color.TRANSPARENT
         var texel: Color
-        if minified:
-            var span_u = _footprint(u, reach_u, sw)
-            var span_v = _footprint(v, reach_v, sh)
-            var bytes = _averaged(
-                src, sw, span_u[0], span_u[1], span_v[0], span_v[1]
+        if smooth:
+            texel = _pixel(
+                _bilinear(
+                    src,
+                    sw,
+                    sh,
+                    True,
+                    SIMD[DType.float64, 4](u),
+                    SIMD[DType.float64, 4](v),
+                ),
+                0,
+            )
+        elif minified:
+            var bytes = _sampled(
+                src,
+                sw,
+                _Span.between(u, sw) if smooth_u else _footprint(
+                    u, reach_u, sw
+                ),
+                _Span.between(v, sh) if smooth_v else _footprint(
+                    v, reach_v, sh
+                ),
             )
             texel = Color(bytes[0], bytes[1], bytes[2], bytes[3])
         else:
-            var tu = min(max(Int(u), 0), sw - 1)
-            var tv = min(max(Int(v), 0), sh - 1)
+            var tu = min(max(Int(u + _EDGE_NUDGE), 0), sw - 1)
+            var tv = min(max(Int(v + _EDGE_NUDGE), 0), sh - 1)
             var src_off = (tv * sw + tu) * 4
             texel = Color(
                 src[unsafe_offset=src_off],
@@ -1790,11 +1768,28 @@ def blit_image_mapped[
                 # so four of them are skipped outright.
                 if not outside.reduce_and():
                     var lanes: SIMD[DType.uint16, 16]
-                    if interior.reduce_and() and not minified:
+                    if smooth and interior.reduce_and():
+                        # Wholly inside, each pixel mixes the texels around
+                        # its centre, four at once.
+                        lanes = _shaded_texels(
+                            _bilinear(src, sw, sh, True, us, vs).cast[
+                                DType.uint8
+                            ](),
+                            silhouette,
+                            tint,
+                            recolored,
+                        )
+                    elif interior.reduce_and() and not minified:
                         # Wholly inside, each pixel takes the texel under
                         # its centre, four at once.
-                        var tu = us.cast[DType.int64]()
-                        var tv = vs.cast[DType.int64]()
+                        var tu = min(
+                            (us + _EDGE_NUDGE).cast[DType.int64](),
+                            SIMD[DType.int64, 4](sw - 1),
+                        )
+                        var tv = min(
+                            (vs + _EDGE_NUDGE).cast[DType.int64](),
+                            SIMD[DType.int64, 4](sh - 1),
+                        )
                         var at = (tv * Int64(sw) + tu) * 4
                         lanes = _shaded_texels(
                             src.unsafe_load[width=4](offset=Int(at[0]))

@@ -13,6 +13,7 @@ from create.color.color_role import ColorRole
 from create.color.color_scheme import ColorScheme
 from create.color.optional_color import OptionalColor
 from create.drawing.gradient import Gradient
+from create.image.image_scaling import ImageScaling
 from ._shader_paint import _ShaderFill, _ShaderPaint
 from create.text.font import Font
 from create.text.font_weight import FontWeight
@@ -76,7 +77,8 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
     part, such as `canvas.fill(...)` or `canvas.fill_enabled(...)`, and acts
     like it when the style is applied: naming any part of the fill, stroke, or shadow
     switches it on (a part, not a modifier such as `stroke_alignment`,
-    `stroke_cap`, `stroke_join`, `stroke_dash`, or `corner_radius`), unless `fill_enabled`,
+    `stroke_cap`, `stroke_join`, `stroke_dash`, `corner_radius`, or
+    `image_scaling`), unless `fill_enabled`,
     `stroke_enabled`, or `shadow_enabled` says otherwise, so
     `Style(shadow=Color.RED, shadow_enabled=False)` keeps a shadow ready but
     off. `fill` takes a colour, a role, a `Gradient`, a `Pattern`, or an
@@ -107,6 +109,7 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         tint: OptionalColor = None,
         opacity: OptionalNumber = None,
         blend_mode: Optional[BlendMode] = None,
+        image_scaling: Optional[ImageScaling] = None,
         shadow: OptionalColor = None,
         shadow_offset: Optional[Vector] = None,
         shadow_blur: OptionalNumber = None,
@@ -136,6 +139,7 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
                 tint=tint,
                 opacity=opacity._value,
                 blend_mode=blend_mode,
+                image_scaling=image_scaling,
                 shadow=shadow,
                 shadow_offset=shadow_offset,
                 shadow_blur=shadow_blur._value,
@@ -228,6 +232,10 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         """How what is drawn combines with what is under it, if set."""
         return self._parts[].blend_mode
 
+    def image_scaling(self) -> Optional[ImageScaling]:
+        """How an image drawn larger than its size looks, if set."""
+        return self._parts[].image_scaling
+
     def shadow(self) -> OptionalColor:
         """The shadow's colour or role, if set."""
         return self._parts[].shadow
@@ -279,6 +287,7 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
         tint: OptionalColor = None,
         opacity: OptionalNumber = None,
         blend_mode: Optional[BlendMode] = None,
+        image_scaling: Optional[ImageScaling] = None,
         shadow: OptionalColor = None,
         shadow_offset: Optional[Vector] = None,
         shadow_blur: OptionalNumber = None,
@@ -320,6 +329,7 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
                 tint=tint,
                 opacity=opacity._value,
                 blend_mode=blend_mode,
+                image_scaling=image_scaling,
                 shadow=shadow,
                 shadow_offset=shadow_offset,
                 shadow_blur=shadow_blur._value,
@@ -449,6 +459,13 @@ struct Style(Copyable, ImplicitlyCopyable, Movable, Writable):
                 "" if first else ", ", "blend_mode=", parts.blend_mode.value()
             )
             first = False
+        if parts.image_scaling:
+            writer.write(
+                "" if first else ", ",
+                "image_scaling=",
+                parts.image_scaling.value(),
+            )
+            first = False
         if parts.shadow:
             writer.write("" if first else ", ", "shadow=", parts.shadow)
             first = False
@@ -543,6 +560,8 @@ def _layered(own: _StyleParts, base: Style) -> Style:
         layered.opacity = own.opacity
     if own.blend_mode:
         layered.blend_mode = own.blend_mode
+    if own.image_scaling:
+        layered.image_scaling = own.image_scaling
     if own.shadow:
         layered.shadow = own.shadow
     if own.shadow_offset:
@@ -603,6 +622,7 @@ struct _StyleParts(Copyable, Movable):
     var tint: OptionalColor
     var opacity: OptionalNumber
     var blend_mode: Optional[BlendMode]
+    var image_scaling: Optional[ImageScaling]
     var shadow: OptionalColor
     var shadow_offset: Optional[Vector]
     var shadow_blur: OptionalNumber
@@ -662,6 +682,8 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
     var tint_role: Optional[ColorRole]
     var opacity: Float64
     var blend_mode: BlendMode
+    var image_scaling: ImageScaling
+    """How an image drawn larger than its size looks; `SMOOTH` unless set."""
     var shadow_color: Color
     var shadow_role: Optional[ColorRole]
     var shadow_offset: Vector
@@ -694,6 +716,7 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
         tint: Color = Color.WHITE,
         opacity: OptionalNumber = None,
         blend_mode: BlendMode = BlendMode.NORMAL,
+        image_scaling: ImageScaling = ImageScaling.SMOOTH,
         shadow: Optional[Color] = None,
         shadow_offset: Optional[Vector] = None,
         shadow_blur: OptionalNumber = None,
@@ -730,6 +753,7 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
         self.tint_role = None
         self.opacity = opacity.or_else(1.0)
         self.blend_mode = blend_mode
+        self.image_scaling = image_scaling
         self.shadow_color = shadow.or_else(Color(0, 0, 0, 96))
         self.shadow_role = None
         self.shadow_offset = shadow_offset.or_else(Vector(4, -4))
@@ -813,6 +837,8 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
             self.opacity = parts.opacity.value()
         if parts.blend_mode:
             self.blend_mode = parts.blend_mode.value()
+        if parts.image_scaling:
+            self.image_scaling = parts.image_scaling.value()
         if parts.shadow:
             self.set_shadow_color(parts.shadow, colors)
             self.shadow_enabled = True
@@ -913,6 +939,7 @@ struct _ResolvedStyle(Copyable, ImplicitlyCopyable, Movable):
                 pattern._height,
                 pattern._cover,
                 Color.WHITE,
+                self.image_scaling,
             )
         )
 

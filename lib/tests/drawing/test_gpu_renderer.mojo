@@ -97,7 +97,7 @@ def _quarters() raises -> Image:
     ]
     for y in range(8):
         for x in range(8):
-            pixels.set(x, y, colors[y // 4 * 2 + x // 4])
+            pixels.set_pixel(x, y, colors[y // 4 * 2 + x // 4])
     return Image(pixels^)
 
 

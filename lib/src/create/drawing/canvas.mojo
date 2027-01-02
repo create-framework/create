@@ -8,6 +8,7 @@ from create._stop import _stop
 from create.color.color import Color
 from create.drawing.gradient import Gradient
 from create.image.shader import Shader
+from create.image.image_scaling import ImageScaling
 from ._shader_paint import _ShaderPaint
 from create.geometry import Align
 from .stroke_align import StrokeAlign
@@ -836,6 +837,7 @@ struct Canvas(Movable, _GeometryTarget):
         tint: OptionalColor = None,
         opacity: OptionalNumber = None,
         blend_mode: Optional[BlendMode] = None,
+        image_scaling: Optional[ImageScaling] = None,
         shadow: OptionalColor = None,
         shadow_offset: Optional[Vector] = None,
         shadow_blur: OptionalNumber = None,
@@ -907,6 +909,8 @@ struct Canvas(Movable, _GeometryTarget):
             self.opacity(opacity.value())
         if blend_mode:
             self.blend_mode(blend_mode.value())
+        if image_scaling:
+            self.image_scaling(image_scaling.value())
         if (
             shadow
             or shadow_offset
@@ -1493,21 +1497,23 @@ struct Canvas(Movable, _GeometryTarget):
         A scale that is not more than 0 stops the program.
         `pixel_scale=2.0` gives a 2x export of the identical layout.
 
-        The file is written when this is called, and holds what the frame
-        has drawn so far, as `color_at` and `snapshot` read it: a shape drawn
-        after the call is not in it. So save at the end of `update` for the
-        whole frame, or earlier to leave out what is drawn after, such as a
-        HUD. With the autoclear off, it starts from the last frame's pixels,
-        as the frame did: those are the window's, sampled to the image's
-        size, so that part depends on the window and the backend. A failure to write, such as a folder that doesn't
-        exist or a full disk, raises here, so a `try` around the call can
-        report it and carry on. Every call writes a file, so one frame can be
-        saved several times, at different sizes or to different paths.
+        The file is written when this is called, and holds what the frame has
+        drawn so far, as `color_at` and `snapshot` read it: a shape drawn after
+        the call is not in it. So save at the end of `update` for the whole
+        frame, or earlier to leave out what is drawn after, such as a HUD. With
+        the autoclear off, it starts from the last frame's pixels, as the frame
+        did: those are the window's, resampled to the image's size as
+        `Image.resize` does by the style's `image_scaling`, so that part
+        depends on the window and the backend. A failure to write, such as a
+        folder that doesn't exist or a full disk, raises here, so a `try`
+        around the call can report it and carry on. Every call writes a file,
+        so one frame can be saved several times, at different sizes or to
+        different paths.
 
-        An offscreen canvas writes what it has drawn so far too. Its
-        pixels are already rasterised, so a
-        `pixel_scale` other than its own resamples them, and `transparent` keeps
-        their alpha rather than dropping a `background` it has painted.
+        An offscreen canvas writes what it has drawn so far too. Its pixels are
+        already rasterised, so a `pixel_scale` other than its own resamples
+        them as `snapshot` does, and `transparent` keeps their alpha rather
+        than dropping a `background` it has painted.
 
         Given a path, the file is saved there, replacing one already there.
         With no path, it is saved as `image-0001.png`, `image-0002.png`, and
@@ -1615,6 +1621,7 @@ struct Canvas(Movable, _GeometryTarget):
             capture.scale,
             capture.to_target,
             transparent,
+            self._style.image_scaling,
         )
         if region:
             # A clear paints the whole capture, which may reach past the
@@ -1771,7 +1778,10 @@ struct Canvas(Movable, _GeometryTarget):
                 "cannot open the file (no such file or directory): ", path
             )
         var document = frame_svg(
-            self._state._backend[], region.or_else(self.bounds()), transparent
+            self._state._backend[],
+            region.or_else(self.bounds()),
+            transparent,
+            self._style.image_scaling,
         )
         document._save(path, indent=2)
 
@@ -1790,8 +1800,9 @@ struct Canvas(Movable, _GeometryTarget):
         more is drawn, so many reads in a row cost one replay.
 
         With `canvas.disable_autoclear()`, a read starts from the last frame's
-        pixels, as the frame did. On the GPU backend the first such read in a
-        frame waits for the graphics card to hand them over.
+        pixels, as the frame did, averaged where the window has several pixels
+        to the unit. On the GPU backend the first such read in a frame waits
+        for the graphics card to hand them over.
 
         On an offscreen canvas a read replays what was drawn since the last
         one onto the canvas's own pixels, at its own `scale`.
@@ -1824,7 +1835,7 @@ struct Canvas(Movable, _GeometryTarget):
         var y = Int(floor(Float64(backend.frame_h) / 2.0 - position.y))
         if x < 0 or y < 0 or x >= backend.frame_w or y >= backend.frame_h:
             return Color.TRANSPARENT
-        backend.read_frame(seeded=not self._state.autoclear)
+        backend.read_frame(not self._state.autoclear, self._style.image_scaling)
         return backend.frame_read.value().pixel(x, y)
 
     @always_inline
@@ -1856,8 +1867,9 @@ struct Canvas(Movable, _GeometryTarget):
         that rounds to fewer than one pixel on either side stops the program. Outside
         the screen the image is transparent.
 
-        On an offscreen canvas `pixel_scale=canvas.pixel_scale()` reads its pixels as they
-        are; any other value resamples them, nearest pixel.
+        On an offscreen canvas `pixel_scale=canvas.pixel_scale()` reads its
+        pixels as they are. A smaller value averages them, as `Image.resize`
+        does, and a larger one enlarges them by the canvas's `image_scaling`.
         """
         return self._snapshot(region, Float64(pixel_scale), call_location())
 
@@ -1903,7 +1915,9 @@ struct Canvas(Movable, _GeometryTarget):
         ):
             # The whole screen at design size is what `color_at` reads,
             # so the two share one replay.
-            backend.read_frame(seeded=not self._state.autoclear)
+            backend.read_frame(
+                not self._state.autoclear, self._style.image_scaling
+            )
             return Image.from_rgba(pw, ph, backend.frame_read.value().data)
         var to_target = Transform(
             translation=Vector(
@@ -1912,7 +1926,12 @@ struct Canvas(Movable, _GeometryTarget):
             )
         ) @ Transform(scale_x=pixel_scale, scale_y=-pixel_scale)
         var mem = backend.read(
-            pw, ph, pixel_scale, to_target, not self._state.autoclear
+            pw,
+            ph,
+            pixel_scale,
+            to_target,
+            not self._state.autoclear,
+            self._style.image_scaling,
         )
         return Image.from_rgba(pw, ph, mem.data)
 
@@ -1941,7 +1960,7 @@ struct Canvas(Movable, _GeometryTarget):
                 (region.height / 2.0 + region.position.y) * scale,
             )
         ) @ Transform(scale_x=scale, scale_y=-scale)
-        _seed(mem, target, self._base, to_target)
+        _seed(mem, target, self._base, to_target, self._style.image_scaling)
         return mem^
 
     @always_inline
@@ -2006,6 +2025,7 @@ struct Canvas(Movable, _GeometryTarget):
             self._view.scale,
             self._base,
             transparent=False,
+            scaling=self._style.image_scaling,
             letterbox=self._letterbox(self._state.letterbox_color),
         )
         mem.save(path, subject="Canvas.save_screenshot")
@@ -2262,6 +2282,7 @@ struct Canvas(Movable, _GeometryTarget):
                 GifWriter(path, capture.width, capture.height),
                 capture.scale,
                 capture.to_target,
+                self._style.image_scaling,
                 Bool(region),
                 fps,
                 dither,
@@ -2775,12 +2796,24 @@ struct Canvas(Movable, _GeometryTarget):
             curves_command(curves, self._transform, self._style, open=open)
         )
 
-    def image(mut self, image: Image, position: Point):
+    def image(
+        mut self,
+        image: Image,
+        position: Point,
+        *,
+        scaling: Optional[ImageScaling] = None,
+    ):
         """Draw `image` centred on `position` at its own size: one unit for
         each of its pixels. It follows the transform, and is tinted and
-        faded by the style's `tint` and `opacity`."""
+        faded by the style's `tint` and `opacity`. `scaling` says how it
+        looks where it is shown larger than its size, in place of the style's
+        `image_scaling`."""
         self.image(
-            image, position, Float64(image.width()), Float64(image.height())
+            image,
+            position,
+            Float64(image.width()),
+            Float64(image.height()),
+            scaling=scaling,
         )
 
     def image(
@@ -2789,11 +2822,14 @@ struct Canvas(Movable, _GeometryTarget):
         position: Point,
         width: Number,
         height: Number,
+        *,
+        scaling: Optional[ImageScaling] = None,
     ):
         """Draw `image` centred on `position`, stretched to `width` by
         `height`. It follows the transform, and is tinted and faded by the
-        style's `tint` and `opacity`. A width or height of 0 or less draws
-        nothing."""
+        style's `tint` and `opacity`. `scaling` says how it looks where it is
+        shown larger than its size, in place of the style's `image_scaling`.
+        A width or height of 0 or less draws nothing."""
         if Float64(width) <= 0.0 or Float64(height) <= 0.0:
             return
         # The image is interned *now*, not at replay: the command then carries
@@ -2812,13 +2848,24 @@ struct Canvas(Movable, _GeometryTarget):
                 id,
                 image.width(),
                 image.height(),
+                scaling,
             )
         )
 
-    def image(mut self, animator: Animator, position: Point):
+    def image(
+        mut self,
+        animator: Animator,
+        position: Point,
+        *,
+        scaling: Optional[ImageScaling] = None,
+    ):
         """Draw the animator's current frame centred on `position`, at its
-        own size."""
-        self.image(animator.animation().frame(animator.frame_index()), position)
+        own size, as `image(image, position)` draws an image."""
+        self.image(
+            animator.animation().frame(animator.frame_index()),
+            position,
+            scaling=scaling,
+        )
 
     def image(
         mut self,
@@ -2826,15 +2873,19 @@ struct Canvas(Movable, _GeometryTarget):
         position: Point,
         width: Number,
         height: Number,
+        *,
+        scaling: Optional[ImageScaling] = None,
     ):
         """Draw the animator's current frame centred on `position`,
-        stretched to `width` by `height`. A width or height of 0 or less
-        draws nothing."""
+        stretched to `width` by `height`, as `image(image, position, width,
+        height)` draws an image. A width or height of 0 or less draws
+        nothing."""
         self.image(
             animator.animation().frame(animator.frame_index()),
             position,
             width,
             height,
+            scaling=scaling,
         )
 
     def text_color(mut self, color: Color):
@@ -2916,6 +2967,19 @@ struct Canvas(Movable, _GeometryTarget):
         Applies to shapes, text, and images, never to `background`.
         """
         self._style.blend_mode = mode
+
+    def image_scaling(mut self, scaling: ImageScaling):
+        """Show the images rendered next by `scaling` where they are larger
+        than their own size: blended smoothly (`ImageScaling.SMOOTH`, the
+        default), or in blocks with hard edges, for pixel art
+        (`ImageScaling.SHARP`).
+
+        Applies to `image`, to a fill or a background that is an image or a
+        `Pattern`, and to the shadow an image casts. It also decides how
+        a canvas's own pixels look when they are read at a larger scale, as an
+        offscreen canvas's `snapshot` and `save_image` read them.
+        """
+        self._style.image_scaling = scaling
 
     def shadow(
         mut self,

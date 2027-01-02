@@ -1,10 +1,12 @@
 from std.testing import TestSuite, assert_equal, assert_true
 
+from create.image.image_scaling import ImageScaling
 from create.drawing._blur import (
     SHADOW_MASK_LIMIT,
     ShadowPart,
     blur_alpha,
     blur_image_alpha,
+    shadow_mask_key,
 )
 from create.drawing._image_mapping import UprightRect
 from create.drawing._pixel_box import PixelBox
@@ -84,13 +86,33 @@ def test_a_image_is_resampled_before_blurring() raises -> None:
     var src = List[UInt8](length=8, fill=0)
     src[7] = 255
     var m = blur_image_alpha(
-        src.unsafe_ptr(), 2, 1, ShadowPart(8, 4, PixelBox(0, 0, 8, 4)), 0.0
+        src.unsafe_ptr(),
+        2,
+        1,
+        ShadowPart(8, 4, PixelBox(0, 0, 8, 4)),
+        0.0,
+        ImageScaling.SHARP,
     )
     assert_equal(m.width, 8)
     assert_equal(m.height, 4)
     for y in range(4):
         for x in range(8):
             assert_equal(m.pixels[y * 8 + x], UInt8(255 if x >= 4 else 0))
+
+
+def test_a_shadow_is_resampled_as_its_image_is_scaled() raises -> None:
+    var src = List[UInt8](length=8, fill=0)
+    src[7] = 255
+    var part = ShadowPart(4, 1, PixelBox(0, 0, 4, 1))
+    var m = blur_image_alpha(
+        src.unsafe_ptr(), 2, 1, part, 0.0, ImageScaling.SMOOTH
+    )
+    for x, alpha in enumerate([0, 64, 191, 255]):
+        assert_equal(Int(m.pixels[x]), alpha)
+    assert_true(
+        shadow_mask_key(3, 4, 1, 2, ImageScaling.SMOOTH)
+        != shadow_mask_key(3, 4, 1, 2, ImageScaling.SHARP)
+    )
 
 
 def test_a_part_is_needed_only_where_its_blur_reaches() raises -> None:

@@ -1,5 +1,6 @@
 from std.math import sqrt
 
+from create.image.image_scaling import ImageScaling
 from create.color.color import Color, _tinted
 from create.drawing.gradient import Gradient
 from ._image_fill import _ImageFill
@@ -110,6 +111,8 @@ struct ImagePayload(Copyable, Movable):
     be resolved into one of them as for every other kind; a silhouette
     ignores it, since its colour already carries both. Set by
     `RenderCommand.__init__`."""
+    var scaling: ImageScaling
+    """How the image looks along an axis that enlarges it."""
 
 
 @fieldwise_init
@@ -782,12 +785,14 @@ def image_command(
     image: Int,
     image_w: Int,
     image_h: Int,
+    scaling: Optional[ImageScaling] = None,
 ) -> RenderCommand:
     """An image centred at `(cx, cy)`, rendered `w` by `h` local units.
 
     `image` is a backend id, not a pointer: see the field docstring. `image_w`
     and `image_h` are the source pixel dimensions, which the replay needs to
-    resample and the record site already knows.
+    resample and the record site already knows. `scaling` takes the place of
+    the style's `image_scaling`.
     """
     return RenderCommand(
         ImagePayload(
@@ -799,6 +804,7 @@ def image_command(
             image_h,
             silhouette=False,
             tint=Color.WHITE,
+            scaling=scaling.or_else(style.image_scaling),
         ),
         transform,
         style,

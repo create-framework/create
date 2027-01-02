@@ -209,3 +209,7 @@ translucent, with no darker band where the two meet.
   | `SCREEN` | Brightens too, but more gently than `ADD`, so overlaps wash out less quickly |
   | `MULTIPLY` | Multiplies with what is there, so it can only darken: shade, ink, stains |
   | `SUBTRACT` | Takes its colour away from what is there, darkening towards black |
+
+**`canvas.image_scaling(scaling)`** is for images alone: how one looks when it is drawn larger than
+its size, blended smoothly or in hard-edged blocks (see [Smooth or
+sharp](../media/images.md#smooth-or-sharp)).

@@ -221,7 +221,7 @@ def test_with_the_autoclear_off_clear_returns_to_the_last_frame() raises -> (
 
 def test_image_pixels_read_in_image_coordinates() raises -> None:
     var buffer = PixelBuffer(3, 2)
-    buffer.set(2, 1, Color.RED)
+    buffer.set_pixel(2, 1, Color.RED)
     var s = Image(buffer^)
     assert_equal(s.pixel(2, 1), Color.RED)
     assert_equal(s.pixel(0, 0), Color.TRANSPARENT)
@@ -237,8 +237,8 @@ def test_images_built_from_buffers_draw_their_own_pixels() raises -> None:
     var blue = PixelBuffer(10, 10)
     for y in range(10):
         for x in range(10):
-            red.set(x, y, Color.RED)
-            blue.set(x, y, Color.BLUE)
+            red.set_pixel(x, y, Color.RED)
+            blue.set_pixel(x, y, Color.BLUE)
     canvas.image(Image(red^), (-30, 0))
     canvas.image(Image(blue^), (30, 0))
     assert_equal(canvas.color_at((-30, 0)), Color.RED)

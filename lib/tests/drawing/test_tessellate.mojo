@@ -48,6 +48,7 @@ from create.drawing._tessellate import (
 )
 from create.drawing.autoscale import Autoscale
 from create.color.color import Color
+from create.image.image_scaling import ImageScaling
 from create.drawing._viewport import Viewport
 from create.drawing._curve import bezier_device_points, stroke_quads
 from create.drawing._sector import sector_quads
@@ -476,6 +477,30 @@ def test_a_image_is_one_textured_quad_over_the_full_image() raises -> None:
         max_u = max(max_u, _slot(vb, i, 2))
     assert_equal(min_u, Float32(0.0))
     assert_equal(max_u, Float32(1.0))
+
+
+def _flags(
+    m: Transform, width: Float64, height: Float64, scaling: ImageScaling
+) -> Float32:
+    """`s1` of a 32 x 32 image drawn `width` by `height` under `m`."""
+    var vb = VertexBuffer()
+    emit_image(
+        vb,
+        image_command(m, _plain(), 0.0, 0.0, width, height, 7, 32, 32, scaling),
+        1.0,
+    )
+    return _slot(vb, 0, _SHAPE + 1)
+
+
+def test_a_sharp_image_reads_whole_texels_where_enlarged() raises -> None:
+    var m = _viewport(100, 100).base_matrix()
+    var turned = m @ Transform(rotation=0.5)
+    for at in [m, turned]:
+        assert_equal(_flags(at, 64.0, 64.0, ImageScaling.SMOOTH), 1.0)
+        assert_equal(_flags(at, 64.0, 64.0, ImageScaling.SHARP), 7.0)
+        assert_equal(_flags(at, 64.0, 16.0, ImageScaling.SHARP), 3.0)
+        assert_equal(_flags(at, 16.0, 64.0, ImageScaling.SHARP), 5.0)
+        assert_equal(_flags(at, 16.0, 16.0, ImageScaling.SHARP), 1.0)
 
 
 def test_a_image_is_not_flipped() raises -> None:

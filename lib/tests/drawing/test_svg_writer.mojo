@@ -754,10 +754,10 @@ def test_blended_text_in_a_bitmap_font_flattens_what_is_under_it() raises -> (
 def _checks() -> Image:
     """Two pixels by two: red, green, blue, and white."""
     var pixels = PixelBuffer(2, 2)
-    pixels.set(0, 0, Color.RED)
-    pixels.set(1, 0, Color.GREEN)
-    pixels.set(0, 1, Color.BLUE)
-    pixels.set(1, 1, Color.WHITE)
+    pixels.set_pixel(0, 0, Color.RED)
+    pixels.set_pixel(1, 0, Color.GREEN)
+    pixels.set_pixel(0, 1, Color.BLUE)
+    pixels.set_pixel(1, 1, Color.WHITE)
     return Image(pixels^)
 
 
@@ -784,11 +784,45 @@ def test_an_image_is_embedded_once() raises -> None:
     assert_equal(shapes[3].string("xlink:href"), "#image2")
     assert_equal(shapes[0].string("transform"), "matrix(1 0 0 1 99 59)")
     assert_equal(shapes[1].string("transform"), "matrix(10 0 0 5 140 55)")
-    # Only an enlarged image is drawn as sharp squares.
-    assert_false(shapes[0].has_attribute("image-rendering"))
-    assert_true(shapes[1].has_attribute("image-rendering"))
-    assert_false(shapes[2].has_attribute("image-rendering"))
     assert_equal(shapes[2].string("opacity"), "0.498")
+
+
+def _scaled_images(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    var image = _checks()
+    canvas.image(image, (50, 0), width=20, height=10)
+    canvas.image_scaling(ImageScaling.SHARP)
+    canvas.image(image, (0, 0))
+    canvas.image(image, (50, 0), width=20, height=10)
+    canvas.image(image, (-50, 0), width=1, height=1)
+
+
+def test_only_an_enlarged_sharp_image_is_drawn_as_squares() raises -> None:
+    var shapes = _shapes(_write[_scaled_images]())
+    for i in range(4):
+        assert_equal(shapes[i].has_attribute("image-rendering"), i == 2)
+
+
+def _scaled_fills(mut canvas: Canvas) raises:
+    canvas.background(Color.WHITE)
+    canvas.disable_stroke()
+    canvas.fill(Pattern(_checks(), width=8))
+    canvas.rectangle((-50, 0), 40, 40)
+    canvas.image_scaling(ImageScaling.SHARP)
+    canvas.rectangle((50, 0), 40, 40)
+
+
+def test_a_sharp_pattern_is_drawn_as_squares() raises -> None:
+    var document = _write[_scaled_fills]()
+    var sharp = 0
+    var patterns = 0
+    for definition in document.child("defs").children():
+        if definition.name() == "pattern":
+            patterns += 1
+            if definition.child("use").has_attribute("image-rendering"):
+                sharp += 1
+    assert_equal(patterns, 2)
+    assert_equal(sharp, 1)
 
 
 def _an_empty_image(mut canvas: Canvas) raises:
