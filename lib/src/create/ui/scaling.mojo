@@ -1,3 +1,8 @@
+from std.reflection import call_location
+
+from create._stop import _stop
+
+
 struct Scaling(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """How a `Picture` sizes its image in its rectangle when the two have
     different shapes, such as a wide logo in a square.
@@ -24,7 +29,7 @@ struct Scaling(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     `Autoscale`.
     """
 
-    var value: Int
+    var _value: Int
 
     comptime FIT = Scaling(0)
     # even scale until it fits, all of it shown
@@ -35,14 +40,28 @@ struct Scaling(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     comptime OFF = Scaling(3)
     # its own size, the overflow cut off
 
+    @always_inline
     def __init__(out self, value: Int):
-        self.value = value
+        """The scaling numbered `value`, from 0 to 3 in the order of the
+        constants, such as to step through them all. Any other number stops
+        the program."""
+        if not (0 <= value <= 3):
+            _stop(
+                "Scaling",
+                String("value must be from 0 to 3, got ", value),
+                call_location(),
+            )
+        self._value = value
+
+    def value(self) -> Int:
+        """The scaling's number, which `Scaling(value)` turns back into it."""
+        return self._value
 
     def __eq__(self, other: Scaling) -> Bool:
-        return self.value == other.value
+        return self._value == other._value
 
     def __ne__(self, other: Scaling) -> Bool:
-        return self.value != other.value
+        return self._value != other._value
 
     def write_to[W: Writer](self, mut writer: W):
         if self == Scaling.FIT:
@@ -51,7 +70,5 @@ struct Scaling(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             writer.write("Scaling.COVER")
         elif self == Scaling.STRETCH:
             writer.write("Scaling.STRETCH")
-        elif self == Scaling.OFF:
-            writer.write("Scaling.OFF")
         else:
-            writer.write("Scaling(", self.value, ")")
+            writer.write("Scaling.OFF")

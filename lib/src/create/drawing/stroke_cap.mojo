@@ -1,3 +1,8 @@
+from std.reflection import call_location
+
+from create._stop import _stop
+
+
 struct StrokeCap(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """How the two open ends of a stroked line or curve are finished.
 
@@ -22,27 +27,39 @@ struct StrokeCap(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     type of its own, so a bare number never passes for one.
     """
 
-    var value: Int
+    var _value: Int
 
     comptime FLAT = StrokeCap(0)
     comptime ROUND = StrokeCap(1)
     comptime SQUARE = StrokeCap(2)
 
+    @always_inline
     def __init__(out self, value: Int):
-        self.value = value
+        """The cap numbered `value`, from 0 to 2 in the order of the
+        constants, such as to step through them all. Any other number stops
+        the program."""
+        if not (0 <= value <= 2):
+            _stop(
+                "StrokeCap",
+                String("value must be from 0 to 2, got ", value),
+                call_location(),
+            )
+        self._value = value
+
+    def value(self) -> Int:
+        """The cap's number, which `StrokeCap(value)` turns back into it."""
+        return self._value
 
     def __eq__(self, other: StrokeCap) -> Bool:
-        return self.value == other.value
+        return self._value == other._value
 
     def __ne__(self, other: StrokeCap) -> Bool:
-        return self.value != other.value
+        return self._value != other._value
 
     def write_to[W: Writer](self, mut writer: W):
         if self == StrokeCap.FLAT:
             writer.write("StrokeCap.FLAT")
         elif self == StrokeCap.ROUND:
             writer.write("StrokeCap.ROUND")
-        elif self == StrokeCap.SQUARE:
-            writer.write("StrokeCap.SQUARE")
         else:
-            writer.write("StrokeCap(", self.value, ")")
+            writer.write("StrokeCap.SQUARE")

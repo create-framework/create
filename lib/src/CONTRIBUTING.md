@@ -165,8 +165,8 @@ with them:
 A public value type implements `Writable` and prints as it would be written in source:
 
 - Positionally for the small maths types and `Color`: `Point(1.0, 2.0)`.
-- By name for an `Int`-wrapping enum: `Easing.OUT_BOUNCE` (an unnamed value falls back to
-  `Easing(99)`).
+- By name for an `Int`-wrapping enum: `Easing.OUT_BOUNCE` (a number without a name prints as one,
+  `FontWeight(450)`).
 - In keyword form otherwise, labelled by the constructor's keywords where it has them
   (`Circle(position=Point(0.0, 0.0), radius=5.0)`) and by public field names where it doesn't
   (`Time`, `Tween`). Private fields are left out, but an input event opens with what happened, named
@@ -194,6 +194,11 @@ the same way, and a reader of the code can tell from how a call fails what kind 
 | The world's | A file that is missing, unreadable, or corrupt; a device that isn't there; data read while the program runs that doesn't hold what the program asks for, such as a missing JSON key, a table cell that isn't a number, or `Color.hex` given a string from a file | Raises an error |
 | The program's | An argument the program controls, outside the range its function documents: `Random.int(5, 2)`, an image of negative size, `Random.choice` of an empty list, an odd number of `StrokeDash` lengths. A call made at the wrong time: `start_recording` on an offscreen canvas, a `WidgetHandle` used after its widget was removed | Stops the program, naming the line that made the call |
 | Create's | An internal invariant broken, which is a bug in the library | Fails a `debug_assert` |
+
+**A type that wraps a number checks it.** An enum such as `Easing` keeps its number in a private
+field, its constructor stops the program on a number outside its constants, and `value()` reads the
+number back. A number a device sends is checked before it reaches the constructor, since what SDL
+sends isn't the program's mistake: an unknown scancode reads as `Key.NONE`.
 
 **To tell the world's fault from the program's, ask whether a correct program could meet the
 failure.** If it could, because the failure depends on data the program reads while it runs, the

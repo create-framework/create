@@ -188,5 +188,70 @@ def test_every_gamepad_reading_stops_on_a_negative_player() raises:
     )
 
 
+def test_a_key_outside_its_numbers_stops() raises:
+    assert_stops(
+        "stops_input.mojo",
+        "key-low",
+        "Key: value must be from -4 to 511, got -5",
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "key-high",
+        "Key: value must be from -4 to 511, got 512",
+    )
+
+
+def test_a_mouse_outside_its_numbers_stops() raises:
+    assert_stops(
+        "stops_input.mojo",
+        "mouse-low",
+        "Mouse: value must be from 0 to 255, got -1",
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "mouse-high",
+        "Mouse: value must be from 0 to 255, got 256",
+    )
+
+
+def test_a_gamepad_outside_its_numbers_stops() raises:
+    assert_stops(
+        "stops_input.mojo",
+        "gamepad-low",
+        "Gamepad: value must be from -1 to 27, got -2",
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "gamepad-high",
+        "Gamepad: value must be from -1 to 27, got 28",
+    )
+
+
+def test_a_gamepad_axis_outside_its_numbers_stops() raises:
+    assert_stops(
+        "stops_input.mojo",
+        "gamepad-axis-low",
+        "GamepadAxis: value must be from -1 to 5, got -2",
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "gamepad-axis-high",
+        "GamepadAxis: value must be from -1 to 5, got 6",
+    )
+
+
+def test_a_stick_outside_its_numbers_stops() raises:
+    assert_stops(
+        "stops_input.mojo",
+        "stick-low",
+        "Stick: value must be from 0 to 1, got -1",
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "stick-high",
+        "Stick: value must be from 0 to 1, got 2",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

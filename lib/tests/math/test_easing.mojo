@@ -155,10 +155,6 @@ def test_ease_clamps_above_one() raises -> None:
     assert_equal(ease(Easing.IN_QUADRATIC, 5.0), 1.0)
 
 
-def test_ease_unknown_curve_passes_the_fraction_through() raises -> None:
-    assert_equal(ease(Easing(999), 0.3), 0.3)
-
-
 def test_easing_equality() raises -> None:
     assert_equal(Easing.OUT_CUBIC, Easing.OUT_CUBIC)
     assert_true(Easing.OUT_CUBIC != Easing.IN_CUBIC)
@@ -173,8 +169,9 @@ def test_easing_writes_its_constant_name() raises -> None:
     assert_equal(String(Easing.IN_OUT_BOUNCE), "Easing.IN_OUT_BOUNCE")
 
 
-def test_easing_out_of_range_writes_its_value() raises -> None:
-    assert_equal(String(Easing(99)), "Easing(99)")
+def test_an_easings_number_gives_it_back() raises -> None:
+    for i in range(0, 22):
+        assert_equal(Easing(i).value(), i)
 
 
 def test_every_curve_writes_a_name() raises -> None:

@@ -1,3 +1,8 @@
+from std.reflection import call_location
+
+from create._stop import _stop
+
+
 comptime _MITER_LIMIT = 4.0
 """The longest a mitred corner may reach from its point on the path, in
 half-thicknesses, before it is bevelled instead: 4, as in SVG, so a corner
@@ -38,27 +43,39 @@ struct StrokeJoin(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     type of its own, so a bare number never passes for one.
     """
 
-    var value: Int
+    var _value: Int
 
     comptime MITER = StrokeJoin(0)
     comptime ROUND = StrokeJoin(1)
     comptime BEVEL = StrokeJoin(2)
 
+    @always_inline
     def __init__(out self, value: Int):
-        self.value = value
+        """The join numbered `value`, from 0 to 2 in the order of the
+        constants, such as to step through them all. Any other number stops
+        the program."""
+        if not (0 <= value <= 2):
+            _stop(
+                "StrokeJoin",
+                String("value must be from 0 to 2, got ", value),
+                call_location(),
+            )
+        self._value = value
+
+    def value(self) -> Int:
+        """The join's number, which `StrokeJoin(value)` turns back into it."""
+        return self._value
 
     def __eq__(self, other: StrokeJoin) -> Bool:
-        return self.value == other.value
+        return self._value == other._value
 
     def __ne__(self, other: StrokeJoin) -> Bool:
-        return self.value != other.value
+        return self._value != other._value
 
     def write_to[W: Writer](self, mut writer: W):
         if self == StrokeJoin.MITER:
             writer.write("StrokeJoin.MITER")
         elif self == StrokeJoin.ROUND:
             writer.write("StrokeJoin.ROUND")
-        elif self == StrokeJoin.BEVEL:
-            writer.write("StrokeJoin.BEVEL")
         else:
-            writer.write("StrokeJoin(", self.value, ")")
+            writer.write("StrokeJoin.BEVEL")

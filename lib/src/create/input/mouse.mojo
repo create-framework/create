@@ -1,3 +1,8 @@
+from std.reflection import call_location
+
+from create._stop import _stop
+
+
 struct Mouse(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """A mouse button, for `Input.is_pressed`/`just_pressed`/`just_released`.
 
@@ -15,7 +20,7 @@ struct Mouse(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     it is never down.
     """
 
-    var value: Int
+    var _value: Int
 
     comptime NONE = Mouse(0)
     comptime LEFT = Mouse(1)
@@ -24,14 +29,27 @@ struct Mouse(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     comptime BACK = Mouse(4)
     comptime FORWARD = Mouse(5)
 
+    @always_inline
     def __init__(out self, value: Int):
-        self.value = value
+        """The button numbered `value`, from 0 to 255, the most a mouse can
+        have. Any other number stops the program."""
+        if not (0 <= value <= 255):
+            _stop(
+                "Mouse",
+                String("value must be from 0 to 255, got ", value),
+                call_location(),
+            )
+        self._value = value
+
+    def value(self) -> Int:
+        """The button's number, which `Mouse(value)` turns back into it."""
+        return self._value
 
     def __eq__(self, other: Mouse) -> Bool:
-        return self.value == other.value
+        return self._value == other._value
 
     def __ne__(self, other: Mouse) -> Bool:
-        return self.value != other.value
+        return self._value != other._value
 
     def write_to[W: Writer](self, mut writer: W):
         comptime for i in range(len(_NAMED_MOUSE_BUTTONS)):
@@ -39,7 +57,7 @@ struct Mouse(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             if self == entry[0]:
                 writer.write("Mouse.", entry[1])
                 return
-        writer.write("Mouse(", self.value, ")")
+        writer.write("Mouse(", self._value, ")")
 
     @staticmethod
     def from_name(name: String) -> Optional[Mouse]:
@@ -56,9 +74,9 @@ struct Mouse(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
     def _bit(self) -> Int:
         """This button's bit in the mouse's button masks; 0, never set, for
-        `NONE` and for a number no mask can hold."""
-        if 1 <= self.value < 64:
-            return 1 << self.value
+        `NONE` and for a number past 63, which no mask can hold."""
+        if 1 <= self._value < 64:
+            return 1 << self._value
         return 0
 
 

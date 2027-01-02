@@ -1,3 +1,8 @@
+from std.reflection import call_location
+
+from create._stop import _stop
+
+
 # A type of its own, like `WindowMode`: the constructor is not `@implicit`,
 # so a bare number never passes for a cursor.
 struct Cursor(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
@@ -11,7 +16,7 @@ struct Cursor(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     `RESIZE_DIAGONAL_FALLING` is `\\`.
     """
 
-    var value: Int
+    var _value: Int
 
     comptime ARROW = Cursor(0)
     """The ordinary pointer."""
@@ -36,14 +41,28 @@ struct Cursor(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     comptime HIDDEN = Cursor(12)
     """No cursor over the window: Processing's `noCursor()`."""
 
+    @always_inline
     def __init__(out self, value: Int):
-        self.value = value
+        """The cursor numbered `value`, from 0 to 12 in the order of the
+        constants, such as to step through them all. Any other number stops
+        the program."""
+        if not (0 <= value <= 12):
+            _stop(
+                "Cursor",
+                String("value must be from 0 to 12, got ", value),
+                call_location(),
+            )
+        self._value = value
+
+    def value(self) -> Int:
+        """The cursor's number, which `Cursor(value)` turns back into it."""
+        return self._value
 
     def __eq__(self, other: Cursor) -> Bool:
-        return self.value == other.value
+        return self._value == other._value
 
     def __ne__(self, other: Cursor) -> Bool:
-        return self.value != other.value
+        return self._value != other._value
 
     def write_to[W: Writer](self, mut writer: W):
         comptime for i in range(len(_NAMED_CURSORS)):
@@ -51,7 +70,6 @@ struct Cursor(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             if self == entry[0]:
                 writer.write("Cursor.", entry[1])
                 return
-        writer.write("Cursor(", self.value, ")")
 
     @staticmethod
     def from_name(name: String) -> Optional[Cursor]:

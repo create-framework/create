@@ -1,3 +1,8 @@
+from std.reflection import call_location
+
+from create._stop import _stop
+
+
 struct FrameMode(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """When the loop runs a frame: every frame, or only when something
     happens. Set with `app.time.set_frame_mode(mode)` and read
@@ -6,7 +11,7 @@ struct FrameMode(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     `CONTINUOUS` is the default. Compare modes with `==`.
     """
 
-    var value: Int
+    var _value: Int
 
     comptime CONTINUOUS = FrameMode(0)
     """A frame every frame, at the display's pace or the frame-rate cap,
@@ -20,19 +25,31 @@ struct FrameMode(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     image on screen. For a tool, a still picture, or a visualisation that
     changes only when the user does something."""
 
+    @always_inline
     def __init__(out self, value: Int):
-        self.value = value
+        """The mode numbered `value`, from 0 to 1 in the order of the
+        constants, such as to step through them all. Any other number stops
+        the program."""
+        if not (0 <= value <= 1):
+            _stop(
+                "FrameMode",
+                String("value must be from 0 to 1, got ", value),
+                call_location(),
+            )
+        self._value = value
+
+    def value(self) -> Int:
+        """The mode's number, which `FrameMode(value)` turns back into it."""
+        return self._value
 
     def __eq__(self, other: FrameMode) -> Bool:
-        return self.value == other.value
+        return self._value == other._value
 
     def __ne__(self, other: FrameMode) -> Bool:
-        return self.value != other.value
+        return self._value != other._value
 
     def write_to[W: Writer](self, mut writer: W):
         if self == FrameMode.CONTINUOUS:
             writer.write("FrameMode.CONTINUOUS")
-        elif self == FrameMode.ON_DEMAND:
-            writer.write("FrameMode.ON_DEMAND")
         else:
-            writer.write("FrameMode(", self.value, ")")
+            writer.write("FrameMode.ON_DEMAND")

@@ -75,14 +75,14 @@ def apply_events(
                 restart = restart or not down.repeat
                 continue
             app.input._key_down(
-                Key(down.scancode),
+                _key(down.scancode),
                 down.keycode,
                 app.time._seconds_at(down.timestamp),
             )
         elif event.isa[KeyUp]():
             ref up = event[KeyUp]
             app.input._key_up(
-                Key(up.scancode), app.time._seconds_at(up.timestamp)
+                _key(up.scancode), app.time._seconds_at(up.timestamp)
             )
         elif event.isa[TextInput]():
             ref typed = event[TextInput]
@@ -138,6 +138,8 @@ def apply_events(
             )
         elif event.isa[GamepadButtonDown]():
             var e = event[GamepadButtonDown]
+            if not _is_named_button(e.button):
+                continue
             app.input._gamepads._button_down(
                 e.id,
                 Gamepad(e.button),
@@ -145,6 +147,8 @@ def apply_events(
             )
         elif event.isa[GamepadButtonUp]():
             var e = event[GamepadButtonUp]
+            if not _is_named_button(e.button):
+                continue
             app.input._gamepads._button_up(
                 e.id,
                 Gamepad(e.button),
@@ -163,6 +167,19 @@ def apply_events(
     return quit
 
 
+def _key(scancode: Int) -> Key:
+    """The key SDL calls `scancode`, or `Key.NONE` for a number outside its
+    scancodes: what a device sends must never stop the program."""
+    return Key(scancode) if 0 <= scancode <= 511 else Key.NONE
+
+
+def _is_named_button(button: Int) -> Bool:
+    """Whether `button` is a gamepad button SDL has a name for. A newer SDL
+    could send more, whose numbers `Gamepad` uses for the triggers, so their
+    events are left out."""
+    return 0 <= button <= Gamepad.MISC_6.value()
+
+
 def _is_restart_key(down: KeyDown) -> Bool:
     """Whether `down` is Ctrl+Shift+R, which starts a program again under
     `create watch`: the key labelled R, or the one where a US layout has it if
@@ -170,7 +187,7 @@ def _is_restart_key(down: KeyDown) -> Bool:
     program just started again hasn't seen them go down."""
     if not (down.ctrl and down.shift):
         return False
-    return Key(down.scancode)._labelled(down.keycode) == Key.R
+    return _key(down.scancode)._labelled(down.keycode) == Key.R
 
 
 def _to_screen(

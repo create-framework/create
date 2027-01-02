@@ -52,10 +52,6 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 - `LEFT_TRIGGER = Gamepad(Int(26))`: The left trigger pulled past halfway, read as a button: not one SDL sends, but worked out from `Input.gamepad_left_trigger` so a pull has edges.
 - `RIGHT_TRIGGER = Gamepad(Int(27))`: The right trigger pulled past halfway, like `LEFT_TRIGGER`.
 
-## Fields
-
-- `value: Int`
-
 ## Constructors
 
 ```mojo
@@ -63,7 +59,17 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 def __init__(out self, value: Int)
 ```
 
+The button numbered `value`, from -1 to 27 in the order of the constants, where -1 is `NONE`. Any other number stops the program.
+
 ## Methods
+
+### `value`
+
+```mojo
+def value(self) -> Int
+```
+
+The button's number, which `Gamepad(value)` turns back into it.
 
 ### `from_name`
 

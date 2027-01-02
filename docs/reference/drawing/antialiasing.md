@@ -38,16 +38,24 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 - `MEDIUM = Antialiasing(Int(2))`: Smooth edges. The default.
 - `HIGH = Antialiasing(Int(3))`: The smoothest edges, at the most cost.
 
-## Fields
-
-- `value: Int`
-
 ## Constructors
 
 ```mojo
 @staticmethod
 def __init__(out self, value: Int)
 ```
+
+The level numbered `value`, from 0 to 3 in the order of the constants, such as to step through them all. Any other number stops the program.
+
+## Methods
+
+### `value`
+
+```mojo
+def value(self) -> Int
+```
+
+The level's number, which `Antialiasing(value)` turns back into it.
 
 ## Special methods
 

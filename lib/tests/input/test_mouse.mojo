@@ -59,6 +59,8 @@ def test_mouse_button_prints_as_source() raises -> None:
     assert_equal(String(Mouse.RIGHT), "Mouse.RIGHT")
     assert_equal(String(Mouse.NONE), "Mouse.NONE")
     assert_equal(String(Mouse(8)), "Mouse(8)")
+    for i in range(0, 256):
+        assert_equal(Mouse(i).value(), i)
 
 
 def test_no_mouse_buttons_down_initially() raises -> None:
@@ -183,7 +185,7 @@ def test_position_is_in_logical_pixels_where_sdl_counts_pixels() raises -> None:
 
 def test_focus_lost_releases_held_buttons() raises -> None:
     var app = App()
-    var events: List[Event] = [MouseButtonDown(Mouse.LEFT.value, 0, 0)]
+    var events: List[Event] = [MouseButtonDown(Mouse.LEFT.value(), 0, 0)]
     _ = apply_events(events, Viewport(), app)
     assert_true(app.input.is_pressed(Mouse.LEFT))
 
@@ -244,9 +246,9 @@ def test_every_move_in_a_frame_is_an_event() raises -> None:
 def test_two_clicks_in_one_frame_keep_where_each_happened() raises -> None:
     var app = App()
     var events: List[Event] = [
-        MouseButtonDown(Mouse.LEFT.value, 10.0, 10.0),
-        MouseButtonUp(Mouse.LEFT.value, 12.0, 10.0),
-        MouseButtonDown(Mouse.LEFT.value, 40.0, 30.0),
+        MouseButtonDown(Mouse.LEFT.value(), 10.0, 10.0),
+        MouseButtonUp(Mouse.LEFT.value(), 12.0, 10.0),
+        MouseButtonDown(Mouse.LEFT.value(), 40.0, 30.0),
     ]
     _ = apply_events(events, Viewport(), app)
     ref log = app.input.mouse_events()
@@ -276,8 +278,8 @@ def test_a_scroll_is_a_wheel_event_where_the_pointer_is() raises -> None:
 def test_focus_lost_releases_each_held_button_as_an_event() raises -> None:
     var app = App()
     var events: List[Event] = [
-        MouseButtonDown(Mouse.LEFT.value, 0, 0),
-        MouseButtonDown(Mouse.RIGHT.value, 0, 0),
+        MouseButtonDown(Mouse.LEFT.value(), 0, 0),
+        MouseButtonDown(Mouse.RIGHT.value(), 0, 0),
     ]
     _ = apply_events(events, Viewport(), app)
     events = [FocusLost()]
@@ -290,11 +292,11 @@ def test_focus_lost_releases_each_held_button_as_an_event() raises -> None:
 
 def test_a_button_let_go_after_focus_lost_is_released_once() raises -> None:
     var app = App()
-    var events: List[Event] = [MouseButtonDown(Mouse.LEFT.value, 0, 0)]
+    var events: List[Event] = [MouseButtonDown(Mouse.LEFT.value(), 0, 0)]
     _ = apply_events(events, Viewport(), app)
     events = [FocusLost()]
     _ = apply_events(events, Viewport(), app)
-    events = [MouseButtonUp(Mouse.LEFT.value, 0, 0)]
+    events = [MouseButtonUp(Mouse.LEFT.value(), 0, 0)]
     _ = apply_events(events, Viewport(), app)
     assert_equal(len(app.input.mouse_events()), 0)
     assert_false(app.input.just_released(Mouse.LEFT))
@@ -313,7 +315,7 @@ def test_a_mouse_events_time_is_on_the_real_clock() raises -> None:
     app.time._start(1_000_000_000)
     var events: List[Event] = [
         MouseMoved(1.0, 1.0, timestamp=1_100_000_000),
-        MouseButtonDown(Mouse.LEFT.value, 1.0, 1.0, timestamp=1_200_000_000),
+        MouseButtonDown(Mouse.LEFT.value(), 1.0, 1.0, timestamp=1_200_000_000),
         MouseWheel(0.0, 1.0, timestamp=1_300_000_000),
     ]
     _ = apply_events(events, Viewport(), app)
@@ -341,9 +343,9 @@ def test_each_event_is_exactly_one_kind_whatever_the_button() raises -> None:
     var app = App()
     var events: List[Event] = [
         MouseMoved(5.0, 5.0),
-        MouseButtonDown(Mouse.RIGHT.value, 5.0, 5.0),
+        MouseButtonDown(Mouse.RIGHT.value(), 5.0, 5.0),
         MouseWheel(0.0, 0.5),
-        MouseButtonUp(Mouse.RIGHT.value, 5.0, 5.0),
+        MouseButtonUp(Mouse.RIGHT.value(), 5.0, 5.0),
     ]
     _ = apply_events(events, Viewport(), app)
     ref log = app.input.mouse_events()
@@ -356,8 +358,8 @@ def test_each_event_is_exactly_one_kind_whatever_the_button() raises -> None:
 def test_naming_a_button_asks_about_that_one() raises -> None:
     var app = App()
     var events: List[Event] = [
-        MouseButtonDown(Mouse.RIGHT.value, 5.0, 5.0),
-        MouseButtonUp(Mouse.RIGHT.value, 5.0, 5.0),
+        MouseButtonDown(Mouse.RIGHT.value(), 5.0, 5.0),
+        MouseButtonUp(Mouse.RIGHT.value(), 5.0, 5.0),
     ]
     _ = apply_events(events, Viewport(), app)
     ref log = app.input.mouse_events()

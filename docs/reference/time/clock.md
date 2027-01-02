@@ -19,16 +19,24 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 - `SCALED = Clock(Int(0))`
 - `REAL = Clock(Int(1))`
 
-## Fields
-
-- `value: Int`
-
 ## Constructors
 
 ```mojo
 @staticmethod
 def __init__(out self, value: Int)
 ```
+
+The clock numbered `value`, from 0 to 1 in the order of the constants, such as to step through them all. Any other number stops the program.
+
+## Methods
+
+### `value`
+
+```mojo
+def value(self) -> Int
+```
+
+The clock's number, which `Clock(value)` turns back into it.
 
 ## Special methods
 

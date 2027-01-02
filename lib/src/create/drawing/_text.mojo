@@ -22,8 +22,6 @@ comptime _MAX_SIZE = 4095
 """The largest pixel size text is rasterised at: 12 bits of the glyph key."""
 comptime _CODEPOINT_MASK = (1 << 21) - 1
 """The bits of a glyph key that hold its codepoint, the lowest."""
-comptime _MAX_WEIGHT = 1023
-"""The largest weight a key can hold, 10 bits; faces stop at 900 anyway."""
 comptime _MAX_BLUR = 511
 """The widest shadow blur, in pixels, a glyph mask is made for: 9 bits."""
 comptime _FONT_SLOTS = 128
@@ -55,11 +53,6 @@ def _pixel_size(style: TextStyle, pixel_scale: Float64) -> Int:
     """The font size in pixels: world units scaled, at least one and at most
     `_MAX_SIZE`."""
     return min(max(Int(style.font_size * pixel_scale + 0.5), 1), _MAX_SIZE)
-
-
-def _key_weight(style: TextStyle) -> Int:
-    """The style's weight, clamped into the glyph key's 10 bits."""
-    return min(max(style.font_weight.value, 0), _MAX_WEIGHT)
 
 
 def _subpixel_offset(position: Float64) -> Tuple[Int, Int]:
@@ -326,9 +319,9 @@ struct TextRenderer(Movable):
     ) -> Int:
         """Pack what a mask depends on into one key: 21 bits of codepoint,
         12 of size, 10 of weight, 9 of blur, 7 of font slot, and 4 of
-        subpixel offset (see `_subpixel_offset`). Size, weight, and blur are
-        clamped into theirs where they enter (`_MAX_SIZE`, `_MAX_WEIGHT`,
-        `_MAX_BLUR`)."""
+        subpixel offset (see `_subpixel_offset`). Size and blur are
+        clamped into theirs where they enter (`_MAX_SIZE`, `_MAX_BLUR`), and a
+        `FontWeight` always fits."""
         return (
             codepoint
             | (size << 21)
@@ -509,7 +502,9 @@ struct TextRenderer(Movable):
         widest line."""
         var size = _pixel_size(style, pixel_scale)
         var slot = self._slot(self._face(style))
-        var run = self._measure(slot, s, size, _key_weight(style), 0, wrap)
+        var run = self._measure(
+            slot, s, size, style.font_weight._value, 0, wrap
+        )
         var widest = 0
         for ref line in run.lines:
             widest = max(widest, line.width)
@@ -527,7 +522,9 @@ struct TextRenderer(Movable):
         var size = _pixel_size(style, pixel_scale)
         var face = self._face(style)
         var slot = self._slot(face)
-        var run = self._measure(slot, s, size, _key_weight(style), 0, wrap)
+        var run = self._measure(
+            slot, s, size, style.font_weight._value, 0, wrap
+        )
         var metrics = face._vertical_metrics(size)
         return metrics[0] - metrics[1] + (len(run.lines) - 1) * metrics[2]
 
@@ -563,7 +560,7 @@ struct TextRenderer(Movable):
         var size = _pixel_size(style, pixel_scale)
         var face = self._face(style)
         var slot = self._slot(face)
-        var weight = _key_weight(style)
+        var weight = style.font_weight._value
         var blur_px = min(max(blur, 0), _MAX_BLUR)
 
         var x = _subpixel_offset(tx)
@@ -606,7 +603,7 @@ struct TextRenderer(Movable):
         `layout` draws: false where a font holds one only as a bitmap."""
         var size = _pixel_size(style, pixel_scale)
         var slot = self._slot(self._face(style))
-        var weight = _key_weight(style)
+        var weight = style.font_weight._value
         var run = self._measure(slot, s, size, weight, 0)
         for key in run.keys:
             ref mask = self._glyphs[key][]
@@ -638,7 +635,7 @@ struct TextRenderer(Movable):
         var size = _pixel_size(style, pixel_scale)
         var face = self._face(style)
         var slot = self._slot(face)
-        var weight = _key_weight(style)
+        var weight = style.font_weight._value
         var run = self._measure(slot, s, size, weight, 0, wrap)
 
         var metrics = face._vertical_metrics(size)

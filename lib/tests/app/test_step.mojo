@@ -300,7 +300,8 @@ def test_any_players_quit_quits() raises -> None:
 def test_window_mode_writes_its_constant_name() raises -> None:
     assert_equal(String(WindowMode.WINDOWED), "WindowMode.WINDOWED")
     assert_equal(String(WindowMode.MAXIMIZED), "WindowMode.MAXIMIZED")
-    assert_equal(String(WindowMode(99)), "WindowMode(99)")
+    for i in range(0, 4):
+        assert_equal(WindowMode(i).value(), i)
 
 
 @fieldwise_init

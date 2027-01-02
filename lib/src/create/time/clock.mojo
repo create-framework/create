@@ -5,6 +5,9 @@ with `clock=Clock.REAL`, the way to keep a pause menu's own animations going
 while the program's time is paused.
 """
 
+from std.reflection import call_location
+
+from create._stop import _stop
 from ._run_clock import _real_now, _scaled_now
 
 
@@ -19,27 +22,39 @@ struct Clock(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
       keep moving while the program's time stands still, like a pause menu.
     """
 
-    var value: Int
+    var _value: Int
 
     comptime SCALED = Clock(0)
     comptime REAL = Clock(1)
 
+    @always_inline
     def __init__(out self, value: Int):
-        self.value = value
+        """The clock numbered `value`, from 0 to 1 in the order of the
+        constants, such as to step through them all. Any other number stops
+        the program."""
+        if not (0 <= value <= 1):
+            _stop(
+                "Clock",
+                String("value must be from 0 to 1, got ", value),
+                call_location(),
+            )
+        self._value = value
+
+    def value(self) -> Int:
+        """The clock's number, which `Clock(value)` turns back into it."""
+        return self._value
 
     def __eq__(self, other: Clock) -> Bool:
-        return self.value == other.value
+        return self._value == other._value
 
     def __ne__(self, other: Clock) -> Bool:
-        return self.value != other.value
+        return self._value != other._value
 
     def write_to[W: Writer](self, mut writer: W):
         if self == Clock.SCALED:
             writer.write("Clock.SCALED")
-        elif self == Clock.REAL:
-            writer.write("Clock.REAL")
         else:
-            writer.write("Clock(", self.value, ")")
+            writer.write("Clock.REAL")
 
     def _now(self) -> Float64:
         """This clock's time now, in seconds."""

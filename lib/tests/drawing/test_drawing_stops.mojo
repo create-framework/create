@@ -303,5 +303,83 @@ def test_a_nan_that_would_be_kept_stops() raises:
     )
 
 
+def test_an_antialiasing_outside_its_numbers_stops() raises:
+    assert_stops(
+        "stops_drawing.mojo",
+        "antialiasing-low",
+        "Antialiasing: value must be from 0 to 3, got -1",
+    )
+    assert_stops(
+        "stops_drawing.mojo",
+        "antialiasing-high",
+        "Antialiasing: value must be from 0 to 3, got 4",
+    )
+
+
+def test_an_autoscale_outside_its_numbers_stops() raises:
+    assert_stops(
+        "stops_drawing.mojo",
+        "autoscale-low",
+        "Autoscale: value must be from 0 to 2, got -1",
+    )
+    assert_stops(
+        "stops_drawing.mojo",
+        "autoscale-high",
+        "Autoscale: value must be from 0 to 2, got 3",
+    )
+
+
+def test_a_render_backend_outside_its_numbers_stops() raises:
+    assert_stops(
+        "stops_drawing.mojo",
+        "render-backend-low",
+        "RenderBackend: value must be from 0 to 2, got -1",
+    )
+    assert_stops(
+        "stops_drawing.mojo",
+        "render-backend-high",
+        "RenderBackend: value must be from 0 to 2, got 3",
+    )
+
+
+def test_a_stroke_align_outside_its_numbers_stops() raises:
+    assert_stops(
+        "stops_drawing.mojo",
+        "stroke-align-low",
+        "StrokeAlign: value must be from 0 to 2, got -1",
+    )
+    assert_stops(
+        "stops_drawing.mojo",
+        "stroke-align-high",
+        "StrokeAlign: value must be from 0 to 2, got 3",
+    )
+
+
+def test_a_stroke_cap_outside_its_numbers_stops() raises:
+    assert_stops(
+        "stops_drawing.mojo",
+        "stroke-cap-low",
+        "StrokeCap: value must be from 0 to 2, got -1",
+    )
+    assert_stops(
+        "stops_drawing.mojo",
+        "stroke-cap-high",
+        "StrokeCap: value must be from 0 to 2, got 3",
+    )
+
+
+def test_a_stroke_join_outside_its_numbers_stops() raises:
+    assert_stops(
+        "stops_drawing.mojo",
+        "stroke-join-low",
+        "StrokeJoin: value must be from 0 to 2, got -1",
+    )
+    assert_stops(
+        "stops_drawing.mojo",
+        "stroke-join-high",
+        "StrokeJoin: value must be from 0 to 2, got 3",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

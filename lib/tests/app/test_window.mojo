@@ -97,8 +97,8 @@ def test_the_cursor_reads_back_what_was_set() raises -> None:
 def test_a_cursor_prints_as_written() raises -> None:
     assert_equal(String(Cursor.CROSSHAIR), "Cursor.CROSSHAIR")
     assert_equal(String(Cursor.HIDDEN), "Cursor.HIDDEN")
-    assert_equal(String(Cursor(99)), "Cursor(99)")
-    assert_equal(String(Cursor(-1)), "Cursor(-1)")
+    for i in range(0, 13):
+        assert_equal(Cursor(i).value(), i)
 
 
 def test_settings_read_back_what_was_set() raises -> None:

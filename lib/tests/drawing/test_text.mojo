@@ -26,7 +26,6 @@ from create.drawing._text import (
     _GLYPH_FRAME_LIMIT,
     _MAX_BLUR,
     _MAX_SIZE,
-    _MAX_WEIGHT,
     _pixel_size,
     LaidGlyph,
     PlacedOutline,
@@ -338,7 +337,9 @@ def test_an_oversized_font_is_clamped_not_overflowed() raises -> None:
     assert_equal(_pixel_size(big, 1.0), _MAX_SIZE)
     var t = TextRenderer()
     var slot = t._slot(_default_font())
-    var key = t._glyph_key(slot, 0x10FFFF, _MAX_SIZE, _MAX_WEIGHT, _MAX_BLUR)
+    var key = t._glyph_key(
+        slot, 0x10FFFF, _MAX_SIZE, FontWeight.BLACK.value(), _MAX_BLUR
+    )
     assert_true(key > 0, "the packed key overflowed into the sign bit")
 
 
@@ -350,7 +351,7 @@ def _fill_the_cache(mut t: TextRenderer, count: Int, size: Int = 16) raises:
     var slot = t._slot(t._face(_style(Align.TOP_LEFT)))
     while len(t._glyphs) < count:
         var key = t._glyph_key(
-            slot, 0xE000 + len(t._glyphs), size, FontWeight.REGULAR.value
+            slot, 0xE000 + len(t._glyphs), size, FontWeight.REGULAR.value()
         )
         t._glyphs[key] = ArcPointer(_GlyphInfo(0, 0, 0, 0, 4))
 
@@ -438,7 +439,8 @@ def test_a_repeated_blurred_render_hits_the_cache() raises -> None:
 def test_align_writes_its_constant_name() raises -> None:
     assert_equal(String(Align.TOP), "Align.TOP")
     assert_equal(String(Align.BOTTOM_RIGHT), "Align.BOTTOM_RIGHT")
-    assert_equal(String(Align(99)), "Align(99)")
+    for i in range(0, 9):
+        assert_equal(Align(i).value(), i)
 
 
 def test_width_is_the_distance_alignment_moves_text_by() raises -> None:

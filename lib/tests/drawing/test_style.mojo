@@ -382,7 +382,8 @@ def test_stroke_alignment_prints_its_name() raises -> None:
     assert_equal(String(StrokeAlign.INSIDE), "StrokeAlign.INSIDE")
     assert_equal(String(StrokeAlign.CENTER), "StrokeAlign.CENTER")
     assert_equal(String(StrokeAlign.OUTSIDE), "StrokeAlign.OUTSIDE")
-    assert_equal(String(StrokeAlign(7)), "StrokeAlign(7)")
+    for i in range(0, 3):
+        assert_equal(StrokeAlign(i).value(), i)
 
 
 def test_stroke_alignment_moves_the_stroke_out_by_a_fraction() raises -> None:
@@ -395,14 +396,16 @@ def test_stroke_join_prints_its_name() raises -> None:
     assert_equal(String(StrokeJoin.MITER), "StrokeJoin.MITER")
     assert_equal(String(StrokeJoin.ROUND), "StrokeJoin.ROUND")
     assert_equal(String(StrokeJoin.BEVEL), "StrokeJoin.BEVEL")
-    assert_equal(String(StrokeJoin(7)), "StrokeJoin(7)")
+    for i in range(0, 3):
+        assert_equal(StrokeJoin(i).value(), i)
 
 
 def test_stroke_cap_prints_its_name() raises -> None:
     assert_equal(String(StrokeCap.FLAT), "StrokeCap.FLAT")
     assert_equal(String(StrokeCap.ROUND), "StrokeCap.ROUND")
     assert_equal(String(StrokeCap.SQUARE), "StrokeCap.SQUARE")
-    assert_equal(String(StrokeCap(7)), "StrokeCap(7)")
+    for i in range(0, 3):
+        assert_equal(StrokeCap(i).value(), i)
 
 
 def test_shadow_is_visible_only_when_enabled_and_opaque_enough() raises -> None:

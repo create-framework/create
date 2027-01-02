@@ -44,7 +44,7 @@ struct Backends(Program):
             # The level is the canvas's: it lasts until changed, and covers
             # this whole frame.
             canvas.set_antialiasing(
-                Antialiasing((canvas.antialiasing().value + 1) % 4)
+                Antialiasing((canvas.antialiasing().value() + 1) % 4)
             )
 
         # Six cards in two rows of three, each with its caption below it.

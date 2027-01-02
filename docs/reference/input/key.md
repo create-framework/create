@@ -160,10 +160,6 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 - `NUMPAD_PERIOD = Key(Int(99))`
 - `NUMPAD_EQUALS = Key(Int(103))`
 
-## Fields
-
-- `value: Int`
-
 ## Constructors
 
 ```mojo
@@ -171,7 +167,17 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 def __init__(out self, value: Int)
 ```
 
+The key numbered `value`, from -4 to 511: an SDL scancode, or a number below 0 for either side of a modifier. Any other number stops the program.
+
 ## Methods
+
+### `value`
+
+```mojo
+def value(self) -> Int
+```
+
+The key's number, which `Key(value)` turns back into it.
 
 ### `from_name`
 

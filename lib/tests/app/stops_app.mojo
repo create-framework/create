@@ -47,3 +47,11 @@ def main() raises:
         _ = run_headless[Blank](64, 64, frames=0)
     elif which == "headless-window":
         _ = run_headless[Blank](64, 64, window_size=(0, 5))
+    elif which == "cursor-low":
+        print(Cursor(-1))
+    elif which == "cursor-high":
+        print(Cursor(13))
+    elif which == "window-mode-low":
+        print(WindowMode(-1))
+    elif which == "window-mode-high":
+        print(WindowMode(4))

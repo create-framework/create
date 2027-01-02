@@ -26,6 +26,8 @@ def test_key_prints_as_its_constant() raises -> None:
     assert_equal(String(Key.SHIFT), "Key.SHIFT")
     assert_equal(String(Key(56)), "Key.SLASH")
     assert_equal(String(Key(300)), "Key(300)")
+    for i in range(-4, 512):
+        assert_equal(Key(i).value(), i)
     assert_equal(String(Key.NONE), "Key.NONE")
 
 
@@ -175,9 +177,9 @@ def test_key_initial() raises -> None:
 def test_key_is_the_most_recent_press_and_outlives_release() raises -> None:
     var app = App()
     var events = List[Event]()
-    events.append(KeyDown(Key.A.value))
-    events.append(KeyDown(Key.B.value))
-    events.append(KeyUp(Key.B.value))
+    events.append(KeyDown(Key.A.value()))
+    events.append(KeyDown(Key.B.value()))
+    events.append(KeyUp(Key.B.value()))
     _ = apply_events(events, Viewport(), app)
     assert_equal(app.input.keyboard_key, Key.B)
 
@@ -185,9 +187,9 @@ def test_key_is_the_most_recent_press_and_outlives_release() raises -> None:
 def test_key_ignores_auto_repeat_of_a_held_key() raises -> None:
     var app = App()
     var events = List[Event]()
-    events.append(KeyDown(Key.A.value))
-    events.append(KeyDown(Key.B.value))
-    events.append(KeyDown(Key.A.value))
+    events.append(KeyDown(Key.A.value()))
+    events.append(KeyDown(Key.B.value()))
+    events.append(KeyDown(Key.A.value()))
     _ = apply_events(events, Viewport(), app)
     assert_equal(app.input.keyboard_key, Key.B)
 
@@ -195,7 +197,7 @@ def test_key_ignores_auto_repeat_of_a_held_key() raises -> None:
 def test_key_typed_counts_a_press_and_each_auto_repeat() raises -> None:
     var app = App()
     var events = List[Event]()
-    events.append(KeyDown(Key.BACKSPACE.value))
+    events.append(KeyDown(Key.BACKSPACE.value()))
     _ = apply_events(events, Viewport(), app)
     assert_true(app.input.just_typed(Key.BACKSPACE))
     assert_true(app.input.just_pressed(Key.BACKSPACE))
@@ -204,7 +206,7 @@ def test_key_typed_counts_a_press_and_each_auto_repeat() raises -> None:
     events.clear()
     _ = apply_events(events, Viewport(), app)
     assert_false(app.input.just_typed(Key.BACKSPACE))
-    events.append(KeyDown(Key.BACKSPACE.value))
+    events.append(KeyDown(Key.BACKSPACE.value()))
     _ = apply_events(events, Viewport(), app)
     assert_true(app.input.just_typed(Key.BACKSPACE))
     assert_false(app.input.just_pressed(Key.BACKSPACE))
@@ -246,16 +248,16 @@ def test_scancodes_past_the_named_keys() raises -> None:
 def test_keys_are_positions_on_a_us_layout() raises -> None:
     # SDL's scancodes, which name a key by where it sits whatever the layout
     # prints on it: W is the key AZERTY labels Z.
-    assert_equal(Key.A.value, 4)
-    assert_equal(Key.W.value, 26)
-    assert_equal(Key.Z.value, 29)
-    assert_equal(Key.ONE.value, 30)
-    assert_equal(Key.ZERO.value, 39)
-    assert_equal(Key.ESCAPE.value, 41)
-    assert_equal(Key.SPACE.value, 44)
-    assert_equal(Key.UP.value, 82)
-    assert_equal(Key.LEFT_CTRL.value, 224)
-    assert_equal(Key.RIGHT_SUPER.value, 231)
+    assert_equal(Key.A.value(), 4)
+    assert_equal(Key.W.value(), 26)
+    assert_equal(Key.Z.value(), 29)
+    assert_equal(Key.ONE.value(), 30)
+    assert_equal(Key.ZERO.value(), 39)
+    assert_equal(Key.ESCAPE.value(), 41)
+    assert_equal(Key.SPACE.value(), 44)
+    assert_equal(Key.UP.value(), 82)
+    assert_equal(Key.LEFT_CTRL.value(), 224)
+    assert_equal(Key.RIGHT_SUPER.value(), 231)
 
 
 def test_named_key_shift_both_sides() raises -> None:
@@ -269,28 +271,28 @@ def test_named_key_shift_both_sides() raises -> None:
 
 def test_the_second_side_of_a_modifier_is_no_new_press() raises -> None:
     var app = App()
-    _ = apply_events([KeyDown(Key.LEFT_SHIFT.value)], Viewport(), app)
+    _ = apply_events([KeyDown(Key.LEFT_SHIFT.value())], Viewport(), app)
     assert_true(app.input.just_pressed(Key.SHIFT))
     assert_true(app.input.just_typed(Key.SHIFT))
 
-    _ = apply_events([KeyDown(Key.RIGHT_SHIFT.value)], Viewport(), app)
+    _ = apply_events([KeyDown(Key.RIGHT_SHIFT.value())], Viewport(), app)
     assert_true(app.input.just_pressed(Key.RIGHT_SHIFT))
     assert_false(app.input.just_pressed(Key.SHIFT))
     assert_false(app.input.just_typed(Key.SHIFT))
 
-    _ = apply_events([KeyUp(Key.LEFT_SHIFT.value)], Viewport(), app)
+    _ = apply_events([KeyUp(Key.LEFT_SHIFT.value())], Viewport(), app)
     assert_true(app.input.just_released(Key.LEFT_SHIFT))
     assert_false(app.input.just_released(Key.SHIFT))
     assert_true(app.input.is_pressed(Key.SHIFT))
 
-    _ = apply_events([KeyUp(Key.RIGHT_SHIFT.value)], Viewport(), app)
+    _ = apply_events([KeyUp(Key.RIGHT_SHIFT.value())], Viewport(), app)
     assert_true(app.input.just_released(Key.SHIFT))
     assert_false(app.input.is_pressed(Key.SHIFT))
 
 
 def test_focus_lost_releases_an_either_side_modifier() raises -> None:
     var app = App()
-    _ = apply_events([KeyDown(Key.RIGHT_ALT.value)], Viewport(), app)
+    _ = apply_events([KeyDown(Key.RIGHT_ALT.value())], Viewport(), app)
     _ = apply_events([FocusLost()], Viewport(), app)
     assert_true(app.input.just_released(Key.ALT))
 
@@ -427,6 +429,14 @@ def test_new_frame_clears_pressed_and_released() raises -> None:
     assert_equal(input.just_released(Key(66)), False)
 
 
+def test_a_scancode_past_sdls_last_is_no_key() raises -> None:
+    var app = App()
+    var events: List[Event] = [KeyDown(512), KeyUp(512)]
+    _ = apply_events(events, Viewport(), app)
+    assert_equal(app.input.keyboard_events()[0].key, Key.NONE)
+    assert_false(app.input.is_pressed(Key.NONE))
+
+
 def test_none_is_never_down() raises -> None:
     var input = Input()
     input._keyboard._held.set(Key.A)
@@ -437,7 +447,7 @@ def test_a_key_without_a_scancode_never_reads_as_none() raises -> None:
     # SDL sends scancode 0 for a key it can't place. Its events are kept, for
     # a shortcut read by the key's label, but `Key.NONE` stays up.
     var app = App()
-    var events: List[Event] = [KeyDown(Key.A.value), KeyDown(0), KeyDown(0)]
+    var events: List[Event] = [KeyDown(Key.A.value()), KeyDown(0), KeyDown(0)]
     _ = apply_events(events, Viewport(), app)
     assert_false(app.input.is_pressed(Key.NONE))
     assert_false(app.input.just_pressed(Key.NONE))
@@ -463,7 +473,10 @@ def test_focus_lost_releases_held_keys() raises -> None:
     # Alt-tabbing away while holding a key: its release goes to another
     # window, so without this it would stay down until pressed again.
     var app = App()
-    var events: List[Event] = [KeyDown(Key.D.value), KeyDown(Key.SHIFT.value)]
+    var events: List[Event] = [
+        KeyDown(Key.D.value()),
+        KeyDown(Key.SHIFT.value()),
+    ]
     _ = apply_events(events, Viewport(), app)
     assert_true(app.input.is_pressed(Key.D))
 
@@ -479,7 +492,7 @@ def test_focus_lost_releases_held_keys() raises -> None:
 def test_escape_is_an_ordinary_key() raises -> None:
     var app = App()
     var events = List[Event]()
-    events.append(KeyDown(Key.ESCAPE.value))
+    events.append(KeyDown(Key.ESCAPE.value()))
     var quit = apply_events(events, Viewport(), app)
     assert_false(quit)
     assert_true(app.input.just_pressed(Key.ESCAPE))
@@ -489,9 +502,9 @@ def test_two_taps_in_one_frame_are_two_presses() raises -> None:
     # The flags see one press; the events keep both.
     var app = App()
     var events: List[Event] = [
-        KeyDown(Key.SPACE.value),
-        KeyUp(Key.SPACE.value),
-        KeyDown(Key.SPACE.value),
+        KeyDown(Key.SPACE.value()),
+        KeyUp(Key.SPACE.value()),
+        KeyDown(Key.SPACE.value()),
     ]
     _ = apply_events(events, Viewport(), app)
     var presses = 0
@@ -515,9 +528,9 @@ def test_an_event_matches_either_side_of_a_modifier() raises -> None:
         for side in [entry[1], entry[2]]:
             var app = App()
             var events: List[Event] = [
-                KeyDown(side.value),
-                KeyDown(side.value),
-                KeyUp(side.value),
+                KeyDown(side.value()),
+                KeyDown(side.value()),
+                KeyUp(side.value()),
             ]
             _ = apply_events(events, Viewport(), app)
             ref log = app.input.keyboard_events()
@@ -531,7 +544,7 @@ def test_an_event_matches_either_side_of_a_modifier() raises -> None:
 
 def test_events_keep_the_order_keys_went_down() raises -> None:
     var app = App()
-    var events: List[Event] = [KeyDown(Key.B.value), KeyDown(Key.A.value)]
+    var events: List[Event] = [KeyDown(Key.B.value()), KeyDown(Key.A.value())]
     _ = apply_events(events, Viewport(), app)
     ref log = app.input.keyboard_events()
     assert_equal(len(log), 2)
@@ -541,7 +554,7 @@ def test_events_keep_the_order_keys_went_down() raises -> None:
 
 def test_a_held_keys_key_down_is_a_repeat() raises -> None:
     var app = App()
-    var events: List[Event] = [KeyDown(Key.A.value), KeyDown(Key.A.value)]
+    var events: List[Event] = [KeyDown(Key.A.value()), KeyDown(Key.A.value())]
     _ = apply_events(events, Viewport(), app)
     ref log = app.input.keyboard_events()
     assert_true(log[0].is_press())
@@ -552,9 +565,9 @@ def test_a_held_keys_key_down_is_a_repeat() raises -> None:
 def test_typed_text_comes_between_its_keys() raises -> None:
     var app = App()
     var events: List[Event] = [
-        KeyDown(Key.A.value),
+        KeyDown(Key.A.value()),
         TextInput("a"),
-        KeyUp(Key.A.value),
+        KeyUp(Key.A.value()),
     ]
     _ = apply_events(events, Viewport(), app)
     ref log = app.input.keyboard_events()
@@ -567,9 +580,9 @@ def test_typed_text_comes_between_its_keys() raises -> None:
 def test_an_event_keeps_the_modifiers_held_at_the_time() raises -> None:
     var app = App()
     var events: List[Event] = [
-        KeyDown(Key.A.value),
-        KeyDown(Key.LEFT_SHIFT.value),
-        KeyDown(Key.B.value),
+        KeyDown(Key.A.value()),
+        KeyDown(Key.LEFT_SHIFT.value()),
+        KeyDown(Key.B.value()),
     ]
     _ = apply_events(events, Viewport(), app)
     ref log = app.input.keyboard_events()
@@ -581,7 +594,7 @@ def test_an_event_keeps_the_modifiers_held_at_the_time() raises -> None:
 def test_focus_lost_releases_each_held_key_as_an_event() raises -> None:
     # The log agrees with the flags, which release what was held.
     var app = App()
-    var events: List[Event] = [KeyDown(Key.D.value), KeyDown(Key.W.value)]
+    var events: List[Event] = [KeyDown(Key.D.value()), KeyDown(Key.W.value())]
     _ = apply_events(events, Viewport(), app)
     events = [FocusLost()]
     _ = apply_events(events, Viewport(), app)
@@ -595,11 +608,11 @@ def test_a_key_let_go_after_focus_lost_is_released_once() raises -> None:
     # Focus loss already released W, so the KeyUp that follows the window's
     # return logs nothing more.
     var app = App()
-    var events: List[Event] = [KeyDown(Key.W.value)]
+    var events: List[Event] = [KeyDown(Key.W.value())]
     _ = apply_events(events, Viewport(), app)
     events = [FocusLost()]
     _ = apply_events(events, Viewport(), app)
-    events = [KeyUp(Key.W.value)]
+    events = [KeyUp(Key.W.value())]
     _ = apply_events(events, Viewport(), app)
     assert_equal(len(app.input.keyboard_events()), 0)
     assert_false(app.input.just_released(Key.W))
@@ -607,7 +620,7 @@ def test_a_key_let_go_after_focus_lost_is_released_once() raises -> None:
 
 def test_events_clear_each_frame() raises -> None:
     var app = App()
-    var events: List[Event] = [KeyDown(Key.A.value)]
+    var events: List[Event] = [KeyDown(Key.A.value())]
     _ = apply_events(events, Viewport(), app)
     _ = apply_events([], Viewport(), app)
     assert_equal(len(app.input.keyboard_events()), 0)
@@ -617,9 +630,9 @@ def test_an_events_time_is_on_the_real_clock() raises -> None:
     var app = App()
     app.time._start(2_000_000_000)
     var events: List[Event] = [
-        KeyDown(Key.A.value, timestamp=2_250_000_000),
+        KeyDown(Key.A.value(), timestamp=2_250_000_000),
         TextInput("a", timestamp=2_250_000_001),
-        KeyUp(Key.A.value, timestamp=2_500_000_000),
+        KeyUp(Key.A.value(), timestamp=2_500_000_000),
     ]
     _ = apply_events(events, Viewport(), app)
     ref log = app.input.keyboard_events()
@@ -644,10 +657,10 @@ def _kinds(event: KeyboardEvent) -> String:
 def test_each_event_is_exactly_one_kind_whatever_the_key() raises -> None:
     var app = App()
     var events: List[Event] = [
-        KeyDown(Key.A.value),
-        KeyDown(Key.A.value),
+        KeyDown(Key.A.value()),
+        KeyDown(Key.A.value()),
         TextInput("a"),
-        KeyUp(Key.A.value),
+        KeyUp(Key.A.value()),
     ]
     _ = apply_events(events, Viewport(), app)
     ref log = app.input.keyboard_events()
@@ -660,9 +673,9 @@ def test_each_event_is_exactly_one_kind_whatever_the_key() raises -> None:
 def test_naming_a_key_asks_about_that_one() raises -> None:
     var app = App()
     var events: List[Event] = [
-        KeyDown(Key.A.value),
-        KeyDown(Key.A.value),
-        KeyUp(Key.A.value),
+        KeyDown(Key.A.value()),
+        KeyDown(Key.A.value()),
+        KeyUp(Key.A.value()),
     ]
     _ = apply_events(events, Viewport(), app)
     ref log = app.input.keyboard_events()
@@ -692,7 +705,9 @@ def test_a_keyboard_event_prints_what_happened() raises -> None:
 
 def test_a_key_is_found_by_its_label() raises -> None:
     var app = App()
-    _ = apply_events([KeyDown(Key.W.value, keycode=ord("z"))], Viewport(), app)
+    _ = apply_events(
+        [KeyDown(Key.W.value(), keycode=ord("z"))], Viewport(), app
+    )
     assert_true(app.input.is_pressed(Key.Z, by_label=True))
     assert_true(app.input.just_pressed(Key.Z, by_label=True))
     assert_true(app.input.just_typed(Key.Z, by_label=True))
@@ -700,11 +715,13 @@ def test_a_key_is_found_by_its_label() raises -> None:
     assert_true(app.input.is_pressed(Key.W))
     assert_false(app.input.is_pressed(Key.Z))
 
-    _ = apply_events([KeyDown(Key.W.value, keycode=ord("z"))], Viewport(), app)
+    _ = apply_events(
+        [KeyDown(Key.W.value(), keycode=ord("z"))], Viewport(), app
+    )
     assert_false(app.input.just_pressed(Key.Z, by_label=True))
     assert_true(app.input.just_typed(Key.Z, by_label=True))
 
-    _ = apply_events([KeyUp(Key.W.value)], Viewport(), app)
+    _ = apply_events([KeyUp(Key.W.value())], Viewport(), app)
     assert_false(app.input.is_pressed(Key.Z, by_label=True))
     assert_true(app.input.just_released(Key.Z, by_label=True))
     assert_false(app.input.just_typed(Key.Z, by_label=True))
@@ -713,9 +730,9 @@ def test_a_key_is_found_by_its_label() raises -> None:
 def test_an_event_is_found_by_its_label() raises -> None:
     var app = App()
     var events: List[Event] = [
-        KeyDown(Key.W.value, keycode=ord("z")),
-        KeyDown(Key.W.value, keycode=ord("z")),
-        KeyUp(Key.W.value),
+        KeyDown(Key.W.value(), keycode=ord("z")),
+        KeyDown(Key.W.value(), keycode=ord("z")),
+        KeyUp(Key.W.value()),
     ]
     _ = apply_events(events, Viewport(), app)
     ref log = app.input.keyboard_events()

@@ -1,3 +1,8 @@
+from std.reflection import call_location
+
+from create._stop import _stop
+
+
 struct StrokeAlign(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """Where a region's stroke sits against the shape's edge.
 
@@ -21,20 +26,35 @@ struct StrokeAlign(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     `update`. A type of its own, so a bare number never passes for one.
     """
 
-    var value: Int
+    var _value: Int
 
     comptime INSIDE = StrokeAlign(0)
     comptime CENTER = StrokeAlign(1)
     comptime OUTSIDE = StrokeAlign(2)
 
+    @always_inline
     def __init__(out self, value: Int):
-        self.value = value
+        """The alignment numbered `value`, from 0 to 2 in the order of the
+        constants, such as to step through them all. Any other number stops
+        the program."""
+        if not (0 <= value <= 2):
+            _stop(
+                "StrokeAlign",
+                String("value must be from 0 to 2, got ", value),
+                call_location(),
+            )
+        self._value = value
+
+    def value(self) -> Int:
+        """The alignment's number, which `StrokeAlign(value)` turns back into it.
+        """
+        return self._value
 
     def __eq__(self, other: StrokeAlign) -> Bool:
-        return self.value == other.value
+        return self._value == other._value
 
     def __ne__(self, other: StrokeAlign) -> Bool:
-        return self.value != other.value
+        return self._value != other._value
 
     def _offset_fraction(self) -> Float64:
         """How far out the stroke's outer edge lies past the shape's, as a
@@ -50,7 +70,5 @@ struct StrokeAlign(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             writer.write("StrokeAlign.INSIDE")
         elif self == StrokeAlign.CENTER:
             writer.write("StrokeAlign.CENTER")
-        elif self == StrokeAlign.OUTSIDE:
-            writer.write("StrokeAlign.OUTSIDE")
         else:
-            writer.write("StrokeAlign(", self.value, ")")
+            writer.write("StrokeAlign.OUTSIDE")

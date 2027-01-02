@@ -75,7 +75,8 @@ def test_a_backend_prints_as_its_name() raises -> None:
     assert_equal(String(RenderBackend.AUTO), "RenderBackend.AUTO")
     assert_equal(String(RenderBackend.CPU), "RenderBackend.CPU")
     assert_equal(String(RenderBackend.GPU), "RenderBackend.GPU")
-    assert_equal(String(RenderBackend(9)), "RenderBackend(9)")
+    for i in range(0, 3):
+        assert_equal(RenderBackend(i).value(), i)
 
 
 def test_a_renderer_that_draws_on_the_cpu_is_known_by_name() raises -> None:

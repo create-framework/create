@@ -27,10 +27,6 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 - `LEFT_TRIGGER = GamepadAxis(Int(4))`: The left trigger, released (0) to pulled all the way (1).
 - `RIGHT_TRIGGER = GamepadAxis(Int(5))`: The right trigger, released (0) to pulled all the way (1).
 
-## Fields
-
-- `value: Int`
-
 ## Constructors
 
 ```mojo
@@ -38,7 +34,17 @@ Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable
 def __init__(out self, value: Int)
 ```
 
+The axis numbered `value`, from -1 to 5 in the order of the constants, where -1 is `NONE`. Any other number stops the program.
+
 ## Methods
+
+### `value`
+
+```mojo
+def value(self) -> Int
+```
+
+The axis's number, which `GamepadAxis(value)` turns back into it.
 
 ### `from_name`
 

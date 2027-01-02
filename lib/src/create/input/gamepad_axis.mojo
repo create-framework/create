@@ -1,3 +1,8 @@
+from std.reflection import call_location
+
+from create._stop import _stop
+
+
 struct GamepadAxis(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """One of a gamepad's analogue axes: a stick's x or y, or a trigger.
     A `GamepadEvent` for an axis names the one that moved, and
@@ -14,7 +19,7 @@ struct GamepadAxis(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     for a binding read from a file.
     """
 
-    var value: Int
+    var _value: Int
 
     comptime NONE = GamepadAxis(-1)
     comptime LEFT_X = GamepadAxis(0)
@@ -30,14 +35,28 @@ struct GamepadAxis(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     comptime RIGHT_TRIGGER = GamepadAxis(5)
     """The right trigger, released (0) to pulled all the way (1)."""
 
+    @always_inline
     def __init__(out self, value: Int):
-        self.value = value
+        """The axis numbered `value`, from -1 to 5 in the order of the
+        constants, where -1 is `NONE`. Any other number stops the
+        program."""
+        if not (-1 <= value <= 5):
+            _stop(
+                "GamepadAxis",
+                String("value must be from -1 to 5, got ", value),
+                call_location(),
+            )
+        self._value = value
+
+    def value(self) -> Int:
+        """The axis's number, which `GamepadAxis(value)` turns back into it."""
+        return self._value
 
     def __eq__(self, other: GamepadAxis) -> Bool:
-        return self.value == other.value
+        return self._value == other._value
 
     def __ne__(self, other: GamepadAxis) -> Bool:
-        return self.value != other.value
+        return self._value != other._value
 
     def write_to[W: Writer](self, mut writer: W):
         if self == GamepadAxis.NONE:
@@ -48,7 +67,6 @@ struct GamepadAxis(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             if self == entry[0]:
                 writer.write("GamepadAxis.", entry[1])
                 return
-        writer.write("GamepadAxis(", self.value, ")")
 
     @staticmethod
     def from_name(name: String) -> Optional[GamepadAxis]:
