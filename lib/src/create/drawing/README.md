@@ -1061,9 +1061,9 @@ nothing is interned. Faces live in `create.text`; `TextRenderer` lays out and ca
 - **Metrics:** the layout reads them through `Font._vertical_metrics(size)` (ascent, descent, and
   line height), which scales the face to that size first. With every glyph cached, nothing else
   would have scaled it.
-- The fallback face is consulted per glyph, by `has_glyph` on the style's face; its masks are keyed
-  under the style's face's slot, since that face decided to fall back. Italic text falls back to the
-  fallback's italic.
+- The fallback faces are consulted per glyph, by `has_glyph` on the style's face: the packaged Noto
+  Sans, then the symbols face (`_glyph_face`). Their masks are keyed under the style's face's slot,
+  since that face decided to fall back. Italic text falls back to a fallback's italic.
 
 ## Strokes
 

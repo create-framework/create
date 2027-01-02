@@ -279,6 +279,33 @@ def test_italic_falls_back_to_an_italic() raises -> None:
     assert_false(_same_pixels(a, b), "the fallback symbol was not slanted")
 
 
+def test_a_loaded_font_falls_back_to_noto_sans() raises -> None:
+    # The fixture is cut down to a few letters. A capital omega is in Noto
+    # Sans and not in the symbols face, and Aries the other way round.
+    var font = Font.load("../fixtures/fonts/RobotoFlex-slnt.ttf")
+    var omega = 0x03A9
+    assert_false(font.has_glyph(omega))
+    assert_true(_default_font().has_glyph(omega))
+    var t = TextRenderer()
+    var style = _style(Align.TOP_LEFT)
+    var loaded = _in(font)
+    for symbol in ["\u03A9", "\u2648"]:
+        for italic in [False, True]:
+            var own = _italic(loaded) if italic else loaded
+            var packaged = _italic(style) if italic else style
+            var a = MemorySurface(200, 120)
+            t.render(a.surface(), symbol, 40.0, 30.0, own, 1.0)
+            var b = MemorySurface(200, 120)
+            t.render(b.surface(), symbol, 40.0, 30.0, packaged, 1.0)
+            assert_equal(
+                t.width(symbol, own, 1.0), t.width(symbol, packaged, 1.0)
+            )
+            assert_equal(
+                _ink_box(a)[2] - _ink_box(a)[0], _ink_box(b)[2] - _ink_box(b)[0]
+            )
+            assert_true(_ink_box(a)[0] >= 0, "the glyph drew nothing")
+
+
 def test_width_follows_the_italic() raises -> None:
     var t = TextRenderer()
     var style = _italic(_style(Align.LEFT))

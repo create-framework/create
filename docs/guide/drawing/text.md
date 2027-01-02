@@ -63,8 +63,10 @@ with canvas.style(font=self.title_font, font_size=48, font_weight=FontWeight.BOL
   file that makes the call (see [File paths](../data/files.md#file-paths)).
 - A `Font` is kept as a field, like an `Image`: it is a shared asset, cheap to copy, and closed when
   its last copy goes.
-- With no font set, text is in Noto Sans, which comes with Create, and a character Noto Sans lacks
-  is drawn from Noto Sans Symbols instead.
+- With no font set, text is in Noto Sans, which comes with Create. A character the font lacks,
+  whether it is Noto Sans or one you loaded, is drawn from a font that has it: Noto Sans first, then
+  Noto Sans Symbols. So an accented letter or an arrow still shows in a display font that has only
+  the alphabet.
 - Different `text` calls in one frame can use different fonts, and switching fonts costs nothing.
   Like every style call, `canvas.font` lasts for every frame when set in `__init__`, and until the
   end of the frame when set in `update`.

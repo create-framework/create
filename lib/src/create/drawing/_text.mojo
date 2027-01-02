@@ -405,13 +405,19 @@ struct TextRenderer(Movable):
         self, slot: Int, codepoint: Int, weight: Int
     ) raises -> Font:
         """The face `codepoint` is drawn in for text in the face in `slot`,
-        set to `weight`: that one, or the fallback where it has no such glyph.
-        Italic text falls back to the fallback's italic."""
+        set to `weight`: that one, or, where it has no such glyph, the
+        packaged Noto Sans, or else the symbols face. Italic text falls back
+        to a face's italic."""
         # A copy shares the face, so its weight is the shared face's.
         var face = self._fonts[slot].copy()
-        if len(self._fallback_font) > 0 and not face.has_glyph(codepoint):
+        if not face.has_glyph(codepoint):
             var italic = face._draws_italic
-            face = self._fallback_font[0].copy()
+            if self._default and self._default.value().has_glyph(codepoint):
+                face = self._default.value().copy()
+            elif len(self._fallback_font) > 0:
+                face = self._fallback_font[0].copy()
+            else:
+                italic = False  # the face itself, which draws the gap
             if italic:
                 face = face._italic()
         face._set_weight(weight)
