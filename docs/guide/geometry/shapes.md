@@ -493,10 +493,7 @@ which any of the others can become:
   from it), `intersects` (whether it shares a point with any other shape or curve), `center` (the
   point it turns and scales about), and `move_by`, `move_to`, `rotate`, and `scale` (see [Moving,
   turning, and scaling](#moving-turning-and-scaling)).
-- **`Region`**, which the eight shapes conform to, and which `canvas.clip` takes: `area`,
-  `contains(point)`, `merge`, `xor`, `subtract`, and `clip` (see [Combining
-  shapes](#combining-shapes)), and `cut` (see [Cutting a shape along a
+- **`Region`**, which the eight shapes conform to, and which `canvas.clip` takes: `area`, `contains`
+  (whether a point, or the whole of another shape or curve, is inside), `merge`, `xor`, `subtract`,
+  and `clip` (see [Combining shapes](#combining-shapes)), and `cut` (see [Cutting a shape along a
   curve](#cutting-a-shape-along-a-curve)).
-
-`contains` for a whole shape or curve, `contains(shape)`, is not a trait method, but one each shape
-has of its own (see [Collisions](collisions.md)).

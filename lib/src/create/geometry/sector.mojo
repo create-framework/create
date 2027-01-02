@@ -2,9 +2,8 @@ from std.math import min, max, sqrt
 from create.math import TAU, Number, Point, Vector
 from create.math import OptionalNumber
 from ._fillet import rounded_sector_vertices, sector_corner_radii
-from .bezier import _curve_segments
-from .curve import Curve
 from .region import Region
+from ._region_tests import _RegionTests
 from ._shared import (
     _FILLET_STEP,
     _RADIUS_EPSILON,
@@ -31,7 +30,13 @@ from .triangle import Triangle
 
 
 struct Sector(
-    Copyable, Equatable, ImplicitlyCopyable, Movable, Region, Writable
+    Copyable,
+    Equatable,
+    ImplicitlyCopyable,
+    Movable,
+    Region,
+    Writable,
+    _RegionTests,
 ):
     """A sector, a slice of pie: the region between two radii of the circle
     around `position` with radius `radius`, from `start_angle` round by
@@ -234,16 +239,6 @@ struct Sector(
         _cut_at_circle(l, self.position, self._radius(), cuts)
         for middle in _segment_middles(l, cuts^):
             if not self.contains(middle):
-                return False
-        return True
-
-    def contains[C: Curve](self, curve: C) -> Bool:
-        """Whether the whole of `curve` (an `Arc`, `Bezier`, or `Spline`) is
-        inside: every segment of it flattened to within 1e-4 of its size,
-        as `intersects` follows it, so a curve grazing the edge from inside
-        is decided only that closely."""
-        for segment in _curve_segments(curve):
-            if not self.contains(segment):
                 return False
         return True
 

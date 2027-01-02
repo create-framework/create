@@ -29,6 +29,12 @@ def contains(self, p: Point) -> Bool
 
 Whether `p` is inside, its boundary included.
 
+```mojo
+def contains[G: Geometry](self, other: G) -> Bool
+```
+
+Whether the whole of `other`, any shape or curve, lies inside, its boundary included. Rounded corners count, on both.
+
 ### `intersects`
 
 ```mojo

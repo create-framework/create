@@ -1,8 +1,7 @@
 from std.math import atan2, cos, sin, sqrt
 from create.math import PI, TAU, Number, OptionalNumber, Point, Vector
-from .bezier import _curve_segments
-from .curve import Curve
 from .region import Region
+from ._region_tests import _RegionTests
 from ._shared import _clamped, _swapped
 from .capsule import Capsule
 from .circle import Circle
@@ -97,7 +96,13 @@ def _closest_on_ellipse(a: Float64, b: Float64, p: Point) -> Point:
 
 
 struct Ellipse(
-    Copyable, Equatable, ImplicitlyCopyable, Movable, Region, Writable
+    Copyable,
+    Equatable,
+    ImplicitlyCopyable,
+    Movable,
+    Region,
+    Writable,
+    _RegionTests,
 ):
     """An ellipse, upright unless turned by `rotation`: `center`, `area`,
     `bounds`, `closest_point`, `contains`, `move_to`, `move_by`, `rotate`,
@@ -253,16 +258,6 @@ struct Ellipse(
         if self._is_flat():
             return self._segment().contains(l)
         return self.contains(l.start) and self.contains(l.end)
-
-    def contains[C: Curve](self, curve: C) -> Bool:
-        """Whether the whole of `curve` (an `Arc`, `Bezier`, or `Spline`) is
-        inside: every segment of it flattened to within 1e-4 of its size,
-        as `intersects` follows it, so a curve grazing the edge from inside
-        is decided only that closely."""
-        for segment in _curve_segments(curve):
-            if not self.contains(segment):
-                return False
-        return True
 
     def contains(self, s: Sector) -> Bool:
         """Whether `s` is inside: its tip and its arc are, since every point

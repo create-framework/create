@@ -27,6 +27,11 @@ trait Region(Geometry):
         """Whether `p` is inside, its boundary included."""
         ...
 
+    def contains[G: Geometry](self, other: G) -> Bool:
+        """Whether the whole of `other`, any shape or curve, lies inside, its
+        boundary included. Rounded corners count, on both."""
+        ...
+
     def intersects[G: Geometry](self, other: G) -> Bool:
         """Whether this and `other`, any shape or curve, share any point: a
         shape's inside and its boundary both count, so touching is enough,

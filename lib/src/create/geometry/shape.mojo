@@ -1,8 +1,7 @@
 from std.math import inf, max, min
 from create.math import PI, TAU, Number, Point, Transform, Vector
 from .arc import Arc
-from .curve import Curve
-from .bezier import Bezier, _INTERSECT_PRECISION, _curve_segments
+from .bezier import Bezier, _INTERSECT_PRECISION
 from .capsule import Capsule
 from .circle import Circle
 from .ellipse import Ellipse
@@ -14,6 +13,7 @@ from .polygon import Polygon
 from .rectangle import Rectangle
 from .sector import Sector
 from .region import Region
+from ._region_tests import _RegionTests
 from .spline import Spline
 from .triangle import Triangle
 from ._fillet import (
@@ -57,7 +57,7 @@ def _holds_circle(region: _Rings, c: Circle) -> Bool:
     return True
 
 
-struct Shape(Copyable, Equatable, Movable, Region, Writable):
+struct Shape(Copyable, Equatable, Movable, Region, Writable, _RegionTests):
     """The free-form shape, whose outlines mix straight lines and curves,
     and may have holes: a letter, a keyhole, a ring with a cut-out. `add`,
     `with`, `merge`, `xor`, `subtract`, `clip`, `cut`, `area`, `bounds`,
@@ -404,16 +404,6 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
         its boundary included, within the flattening of the shape's curves.
         Rounded corners count."""
         return _contains_line(self._flat, l)
-
-    def contains[C: Curve](self, curve: C) -> Bool:
-        """Whether the whole of `curve` (an `Arc`, `Bezier`, or `Spline`) is
-        inside: every segment of it flattened to within 1e-4 of its size,
-        as `intersects` follows it, so a curve grazing the edge from inside
-        is decided only that closely."""
-        for segment in _curve_segments(curve):
-            if not self.contains(segment):
-                return False
-        return True
 
     def contains(self, r: Rectangle) -> Bool:
         """Whether the whole of the other shape, or the line, lies inside,
