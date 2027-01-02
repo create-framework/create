@@ -218,7 +218,7 @@ struct Time(Copyable, Movable, Writable):
 
         In `ON_DEMAND`, the loop waits once `update` returns, using no CPU or
         GPU, until there is an event (a key, the mouse, a gamepad, the
-        window) or a frame was asked for with `request_frame()`. It doesn't
+        window) or a frame asked for with `request_frame()` is due. It doesn't
         wait after a change of the design size, autoscale, or pixel density,
         which applies from the next frame. A frame whose `update` draws
         nothing keeps the last image on screen, unless `is_redraw_needed()`.
@@ -257,13 +257,36 @@ struct Time(Copyable, Movable, Writable):
             )
         self._max_frame_rate = fps
 
-    def request_frame(mut self):
+    @always_inline
+    def request_frame(mut self, *, delay: Number = 0):
         """Ask for another frame after this one, without waiting for an
         event: call it every frame while something moves, such as while a
         `Tween` plays or waits out its delay (`is_playing()` or
-        `is_waiting()`). Works in `__init__` too. No effect in
-        `FrameMode.CONTINUOUS`, which runs every frame anyway."""
-        self._frame_requested = True
+        `is_waiting()`).
+
+        With a `delay`, the frame runs that many seconds of real time after
+        this one started, and the program waits until then:
+        `app.time.request_frame(delay=1)` in every `update` keeps a clock on
+        screen up to date. An event can run a frame sooner. A request lasts
+        only until the next frame, whatever started it, so ask again in each
+        frame that still needs one. Of several requests in a frame, the
+        earliest counts.
+
+        Works in `__init__` too. No effect in `FrameMode.CONTINUOUS`, which
+        runs every frame anyway. A `delay` below 0, or one that isn't
+        finite, stops the program.
+        """
+        var seconds = Float64(delay)
+        if not is_finite(seconds) or seconds < 0.0:
+            _stop(
+                "Time.request_frame",
+                String("delay must be finite and 0 or more, got ", seconds),
+                call_location(),
+            )
+        if seconds == 0.0:
+            self._frame_requested = True
+        else:
+            self._request_frame_at(self._real_elapsed + seconds)
 
     def is_redraw_needed(self) -> Bool:
         """Whether this frame has to be drawn in full in

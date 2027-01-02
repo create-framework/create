@@ -136,5 +136,18 @@ def test_timestamp_needs_a_year_the_calendar_holds() raises:
     )
 
 
+def test_request_frame_needs_a_finite_delay() raises:
+    assert_stops(
+        "stops_time.mojo",
+        "request-frame-negative",
+        "Time.request_frame: delay must be finite and 0 or more, got -1.0",
+    )
+    assert_stops(
+        "stops_time.mojo",
+        "request-frame-infinite",
+        "Time.request_frame: delay must be finite and 0 or more, got inf",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

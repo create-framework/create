@@ -155,16 +155,17 @@ does. `_KeyLabels` keeps the label of each held key until it comes up.
 
 **`FrameMode.ON_DEMAND` waits before a frame, not after it.** At the top of each windowed frame,
 `_wait_if_idle` asks `app.time._wake_time(every_frame)` what the last frame asked for. `None` means
-run at once: the mode isn't `ON_DEMAND`, the program called `request_frame()`, the loop runs every
-frame anyway (`every_frame`: a recording runs, or `frames` limits the run, which a wait for an event
-could hold up for ever), the program changed the design size, autoscale, or density during the frame
-(`Window._needs_remap`), which the next frame applies, or the program quit. Otherwise it is the
-earliest time a `_request_frame_at` named, on the `real_elapsed()` clock, or infinity for none, and
-the loop blocks in `win.wait_events(timeout_ms)` until then or an event (`SDL_WaitEventTimeout`,
-which leaves the event for `events()`). The nanoseconds it waited go to `_advance_frame`, and
-`Time._tick` leaves them out of scaled time only, so event times, the caret's blink, and the wake-up
-times all stay on the wall clock. The requests are cleared by `_count_frame`, as each frame starts,
-so a `UI` asks again every frame it needs one.
+run at once: the mode isn't `ON_DEMAND`, the program called `request_frame()` without a delay, the
+loop runs every frame anyway (`every_frame`: a recording runs, or `frames` limits the run, which a
+wait for an event could hold up for ever), the program changed the design size, autoscale, or
+density during the frame (`Window._needs_remap`), which the next frame applies, or the program quit.
+Otherwise it is the earliest time a `_request_frame_at` named, which `request_frame(delay=...)`
+calls too, on the `real_elapsed()` clock, or infinity for none, and the loop blocks in
+`win.wait_events(timeout_ms)` until then or an event (`SDL_WaitEventTimeout`, which leaves the event
+for `events()`). The nanoseconds it waited go to `_advance_frame`, and `Time._tick` leaves them out
+of scaled time only, so event times, the caret's blink, and the wake-up times all stay on the wall
+clock. The requests are cleared by `_count_frame`, as each frame starts, so a `UI` asks again every
+frame it needs one.
 
 **A frame that drew nothing keeps the last image.** `step` sets `state.drew` from `Canvas._drew()`:
 whether `recorded` moved since the canvas opened (`CommandBuffer.opened_at`). When

@@ -43,3 +43,9 @@ def main() raises:
         _ = DateTime(2026, 1, 1, 0, 0, -1, 0).time_of_day()
     elif which == "time-of-day-millisecond":
         _ = DateTime(2026, 1, 1, 0, 0, 0, 1000).time_of_day()
+    elif which == "request-frame-negative":
+        var time = Time()
+        time.request_frame(delay=-1)
+    elif which == "request-frame-infinite":
+        var time = Time()
+        time.request_frame(delay=Float64(1.0) / 0.0)

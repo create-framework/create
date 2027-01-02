@@ -414,5 +414,20 @@ def test_the_last_image_is_kept_only_for_an_empty_on_demand_frame() raises -> (
     assert_false(time._keeps_last_image(drew=False, recording=False))
 
 
+def test_a_delayed_request_counts_from_the_frame() raises -> None:
+    var time = Time()
+    time.set_frame_mode(FrameMode.ON_DEMAND)
+    time._start(0)
+    time._advance(2_000_000_000)
+    time.request_frame(delay=5)
+    time.request_frame(delay=0.5)
+    assert_equal(time._wake_time(every_frame=False).value(), 2.5)
+    # A request without a delay comes before any with one.
+    time.request_frame()
+    assert_false(time._wake_time(every_frame=False))
+    time._advance(2_100_000_000)
+    assert_equal(time._wake_time(every_frame=False).value(), Float64.max)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

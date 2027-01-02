@@ -111,6 +111,22 @@ start. A tween on `RunClock.REAL` is different: its delay passes while the loop 
 frame nothing shows the tween moving, so it needs `is_waiting()` too. An `Animator` has no delay, so
 `is_playing()` is enough for one.
 
+**Ask for a frame later with a delay.** `app.time.request_frame(delay=1)` runs the next frame one
+second after this one, and the program uses nothing until then. That suits what changes now and
+then, such as a clock that shows the minutes, or a message that disappears after a while:
+
+```mojo
+# In `update`, with a `message_until: Float64` field, a time on the real clock:
+var left = self.message_until - app.time.real_elapsed()
+if left > 0:
+    canvas.text("Saved", (0, 0))
+    app.time.request_frame(delay=left)
+```
+
+An event can run a frame sooner, and **a request lasts only until the next frame**, so ask in every
+frame that still needs one, as the example does. The delay is in real time, so pausing doesn't hold
+it up, and a negative one stops the program.
+
 `request_frame` works in `__init__` too, and has no effect in `CONTINUOUS`, which runs every frame
 anyway. Widgets ask for the frames they need by themselves, such as a text field's caret blinking
 (see [Widgets](../ui/widgets.md#running-on-demand)).

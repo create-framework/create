@@ -136,6 +136,10 @@ def _has_size(
     return mode != WindowMode.FULLSCREEN or window[0] > 1 or window[1] > 1
 
 
+comptime _LONGEST_WAIT_SECONDS = 86_400.0
+"""The longest `_idle_ms` waits for a frame asked for: a day."""
+
+
 def _wait_if_idle[
     W: NativeWindow
 ](
@@ -174,7 +178,9 @@ def _idle_ms[
     W: NativeWindow
 ](win: W, app: App, every_frame: Bool) raises -> Int:
     """The milliseconds `_wait_if_idle` has to wait: 0 to run the next frame at
-    once, and -1 to wait for an event, however long that takes."""
+    once, and -1 to wait for an event, however long that takes. A frame asked
+    for later than `_LONGEST_WAIT_SECONDS` runs then instead, since SDL takes
+    the milliseconds as a 32-bit number."""
     var wake = app.time._wake_time(
         every_frame or app.window._closing or app.window._needs_remap()
     )
@@ -183,7 +189,7 @@ def _idle_ms[
     if wake.value() == Float64.max:
         return -1
     var seconds = wake.value() - app.time._seconds_at(win.ticks())
-    return max(Int(ceil(seconds * 1000)), 0)
+    return max(Int(ceil(min(seconds, _LONGEST_WAIT_SECONDS) * 1000)), 0)
 
 
 def _apply_title[
