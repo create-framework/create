@@ -602,10 +602,10 @@ struct Bezier(
         this one is unchanged. All four points turn, so the
         curve turns with them."""
         var moved = self.copy()
-        moved.start = about + (self.start - about).rotate(angle)
-        moved.control1 = about + (self.control1 - about).rotate(angle)
-        moved.control2 = about + (self.control2 - about).rotate(angle)
-        moved.end = about + (self.end - about).rotate(angle)
+        moved.start = self.start.rotate(angle, about=about)
+        moved.control1 = self.control1.rotate(angle, about=about)
+        moved.control2 = self.control2.rotate(angle, about=about)
+        moved.end = self.end.rotate(angle, about=about)
         return moved^
 
     def scale(self, factor: Number, *, about: Point) -> Self:

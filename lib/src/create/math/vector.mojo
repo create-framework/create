@@ -20,7 +20,7 @@ struct VectorOf[dtype: DType](
     Copyable, Equatable, ImplicitlyCopyable, Movable, Writable
 ):
     """A 2D displacement or direction: arithmetic operators, `magnitude`, `normalize`,
-    `dot`, `cross`, `distance`, `lerp`, the angle helpers `from_angle`, `angle`, and
+    `dot`, `cross`, `reflect`, `distance`, `lerp`, `move_towards`, the angle helpers `from_angle`, `angle`, and
     `rotate`, the magnitude helpers `with_magnitude` and `limit`, and an explicit
     constructor from a `Point`.
 
@@ -130,9 +130,10 @@ struct VectorOf[dtype: DType](
 
     def normalize(self) -> Self:
         """The vector pointing the same way, of magnitude 1: its direction alone.
-        The zero vector has no direction and gives NaN, so check
-        `magnitude()` first where it can be zero."""
+        The zero vector has no direction, and gives the zero vector."""
         var m = self.magnitude()
+        if m == 0:
+            return Self.ZERO
         return Self(self.x / m, self.y / m)
 
     def dot(self, other: Self) -> Scalar[Self.dtype]:
@@ -176,12 +177,45 @@ struct VectorOf[dtype: DType](
             self.x + (other.x - self.x) * u, self.y + (other.y - self.y) * u
         )
 
+    @always_inline
+    def move_towards(
+        self, target: Self, distance: NumberOf[Self.dtype]
+    ) -> Self:
+        """A new vector up to `distance` closer to `target`, and `target`
+        itself once that reaches it, so it never goes past: a velocity
+        changing at a steady rate. A `distance` below 0 stops the program."""
+        var step = distance._value
+        if step < 0:
+            _stop(
+                "Vector.move_towards",
+                String("distance must be 0 or more, got ", step),
+                call_location(),
+            )
+        return self._move_towards(target, step)
+
+    def _move_towards(self, target: Self, step: Scalar[Self.dtype]) -> Self:
+        """`move_towards`, by a `step` already checked."""
+        var gap = target - self
+        var length = gap.magnitude()
+        if length <= step:
+            return target
+        return self + gap * (step / length)
+
+    def reflect(self, normal: Self) -> Self:
+        """This vector bounced off a surface, as a ball off a wall: `normal`
+        points straight out of the surface, and its magnitude doesn't matter.
+        This vector's magnitude is unchanged. The zero vector as `normal` is
+        no surface, and leaves the vector as it is."""
+        var outward = normal.normalize()
+        return self - outward * (2 * self.dot(outward))
+
     @staticmethod
     def from_angle(
         angle: NumberOf[Self.dtype], magnitude: NumberOf[Self.dtype] = 1.0
     ) -> Self:
         """The vector of `magnitude` pointing at `angle` radians,
-        counter-clockwise from +x: `from_angle(0)` is `RIGHT`."""
+        counter-clockwise from +x: `from_angle(0)` is `RIGHT`. A `magnitude`
+        below 0 points the opposite way, as a ship in reverse moves."""
         comptime assert Self.dtype.is_floating_point(), "a vector holds floats"
         var turn = angle._value
         var size = magnitude._value
@@ -202,10 +236,26 @@ struct VectorOf[dtype: DType](
         var s = sin(turn)
         return Self(self.x * c - self.y * s, self.x * s + self.y * c)
 
+    @always_inline
     def with_magnitude(self, magnitude: NumberOf[Self.dtype]) -> Self:
-        """This direction at `magnitude`. The zero vector has no direction
-        and gives NaN, as with `normalize`."""
-        return self * (magnitude._value / self.magnitude())
+        """This direction at `magnitude`. The zero vector has no direction,
+        and gives the zero vector, as with `normalize`. A `magnitude` below 0
+        stops the program."""
+        var size = magnitude._value
+        if size < 0:
+            _stop(
+                "Vector.with_magnitude",
+                String("magnitude must be 0 or more, got ", size),
+                call_location(),
+            )
+        return self._with_magnitude(size)
+
+    def _with_magnitude(self, size: Scalar[Self.dtype]) -> Self:
+        """`with_magnitude`, of a `size` already checked."""
+        var m = self.magnitude()
+        if m == 0:
+            return Self.ZERO
+        return self * (size / m)
 
     @always_inline
     def limit(self, max_magnitude: NumberOf[Self.dtype]) -> Self:

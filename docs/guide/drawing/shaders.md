@@ -67,6 +67,8 @@ can](#where-a-shader-runs). In practice:
   `Point`, a `Vector`, and a `Color` do. Name the type to turn one into the other, such as
   `Point32(app.input.mouse_position)` or `Color32(color)`. A `Color32` has the same red, green,
   blue, and alpha as the `Color`, each from 0 to 255: only its calculations are in `Float32`.
+- **Noise is a `Noise32`,** built before the shader runs and kept as a field (see [Noise in a
+  shader](../math/noise.md#noise-in-a-shader)).
 - **The maths functions follow what they are given.** `sin`, `lerp`, `smoothstep`, and the others
   give a `Float32` when given one, and so work as they do elsewhere.
 - **Give `Color32` a channel as you calculated it.** `Color32(glow * 255, 0, 0)` rounds each number
@@ -77,11 +79,11 @@ can](#where-a-shader-runs). In practice:
   does. A variable that starts from one doesn't, so give it its type: `var brightness: Float32 =
   0.5`.
 
-**A shader's fields are plain values:** numbers, `Bool`s, `Color32`s, `Point32`s, `Vector32`s, and
-structs, `Array`s, or `Optional`s of them. A program whose shader has another kind of field, such as
-a `List`, a `String`, an `Image`, a `Float64`, or a `Color`, doesn't compile, and the error names
-the field. To work on an image, [filter it](#three-places-to-use-a-shader) rather than keeping it in
-a field.
+**A shader's fields are plain values:** numbers, `Bool`s, `Color32`s, `Point32`s, `Vector32`s,
+`Noise32`s, and structs, `Array`s, or `Optional`s of them. A program whose shader has another kind
+of field, such as a `List`, a `String`, an `Image`, a `Float64`, or a `Color`, doesn't compile, and
+the error names the field. To work on an image, [filter it](#three-places-to-use-a-shader) rather
+than keeping it in a field.
 
 ## What a shader knows about each pixel
 

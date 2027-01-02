@@ -238,11 +238,8 @@ struct Drawing(Copyable, Drawable, Movable):
     def rotate(self, angle: Number, *, about: Point) -> Self:
         """It turned by `angle` radians, counter-clockwise, about `about`;
         this one is unchanged."""
-        var around = Vector(about)
         return self._mapped(
-            Transform(
-                translation=around - around.rotate(angle), rotation=angle
-            ),
+            Transform(rotation=angle, about=about),
             1.0,
             self._frame.rotate(angle, about=about),
         )
@@ -252,7 +249,7 @@ struct Drawing(Copyable, Drawable, Movable):
         with it; this one is unchanged. A factor below 0 scales as 0."""
         var f = max(Float64(factor), 0.0)
         return self._mapped(
-            Transform(translation=Vector(about) * (1.0 - f), scale=f),
+            Transform(scale=f, about=about),
             f,
             self._frame.scale(f, about=about),
         )

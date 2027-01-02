@@ -12,10 +12,11 @@ and `Transform(matrix)` converts a 3 by 3 one back.
 
 `Matrix[2, 2](1, 2, 3, 4)` takes the numbers row by row. `m[row, column]`
 reads or changes one, counting from 0; a row or a column the matrix
-doesn't have stops the program. `a @ b` multiplies two matrices,
+doesn't have stops the program. `a + b`, `a - b`, and
+`2 * m` work on each number in turn, and `a @ b` multiplies two matrices.
 `m.transpose()` swaps rows and columns, `identity[N]()` is the N by N
 matrix that changes nothing when multiplied, and `inverse(m)` the one
-that undoes `m`.
+that undoes `m`, when `m.is_invertible()`.
 
 Implements `Copyable`, `Deinitable`, `Equatable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
@@ -61,6 +62,17 @@ def transpose(self) -> Matrix[cols, rows]
 
 Rows and columns swapped, as a new matrix.
 
+### `is_invertible`
+
+```mojo
+def is_invertible(self) -> Bool
+```
+
+Whether `inverse` can undo this matrix. `False` for one that squashes some direction to nothing, as when one row is the sum of two others, for one that isn't square, and for one holding NaN or infinity.
+
+Judged as closely as `Float64` allows: a matrix so nearly flat that
+its inverse would be all rounding error counts as flat.
+
 ## Special methods
 
 ### `__getitem__`
@@ -87,8 +99,58 @@ def __eq__(self, other: Self) -> Bool
 def __ne__(self, other: Self) -> Bool
 ```
 
+### `__add__`
+
+```mojo
+def __add__(self, other: Self) -> Self
+```
+
+Each entry added to the one in the same place.
+
+### `__sub__`
+
+```mojo
+def __sub__(self, other: Self) -> Self
+```
+
+Each entry of `other` taken from the one in the same place.
+
+### `__mul__`
+
+```mojo
+def __mul__(self, s: Number) -> Self
+```
+
+Every entry multiplied by the number `s`. `a @ b` multiplies two matrices.
+
 ### `__matmul__`
 
 ```mojo
 def __matmul__[P: Int](self, rhs: Matrix[cols, P]) -> Matrix[rows, P]
+```
+
+### `__rmul__`
+
+```mojo
+def __rmul__(self, s: Number) -> Self
+```
+
+`s * m`, the same as `m * s`.
+
+### `__iadd__`
+
+```mojo
+def __iadd__(mut self, other: Self)
+```
+
+### `__isub__`
+
+```mojo
+def __isub__(mut self, other: Self)
+```
+
+### `__imul__`
+
+```mojo
+def __imul__(mut self, s: Number)
 ```

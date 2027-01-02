@@ -66,12 +66,7 @@ def _turned_about(
     tiles are counted in."""
     if rotation == 0.0:
         return transform
-    return (
-        transform
-        @ Transform(translation=Vector(center))
-        @ Transform(rotation=rotation)
-        @ Transform(translation=-Vector(center))
-    )
+    return transform @ Transform(rotation=rotation, about=center)
 
 
 def shape_command(

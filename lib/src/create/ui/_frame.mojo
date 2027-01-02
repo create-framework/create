@@ -54,11 +54,7 @@ def _upright(rect: Rectangle) -> Rectangle:
 def _frame_transform(rect: Rectangle) -> Transform:
     """The transform that turns `_upright(rect)` into `rect`: a turn by
     `rect.rotation` about its centre. With no rotation it changes nothing."""
-    var centre = Vector(rect.position)
-    return Transform(
-        translation=centre - centre.rotate(rect.rotation),
-        rotation=rect.rotation,
-    )
+    return Transform(rotation=rect.rotation, about=rect.position)
 
 
 def _to_frame(rect: Rectangle, point: Point) -> Point:

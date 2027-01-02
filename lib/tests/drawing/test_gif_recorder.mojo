@@ -29,7 +29,7 @@ def _path(name: String) -> String:
 def _frame(index: Int) -> List[UInt8]:
     """Noise, the slowest picture to encode, over the left of a frame whose
     right only changes every fourth one. A quarter of it is transparent."""
-    var random = Random(UInt64(index + 1))
+    var random = Random(index + 1)
     var out = List[UInt8](capacity=_WIDTH * _HEIGHT * 4)
     for y in range(_HEIGHT):
         for x in range(_WIDTH):

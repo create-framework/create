@@ -27,10 +27,12 @@ layer's weight `falloff` times the last: one octave is plain, blobby
 Perlin; the default four at 0.5 add the finer detail of a coastline or a
 cloud edge. The layers are averaged by weight, so the range stays
 `[0, 1]`. Fewer than one octave, or a `falloff` or `feature_size` that
-isn't more than 0, stops the program.
+isn't finite and more than 0, stops the program.
 
 Improved Perlin noise (2002). Its value at a whole-number lattice point,
 after dividing by `feature_size`, is exactly 0.5.
+
+A `Shader` calculates in `Float32`, so it holds a `Noise32` instead.
 
 Implements `Copyable`, `Deinitable`, `Movable`, `Writable`.
 
@@ -48,13 +50,20 @@ def __init__(
 @staticmethod
 def __init__(
     out self,
-    seed: UInt64,
+    seed: Int,
     *,
     octaves: Int = Int(4),
     falloff: Number = 0.5,
     feature_size: Number = 1,
 )
 ```
+
+```mojo
+@staticmethod
+def __init__(out self, noise: Noise32)
+```
+
+The same field in this type's precision: `Noise32(noise)` rounds a `Noise`'s settings to `Float32`, and `Noise(noise)` turns a `Noise32` back.
 
 ## Methods
 
@@ -77,3 +86,35 @@ def at(self, position: Point, time: Number) -> Float64
 ```
 
 The plane field, animated: it evolves smoothly as `time` moves. `time` is not divided by `feature_size`; scale it at the call.
+
+### `seed`
+
+```mojo
+def seed(self) -> Int
+```
+
+The seed that decides the field: for a `Noise()`, the one taken from the clock, to save or show.
+
+### `octaves`
+
+```mojo
+def octaves(self) -> Int
+```
+
+How many layers the field is made of.
+
+### `falloff`
+
+```mojo
+def falloff(self) -> Float64
+```
+
+How strong each layer is compared with the one before it.
+
+### `feature_size`
+
+```mojo
+def feature_size(self) -> Float64
+```
+
+The distance over which the field goes from one value to an unrelated one.

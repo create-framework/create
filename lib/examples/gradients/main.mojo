@@ -98,7 +98,7 @@ struct Gradients(Program):
         # The card turns, and its gradient turns with it.
         with canvas.style(self.card):
             with canvas.transform(
-                Transform(translation=Vector(-250, -140), rotation=self.angle)
+                Transform(position=(-250, -140), rotation=self.angle)
             ):
                 canvas.rectangle((0, 0), 220, 130, corner_radius=18)
 

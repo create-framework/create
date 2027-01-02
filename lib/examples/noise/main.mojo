@@ -43,7 +43,7 @@ struct NoiseDemo(Program):
                 var height = self.terrain.at(center, time=t * 0.3)
                 # Layered octaves average towards 0.5, so stretch the middle
                 # of the range across the whole gradient.
-                canvas.fill(WATER.lerp(GRASS, smoothstep(0.3, 0.7, height)))
+                canvas.fill(WATER.lerp(GRASS, smoothstep(height, 0.3, 0.7)))
                 canvas.rectangle(center, cell_w, cell_h)
 
 

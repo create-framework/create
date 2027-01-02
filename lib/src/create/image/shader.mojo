@@ -41,7 +41,7 @@ trait Shader(Copyable, Deinitable, Movable):
     `image.filter` run on the CPU. The shader is written the same way for both.
 
     **Use only 32-bit types in it:** `Float32`, `Point32`, `Vector32`, and
-    `Color32`. A shader calculates in `Float32`, the precision graphics cards
+    `Color32`, and `Noise32` for noise. A shader calculates in `Float32`, the precision graphics cards
     work in, so a `Pixel` holds these types too. The maths functions, such as
     `sin`, give a `Float32` for a `Float32`. Given a `Float64`, or a number
     written out on its own, they don't compile for a graphics card.
@@ -54,11 +54,11 @@ trait Shader(Copyable, Deinitable, Movable):
     shapes drawn with different settings each keep their own.
 
     **Its fields are plain values:** numbers, `Bool`s, `Color32`s,
-    `Point32`s, `Vector32`s, and structs, `Array`s, or `Optional`s of them. A
+    `Point32`s, `Vector32`s, `Noise32`s, and structs, `Array`s, or `Optional`s of them. A
     `List`, a `String`, or an `Image` holds its contents elsewhere in memory,
     where a graphics card couldn't read them, so a shader with such a field
-    doesn't compile. Nor does one with a `Float64`, a `Point`, a `Vector`, or a
-    `Color`: `Color32(color)` makes a `Color32` from a `Color`. To read an
+    doesn't compile. Nor does one with a `Float64`, a `Point`, a `Vector`, a
+    `Noise`, or a `Color`: `Color32(color)` makes a `Color32` from a `Color`. To read an
     image, filter it, and call `pixel.sample`.
 
     **`color` takes `self` read only,** since the canvas shades many pixels
@@ -94,7 +94,7 @@ def _check_fields[S: Shader]():
                 name,
                 (
                     "` holds or calculates in Float64: make it a Float32, a"
-                    " Point32, a Vector32, or a Color32"
+                    " Point32, a Vector32, a Color32, or a Noise32"
                 ),
             )
 

@@ -9,6 +9,8 @@ from create.math.util import (
     map,
     inverse_lerp,
     smoothstep,
+    move_towards,
+    angle_difference,
     sign,
     fractional_part,
     wrap,
@@ -16,7 +18,7 @@ from create.math.util import (
     radians,
 )
 from std.math import isnan, isinf
-from create.math import PI
+from create.math import PI, TAU
 
 
 def test_lerp_start() raises -> None:
@@ -72,28 +74,28 @@ def test_inverse_lerp_mid() raises -> None:
     assert_equal(inverse_lerp(5.0, 0.0, 10.0), 0.5)
 
 
-def test_smoothstep_below_edge0() raises -> None:
-    assert_equal(smoothstep(0.0, 1.0, -1.0), 0.0)
+def test_smoothstep_below_low() raises -> None:
+    assert_equal(smoothstep(-1.0, 0.0, 1.0), 0.0)
 
 
-def test_smoothstep_above_edge1() raises -> None:
-    assert_equal(smoothstep(0.0, 1.0, 2.0), 1.0)
+def test_smoothstep_above_high() raises -> None:
+    assert_equal(smoothstep(2.0, 0.0, 1.0), 1.0)
 
 
-def test_smoothstep_at_edges() raises -> None:
-    assert_equal(smoothstep(0.0, 1.0, 0.0), 0.0)
-    assert_equal(smoothstep(0.0, 1.0, 1.0), 1.0)
+def test_smoothstep_at_its_ends() raises -> None:
+    assert_equal(smoothstep(0.0, 0.0, 1.0), 0.0)
+    assert_equal(smoothstep(1.0, 0.0, 1.0), 1.0)
 
 
 def test_smoothstep_midpoint() raises -> None:
-    assert_equal(smoothstep(0.0, 1.0, 0.5), 0.5)
+    assert_equal(smoothstep(0.5, 0.0, 1.0), 0.5)
 
 
 def test_smoothstep_is_smooth() raises -> None:
     # smoothstep should be monotonically increasing
-    var prev = smoothstep(0.0, 1.0, 0.0)
+    var prev = smoothstep(0.0, 0.0, 1.0)
     for i in range(1, 11):
-        var cur = smoothstep(0.0, 1.0, Float64(i) / 10.0)
+        var cur = smoothstep(Float64(i) / 10.0, 0.0, 1.0)
         assert_true(cur >= prev)
         prev = cur
 
@@ -197,22 +199,22 @@ def test_inverse_lerp_degenerate_equal_range_away_from_value() raises -> None:
     assert_true(isinf(inverse_lerp(6.0, 5.0, 5.0)))
 
 
-def test_smoothstep_degenerate_equal_edges() raises -> None:
-    # A step, which has reached 1 at the edge itself.
+def test_smoothstep_degenerate_equal_ends() raises -> None:
+    # A step, which has reached 1 at the ends themselves.
     assert_equal(smoothstep(3.0, 3.0, 3.0), 1.0)
-    assert_equal(smoothstep(3.0, 3.0, 5.0), 1.0)
-    assert_equal(smoothstep(3.0, 3.0, 1.0), 0.0)
-    assert_equal(smoothstep(Float32(3), 3, 3), 1.0)
+    assert_equal(smoothstep(5.0, 3.0, 3.0), 1.0)
+    assert_equal(smoothstep(1.0, 3.0, 3.0), 0.0)
+    assert_equal(smoothstep(3, Float32(3), 3), 1.0)
 
 
 def test_smoothstep_passes_nan_through() raises -> None:
     var zero: Float64 = 0
     var nan = zero / zero
-    assert_true(isnan(smoothstep(0, 1, nan)))
-    assert_true(isnan(smoothstep(nan, 1, 0.5)))
-    assert_true(isnan(smoothstep(0, nan, 0.5)))
-    assert_true(isnan(smoothstep(3, 3, nan)))
-    assert_true(isnan(smoothstep(Float32(0), 1, Float32(nan))))
+    assert_true(isnan(smoothstep(nan, 0, 1)))
+    assert_true(isnan(smoothstep(0.5, nan, 1)))
+    assert_true(isnan(smoothstep(0.5, 0, nan)))
+    assert_true(isnan(smoothstep(nan, 3, 3)))
+    assert_true(isnan(smoothstep(Float32(nan), Float32(0), 1)))
 
 
 def test_wrap_by_zero() raises -> None:
@@ -221,10 +223,15 @@ def test_wrap_by_zero() raises -> None:
     assert_true(isnan(wrap(-5.0, 0.0)))
 
 
+def test_wrap_by_a_negative_period_is_nan() raises -> None:
+    assert_true(isnan(wrap(5.0, -3.0)))
+    assert_true(isnan(wrap(-1.0, -3.0)))
+    assert_true(isnan(wrap(Float32(5), -3)))
+
+
 def test_wrap_stays_below_the_period() raises -> None:
     assert_equal(wrap(Float32(-1e-9), 1), 0)
     assert_equal(wrap(-1e-20, 1.0), 0.0)
-    assert_equal(wrap(-1.0, -3.0), -1.0)
     for i in range(1, 20000):
         var period = Float32(0.1)
         var wrapped = wrap(Float32(i) * period, period)
@@ -242,6 +249,38 @@ def test_sign_negative_zero() raises -> None:
     assert_equal(sign(-0.0), 0.0)
 
 
+def test_move_towards_stops_at_the_target() raises -> None:
+    assert_equal(move_towards(0, 10, 3), 3.0)
+    assert_equal(move_towards(10, 0, 3), 7.0)
+    assert_equal(move_towards(9, 10, 3), 10.0)
+    assert_equal(move_towards(1, 0, 3), 0.0)
+    assert_equal(move_towards(5, 5, 0), 5.0)
+    assert_equal(move_towards(Float32(0), 1, 0.25), 0.25)
+
+
+def test_move_towards_passes_nan_through() raises -> None:
+    var zero: Float64 = 0
+    var nan = zero / zero
+    assert_true(isnan(move_towards(nan, 1, 2)))
+    assert_true(isnan(move_towards(0, nan, 2)))
+    assert_true(isnan(move_towards(0, 1, nan)))
+
+
+def test_angle_difference_goes_the_short_way() raises -> None:
+    assert_almost_equal(angle_difference(0, PI / 2), PI / 2, atol=1e-12)
+    assert_almost_equal(angle_difference(PI / 2, 0), -PI / 2, atol=1e-12)
+    # Across the half turn, where subtracting gives nearly a whole turn.
+    assert_almost_equal(angle_difference(PI - 0.1, -PI + 0.1), 0.2, atol=1e-12)
+    assert_almost_equal(angle_difference(-PI + 0.1, PI - 0.1), -0.2, atol=1e-12)
+    # Whole turns make no difference.
+    assert_almost_equal(angle_difference(5 * TAU, 1 - TAU), 1, atol=1e-12)
+    assert_equal(abs(angle_difference(0, PI)), PI)
+    assert_equal(angle_difference(0, 1e-20), 1e-20)
+    assert_almost_equal(
+        angle_difference(Float32(3), -3), Float32(TAU) - 6, atol=1e-6
+    )
+
+
 def _bits(x: Float64) -> Int:
     return 64
 
@@ -255,7 +294,9 @@ def test_a_float32_gives_a_float32() raises -> None:
     assert_equal(_bits(lerp(0, 10, x)), 32)
     assert_equal(_bits(map(x, 0, 1, 0, 10)), 32)
     assert_equal(_bits(inverse_lerp(x, 0, 1)), 32)
-    assert_equal(_bits(smoothstep(0, 1, x)), 32)
+    assert_equal(_bits(smoothstep(x, 0, 1)), 32)
+    assert_equal(_bits(move_towards(x, 1, 2)), 32)
+    assert_equal(_bits(angle_difference(x, 1)), 32)
     assert_equal(_bits(sign(x)), 32)
     assert_equal(_bits(fractional_part(x)), 32)
     assert_equal(_bits(wrap(x, 1)), 32)
@@ -263,7 +304,7 @@ def test_a_float32_gives_a_float32() raises -> None:
     assert_equal(_bits(radians(x)), 32)
     assert_equal(lerp(0, 10, x), 2.5)
     assert_equal(map(x, 0, 1, 0, 8), 2)
-    assert_equal(smoothstep(0, 1, x), 0.15625)
+    assert_equal(smoothstep(x, 0, 1), 0.15625)
     assert_equal(wrap(-x, 1), 0.75)
 
 
@@ -271,7 +312,7 @@ def test_other_numbers_give_a_float64() raises -> None:
     var count = 3
     assert_equal(_bits(lerp(0, 10, 0.5)), 64)
     assert_equal(_bits(map(count, 0, 10, 0, 1)), 64)
-    assert_equal(_bits(smoothstep(0, 1, 0.5)), 64)
+    assert_equal(_bits(smoothstep(0.5, 0, 1)), 64)
     assert_equal(_bits(sign(-2)), 64)
     assert_equal(_bits(wrap(count, 2)), 64)
 

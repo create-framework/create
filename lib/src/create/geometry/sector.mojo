@@ -390,7 +390,7 @@ struct Sector(
         one is unchanged. It keeps its kind, its tip turning about `about` and
         `angle` added to its `start_angle`."""
         var moved = self.copy()
-        moved.position = about + (self.position - about).rotate(angle)
+        moved.position = self.position.rotate(angle, about=about)
         moved.start_angle = self.start_angle + Float64(angle)
         return moved^
 

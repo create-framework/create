@@ -336,7 +336,7 @@ struct Ellipse(
         one is unchanged. It keeps its kind, adding `angle` to its
         `rotation`."""
         var moved = self.copy()
-        moved.position = about + (self.position - about).rotate(angle)
+        moved.position = self.position.rotate(angle, about=about)
         moved.rotation = self.rotation + Float64(angle)
         return moved^
 

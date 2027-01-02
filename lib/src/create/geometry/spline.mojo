@@ -326,7 +326,7 @@ struct Spline(Copyable, Curve, Equatable, Movable, Writable, _CurveTests):
         distances between them."""
         var moved = self.copy()
         for i in range(len(moved.points)):
-            moved.points[i] = about + (self.points[i] - about).rotate(angle)
+            moved.points[i] = self.points[i].rotate(angle, about=about)
         return moved^
 
     def scale(self, factor: Number, *, about: Point) -> Self:

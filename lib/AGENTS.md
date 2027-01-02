@@ -81,12 +81,12 @@ page:
 | [tables](../docs/guide/data/tables.md) | `Table` and `TableRow` (CSV/TSV): reading, saving, finding, counting, and removing rows and columns |
 | [json](../docs/guide/data/json.md) | `JSON`: reading, asking what kind of value one is, editing, building a document, missing fields |
 | [xml](../docs/guide/data/xml.md) | `XML`: attributes and child elements, `find_all`, text and mixed content, what a file may hold, building and saving a document |
-| [angles](../docs/guide/math/angles.md) | radians, `PI`/`TAU`, `sin`/`cos`, `Point.angle_to`, `Vector.angle`, and `atan2`, `degrees`/`radians` |
-| [transforms](../docs/guide/math/transforms.md) | `Transform`, `canvas.translate`/`rotate`/`scale`, `with canvas.transform()`, `@`, `apply`, `inverse`, and `Matrix` |
-| [interpolation](../docs/guide/math/interpolation.md) | `lerp`, `inverse_lerp`, `map`, `clamp`, `smoothstep`, `wrap`, and the other scalar helpers, and the maths functions (`sqrt`, `floor`/`ceiling`, `exp`, `log` and its `base`, `is_nan`/`is_infinite`/`is_finite`) |
+| [angles](../docs/guide/math/angles.md) | radians, `PI`/`TAU`, `sin`/`cos`, `Point.angle_to`, `Vector.angle`, `atan2`, and `angle_difference`, `degrees`/`radians` |
+| [transforms](../docs/guide/math/transforms.md) | `Transform` (`position`, `about`, reading its parts), `canvas.translate`/`rotate`/`scale`, `with canvas.transform()`, `@`, `apply`, `inverse`, `is_invertible`, and `Matrix` |
+| [interpolation](../docs/guide/math/interpolation.md) | `lerp`, `inverse_lerp`, `map`, `clamp`, `smoothstep`, `wrap`, `move_towards`, and the other scalar helpers, and the maths functions (`sqrt`, `floor`/`ceiling`, `exp`, `log` and its `base`, `is_nan`/`is_infinite`/`is_finite`) |
 | [easing](../docs/guide/math/easing.md) | `Easing`/`ease` |
 | [random numbers](../docs/guide/math/random-numbers.md) | `Random`: numbers, `bool(chance)`, `choice`, `shuffle`, `direction`, `gaussian` and the bell curve, seeds |
-| [noise](../docs/guide/math/noise.md) | `Noise` |
+| [noise](../docs/guide/math/noise.md) | `Noise`, its seed and settings, and `Noise32` in a shader |
 
 The maths pages explain each topic from the beginning, for readers who haven't met it before,
 assuming only basic school maths; keep them so.

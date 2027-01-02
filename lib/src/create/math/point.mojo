@@ -1,6 +1,8 @@
 from ._not_on_gpu import refuse_on_gpu
 from .number import NumberOf, _name
 from .vector import VectorOf
+from create._stop import _stop
+from std.reflection import call_location
 
 
 comptime Point = PointOf[.float64]
@@ -13,8 +15,8 @@ does everything a `Point` does, with `Vector32` in the place of `Vector`.
 struct PointOf[dtype: DType](
     Copyable, Equatable, ImplicitlyCopyable, Movable, Writable
 ):
-    """A location in world space: `distance`, `lerp`, the affine operators, and
-    an explicit constructor from a `Vector` for crossing between the two.
+    """A location in world space: `distance`, `lerp`, `move_towards`, `rotate`
+    about another point, the affine operators, and an explicit constructor from a `Vector` for crossing between the two.
 
     Every position in the library is one of these
     (`canvas.circle(position, r)`, `Rectangle.center()`, `app.input.mouse_position`), and no
@@ -169,6 +171,32 @@ struct PointOf[dtype: DType](
         return Self(
             self.x + (other.x - self.x) * u, self.y + (other.y - self.y) * u
         )
+
+    @always_inline
+    def move_towards(
+        self, target: Self, distance: NumberOf[Self.dtype]
+    ) -> Self:
+        """A new point up to `distance` closer to `target`, and `target` itself
+        once that reaches it, so it never goes past:
+        `position.move_towards(goal, speed * app.time.delta)` moves at a steady
+        speed and stops there. A `distance` below 0 stops the program."""
+        var step = distance._value
+        if step < 0:
+            _stop(
+                "Point.move_towards",
+                String("distance must be 0 or more, got ", step),
+                call_location(),
+            )
+        return Self(
+            VectorOf[Self.dtype](self)._move_towards(
+                VectorOf[Self.dtype](target), step
+            )
+        )
+
+    def rotate(self, angle: NumberOf[Self.dtype], *, about: Self) -> Self:
+        """This point turned by `angle` radians, counter-clockwise, about
+        `about`; its distance from `about` is unchanged."""
+        return about + (self - about).rotate(angle)
 
     def xy(self) -> Tuple[Scalar[Self.dtype], Scalar[Self.dtype]]:
         """Its two numbers as a pair, to unpack: `var (x, y) = p.xy()`."""

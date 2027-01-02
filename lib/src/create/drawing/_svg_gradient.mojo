@@ -88,7 +88,7 @@ def _fitted_linear(g: _SVGGradient, box: Rectangle) -> Gradient:
     var along = g.end - g.start
     var length_squared = along.x * along.x + along.y * along.y
     var t = g.to_world
-    if length_squared == 0.0 or not t._invertible():
+    if length_squared == 0.0 or not t.is_invertible():
         # SVG paints a gradient of no length in its last colour.
         return _single(g.color_at(1.0))
     var inverse = t.inverse()

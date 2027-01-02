@@ -72,7 +72,8 @@ to 300, and `lerp(-20, 20, noise.at(x))` an offset from -20 to 20 (see
 
 Like a `Random`, a `Noise` is built from a **seed**, a number that decides which landscape you get.
 `Noise(seed)` gives the same landscape every time for the same seed, and `Noise()` takes its seed
-from the clock, so the landscape differs every time the program runs.
+from the clock, so the landscape differs every time the program runs. `noise.seed()` gives the seed
+back, to build the same landscape again.
 
 ## Shaping noise
 
@@ -93,7 +94,10 @@ then coves within the bays, then rocks within the coves.
 - `falloff` is how strong each layer is compared with the one before it, 0.5 by default, so each
   layer is half as strong as the last. A larger falloff makes the detail rougher and more prominent.
 
-Fewer than one octave, or a `falloff` or `feature_size` that isn't more than 0, stops the program.
+`noise.feature_size()`, `noise.octaves()`, and `noise.falloff()` read these settings back.
+
+Fewer than one octave, or a `falloff` or `feature_size` that isn't a finite number more than 0,
+stops the program.
 
 ```mojo
 # In `__init__`:
@@ -102,6 +106,47 @@ var rocky = Noise(7, octaves=6, falloff=0.6, feature_size=200)  # craggy, detail
 ```
 
 Adding the layers together evens them out, so noise values gather around 0.5 and seldom reach 0
-or 1. For more contrast, stretch them with `smoothstep`, such as `smoothstep(0.3, 0.7, value)`,
+or 1. For more contrast, stretch them with `smoothstep`, such as `smoothstep(value, 0.3, 0.7)`,
 which spreads the values between 0.3 and 0.7 across the whole range from 0 to 1 (see
 [Interpolation](interpolation.md#smoothstep)).
+
+## Noise in a shader
+
+A [shader](../drawing/shaders.md) colours every pixel of what it covers, which makes it the way to
+fill a shape or the whole window with noise, such as drifting clouds. A shader calculates in
+`Float32`, so it uses a `Noise32`, which is a `Noise` in every other way: the same seed and settings
+give the same landscape. Keep it as a field of the shader, and build it once, since building one
+takes far longer than reading it:
+
+```mojo
+from create import *
+
+
+@fieldwise_init
+struct Clouds(Shader):
+    var noise: Noise32
+    var time: Float32
+
+    def color(self, pixel: Pixel) -> Color32:
+        var cover = self.noise.at(pixel.position, self.time)
+        return Color32.BLUE.lerp(Color32.WHITE, smoothstep(cover, 0.4, 0.7))
+
+
+struct Sky(Program):
+    var clouds: Clouds
+
+    def __init__(out self, mut app: App, mut canvas: Canvas):
+        self.clouds = Clouds(Noise32(7, feature_size=200), 0)
+
+    def update(mut self, mut app: App, mut canvas: Canvas):
+        self.clouds.time = Float32(app.time.elapsed * 0.2)
+        canvas.background(self.clouds)
+
+
+def main() raises:
+    run[Sky]("Clouds")
+```
+
+`Noise32(noise)` makes one from a `Noise` the program already has, so that what a shader draws and
+what the program calculates, such as a hill and the height of a ball on it, come from the same
+landscape.

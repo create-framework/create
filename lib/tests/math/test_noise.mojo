@@ -5,8 +5,8 @@ from std.testing import (
     assert_almost_equal,
 )
 from std.math import isnan
-from create.math.noise import Noise
-from create.math.point import Point
+from create.math.noise import Noise, Noise32
+from create.math.point import Point, Point32
 
 
 def test_same_seed_same_field() raises -> None:
@@ -209,16 +209,42 @@ def test_prints_as_its_constructor_call() raises -> None:
     )
 
 
-def test_printed_seed_rebuilds_a_clock_seeded_field() raises -> None:
+def test_seed_rebuilds_a_clock_seeded_field() raises -> None:
     var noise = Noise()
-    var printed = String(noise)
-    comptime label = "seed="
-    var start = printed.find(label).value() + label.byte_length()
-    var end = printed.find(",", start).value()
-    var rebuilt = Noise(UInt64(Int(printed[byte=start:end])))
+    assert_true(String(noise).startswith(String("Noise(seed=", noise.seed())))
+    var rebuilt = Noise(noise.seed())
     for i in range(50):
         var p = Point(Float64(i) * 0.23, Float64(i) * 0.41)
         assert_equal(rebuilt.at(p), noise.at(p))
+
+
+def test_settings_read_back() raises -> None:
+    var noise = Noise(-3, octaves=2, falloff=0.25, feature_size=40)
+    assert_equal(noise.seed(), -3)
+    assert_equal(noise.octaves(), 2)
+    assert_equal(noise.falloff(), 0.25)
+    assert_equal(noise.feature_size(), 40)
+
+
+def test_noise32_is_the_same_field() raises -> None:
+    var noise = Noise(42, octaves=3, falloff=0.6, feature_size=7)
+    var rounded = Noise32(42, octaves=3, falloff=0.6, feature_size=7)
+    var converted = Noise32(noise)
+    for i in range(200):
+        var x = Float64(i) * 0.37 - 30
+        var p = Point(x, x * 0.7 + 1)
+        # Each only compiles if the result is a Float32.
+        var line: Float32 = rounded.at(Float32(x))
+        var plane: Float32 = rounded.at(Point32(p))
+        var moving: Float32 = rounded.at(Point32(p), Float32(x))
+        assert_almost_equal(Float64(line), noise.at(x), atol=1e-4)
+        assert_almost_equal(Float64(plane), noise.at(p), atol=1e-4)
+        assert_almost_equal(Float64(moving), noise.at(p, x), atol=1e-4)
+        assert_equal(converted.at(Point32(p)), plane)
+    assert_equal(
+        String(Noise32(3, falloff=0.25)),
+        "Noise32(seed=3, octaves=4, falloff=0.25, feature_size=1.0)",
+    )
 
 
 def test_clock_seeded_fields_made_back_to_back_differ() raises -> None:

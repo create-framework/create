@@ -1,5 +1,5 @@
 from .number import Number
-from std.math import abs, min, max
+from std.math import abs, isfinite, min, max
 
 from .transform import Transform
 from create._stop import _stop
@@ -22,10 +22,11 @@ struct Matrix[rows: Int, cols: Int](
 
     `Matrix[2, 2](1, 2, 3, 4)` takes the numbers row by row. `m[row, column]`
     reads or changes one, counting from 0; a row or a column the matrix
-    doesn't have stops the program. `a @ b` multiplies two matrices,
+    doesn't have stops the program. `a + b`, `a - b`, and
+    `2 * m` work on each number in turn, and `a @ b` multiplies two matrices.
     `m.transpose()` swaps rows and columns, `identity[N]()` is the N by N
     matrix that changes nothing when multiplied, and `inverse(m)` the one
-    that undoes `m`.
+    that undoes `m`, when `m.is_invertible()`.
     """
 
     var data: Array[Float64, Self.rows * Self.cols]
@@ -98,6 +99,42 @@ struct Matrix[rows: Int, cols: Int](
         """The entry at `r`, `c`, which the caller knows the matrix has."""
         return self.data[r * Self.cols + c]
 
+    def __add__(self, other: Self) -> Self:
+        """Each entry added to the one in the same place."""
+        var result = self
+        result += other
+        return result
+
+    def __sub__(self, other: Self) -> Self:
+        """Each entry of `other` taken from the one in the same place."""
+        var result = self
+        result -= other
+        return result
+
+    def __mul__(self, s: Number) -> Self:
+        """Every entry multiplied by the number `s`. `a @ b` multiplies two
+        matrices."""
+        var result = self
+        result *= s
+        return result
+
+    def __rmul__(self, s: Number) -> Self:
+        """`s * m`, the same as `m * s`."""
+        return self * s
+
+    def __iadd__(mut self, other: Self):
+        for i in range(Self.rows * Self.cols):
+            self.data[i] += other.data[i]
+
+    def __isub__(mut self, other: Self):
+        for i in range(Self.rows * Self.cols):
+            self.data[i] -= other.data[i]
+
+    def __imul__(mut self, s: Number):
+        var factor = Float64(s)
+        for i in range(Self.rows * Self.cols):
+            self.data[i] *= factor
+
     def __matmul__[
         P: Int
     ](self, rhs: Matrix[Self.cols, P]) -> Matrix[Self.rows, P]:
@@ -128,6 +165,51 @@ struct Matrix[rows: Int, cols: Int](
             for c in range(Self.cols):
                 result._entry(c, r) = self._entry(r, c)
         return result^
+
+    def is_invertible(self) -> Bool:
+        """Whether `inverse` can undo this matrix. `False` for one that
+        squashes some direction to nothing, as when one row is the sum of two
+        others, for one that isn't square, and for one holding NaN or
+        infinity.
+
+        Judged as closely as `Float64` allows: a matrix so nearly flat that
+        its inverse would be all rounding error counts as flat."""
+        comptime if Self.rows != Self.cols:
+            return False
+        for i in range(Self.rows * Self.cols):
+            if not isfinite(self.data[i]):
+                return False
+        var m = self
+        # Each row is scaled so that its largest entry is 1, which changes
+        # whether `m` is flat no more than choosing other units would. What is
+        # left of a pivot can then be compared with 1.
+        for r in range(Self.rows):
+            var largest = 0.0
+            for c in range(Self.cols):
+                largest = max(largest, abs(m._entry(r, c)))
+            if largest == 0.0:
+                return False
+            for c in range(Self.cols):
+                m._entry(r, c) /= largest
+        # Gaussian elimination with partial pivoting: a flat matrix runs out
+        # of pivots, but for what rounding leaves.
+        comptime negligible = 1e-13
+        for col in range(Self.cols):
+            var pivot_row = col
+            for r in range(col + 1, Self.rows):
+                if abs(m._entry(r, col)) > abs(m._entry(pivot_row, col)):
+                    pivot_row = r
+            if abs(m._entry(pivot_row, col)) <= negligible:
+                return False
+            for c in range(col, Self.cols):
+                var moved = m._entry(col, c)
+                m._entry(col, c) = m._entry(pivot_row, c)
+                m._entry(pivot_row, c) = moved
+            for r in range(col + 1, Self.rows):
+                var factor = m._entry(r, col) / m._entry(col, col)
+                for c in range(col, Self.cols):
+                    m._entry(r, c) -= factor * m._entry(col, c)
+        return True
 
     def __eq__(self, other: Self) -> Bool:
         for i in range(Self.rows * Self.cols):
@@ -203,6 +285,7 @@ def inverse[N: Int](m: Matrix[N, N]) -> Matrix[N, N]:
     Found by Gauss-Jordan elimination with partial pivoting. A singular
     matrix, one that squashes some direction to nothing, has no inverse, and
     the result holds meaningless numbers rather than raising an error.
+    `m.is_invertible()` tells the two apart.
     """
     var aug = Matrix[N, N * 2]()
     for r in range(N):

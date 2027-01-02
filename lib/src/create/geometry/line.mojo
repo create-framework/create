@@ -246,8 +246,8 @@ struct Line(
         """It turned by `angle` radians, counter-clockwise, about `about`;
         this one is unchanged. Both ends turn."""
         var moved = self.copy()
-        moved.start = about + (self.start - about).rotate(angle)
-        moved.end = about + (self.end - about).rotate(angle)
+        moved.start = self.start.rotate(angle, about=about)
+        moved.end = self.end.rotate(angle, about=about)
         return moved^
 
     def scale(self, factor: Number, *, about: Point) -> Self:

@@ -143,7 +143,7 @@ def test_a_translucent_tint() raises -> None:
     _check("small and tinted", _placed(waves, tint), 0, 0, 9, 5)
 
 
-comptime _FUNCTIONS = 37
+comptime _FUNCTIONS = 45
 
 
 @fieldwise_init
@@ -168,7 +168,7 @@ struct _Maths(Shader):
             ceiling(x * 5) / 5,
             clamp(x, 0.2, 0.5),
             x if is_nan(clamp(sqrt(-x), 0, 1)) else Float32(0),
-            x if is_nan(smoothstep(Float32(0), 1, sqrt(-x))) else Float32(0),
+            x if is_nan(smoothstep(sqrt(-x), 0, 1)) else Float32(0),
             x if is_nan(ease(Easing.OUT_BOUNCE, sqrt(-x))) else Float32(0),
             Float32(1) if is_nan(x) else x,
             Float32(1) if is_infinite(x) else x,
@@ -176,7 +176,7 @@ struct _Maths(Shader):
             lerp(x, 1, 0.5),
             map(x, 0, 1, 1, 0),
             inverse_lerp(x, 0, 2),
-            smoothstep(Float32(0), 1, x),
+            smoothstep(x, 0, 1),
             sign(x - 0.5),
             fractional_part(x * 3),
             wrap(x, 0.3),
@@ -191,6 +191,14 @@ struct _Maths(Shader):
             Color32(200, 90, 40).to_oklch()[0] * x,
             Vector32.from_angle(x).normalize().x,
             pixel.local.distance((0.3, 0.1)),
+            Vector32.from_angle(x).with_magnitude(0.7).x,
+            move_towards(x, 0.5, 0.1),
+            angle_difference(x * 9, 1) / 4,
+            Vector32.from_angle(x).limit(0.5).x,
+            Vector32.from_angle(x).move_towards(Vector32.UP, 0.2).x,
+            Vector32.from_angle(x).reflect(Vector32(1, x)).x,
+            pixel.local.move_towards((0.3, 0.1), 0.2).x,
+            pixel.local.rotate(x, about=(0.5, 0.5)).x,
         ]
         var which = min(Int(pixel.position.x) // 10, _FUNCTIONS + 1)
         if which == _FUNCTIONS:
@@ -203,6 +211,23 @@ struct _Maths(Shader):
 
 def test_every_maths_function() raises -> None:
     _check("maths", _placed(_Maths()), 0, 0, (_FUNCTIONS + 2) * 10, 70)
+
+
+@fieldwise_init
+struct _Clouds(Shader):
+    var noise: Noise32
+    var time: Float32
+
+    def color(self, pixel: Pixel) -> Color32:
+        return Color32(
+            self.noise.at(pixel.position.x) * 255,
+            self.noise.at(pixel.position) * 255,
+            self.noise.at(pixel.position, self.time) * 255,
+        )
+
+
+def test_noise() raises -> None:
+    _check("noise", _placed(_Clouds(Noise32(7, feature_size=30), 1.5)))
 
 
 @fieldwise_init

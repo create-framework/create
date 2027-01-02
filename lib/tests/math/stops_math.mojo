@@ -45,3 +45,29 @@ def main() raises:
         print(m)
     elif which == "vector-limit":
         print(Vector(3, 4).limit(-1))
+    elif which == "vector-move-towards":
+        print(Vector(3, 4).move_towards(Vector.ZERO, -1))
+    elif which == "point-move-towards":
+        print(Point(3, 4).move_towards((0, 0), -1))
+    elif which == "move-towards":
+        print(move_towards(3, 4, -1))
+    elif which == "move-towards-32":
+        print(move_towards(Float32(3), 4, -1))
+    elif which == "noise-infinite-falloff":
+        _ = Noise(1, falloff=Float64(1.0) / 0.0)
+    elif which == "noise-infinite-feature-size":
+        _ = Noise(1, feature_size=Float64(1.0) / 0.0)
+    elif which == "bool-above":
+        print(random.bool(50))
+    elif which == "bool-below":
+        print(random.bool(-0.5))
+    elif which == "bool-nan":
+        print(random.bool(Float64(0.0) / 0.0))
+    elif which == "gaussian-negative":
+        print(random.gaussian(0, -1))
+    elif which == "gaussian-nan":
+        print(random.gaussian(0, Float64(0.0) / 0.0))
+    elif which == "direction-negative":
+        print(random.direction(-2))
+    elif which == "with-magnitude-negative":
+        print(Vector(3, 4).with_magnitude(-2))

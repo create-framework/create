@@ -242,5 +242,21 @@ def test_shuffle_empty_and_single() raises -> None:
     assert_equal(single[0], 7)
 
 
+def test_seed_reads_back_and_replays() raises -> None:
+    var clocked = Random()
+    assert_true(clocked.seed() >= 0)
+    var seed = clocked.seed()
+    var first = clocked.float()
+    assert_equal(clocked.seed(), seed)  # drawing numbers leaves it alone
+    var again = Random(seed)
+    assert_equal(again.float(), first)
+    var level = 12  # an `Int` variable, and a negative seed, are seeds too
+    assert_equal(Random(level).seed(), 12)
+    var negative = Random(-level)
+    assert_equal(negative.seed(), -12)
+    var positive = Random(level)
+    assert_true(negative.float() != positive.float())
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

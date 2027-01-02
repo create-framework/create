@@ -181,7 +181,7 @@ struct Shadows(Program):
 
         with canvas.style(fill=Color.RED, stroke_enabled=False):
             with canvas.transform(
-                Transform(translation=Vector(centers[5]), rotation=self.angle)
+                Transform(position=centers[5], rotation=self.angle)
             ):
                 canvas.draw(triangle)
 

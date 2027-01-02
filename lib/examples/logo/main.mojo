@@ -201,9 +201,7 @@ struct Logo(Program):
             # 0 first, which would turn it inside out, so hold it at nothing.
             var size = max(piece.tween.value(), 0)
 
-            with canvas.transform(
-                Transform(translation=Vector(piece.home), scale=size)
-            ):
+            with canvas.transform(Transform(position=piece.home, scale=size)):
                 canvas.fill(piece.color)
                 canvas.draw(piece.shape)
 

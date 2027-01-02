@@ -9,7 +9,8 @@ A seeded pseudo-random generator: `.float()`, `.int()`, `.bool()`, `.gaussian()`
 `Random()` seeds itself from the clock and `Random(seed)` takes one, which
 is the difference that matters: a seeded generator replays the same
 sequence every run, so a procedurally generated level or a particle burst
-can be reproduced exactly while it is being tuned.
+can be reproduced exactly while it is being tuned. `seed()` gives the seed
+back, whichever it came from.
 
 xoroshiro128++: fast and well-distributed, not cryptographic. Don't render
 keys or tokens from it.
@@ -21,11 +22,24 @@ Implements `Deinitable`, `Movable`.
 ```mojo
 @staticmethod
 def __init__(out self)
-@staticmethod
-def __init__(out self, seed: UInt64)
 ```
 
+```mojo
+@staticmethod
+def __init__(out self, seed: Int)
+```
+
+Started from `seed`, which can be any whole number: the same one always gives the same numbers in the same order.
+
 ## Methods
+
+### `seed`
+
+```mojo
+def seed(self) -> Int
+```
+
+The seed it started from: `Random(random.seed())` gives the same numbers again from the first one. For a `Random()`, it is the one taken from the clock, to save or show.
 
 ### `float`
 
@@ -61,7 +75,7 @@ A number on a bell curve around 0, with a standard deviation of 1: about two in 
 def gaussian(mut self, mean: Number, deviation: Number) -> Float64
 ```
 
-A number on a bell curve around `mean`: about two in three fall within `deviation` of it, and almost all within three times that.
+A number on a bell curve around `mean`: about two in three fall within `deviation` of it, and almost all within three times that. A `deviation` below 0 stops the program.
 
 ### `bool`
 
@@ -75,7 +89,7 @@ A coin flip: `True` half the time.
 def bool(mut self, chance: Number) -> Bool
 ```
 
-`True` with the given chance, from 0 (never) to 1 (always): `r.bool(0.1)` is `True` one time in ten.
+`True` with the given chance, from 0 (never) to 1 (always): `r.bool(0.1)` is `True` one time in ten. A `chance` outside 0 to 1 stops the program.
 
 ### `direction`
 
@@ -83,7 +97,7 @@ def bool(mut self, chance: Number) -> Bool
 def direction(mut self, magnitude: Number = 1) -> Vector
 ```
 
-A vector of `magnitude` pointing anywhere, every direction equally likely: a spark's velocity, or a step for something that wanders.
+A vector of `magnitude` pointing anywhere, every direction equally likely: a spark's velocity, or a step for something that wanders. A `magnitude` below 0 stops the program.
 
 ### `choice`
 

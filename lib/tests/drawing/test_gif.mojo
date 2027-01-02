@@ -85,7 +85,7 @@ def encode_frame(
     )
 
 
-def _random_bytes(count: Int, symbols: Int, seed: UInt64) -> List[UInt8]:
+def _random_bytes(count: Int, symbols: Int, seed: Int) -> List[UInt8]:
     var random = Random(seed)
     var out = List[UInt8]()
     for _ in range(count):
@@ -99,7 +99,7 @@ def test_lzw_round_trips_at_every_code_size() raises -> None:
         # Long enough to fill the 4096-code table and clear it, and short
         # runs that hit the code width's first steps.
         for count in [1, 2, 7, 300, 40000]:
-            var data = _random_bytes(count, symbols, UInt64(count))
+            var data = _random_bytes(count, symbols, count)
             var back = lzw_decode(
                 lzw_encode(data, min_code_size), min_code_size
             )
@@ -488,7 +488,7 @@ def test_lzw_round_trips_runs_of_every_length() raises -> None:
         assert_true(back == data)
 
 
-def _noise(width: Int, height: Int, seed: UInt64) -> List[UInt8]:
+def _noise(width: Int, height: Int, seed: Int) -> List[UInt8]:
     """Random pixels, their alpha included."""
     return _random_bytes(width * height * 4, 256, seed)
 
@@ -536,7 +536,7 @@ def test_rows_dithered_together_match_a_pixel_at_a_time() raises -> None:
         for transparent in [False, True]:
             var width = size[0]
             var height = size[1]
-            var pixels = _noise(width, height, UInt64(width))
+            var pixels = _noise(width, height, width)
             var encoder = GifEncoder()
             _ = encoder.encode(
                 pixels, width, height, dither=True, transparent=transparent

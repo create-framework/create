@@ -7,6 +7,8 @@ from .util import (
     map,
     inverse_lerp,
     smoothstep,
+    move_towards,
+    angle_difference,
     sign,
     fractional_part,
     wrap,
@@ -38,5 +40,5 @@ from .vector import Vector, Vector32
 from .transform import Transform
 from .matrix import Matrix, identity, inverse
 from .random import Random
-from .noise import Noise
+from .noise import Noise, Noise32
 from .constants import PI, TAU
