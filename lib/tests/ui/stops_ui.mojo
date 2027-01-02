@@ -68,6 +68,28 @@ def main() raises:
         var app = App()
         var canvas = Canvas(200, 100)
         slider.update(app, canvas)
+    elif which == "infinite-slider-range":
+        var slider = Slider(0.5, 0, Float64(1.0) / 0.0)
+        var app = App()
+        var canvas = Canvas(200, 100)
+        slider.update(app, canvas)
+    elif which == "zero-number-step":
+        var number = NumberField(1, 0, 9, step=0)
+        var app = App()
+        var canvas = Canvas(200, 100)
+        number.update(app, canvas)
+    elif which == "nan-number-range":
+        var number = NumberField(1, 0, Float64(0.0) / 0.0)
+        var app = App()
+        var canvas = Canvas(200, 100)
+        number.update(app, canvas)
+    elif which == "small-number-step":
+        var number = ui.add(NumberField(1, 0, 9), column)
+        ui[number].step = 0.05
+        ui[number].decimals = 1
+        var app = App()
+        var canvas = Canvas(200, 100)
+        ui.update(app, canvas)
     elif which == "empty-place":
         var button = ui.add(Button("OK"), column)
         ui.place(button, Rectangle((0, 0), 0, 30))

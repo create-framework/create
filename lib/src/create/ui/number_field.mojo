@@ -1,8 +1,9 @@
 """`NumberField`: a number, typed or stepped with − and + buttons, kept
 within a range."""
 
-from std.math import isfinite
+from std.math import isfinite, isnan
 from std.reflection import SourceLocation, call_location
+from create._stop import _stop
 from create.app import App, Cursor
 from create.geometry import Rectangle
 from create.input import Action
@@ -17,6 +18,7 @@ from ._navigation import _Focus, _keys
 from .text_field import TextField
 from ._pointer import _Clickable, _Pointer
 from .clickable import Clickable
+from .slider import _check_step
 from .widget import Widget
 from ._tree_widget import _Changing, _TreeWidget
 from ._kind import _Kind
@@ -58,13 +60,20 @@ struct NumberField(
 
     Typing works as in a `TextField`. What was typed becomes the value on
     Enter, or when the field loses focus: kept within the range and rounded
-    to `decimals` places. Text that isn't a number puts the value back as
+    to its decimal places. Text that isn't a number puts the value back as
     it was, and a field nothing was typed into keeps the value, one the
     program set meanwhile included. The − and + buttons step the value by
     `step`, from the number typed so far, and so do the up and down arrows
     while the field has focus, and a gamepad's push left or right in a `UI`.
     `is_hovered()`, `just_pressed()`, `is_pressed()`, and `just_clicked()`
     answer for the field and both buttons together.
+
+    It is rounded to as many decimal places as `step` has, so a `step` of
+    0.25 shows `0.50`, unless `decimals` says otherwise. `minimum` and
+    `maximum` may be given either way round, and either may be infinite, for
+    a number with no limit on that side. Updating it stops the program when
+    `step` isn't finite and more than 0, when it is too small to change the
+    last of the places `decimals` gives, or when an end of the range is NaN.
 
     Its parts: `container` and `text_style` are the field's, as a text
     field's are, and `buttons` is the style of both buttons, as a button's
@@ -86,9 +95,10 @@ struct NumberField(
     turned `rect` turns all three, their text included."""
     var step: Float64
     """How far the buttons, the arrows, and a gamepad step the value."""
-    var decimals: Int
+    var decimals: Optional[Int]
     """How many places after the point the value is rounded to and shown
-    with: whole numbers at 0."""
+    with: whole numbers at 0, and as many places as `step` has when
+    `None`."""
     var container: Style
     """Its field, as a text field's `container` is."""
     var text_style: Style
@@ -112,25 +122,24 @@ struct NumberField(
         rect: Rectangle = _UNSIZED,
         *,
         step: OptionalNumber = None,
-        decimals: Int = 0,
+        decimals: Optional[Int] = None,
         container: Style = Style(),
         text_style: Style = Style(),
         buttons: Style = Style(),
         enabled: Bool = True,
     ):
-        self.minimum = min(Float64(minimum), Float64(maximum))
-        self.maximum = max(Float64(minimum), Float64(maximum))
-        self.decimals = max(decimals, 0)
-        self.value = _kept(
-            Float64(value), self.minimum, self.maximum, self.decimals
-        )
-        self.rect = rect
+        self.minimum = Float64(minimum)
+        self.maximum = Float64(maximum)
+        self.decimals = decimals
         self.step = step.or_else(1)
+        var places = _places(self.step, decimals)
+        self.value = _kept(Float64(value), self.minimum, self.maximum, places)
+        self.rect = rect
         self.container = container
         self.text_style = text_style
         self.buttons = buttons
         self.enabled = enabled
-        self._field = TextField(_shown(self.value, self.decimals))
+        self._field = TextField(_shown(self.value, places))
         # a letter or digit bound to step it isn't typed as well
         self._field._buffer.steps = True
         self._minus = Button("−", style=Button.TONAL)
@@ -141,7 +150,8 @@ struct NumberField(
     @always_inline
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         """Read what the mouse and keyboard did to it this frame, and work
-        out its look: call it before drawing it.
+        out its look: call it before drawing it. A `step` or a range it can't
+        use stops the program.
 
         It is drawn in the canvas's colours,
         `canvas.color_scheme()`."""
@@ -162,6 +172,7 @@ struct NumberField(
         another widget is over it at the pointer, and `focus` is what the
         `UI`'s focus means for it, and `disabled` disables it as part of a
         disabled part of the `UI`, whatever its own `enabled`."""
+        self._check(at)
         var enabled = self.enabled and not disabled
         var before = self.value
         self._place_parts()
@@ -238,22 +249,59 @@ struct NumberField(
                 stepped = True
         # the field shows the value, unless it is being typed into
         if not focused:
-            var shown = _shown(self.value, self.decimals)
-            if self._field.text() != shown:
+            if self._field.text() != self._value_text():
                 self._show_value()
         if stepped:
             self._field._follow_caret(app, canvas)  # its text changed since
         self._changed = self.value != before
 
+    def _check(self, at: SourceLocation):
+        """Stop the program on a step or a range it can't use."""
+        _check_step("NumberField", self.step, at)
+        if isnan(self.minimum) or isnan(self.maximum):
+            _stop(
+                "NumberField",
+                String(
+                    "minimum and maximum must be numbers, got minimum=",
+                    self.minimum,
+                    ", maximum=",
+                    self.maximum,
+                ),
+                at,
+            )
+        if self.decimals:
+            var places = max(self.decimals.value(), 0)
+            # a hair of room, since 0.01 times 100 may miss 1
+            if self.step * 10.0**places < 1 - 1e-9:
+                _stop(
+                    "NumberField",
+                    String(
+                        "step must be at least 1 in the last decimal place, ",
+                        "got step=",
+                        self.step,
+                        ", decimals=",
+                        places,
+                    ),
+                    at,
+                )
+
+    def _keep(self, value: Float64) -> Float64:
+        """`value` rounded to its places and kept within its range."""
+        return _kept(
+            value,
+            self.minimum,
+            self.maximum,
+            _places(self.step, self.decimals),
+        )
+
+    def _value_text(self) -> String:
+        """Its value as the field shows it."""
+        return _shown(self.value, _places(self.step, self.decimals))
+
     def _step_by(mut self, by: Int):
         """Step the value `by` steps, counting from what was typed so far."""
         self._take_typed()
-        self.value = _kept(
-            self.value + Float64(by) * self.step,
-            self.minimum,
-            self.maximum,
-            self.decimals,
-        )
+        self.value = self._keep(self.value + Float64(by) * self.step)
         self._show_value()
 
     def _take_typed(mut self):
@@ -265,9 +313,7 @@ struct NumberField(
             try:
                 var typed = atof(self._field.text().strip())
                 if isfinite(typed):  # "nan" and "inf" parse too
-                    self.value = _kept(
-                        typed, self.minimum, self.maximum, self.decimals
-                    )
+                    self.value = self._keep(typed)
             except:
                 pass
         self._show_value()
@@ -275,7 +321,7 @@ struct NumberField(
     def _show_value(mut self):
         """Put the value in the field, with the caret after it, so typing
         carries on from its end."""
-        self._field.set_text(_shown(self.value, self.decimals))
+        self._field.set_text(self._value_text())
         self._field.move_to_end()
 
     def _place_parts(mut self):
@@ -381,10 +427,33 @@ def _kept(
     value: Float64, minimum: Float64, maximum: Float64, decimals: Int
 ) -> Float64:
     """`value` rounded to `decimals` places and kept between `minimum` and
-    `maximum`."""
+    `maximum`, whichever is the larger."""
     var scale = 10.0**decimals
     var rounded = round(value * scale) / scale
-    return min(max(rounded, minimum), maximum)
+    return min(
+        max(rounded, min(minimum, maximum)),
+        max(minimum, maximum),
+    )
+
+
+comptime _MOST_PLACES = 15
+"""The most places worked out from a step: a `Float64` holds no more."""
+
+
+def _places(step: Float64, decimals: Optional[Int]) -> Int:
+    """How many places after the point a number field rounds to: `decimals`
+    when given, or else as many as `step` is written with, such as 2 for
+    0.25. A step that no number of places writes exactly, such as a third,
+    gets as many as tell it apart."""
+    if decimals:
+        return max(decimals.value(), 0)
+    if not (step > 0 and isfinite(step)):
+        return 0  # the next update stops on it
+    for places in range(_MOST_PLACES):
+        var units = step * 10.0**places
+        if abs(units - round(units)) <= units * 1e-6:
+            return places
+    return _MOST_PLACES
 
 
 def _shown(value: Float64, decimals: Int) -> String:

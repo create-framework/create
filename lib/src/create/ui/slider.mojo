@@ -8,7 +8,7 @@ from create._stop import _stop
 from create.app import App
 from create.geometry import Line, Rectangle
 from create.input import Key
-from std.math import ceil, clamp, floor
+from std.math import ceil, clamp, floor, isfinite
 from create.math import Number, Point, Vector
 from create.drawing.style import _ResolvedStyle
 from create.drawing import Canvas, Style, StrokeCap
@@ -63,8 +63,9 @@ struct Slider(
 
     Pressing anywhere in `rect` moves the handle there, and dragging moves
     it on, even once the pointer leaves `rect`. `step` rounds the value to
-    multiples of it counted from `minimum`. Updating with a step that is
-    zero, negative, or NaN stops the program. A
+    multiples of it counted from `minimum`. Updating it stops the program
+    when `step` isn't finite and more than 0, or when `minimum` or `maximum`
+    isn't finite. A
     `value` outside `minimum` to `maximum` is drawn at the nearer end, and
     left as it is until dragged. `maximum` may be less than `minimum`, which
     runs the slider the other way.
@@ -219,7 +220,7 @@ struct Slider(
     def update(mut self, mut app: App, mut canvas: Canvas):
         """Read what the mouse did to it this frame, moving the handle while
         it is dragged, and work out its look: call it before drawing it.
-        A step that is zero, negative, or NaN stops the program.
+        A `step` or a range it can't use stops the program.
 
         It is drawn in the canvas's colours,
         `canvas.color_scheme()`."""
@@ -245,7 +246,19 @@ struct Slider(
         another widget is over it at the pointer, and `focus` is what the
         `UI`'s focus means for it, and `disabled` disables it as part of a
         disabled part of the `UI`, whatever its own `enabled`."""
-        _check_step(self.step, at)
+        if self.step:
+            _check_step("Slider", self.step.value(), at)
+        if not (isfinite(self.minimum) and isfinite(self.maximum)):
+            _stop(
+                "Slider",
+                String(
+                    "minimum and maximum must be finite, got minimum=",
+                    self.minimum,
+                    ", maximum=",
+                    self.maximum,
+                ),
+                at,
+            )
         var enabled = self.enabled and not disabled
         var pointer = _pointer_in(self.rect, app, canvas)
         self._pointer.update(
@@ -363,10 +376,14 @@ struct Slider(
             canvas.draw(handle)
 
 
-def _check_step(step: OptionalNumber, at: SourceLocation):
-    if step and not step.value() > 0:  # NaN included
+def _check_step(subject: StaticString, step: Float64, at: SourceLocation):
+    """Stop the program on a `step` that a slider or a number field,
+    `subject`, can't move by."""
+    if not (step > 0 and isfinite(step)):  # NaN included
         _stop(
-            "Slider", String("step must be more than 0, got ", step.value()), at
+            subject,
+            String("step must be finite and more than 0, got ", step),
+            at,
         )
 
 

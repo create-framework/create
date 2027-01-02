@@ -19,8 +19,9 @@ if self.volume.just_changed():
 
 Pressing anywhere in `rect` moves the handle there, and dragging moves
 it on, even once the pointer leaves `rect`. `step` rounds the value to
-multiples of it counted from `minimum`. Updating with a step that is
-zero, negative, or NaN stops the program. A
+multiples of it counted from `minimum`. Updating it stops the program
+when `step` isn't finite and more than 0, or when `minimum` or `maximum`
+isn't finite. A
 `value` outside `minimum` to `maximum` is drawn at the nearer end, and
 left as it is until dragged. `maximum` may be less than `minimum`, which
 runs the slider the other way.
@@ -105,7 +106,7 @@ A slider whose handle is `handle_width` wide and `handle_height` tall, such as a
 def update(mut self, mut app: App, mut canvas: Canvas)
 ```
 
-Read what the mouse did to it this frame, moving the handle while it is dragged, and work out its look: call it before drawing it. A step that is zero, negative, or NaN stops the program.
+Read what the mouse did to it this frame, moving the handle while it is dragged, and work out its look: call it before drawing it. A `step` or a range it can't use stops the program.
 
 It is drawn in the canvas's colours,
 `canvas.color_scheme()`.

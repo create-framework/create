@@ -181,12 +181,12 @@ def test_a_slider_step_must_be_more_than_zero() raises:
     assert_stops(
         "stops_ui.mojo",
         "zero-slider-step",
-        "Slider: step must be more than 0, got 0.0",
+        "Slider: step must be finite and more than 0, got 0.0",
     )
     assert_stops(
         "stops_ui.mojo",
         "negative-tree-slider-step",
-        "Slider: step must be more than 0, got -2.0",
+        "Slider: step must be finite and more than 0, got -2.0",
     )
 
 
@@ -194,7 +194,42 @@ def test_a_nan_slider_step_stops() raises:
     assert_stops(
         "stops_ui.mojo",
         "nan-slider-step",
-        "Slider: step must be more than 0, got nan",
+        "Slider: step must be finite and more than 0, got nan",
+    )
+
+
+def test_a_slider_range_must_be_finite() raises:
+    assert_stops(
+        "stops_ui.mojo",
+        "infinite-slider-range",
+        (
+            "Slider: minimum and maximum must be finite, got minimum=0.0,"
+            " maximum=inf"
+        ),
+    )
+
+
+def test_a_number_field_stops_on_a_step_or_range_it_cannot_use() raises:
+    assert_stops(
+        "stops_ui.mojo",
+        "zero-number-step",
+        "NumberField: step must be finite and more than 0, got 0.0",
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "nan-number-range",
+        (
+            "NumberField: minimum and maximum must be numbers, got minimum=0.0,"
+            " maximum=nan"
+        ),
+    )
+    assert_stops(
+        "stops_ui.mojo",
+        "small-number-step",
+        (
+            "NumberField: step must be at least 1 in the last decimal place,"
+            " got step=0.05, decimals=1"
+        ),
     )
 
 

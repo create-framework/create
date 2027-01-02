@@ -111,16 +111,21 @@ the widget.
   list is on top.
 - **A slider** jumps to where it is pressed and follows the pointer while held, even off its track,
   stopping at its ends. `step=` rounds the value to multiples of the step, counted from `minimum`,
-  and must be more than 0. A zero, negative, or NaN step stops the program when the slider is
-  updated. A value outside `minimum` to `maximum` is drawn at the nearer end and left as it is until
-  dragged.
+  and must be more than 0. A step or a range it can't use, such as a step of 0 or an end that isn't
+  finite, stops the program when the slider is updated. `maximum` may be less than `minimum`, which
+  runs the slider the other way. A value outside `minimum` to `maximum` is drawn at the nearer end
+  and left as it is until dragged.
 - **A number field** holds a number between `minimum` and `maximum`. Type into it as into a text
   field: what was typed becomes the `value` on Enter, or when the field loses focus, kept within the
-  range and rounded to `decimals=` places (whole numbers unless given). Text that isn't a number
-  puts the value back, and leaving the field with nothing typed keeps a value the program set
-  meanwhile. The − and + buttons step it by `step=`, 1 unless given, counting from what has been
-  typed so far, and so do the up and down arrows while it has focus, and left and right on a gamepad
-  in a `UI`.
+  range and rounded. Text that isn't a number puts the value back, and leaving the field with
+  nothing typed keeps a value the program set meanwhile. The − and + buttons step it by `step=`, 1
+  unless given, counting from what has been typed so far, and so do the up and down arrows while it
+  has focus, and left and right on a gamepad in a `UI`.
+- **A number field shows as many decimal places as its `step` has:** whole numbers with the step of
+  1, and `0.50` with `step=0.25`. `decimals=` sets how many instead. The two ends of its range may
+  be given either way round, and an infinite one is no limit. A step it can't use stops the program
+  when the field is updated, as a slider's does, and so does one too small to show in the places
+  `decimals` gives.
 - **A progress bar** shows how far something has got, such as a level loading or a health bar. Set
   its `value` as that moves on; `minimum=` and `maximum=` change its range from 0 to 1. A value
   outside the range fills it no further than its ends, and `fraction()` gives how full it is.
