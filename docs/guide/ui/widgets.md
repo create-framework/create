@@ -71,10 +71,10 @@ the widget.
 | `ChoiceGroup(options, rect, selected=)` | A few `options` one under the other, one of them chosen | `selected`, `selected_text()`, and `just_changed()` in the frame another is chosen |
 | `Tabs(options, rect, selected=)` | A row of tabs, one of them selected | `selected`, `selected_text()`, and `just_changed()` in the frame another is selected |
 | `Dropdown(options, rect, selected=)` | A field showing the chosen of its `options`, which opens a list of them all | `selected`, `selected_text()`, `is_open()`, and `just_changed()` in the frame another is chosen |
-| `Slider(value, minimum, maximum, rect)` | A track with a handle setting `value` | `value`, and `just_changed()` in the frame it moves |
+| `Slider(value, minimum, maximum, rect)` | A track with a handle setting `value`, from 0 to 1 unless given | `value`, and `just_changed()` in the frame it moves |
 | `TextField(text, rect)` | A field to type a line of text into, holding `text` to start with | `text()`, `just_changed()`, and `just_submitted()` |
 | `NumberField(value, minimum, maximum, rect)` | A number to type, with − and + buttons beside it | `value`, and `just_changed()` in the frame typing, a button, an arrow, or a gamepad changes it |
-| `ProgressBar(value, rect)` | A bar filled as far as `value` has got, from 0 to 1 | Nothing |
+| `ProgressBar(value, minimum, maximum, rect)` | A bar filled as far as `value` has got, from 0 to 1 unless given | Nothing |
 | `Label(text, rect, alignment)` | Text placed in `rect`, against its left edge unless `alignment` says otherwise | Nothing |
 | `Picture(image, rect, scaling=, alignment=)` | `image` fitted into `rect`, unless `scaling` says otherwise | Nothing |
 | `Panel(rect)` | A surface for other widgets to sit on | Nothing |
@@ -129,8 +129,9 @@ the widget.
 - **A number field takes focus from the program** as a text field does, with `focus()` and
   `clear_focus()`, and its `placeholder=` shows once its number has been deleted, such as `1 to 8`.
 - **A progress bar** shows how far something has got, such as a level loading or a health bar. Set
-  its `value` as that moves on; `minimum=` and `maximum=` change its range from 0 to 1. A value
-  outside the range fills it no further than its ends, and `fraction()` gives how full it is.
+  its `value` as that moves on. Its range is 0 to 1, or the one given, as in `ProgressBar(30, 0,
+  100)`. A value outside the range fills it no further than its ends, and `fraction()` gives how
+  full it is.
 - **A text field** is explained in [Typing](../interaction/typing.md#text-fields).
 - **A label** places its text by its `alignment`, or its style's `text_alignment` without one:
   against the left edge of `rect` unless given, in its middle with `Align.CENTER`, and so on. A

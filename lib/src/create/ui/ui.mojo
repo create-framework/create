@@ -1109,7 +1109,7 @@ struct UI(Drawable, Movable):
         scroll_area_track: Optional[Style] = None,
         scroll_area_thumb: Optional[Style] = None,
         progress_bar_track: Optional[Style] = None,
-        progress_bar_indicator: Optional[Style] = None,
+        progress_bar_active_track: Optional[Style] = None,
         switch_track: Optional[Style] = None,
         switch_on_track: Optional[Style] = None,
         switch_handle: Optional[Style] = None,
@@ -1125,9 +1125,10 @@ struct UI(Drawable, Movable):
         number_field_container: Optional[Style] = None,
         number_field_text_style: Optional[Style] = None,
         number_field_buttons: Optional[Style] = None,
-        dropdown_field: Optional[Style] = None,
+        dropdown_container: Optional[Style] = None,
+        dropdown_text_style: Optional[Style] = None,
         dropdown_list: Optional[Style] = None,
-        dropdown_item: Optional[Style] = None,
+        dropdown_item_style: Optional[Style] = None,
         tooltip: Optional[Style] = None,
         picture: Optional[Style] = None,
     ):
@@ -1165,7 +1166,7 @@ struct UI(Drawable, Movable):
         if checkbox_tick:
             styles[_Styles.CHECKBOX_TICK] = checkbox_tick.value()
         if checkbox_text_style:
-            styles[_Styles.CHECKBOX_LABEL_STYLE] = checkbox_text_style.value()
+            styles[_Styles.CHECKBOX_TEXT_STYLE] = checkbox_text_style.value()
         if text_field_container:
             styles[_Styles.TEXT_FIELD_CONTAINER] = text_field_container.value()
         if text_field_focused_container:
@@ -1190,10 +1191,10 @@ struct UI(Drawable, Movable):
             styles[_Styles.SCROLL_AREA_THUMB] = scroll_area_thumb.value()
         if progress_bar_track:
             styles[_Styles.PROGRESS_BAR_TRACK] = progress_bar_track.value()
-        if progress_bar_indicator:
+        if progress_bar_active_track:
             styles[
-                _Styles.PROGRESS_BAR_INDICATOR
-            ] = progress_bar_indicator.value()
+                _Styles.PROGRESS_BAR_ACTIVE_TRACK
+            ] = progress_bar_active_track.value()
         if switch_track:
             styles[_Styles.SWITCH_TRACK] = switch_track.value()
         if switch_on_track:
@@ -1232,12 +1233,14 @@ struct UI(Drawable, Movable):
             ] = number_field_text_style.value()
         if number_field_buttons:
             styles[_Styles.NUMBER_FIELD_BUTTONS] = number_field_buttons.value()
-        if dropdown_field:
-            styles[_Styles.DROPDOWN_FIELD] = dropdown_field.value()
+        if dropdown_container:
+            styles[_Styles.DROPDOWN_CONTAINER] = dropdown_container.value()
+        if dropdown_text_style:
+            styles[_Styles.DROPDOWN_TEXT_STYLE] = dropdown_text_style.value()
         if dropdown_list:
             styles[_Styles.DROPDOWN_LIST] = dropdown_list.value()
-        if dropdown_item:
-            styles[_Styles.DROPDOWN_ITEM] = dropdown_item.value()
+        if dropdown_item_style:
+            styles[_Styles.DROPDOWN_ITEM_STYLE] = dropdown_item_style.value()
         if tooltip:
             styles[_Styles.TOOLTIP] = tooltip.value()
         if picture:

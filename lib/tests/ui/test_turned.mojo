@@ -183,7 +183,7 @@ def test_a_turned_progress_bar_fills_from_its_turned_left_end() raises -> None:
     var colors = ColorScheme.light()
     var app = App()
     var canvas = _canvas()
-    var bar = ProgressBar(0.25, _UP)
+    var bar = ProgressBar(0.25, rect=_UP)
     bar.update(app, canvas)
     canvas.draw(bar)
     assert_equal(canvas.color_at((0, -80)), colors.primary)
@@ -450,7 +450,7 @@ def test_a_turned_dropdowns_text_runs_along_it() raises -> None:
     var app = _away()
     var canvas = _canvas()
     var dropdown = Dropdown(
-        ["WWWWWWWW"], _UP, field=Style(text_color=Color.BLACK)
+        ["WWWWWWWW"], _UP, text_style=Style(text_color=Color.BLACK)
     )
     dropdown.update(app, canvas)
     canvas.draw(dropdown)
@@ -1041,7 +1041,9 @@ def test_every_widget_turns_whole() raises -> None:
     )
     _assert_turns_whole(Label("Text", _FLAT), Label("Text", _UP), at)
     _assert_turns_whole(Panel(_FLAT), Panel(_UP), at)
-    _assert_turns_whole(ProgressBar(0.5, _FLAT), ProgressBar(0.5, _UP), at)
+    _assert_turns_whole(
+        ProgressBar(0.5, rect=_FLAT), ProgressBar(0.5, rect=_UP), at
+    )
     var image = Image.load("../fixtures/test_2x2.png")
     _assert_turns_whole(Picture(image, _FLAT), Picture(image, _UP), at)
 

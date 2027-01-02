@@ -219,9 +219,9 @@ image drawn with `canvas.image`, and `ui.set_style(picture=...)` styles every pi
 A tooltip has one part, `ui.set_style(tooltip=...)`: its box, a rectangle, whose text parts set its
 text, such as `Style(fill=Color.BLACK, text_color=Color.WHITE)`.
 
-A dropdown's `field` is its field, a rectangle with the chosen option's text; `list` is the open
-list, a rectangle, raised with a shadow by default; and `item` is each item's text, the chosen one
-in `primary`.
+A dropdown's `container` is its field, a rectangle, as a text field's is, and `text_style` the
+chosen option's text in it; `list` is the open list, a rectangle, raised with a shadow by default;
+and `item_style` is each item's text, the chosen one in `primary`.
 
 A number field is a text field with two buttons, and is styled as they are: `container` and
 `text_style` are its field's, as a text field's are, and `buttons` is the `style` of both buttons.
@@ -246,7 +246,7 @@ less than the track as it sits inside it, so `track=Style(corner_radius=12)` mak
 round handle.
 
 A progress bar has two parts, each a line, as a slider's track has: `track`, the whole length, and
-`indicator`, from the start to its value, which takes what it leaves unset from `track`.
+`active_track`, from the start to its value, which takes what it leaves unset from `track`.
 
 A scroll area's bar has two parts, each a line: `track`, the length the thumb runs along, and
 `thumb`, whose length shows how much of the list the window shows. The stroke of each is its colour

@@ -99,10 +99,10 @@ struct Dropdown(
     only the dropdown. On its own, draw it after everything else, and keep
     a click that closes it from reaching what is beneath.
 
-    Each part is a shape drawn in a style of its own: `field` is the
-    field, a rectangle with the chosen option's text; `list` is the open
-    list, a rectangle; and `item` is each item's text, the chosen one in
-    the accent colour.
+    Each part is a shape drawn in a style of its own: `container`
+    is the field, a rectangle, and `text_style` the chosen option's text in
+    it; `list` is the open list, a rectangle, and `item_style` each item's
+    text, the chosen one in the accent colour.
     """
 
     comptime _KIND = 10
@@ -118,11 +118,13 @@ struct Dropdown(
     the program; outside the options, the field is empty."""
     var max_items: Int
     """The most items the open list shows at once."""
-    var field: Style
-    """The field, a rectangle with the chosen option's text."""
+    var container: Style
+    """The field, a rectangle."""
+    var text_style: Style
+    """The chosen option's text, in the field."""
     var list: Style
     """The open list, a rectangle."""
-    var item: Style
+    var item_style: Style
     """Each item's text, the chosen one in the accent colour."""
     var enabled: Bool
     """Whether it reacts to the mouse. A disabled dropdown is faded and
@@ -151,18 +153,20 @@ struct Dropdown(
         *,
         selected: Int = 0,
         max_items: Int = 6,
-        field: Style = Style(),
+        container: Style = Style(),
+        text_style: Style = Style(),
         list: Style = Style(),
-        item: Style = Style(),
+        item_style: Style = Style(),
         enabled: Bool = True,
     ):
         self.options = options^
         self.rect = rect
         self.selected = selected
         self.max_items = max(max_items, 1)
-        self.field = field
+        self.container = container
+        self.text_style = text_style
         self.list = list
-        self.item = item
+        self.item_style = item_style
         self.enabled = enabled
         self._pointer = _Pointer()
         self._open = False
@@ -193,9 +197,10 @@ struct Dropdown(
     def _settle_look(mut self):
         self._look = ArcPointer(
             _Theme.default().dropdown(
-                self.field,
+                self.container,
+                self.text_style,
                 self.list,
-                self.item,
+                self.item_style,
                 hovered=False,
                 pressed=False,
                 disabled=not self.enabled,
@@ -283,9 +288,10 @@ struct Dropdown(
         _replace_look(
             self._look,
             theme.dropdown(
-                self.field,
+                self.container,
+                self.text_style,
                 self.list,
-                self.item,
+                self.item_style,
                 hovered=self._pointer.hovered and in_field,
                 pressed=self._pointer.looks_pressed() and in_field,
                 disabled=not enabled,
@@ -415,16 +421,17 @@ struct Dropdown(
         room for the chevron, at least `_CONTROL_WIDTH`, and
         `control_height` tall."""
         var look = theme.dropdown(
-            self.field,
+            self.container,
+            self.text_style,
             self.list,
-            self.item,
+            self.item_style,
             hovered=False,
             pressed=False,
             disabled=False,
         )
         var widest = 0.0
         for option in self.options:
-            widest = max(widest, _measure(canvas, option, look.field_text))
+            widest = max(widest, _measure(canvas, option, look.text))
         return (
             max(widest + _TEXT_INSET + _CHEVRON_ROOM, _CONTROL_WIDTH),
             theme.control_height,
@@ -434,7 +441,7 @@ struct Dropdown(
         """The shape its focus ring goes round, and the pointer hits its
         field in: its rect, rounded as its field was last drawn."""
         var field = _upright(self.rect)
-        field.corner_radius = self._look[].field.corner_radius
+        field.corner_radius = self._look[].container.corner_radius
         return field
 
     def _popup(self) -> Optional[Rectangle]:
@@ -468,14 +475,14 @@ struct Dropdown(
         """Draw the field: its box, the chosen option, and the chevron, in
         its rect's frame."""
         var field = _upright(self.rect)
-        field.corner_radius = self._look[].field.corner_radius
+        field.corner_radius = self._look[].container.corner_radius
         # a chevron pointing down while closed, up while open
         var tip = Point(field.right() - _CHEVRON_ROOM / 2, field.position.y)
         var lean = 3.0 if self._open else -3.0
         with canvas.transform(_frame_transform(self.rect)):
-            with canvas._with_style(self._look[].field):
+            with canvas._with_style(self._look[].container):
                 canvas.draw(field)
-            with canvas._with_style(self._look[].field_text):
+            with canvas._with_style(self._look[].text):
                 canvas.draw(
                     Text(
                         self.selected_text(),

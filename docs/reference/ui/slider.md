@@ -4,11 +4,11 @@
 struct Slider
 ```
 
-A handle on a track, dragged to set `value` between `minimum` and `maximum`.
+A handle on a track, dragged to set `value` between `minimum` and `maximum`: 0 and 1 unless given.
 
 ```mojo
 # In `__init__`, building the `volume` field:
-var volume = Slider(0.8, 0, 1, Rectangle((0, 0), 240, 32))
+var volume = Slider(0.8, rect=Rectangle((0, 0), 240, 32))
 
 # In `update`:
 self.volume.update(app, canvas)
@@ -62,8 +62,8 @@ Implements `Clickable`, `Copyable`, `Deinitable`, `Drawable`, `Hoverable`, `Mova
 def __init__(
     out self,
     value: Number,
-    minimum: Number,
-    maximum: Number,
+    minimum: Number = 0,
+    maximum: Number = 1,
     rect: Rectangle = Rectangle(Point(Number(0), Number(0)), Number(-1.0E-300), Number(-1.0E-300), anchor=Align.CENTER, corner_radius=OptionalNumber(0), rotation=OptionalNumber(0)),
     *,
     step: OptionalNumber = None,
@@ -82,8 +82,8 @@ A slider whose handle is `handle_size` square, or half the `control_height` when
 def __init__(
     out self,
     value: Number,
-    minimum: Number,
-    maximum: Number,
+    minimum: Number = 0,
+    maximum: Number = 1,
     rect: Rectangle = Rectangle(Point(Number(0), Number(0)), Number(-1.0E-300), Number(-1.0E-300), anchor=Align.CENTER, corner_radius=OptionalNumber(0), rotation=OptionalNumber(0)),
     *,
     handle_width: Number,

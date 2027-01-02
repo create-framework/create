@@ -122,9 +122,15 @@ def test_panels_and_popups_are_rounder_than_controls() raises -> None:
     theme.corner_radius = 6
     assert_equal(theme.panel(Style()).style.corner_radius, 12.0)
     var dropdown = theme.dropdown(
-        Style(), Style(), Style(), hovered=False, pressed=False, disabled=False
+        Style(),
+        Style(),
+        Style(),
+        Style(),
+        hovered=False,
+        pressed=False,
+        disabled=False,
     )
-    assert_equal(dropdown.field.corner_radius, 6.0)
+    assert_equal(dropdown.container.corner_radius, 6.0)
     assert_equal(dropdown.list.corner_radius, 12.0)
     theme.corner_radius = 20
     var box = theme.checkbox(

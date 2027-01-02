@@ -49,7 +49,7 @@ struct Hud(Program):
             Badge(Rectangle((0, 0), 40, 20, corner_radius=4), "1st"),
             Badge(Rectangle((0, 30), 40, 20), "2nd"),
         ]
-        self.health = ProgressBar(0.5, Rectangle((0, -40), 100, 10))
+        self.health = ProgressBar(0.5, rect=Rectangle((0, -40), 100, 10))
         self.badges = badges^
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:

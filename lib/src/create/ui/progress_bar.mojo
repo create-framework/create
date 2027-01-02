@@ -5,7 +5,7 @@ from std.reflection import SourceLocation, call_location
 from create.app import App
 from create.geometry import Line, Rectangle
 from std.math import clamp
-from create.math import Number, OptionalNumber, Point
+from create.math import Number, Point
 from create.drawing.style import _ResolvedStyle
 from create.drawing import Canvas, Style
 from create.color.color_scheme import ColorScheme
@@ -34,7 +34,7 @@ struct ProgressBar(
 
     ```mojo
     # In `__init__`, building the `loading` field:
-    var loading = ProgressBar(0, Rectangle((0, -100), 300, 20))
+    var loading = ProgressBar(0, rect=Rectangle((0, -100), 300, 20))
 
     # In `update`: fill it as the level loads.
     self.loading.value = self.loaded / self.total
@@ -42,12 +42,14 @@ struct ProgressBar(
     canvas.draw(self.loading)
     ```
 
-    A `value` outside `minimum` to `maximum` fills it no further than its
-    ends. `maximum` may be less than `minimum`, which runs it the other way.
+    It runs from 0 to 1 unless given a `minimum` and `maximum`, in the order
+    a `Slider` takes them: `ProgressBar(30, 0, 100)`. A `value` outside them
+    it no further than its ends. `maximum` may be less than `minimum`, which
+    runs it the other way.
 
     Each part is a line drawn in a style of its own, so its stroke is its
-    colour and thickness: `track` is the whole length, and `indicator`, the
-    line from the start to `value`, lies over it, taking what it leaves
+    colour and thickness: `track` is the whole length, and `active_track`,
+    the line from the start to `value`, lies over it, taking what it leaves
     unset from `track`.
     """
 
@@ -66,7 +68,7 @@ struct ProgressBar(
     var track: Style
     """The line along its whole length: its stroke is its colour and
     thickness."""
-    var indicator: Style
+    var active_track: Style
     """The line from the start to `value`, over `track`, taking what it
     leaves unset from it."""
     var enabled: Bool
@@ -77,20 +79,20 @@ struct ProgressBar(
     def __init__(
         out self,
         value: Number,
+        minimum: Number = 0,
+        maximum: Number = 1,
         rect: Rectangle = _UNSIZED,
         *,
-        minimum: OptionalNumber = None,
-        maximum: OptionalNumber = None,
         track: Style = Style(),
-        indicator: Style = Style(),
+        active_track: Style = Style(),
         enabled: Bool = True,
     ):
         self.value = Float64(value)
-        self.minimum = minimum.or_else(0)
-        self.maximum = maximum.or_else(1)
+        self.minimum = Float64(minimum)
+        self.maximum = Float64(maximum)
         self.rect = rect
         self.track = track
-        self.indicator = indicator
+        self.active_track = active_track
         self.enabled = enabled
         self._look = _blank_look_through_library[Self]()
         _look_through_library(self)
@@ -102,7 +104,7 @@ struct ProgressBar(
     def _settle_look(mut self):
         self._look = ArcPointer(
             _Theme.default().progress_bar(
-                self.track, self.indicator, disabled=not self.enabled
+                self.track, self.active_track, disabled=not self.enabled
             )
         )
 
@@ -132,7 +134,7 @@ struct ProgressBar(
             self._look,
             theme.progress_bar(
                 self.track,
-                self.indicator,
+                self.active_track,
                 disabled=disabled or not self.enabled,
             ),
         )
@@ -171,5 +173,5 @@ struct ProgressBar(
         var fraction = self.fraction()
         if fraction > 0:
             var end = left + fraction * (right - left)
-            with canvas._with_style(self._look[].indicator):
+            with canvas._with_style(self._look[].active):
                 canvas.draw(Line(Point(left, y), Point(end, y)))

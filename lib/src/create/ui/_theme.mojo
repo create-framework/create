@@ -79,7 +79,7 @@ struct _Styles(Copyable, Movable):
     comptime CHECKBOX_BOX = 6
     comptime CHECKBOX_CHECKED_BOX = 7
     comptime CHECKBOX_TICK = 8
-    comptime CHECKBOX_LABEL_STYLE = 9
+    comptime CHECKBOX_TEXT_STYLE = 9
     comptime TEXT_FIELD_CONTAINER = 10
     comptime TEXT_FIELD_FOCUSED = 11
     comptime TEXT_FIELD_TEXT_STYLE = 12
@@ -89,7 +89,7 @@ struct _Styles(Copyable, Movable):
     comptime SCROLL_AREA_TRACK = 16
     comptime SCROLL_AREA_THUMB = 17
     comptime PROGRESS_BAR_TRACK = 18
-    comptime PROGRESS_BAR_INDICATOR = 19
+    comptime PROGRESS_BAR_ACTIVE_TRACK = 19
     comptime SWITCH_TRACK = 20
     comptime SWITCH_ON_TRACK = 21
     comptime SWITCH_HANDLE = 22
@@ -105,12 +105,13 @@ struct _Styles(Copyable, Movable):
     comptime NUMBER_FIELD_CONTAINER = 32
     comptime NUMBER_FIELD_TEXT_STYLE = 33
     comptime NUMBER_FIELD_BUTTONS = 34
-    comptime DROPDOWN_FIELD = 35
-    comptime DROPDOWN_LIST = 36
-    comptime DROPDOWN_ITEM = 37
-    comptime TOOLTIP = 38
-    comptime PICTURE = 39
-    comptime COUNT = 40
+    comptime DROPDOWN_CONTAINER = 35
+    comptime DROPDOWN_TEXT_STYLE = 36
+    comptime DROPDOWN_LIST = 37
+    comptime DROPDOWN_ITEM_STYLE = 38
+    comptime TOOLTIP = 39
+    comptime PICTURE = 40
+    comptime COUNT = 41
     """How many parts there are."""
 
     var _all: List[Style]
@@ -168,7 +169,7 @@ struct _ProgressBarLook(Copyable, Movable):
     """A progress bar's parts, resolved: two lines."""
 
     var track: _ResolvedStyle
-    var indicator: _ResolvedStyle
+    var active: _ResolvedStyle
 
 
 @fieldwise_init
@@ -214,12 +215,12 @@ struct _TabsLook(Copyable, Movable):
 
 @fieldwise_init
 struct _DropdownLook(Copyable, Movable):
-    """A dropdown's parts, resolved for its state: its field, the text and
+    """A dropdown's parts, resolved for its state: its box, the text and
     chevron on it, its open list, the items' text, the layer over the item
     under the pointer, and the list's thumb."""
 
-    var field: _ResolvedStyle
-    var field_text: _ResolvedStyle
+    var container: _ResolvedStyle
+    var text: _ResolvedStyle
     var chevron: _ResolvedStyle
     var list: _ResolvedStyle
     var item_text: _ResolvedStyle
@@ -566,10 +567,10 @@ struct _Theme(Copyable, Movable):
         return _SliderLook(track, active, handle)
 
     def progress_bar(
-        self, call_track: Style, call_indicator: Style, *, disabled: Bool
+        self, call_track: Style, call_active_track: Style, *, disabled: Bool
     ) -> _ProgressBarLook:
         """A progress bar's parts, styled by the call's styles for each: a
-        slider's track, and its active track as the indicator."""
+        slider's track, and its active track."""
         var colors = self.colors
         ref block = self.styles[]
         var track_look = call_track.over(
@@ -583,22 +584,22 @@ struct _Theme(Copyable, Movable):
         )
         var track = _ResolvedStyle()
         track.apply(track_look, self.colors)
-        var indicator = _ResolvedStyle()
-        indicator.apply(
-            call_indicator.over(block[_Styles.PROGRESS_BAR_INDICATOR]).over(
-                track_look.with(stroke=colors.primary)
-            ),
+        var active = _ResolvedStyle()
+        active.apply(
+            call_active_track.over(
+                block[_Styles.PROGRESS_BAR_ACTIVE_TRACK]
+            ).over(track_look.with(stroke=colors.primary)),
             self.colors,
         )
         if disabled:
             var states = self.state_layers
-            indicator.stroke_color = _faded(
+            active.stroke_color = _faded(
                 colors.on_surface, states.disabled_content
             )
             track.stroke_color = _faded(
                 colors.on_surface, states.disabled_container
             )
-        return _ProgressBarLook(track, indicator)
+        return _ProgressBarLook(track, active)
 
     def switch(
         self,
@@ -831,7 +832,8 @@ struct _Theme(Copyable, Movable):
 
     def dropdown(
         self,
-        call_field: Style,
+        call_container: Style,
+        call_text: Style,
         call_list: Style,
         call_item: Style,
         *,
@@ -844,17 +846,25 @@ struct _Theme(Copyable, Movable):
         item's text in `primary`."""
         var colors = self.colors
         ref block = self.styles[]
-        var field_look = call_field.over(block[_Styles.DROPDOWN_FIELD]).over(
-            Style(
-                fill_enabled=False,
-                stroke=colors.outline,
-                stroke_thickness=1,
-                corner_radius=self.corner_radius,
-                text_color=colors.on_surface,
-            ).over(self._body_text())
-        )
         var field = _ResolvedStyle()
-        field.apply(field_look, self.colors)
+        field.apply(
+            call_container.over(block[_Styles.DROPDOWN_CONTAINER]).over(
+                Style(
+                    fill_enabled=False,
+                    stroke=colors.outline,
+                    stroke_thickness=1,
+                    corner_radius=self.corner_radius,
+                )
+            ),
+            self.colors,
+        )
+        var text = _ResolvedStyle()
+        text.apply(
+            call_text.over(block[_Styles.DROPDOWN_TEXT_STYLE]).over(
+                self._body_text().with(text_color=colors.on_surface)
+            ),
+            self.colors,
+        )
         var list = _ResolvedStyle()
         list.apply(
             call_list.over(block[_Styles.DROPDOWN_LIST]).over(
@@ -870,7 +880,7 @@ struct _Theme(Copyable, Movable):
             ),
             self.colors,
         )
-        var item_look = call_item.over(block[_Styles.DROPDOWN_ITEM]).over(
+        var item_look = call_item.over(block[_Styles.DROPDOWN_ITEM_STYLE]).over(
             self._body_text().with(text_color=colors.on_surface)
         )
         var item = _ResolvedStyle()
@@ -905,7 +915,7 @@ struct _Theme(Copyable, Movable):
             )
             field.fill_source = None
             field.stroke_color = faded
-            field.text_color = faded
+            text.text_color = faded
             chevron.stroke_color = faded
         else:
             # a hovered or pressed field steps its fill, as a button's does;
@@ -913,13 +923,13 @@ struct _Theme(Copyable, Movable):
             var step = self._step(hovered, pressed)
             if step > 0 and _fills(field) and not field.fill_source:
                 field.fill_color = _stepped(
-                    field.fill_color, field.text_color, step
+                    field.fill_color, text.text_color, step
                 )
             elif step > 0 and field.stroke_enabled:
-                field.stroke_color = field.text_color
+                field.stroke_color = text.text_color
         return _DropdownLook(
             field,
-            _text_look(field, Align.LEFT),
+            _text_look(text, Align.LEFT),
             chevron,
             list,
             _text_look(item, Align.LEFT),
@@ -1062,7 +1072,7 @@ struct _Theme(Copyable, Movable):
         )
         var text = _ResolvedStyle()
         text.apply(
-            call_label.over(block[_Styles.CHECKBOX_LABEL_STYLE]).over(
+            call_label.over(block[_Styles.CHECKBOX_TEXT_STYLE]).over(
                 self._body_text().with(text_color=self.content)
             ),
             self.colors,

@@ -24,7 +24,7 @@ User interface: widgets, such as `Button`, `Slider`, and `TextField`, which a pr
 | [`ScrollArea`](scrollarea.md) | A window onto widgets stacked as a column, showing the part that fits. |
 | [`Orientation`](orientation.md) | Which way a `Panel` lays out the widgets a `UI` places in it. |
 | [`Panel`](panel.md) | A surface filling a rectangle, for widgets to sit on: a rounded card in its colours' `surface_container`, unless its `style` says otherwise. It reacts to nothing. |
-| [`Slider`](slider.md) | A handle on a track, dragged to set `value` between `minimum` and `maximum`. |
+| [`Slider`](slider.md) | A handle on a track, dragged to set `value` between `minimum` and `maximum`: 0 and 1 unless given. |
 | [`ProgressBar`](progressbar.md) | A bar filled as far as `value` has got from `minimum` to `maximum`, such as a level loading, a health bar, or a cooldown. It reacts to nothing. |
 | [`TextField`](textfield.md) | A field to type a line of text into. |
 | [`NumberField`](numberfield.md) | A number between `minimum` and `maximum`, typed into a field or stepped with the − and + buttons beside it, such as a count of players or a volume in whole percent. |
