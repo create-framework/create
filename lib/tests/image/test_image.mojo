@@ -18,6 +18,7 @@ from create._native import (
     entry,
     layout_of,
 )
+from create.drawing.canvas import Canvas
 from create.image._png import encode_png, write_png
 from create.image.image import Image, _LoadImage, _SaveImage
 from create.image.pixel_buffer import PixelBuffer
@@ -444,8 +445,8 @@ def test_resize_dimensions() raises -> None:
 
 
 def test_resize_uniform_image_stays_uniform() raises -> None:
-    # A uniform-colour source can't reveal which source pixel nearest-neighbour
-    # sampled -- only that whichever it picked was the same colour everywhere.
+    # A uniform-colour source can't reveal which source pixels were sampled,
+    # only that averaging them gives the same colour everywhere.
     var s = Image.solid(4, 4, Color(255, 0, 0))
     s = s.resize(2, 2)
     var ptr = s._pixels[].unsafe_ptr()
@@ -457,7 +458,7 @@ def test_resize_uniform_image_stays_uniform() raises -> None:
         assert_equal(Int(ptr[unsafe_offset=off + 3]), 255)  # A
 
 
-def test_resize_downscale_nearest_neighbour() raises -> None:
+def test_resize_downscale_keeps_even_areas() raises -> None:
     # A 4x4 source with four distinct quadrant colours, downscaled to 2x2 --
     # each destination pixel must land in the matching source quadrant, which
     # a uniform-colour source could never prove.
@@ -489,6 +490,65 @@ def test_resize_downscale_nearest_neighbour() raises -> None:
     assert_equal(Int(dst[unsafe_offset=12]), 255)  # (1,1) white
     assert_equal(Int(dst[unsafe_offset=13]), 255)
     assert_equal(Int(dst[unsafe_offset=14]), 255)
+
+
+def _assert_resizes_as_drawn(image: Image, width: Int, height: Int) raises:
+    """`image` resized holds the pixels that drawing it at that size on an
+    offscreen canvas gives."""
+    var canvas = Canvas(width, height)
+    canvas.image(image, (0, 0), width, height)
+    var drawn = canvas.snapshot()
+    var resized = image.resize(width, height)
+    for y in range(height):
+        for x in range(width):
+            var got = resized.pixel(x, y)
+            var want = drawn.pixel(x, y)
+            # A clear pixel's colour can't be seen, and isn't drawn.
+            if got.alpha != 0 or want.alpha != 0:
+                assert_equal(got, want)
+
+
+def test_resize_gives_the_pixels_drawing_gives() raises -> None:
+    var buffer = PixelBuffer(11, 7)
+    for y in range(7):
+        for x in range(11):
+            var n = x * 37 + y * 59
+            buffer.set_pixel(
+                x,
+                y,
+                Color(
+                    UInt8(n % 256),
+                    UInt8(n * 3 % 256),
+                    UInt8(n * 7 % 256),
+                    UInt8([0, 90, 255][(x + y) % 3]),
+                ),
+            )
+    var image = Image(buffer^)
+    # The same size, smaller, larger, and one of each.
+    for size in [(11, 7), (4, 3), (1, 1), (25, 16), (5, 20), (30, 2)]:
+        _assert_resizes_as_drawn(image, size[0], size[1])
+
+
+def test_resize_smaller_averages() raises -> None:
+    # Black and white stripes a pixel wide turn gray, rather than all one or
+    # the other.
+    var buffer = PixelBuffer(4, 2)
+    for y in range(2):
+        for x in range(4):
+            buffer.set_pixel(x, y, Color.WHITE if x % 2 == 0 else Color.BLACK)
+    var small = Image(buffer^).resize(2, 1)
+    assert_equal(small.pixel(0, 0), Color(128, 128, 128))
+    assert_equal(small.pixel(1, 0), Color(128, 128, 128))
+
+
+def test_resize_smaller_ignores_a_clear_pixels_colour() raises -> None:
+    var image = Image.from_rgba(2, 1, [200, 0, 0, 255, 0, 255, 0, 0])
+    assert_equal(image.resize(1, 1).pixel(0, 0), Color(200, 0, 0, 128))
+
+
+def test_resize_to_the_same_size_keeps_every_byte() raises -> None:
+    var image = Image.from_rgba(2, 1, [200, 1, 2, 255, 9, 255, 7, 0])
+    assert_equal(image.resize(2, 1).pixel(1, 0), Color(9, 255, 7, 0))
 
 
 def test_resize_upscale_block_replication() raises -> None:

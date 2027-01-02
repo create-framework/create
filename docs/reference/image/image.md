@@ -173,7 +173,7 @@ but not its right and bottom ones.
 def resize(self, width: Int, height: Int) -> Self
 ```
 
-A copy of this image at `width` x `height`, nearest-neighbour sampled. This image is unchanged; the copy is a new image, with its own identity. The same size rules as `PixelBuffer` apply.
+A copy of this image at `width` x `height`, sampled as `canvas.image` samples it on an offscreen canvas. Made smaller, each pixel averages the ones it covers, so fine detail blends rather than being skipped, and a transparent pixel's colour doesn't tint its neighbours. Made larger, each pixel takes the nearest one, so pixel art stays sharp. This image is unchanged; the copy is a new image, with its own identity. The same size rules as `PixelBuffer` apply.
 
 ### `filter`
 

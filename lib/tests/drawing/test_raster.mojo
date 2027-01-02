@@ -8,13 +8,13 @@ from create.color.blend_mode import BlendMode
 from create.color.color import Color, Color32
 from create.drawing.gradient import Gradient, _DeviceMapping
 from create.drawing._coverage import CoverageScratch, composite_coverage
+from create.image._resample import _footprints
 from create.drawing._raster import (
     FillPaint,
     _InsetShade,
     _PlacedShader,
     _over_lanes,
     _color_key,
-    _footprints,
     _kept,
     _silhouette,
     _tinted,

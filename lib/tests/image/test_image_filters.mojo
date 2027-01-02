@@ -359,6 +359,18 @@ def test_a_mask_of_another_size_is_stretched() raises -> None:
                 assert_equal(kept, 0)
 
 
+def test_a_larger_mask_is_averaged_to_fit() raises -> None:
+    # A mask of stripes finer than the image's pixels keeps half of each.
+    var buffer = PixelBuffer(8, 8)
+    for y in range(8):
+        for x in range(8):
+            buffer.set_pixel(x, y, Color.WHITE if x % 2 == 0 else Color.BLACK)
+    var masked = _filled(4, 4, Color.RED).mask(Image(buffer^))
+    for y in range(4):
+        for x in range(4):
+            assert_equal(masked.pixel(x, y), Color.RED.with(alpha=128))
+
+
 def test_a_mask_is_a_new_image() raises -> None:
     var image = _rainbow()
     assert_true(image.mask(_filled(4, 4, Color.WHITE))._id != image._id)

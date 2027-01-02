@@ -44,6 +44,7 @@ from .pixel_buffer import (
     _fits_rgba,
     _pixel_index,
 )
+from ._resample import resample_rgba
 from ._source import _Source
 from .pixel import Pixel
 from .shader import Shader, _check_fields
@@ -337,33 +338,26 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
 
     @always_inline
     def resize(self, width: Int, height: Int) -> Image:
-        """A copy of this image at `width` x `height`, nearest-neighbour
-        sampled. This image is unchanged; the copy is a new image, with its
-        own identity. The same size rules as `PixelBuffer` apply."""
+        """A copy of this image at `width` x `height`, sampled as
+        `canvas.image` samples it on an offscreen canvas. Made smaller, each
+        pixel averages the ones it covers, so fine detail blends rather than
+        being skipped, and a transparent pixel's colour doesn't tint its
+        neighbours. Made larger, each pixel takes the nearest one, so pixel
+        art stays sharp. This image is unchanged; the copy is a new image,
+        with its own identity. The same size rules as `PixelBuffer` apply."""
         _check_dimensions("Image.resize", width, height, call_location())
         return self._resize(width, height)
 
     def _resize(self, width: Int, height: Int) -> Image:
-        var dst = PixelBuffer(_width=width, _height=height)
-        if width == 0 or height == 0:
-            return Image(dst^)
-        if self._width == 0 or self._height == 0:
-            # No source pixel to sample, so leave the zero-filled buffer as is
-            # rather than computing an offset into an empty source.
-            return Image(dst^)
-        var src_ptr = self._pixels[].unsafe_ptr()
-        var dst_ptr = dst._data.unsafe_ptr()
-        for row in range(height):
-            var src_row = row * self._height // height
-            for col in range(width):
-                var src_col = col * self._width // width
-                var s = (src_row * self._width + src_col) * 4
-                var d = (row * width + col) * 4
-                dst_ptr[unsafe_offset=d] = src_ptr[unsafe_offset=s]
-                dst_ptr[unsafe_offset=d + 1] = src_ptr[unsafe_offset=s + 1]
-                dst_ptr[unsafe_offset=d + 2] = src_ptr[unsafe_offset=s + 2]
-                dst_ptr[unsafe_offset=d + 3] = src_ptr[unsafe_offset=s + 3]
-        return Image(dst^)
+        return Image(
+            resample_rgba(
+                self._pixels[].unsafe_ptr(),
+                self._width,
+                self._height,
+                width,
+                height,
+            )
+        )
 
     def filter[S: Shader](self, shader: S) -> Image:
         """A copy of this image with `shader` worked out for every pixel, at

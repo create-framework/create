@@ -48,9 +48,11 @@ def main() raises:
   fill a shape with an image, or repeat one across it, see [Patterns and image
   fills](../drawing/patterns.md).
 - `image.width()` and `image.height()` are its size in pixels, `Image.solid(width, height, color)`
-  is an image of one colour, and `image.resize(width, height)` returns a resized copy. Resizing
-  takes each new pixel from the nearest old one, so pixel art stays crisp rather than blurring. A
-  negative width or height stops the program. A width or height of 0 gives an empty image.
+  is an image of one colour, and `image.resize(width, height)` returns a resized copy. An image made
+  smaller averages the pixels that share each new one, so a photo's fine detail blends rather than
+  turning jagged. One made larger takes each new pixel from the nearest old one, so pixel art stays
+  crisp rather than blurring. A negative width or height stops the program. A width or height of 0
+  gives an empty image.
 - An `Image` is an asset: copying one is cheap, since copies share their pixels, and drawing one
   costs no copy either (see [Assets and playheads](../basics/programs.md#assets-and-playheads)). The
   renderer caches the images it draws. It drops one your program no longer holds after the first

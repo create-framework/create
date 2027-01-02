@@ -1201,8 +1201,9 @@ that share. A blurred shadow's mask (`image_shadow_mask`) samples centres only, 
 they blur the same mask. The CPU samples texels nearest-neighbour where the image is drawn at its
 size or larger. Drawn smaller along either device axis, each pixel averages the texels whose centres
 fall in its footprint, weighting colour by alpha (`_footprints` upright, `_footprint` mapped, both
-through `_averaged`), so a fine detail or a faded rim blends instead of being skipped; a turn alone
-keeps one texel a pixel. The GPU mixes the four nearest texels, premultiplied so a transparent
+through `_averaged`; `Image.resize` resamples through `_footprints` and `_averaged` too, which are
+in `image/_resample.mojo`), so a fine detail or a faded rim blends instead of being skipped; a turn
+alone keeps one texel a pixel. The GPU mixes the four nearest texels, premultiplied so a transparent
 texel's colour doesn't darken the image's edge (`image_fill` in the shader), without mipmaps, so
 parity holds inside a solid image; its rim and a minified image's fine detail may differ.
 
