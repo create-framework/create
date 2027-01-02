@@ -479,6 +479,7 @@ def _describe_kind(widget: _Widget) -> _Description:
         # down move focus on past it
         described.push_axis = Vector.RIGHT
         described.held = number.is_pressed()
+        described.focus_request = number._field._focus_request
         return described^
     if widget.isa[Dropdown]():
         ref dropdown = widget[Dropdown]

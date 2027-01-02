@@ -126,6 +126,8 @@ the widget.
   be given either way round, and an infinite one is no limit. A step it can't use stops the program
   when the field is updated, as a slider's does, and so does one too small to show in the places
   `decimals` gives.
+- **A number field takes focus from the program** as a text field does, with `focus()` and
+  `clear_focus()`, and its `placeholder=` shows once its number has been deleted, such as `1 to 8`.
 - **A progress bar** shows how far something has got, such as a level loading or a health bar. Set
   its `value` as that moves on; `minimum=` and `maximum=` change its range from 0 to 1. A value
   outside the range fills it no further than its ends, and `fraction()` gives how full it is.

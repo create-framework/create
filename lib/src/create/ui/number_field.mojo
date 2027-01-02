@@ -75,6 +75,10 @@ struct NumberField(
     `step` isn't finite and more than 0, when it is too small to change the
     last of the places `decimals` gives, or when an end of the range is NaN.
 
+    `focus()`, `clear_focus()`, and `is_focused()` work as a `TextField`'s
+    do, and `placeholder` shows while the field is empty, once its number has
+    been deleted: what to type, such as `1 to 8`.
+
     Its parts: `container` and `text_style` are the field's, as a text
     field's are, and `buttons` is the style of both buttons, as a button's
     `style` is.
@@ -99,6 +103,9 @@ struct NumberField(
     """How many places after the point the value is rounded to and shown
     with: whole numbers at 0, and as many places as `step` has when
     `None`."""
+    var placeholder: String
+    """Shown in a fainter colour while the field is empty: once its number
+    has been deleted, before another is typed."""
     var container: Style
     """Its field, as a text field's `container` is."""
     var text_style: Style
@@ -123,6 +130,7 @@ struct NumberField(
         *,
         step: OptionalNumber = None,
         decimals: Optional[Int] = None,
+        placeholder: String = "",
         container: Style = Style(),
         text_style: Style = Style(),
         buttons: Style = Style(),
@@ -135,6 +143,7 @@ struct NumberField(
         var places = _places(self.step, decimals)
         self.value = _kept(Float64(value), self.minimum, self.maximum, places)
         self.rect = rect
+        self.placeholder = placeholder
         self.container = container
         self.text_style = text_style
         self.buttons = buttons
@@ -189,6 +198,7 @@ struct NumberField(
             kind[_Styles.NUMBER_FIELD_BUTTONS]
         ).over(Button.TONAL)
         self._plus.style = self._minus.style
+        self._field.placeholder = self.placeholder
         self._field._update(
             app,
             canvas,
@@ -374,6 +384,30 @@ struct NumberField(
     def is_focused(self) -> Bool:
         """Whether it has focus, so typing goes into it."""
         return self._field.is_focused()
+
+    def focus(mut self):
+        """Give it focus, as a click on its field would, from its next
+        `update`. A disabled field takes none.
+
+        In a `UI`, `ui[number].focus()` does what `ui.focus(number)` does, at
+        the `UI`'s next `update`."""
+        self.set_focused(True)
+
+    def clear_focus(mut self):
+        """Take focus away from it, as a click elsewhere would: what was
+        typed becomes the value at its next `update`.
+
+        In a `UI`, `ui[number].clear_focus()` takes focus away from it at the
+        `UI`'s next `update`."""
+        self.set_focused(False)
+
+    def set_focused(mut self, focused: Bool):
+        """Give it focus, or take it away, as `focused` says: for a
+        condition. For a fixed choice, `focus()` and `clear_focus()` read
+        better."""
+        self._field.set_focused(focused)
+        # its own `enabled`, since its field's is always on
+        self._field._focused = focused and self.enabled
 
     def just_changed(self) -> Bool:
         """Whether its last `update` changed `value`, by typing, a button,

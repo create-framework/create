@@ -386,5 +386,45 @@ def test_an_infinite_range_has_no_limit() raises -> None:
     assert_equal(driver.field.value, -1000.0)
 
 
+def test_focus_from_the_program_lets_typing_in() raises -> None:
+    var driver = _Driver(NumberField(2, 1, 8, _RECT))
+    driver.field.focus()
+    assert_true(driver.field.is_focused())
+    driver.key(Key.BACKSPACE)
+    driver.type("6")
+    driver.field.clear_focus()
+    next_frame(driver.app)
+    driver.frame()
+    assert_false(driver.field.is_focused())
+    assert_equal(driver.field.value, 6.0)  # taken as focus left
+    driver.field.enabled = False
+    driver.field.focus()
+    assert_false(driver.field.is_focused())
+
+
+def test_focus_on_it_in_a_ui_is_the_trees() raises -> None:
+    var ui = UI()
+    var players = ui.add(NumberField(2, 1, 8, _RECT))
+    var app = App()
+    var canvas = Canvas(400, 300)
+    ui.update(app, canvas)
+    ui[players].focus()
+    next_frame(app)
+    ui.update(app, canvas)
+    assert_true(ui.is_focused(players))
+    ui[players].clear_focus()
+    next_frame(app)
+    ui.update(app, canvas)
+    assert_false(ui.is_focused(players))
+
+
+def test_its_placeholder_shows_once_its_number_is_deleted() raises -> None:
+    var driver = _Driver(NumberField(2, 1, 8, _RECT, placeholder="1 to 8"))
+    driver.click(_FIELD)
+    driver.key(Key.BACKSPACE)
+    assert_equal(driver.field._field.text(), "")
+    assert_equal(driver.field._field.placeholder, "1 to 8")
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
