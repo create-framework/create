@@ -2,6 +2,8 @@ from std.collections import Optional
 from std.math import max, min, ceil, floor
 from std.memory import unsafe_memcpy
 
+from create.image._resample import _placed_spans, _sample_spans
+from create.image.image_scaling import ImageScaling
 from create.math.transform import Transform
 from create.math.vector import Vector
 
@@ -58,31 +60,44 @@ def _seed(
     last: MemorySurface,
     last_from_screen: Transform,
     to_target: Transform,
+    scaling: ImageScaling,
     content: Optional[Tuple[Int, Int, Int, Int]] = None,
 ):
     """Fill `mem` from the pixels `last`, placed by `last_from_screen`
-    (screen space to `last`'s pixels), each pixel the one under its centre:
-    so a read with the autoclear off starts from what the frame itself
-    started from, and an offscreen canvas is read at any scale.
+    (screen space to `last`'s pixels), sampled as `Image.resize` samples: so a
+    read with the autoclear off starts from what the frame itself started
+    from, and an offscreen canvas is read at any scale. At `last`'s own scale
+    each pixel is copied, at a smaller one it averages those it covers, and at
+    a larger one it follows `scaling`. A pixel of `mem` whose centre is off
+    `last` is left as it was.
 
     `content` is the part of `last` inside the letterbox bars, as
     `Viewport.content` gives it: a pixel that lands on a bar takes the
     nearest one inside instead."""
     var (x0, y0, x1, y1) = content.or_else((0, 0, last.width, last.height))
+    if x1 <= x0 or y1 <= y0:
+        return
+    # Both mappings only scale and move, so the axes are sampled apart.
     var to_last = last_from_screen @ to_target.inverse()
-    for y in range(mem.height):
-        for x in range(mem.width):
-            var p = to_last._apply_xy(Float64(x) + 0.5, Float64(y) + 0.5)
-            var lx = Int(floor(p[0]))
-            var ly = Int(floor(p[1]))
-            if lx < 0 or ly < 0 or lx >= last.width or ly >= last.height:
-                continue
-            lx = max(min(lx, x1 - 1), x0)
-            ly = max(min(ly, y1 - 1), y0)
-            var src = (ly * last.width + lx) * 4
-            var dst = (y * mem.width + x) * 4
-            for k in range(4):
-                mem.data[dst + k] = last.data[src + k]
+    var start = to_last._apply_xy(0.0, 0.0)
+    var next = to_last._apply_xy(1.0, 1.0)
+    _sample_spans(
+        last.data.unsafe_ptr(),
+        last.width,
+        _placed_spans(
+            mem.width, start[0], next[0] - start[0], last.width, x0, x1, scaling
+        ),
+        _placed_spans(
+            mem.height,
+            start[1],
+            next[1] - start[1],
+            last.height,
+            y0,
+            y1,
+            scaling,
+        ),
+        mem.data.unsafe_ptr(),
+    )
 
 
 def _rescales(pre: Transform) -> Bool:
@@ -177,8 +192,10 @@ struct Backend(Movable):
     design size, `frame_read`'s, centred on the screen."""
     var frame_read: Optional[MemorySurface]
     """The frame so far at design size, as `canvas.color_at` last read
-    it; `frame_read_at` is the `recorded` it was read at."""
+    it; `frame_read_at` is the `recorded` it was read at, and
+    `frame_read_scaling` what it was read by."""
     var frame_read_at: Int
+    var frame_read_scaling: ImageScaling
     var target: Optional[MemorySurface]
     """The pixels of an offscreen canvas, present exactly when this backend
     records for one. Such a canvas has no frames to present, so `bake`
@@ -204,6 +221,7 @@ struct Backend(Movable):
         self.frame_h = 0
         self.frame_read = None
         self.frame_read_at = -1
+        self.frame_read_scaling = ImageScaling.SMOOTH
         self.target = None
         self.picture = None
 
@@ -263,16 +281,24 @@ struct Backend(Movable):
         mut mem: MemorySurface,
         last: MemorySurface,
         to_target: Transform,
+        scaling: ImageScaling,
         bars: Bool = False,
     ):
         """Fill `mem`, placed by `to_target` (screen space to its pixels),
-        from `last`, a frame of the window's. The frame has the letterbox
+        from `last`, a frame of the window's, enlarged by `scaling`. The frame has the letterbox
         bars painted in, which only a screenshot wants: the rest leave `bars`
         off, and take no pixel from them."""
         var content = Optional[Tuple[Int, Int, Int, Int]]()
         if not bars:
             content = self.content
-        _seed(mem, last, self.screen_inv.inverse(), to_target, content)
+        _seed(
+            mem,
+            last,
+            self.screen_inv.inverse(),
+            to_target,
+            scaling,
+            content,
+        )
 
     def capture(
         mut self,
@@ -281,6 +307,7 @@ struct Backend(Movable):
         scale: Float64,
         to_target: Transform,
         transparent: Bool,
+        scaling: ImageScaling,
         var letterbox: Optional[RenderCommand] = None,
     ) raises -> MemorySurface:
         """The frame so far, as `save_image` and `save_screenshot` write it:
@@ -297,7 +324,7 @@ struct Backend(Movable):
 
         With the autoclear off, the frame started from the last one's
         pixels, so an opaque capture starts from the window's, sampled
-        through `_seed_from_window`. Only such a capture asks the GPU for
+        through `_seed_from_window`, enlarged by `scaling`. Only such a capture asks the GPU for
         anything.
         """
         var mem = MemorySurface(width, height)
@@ -305,7 +332,11 @@ struct Backend(Movable):
             var last = self._window_frame()
             if last:
                 self._seed_from_window(
-                    mem, last.value(), to_target, bars=Bool(letterbox)
+                    mem,
+                    last.value(),
+                    to_target,
+                    scaling,
+                    bars=Bool(letterbox),
                 )
         var cmds = self.buffer.commands^
         self.buffer.commands = List[RenderCommand]()
@@ -396,7 +427,9 @@ struct Backend(Movable):
             Span(mem.data).fill(0)
         if accumulate and first and seed:
             # The finished frame already holds this frame's drawing.
-            self._seed_from_window(mem, seed.value(), capture_base)
+            self._seed_from_window(
+                mem, seed.value(), capture_base, recording.scaling
+            )
             _force_opaque(mem.data)
         else:
             var scale = recording.scale
@@ -441,6 +474,7 @@ struct Backend(Movable):
         scale: Float64,
         to_target: Transform,
         seeded: Bool,
+        scaling: ImageScaling,
     ) raises -> MemorySurface:
         """The frame so far, `width` x `height` pixels, placed by
         `to_target` (screen space to the target's pixels) at `scale` pixels
@@ -450,13 +484,14 @@ struct Backend(Movable):
         `save_image` is, so both backends read the same pixels. `seeded`
         starts from the window's last frame rather than transparent: for a
         frame drawn with the autoclear off, which is how the frame itself
-        started. Only such a read asks the GPU for anything.
+        started, enlarged by `scaling` where the read has more pixels than
+        the window. Only such a read asks the GPU for anything.
         """
         var mem = MemorySurface(width, height)
         if seeded:
             var last = self._window_frame()
             if last:
-                self._seed_from_window(mem, last.value(), to_target)
+                self._seed_from_window(mem, last.value(), to_target, scaling)
         var cmds = self.buffer.commands^
         self.buffer.commands = List[RenderCommand]()
         self.replay(
@@ -470,19 +505,25 @@ struct Backend(Movable):
         _clear_off_screen(mem, to_target, self.screen_w, self.screen_h)
         return mem^
 
-    def read_frame(mut self, seeded: Bool) raises:
+    def read_frame(mut self, seeded: Bool, scaling: ImageScaling) raises:
         """Bring `frame_read` up to the frame so far at design size,
         reading again only if something has been recorded since the last
-        time."""
-        if not self.frame_read or self.frame_read_at != self.buffer.recorded:
+        time, or if `scaling` has changed."""
+        if (
+            not self.frame_read
+            or self.frame_read_at != self.buffer.recorded
+            or self.frame_read_scaling != scaling
+        ):
             self.frame_read = self.read(
                 self.frame_w,
                 self.frame_h,
                 1.0,
                 _design_pixels(self.frame_w, self.frame_h),
                 seeded,
+                scaling,
             )
             self.frame_read_at = self.buffer.recorded
+            self.frame_read_scaling = scaling
 
     def present[
         o: Origin[mut=True]

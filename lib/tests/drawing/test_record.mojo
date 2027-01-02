@@ -631,5 +631,43 @@ def test_a_still_program_records_its_picture_in_every_frame() raises -> None:
         assert_equal(_rgb(gif, i, 10, 10)[1], 0)
 
 
+struct EnlargedRecording[sharp: Bool](Program):
+    """With the autoclear off: black on the right half of white, then
+    recorded from the second frame on at two pixels to the window's one."""
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        canvas.disable_autoclear()
+        canvas.background(Color.WHITE)
+        with canvas.style(fill=Color.BLACK, stroke_enabled=False):
+            canvas.rectangle((_WIDTH / 4, 0), _WIDTH / 2, _HEIGHT)
+        comptime if Self.sharp:
+            canvas.image_scaling(ImageScaling.SHARP)
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        if app.time.frame_count() == 2:
+            canvas.start_recording(
+                _path(31 if Self.sharp else 30), frames=1, pixel_scale=2
+            )
+
+
+def test_a_larger_recording_enlarges_the_last_frame_by_the_style() raises:
+    _ = run_headless[EnlargedRecording[False]](
+        _WIDTH, _HEIGHT, 4, antialiasing=Antialiasing.OFF
+    )
+    var smooth = decode_gif(_path(30))
+    assert_equal(smooth.width, _WIDTH * 2)
+    # A quarter of the way from a white pixel's centre to a black one's.
+    var edge = _rgb(smooth, 0, _WIDTH - 1, _HEIGHT)[0]
+    assert_true(edge > 150 and edge < 230, String(edge))
+    remove(_path(30))
+    _ = run_headless[EnlargedRecording[True]](
+        _WIDTH, _HEIGHT, 4, antialiasing=Antialiasing.OFF
+    )
+    var sharp = decode_gif(_path(31))
+    assert_equal(_rgb(sharp, 0, _WIDTH - 1, _HEIGHT)[0], 255)
+    assert_equal(_rgb(sharp, 0, _WIDTH, _HEIGHT)[0], 0)
+    remove(_path(31))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

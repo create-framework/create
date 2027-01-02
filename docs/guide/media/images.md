@@ -305,11 +305,12 @@ Build one anywhere, `__init__` included, and keep it as a field to draw into acr
   doesn't keep growing, and what is drawn after a read lands on top of what is there. Read it when
   something has changed, rather than every frame regardless.
 - **`pixel_scale` fixes its sharpness:** it is how many pixels the canvas has per unit.
-  `snapshot(pixel_scale=canvas.pixel_scale())` reads its pixels as they are, and any other scale
-  takes each new pixel from the nearest old one. To resize them another way, read them as they are
-  and call `resize` on the image. Choose a fixed `pixel_scale` rather than taking it from the
-  frame's canvas in `__init__`, since the window's size can change while the program runs (see [The
-  window's size](../basics/programs.md#the-windows-size)).
+  `snapshot(pixel_scale=canvas.pixel_scale())` reads its pixels as they are. Read at a smaller
+  scale, such as the 1 that `snapshot()` uses by default, they are averaged, as `resize` averages
+  them. Read at a larger one, they are enlarged by the canvas's `image_scaling` (see [Smooth or
+  sharp](#smooth-or-sharp)). Choose a fixed `pixel_scale` rather than taking it from the frame's
+  canvas in `__init__`, since the window's size can change while the program runs (see [The window's
+  size](../basics/programs.md#the-windows-size)).
 - **[`save_image` and `save_screenshot`](capture.md#saving-images) save what it has drawn so far**,
   as on the frame's canvas. `save_screenshot` writes the canvas's pixels at its own `pixel_scale`,
   with their alpha, and `save_image` keeps the alpha only with `transparent=True`. The `autoclear`

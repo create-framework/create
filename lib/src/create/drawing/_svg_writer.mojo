@@ -55,6 +55,7 @@ from create.geometry._outline import _line, _Outline, _Segment
 from create.geometry._rings import _pieces
 from create.geometry.bezier import Bezier
 from create.image._png import encode_png
+from create.image.image_scaling import ImageScaling
 from create.math import TAU, Point, Transform, Vector
 
 from ._backend import Backend
@@ -78,7 +79,6 @@ from ._command import (
     covers_pixels,
 )
 from ._dash import _fitted, _uncut
-from create.image.image_scaling import ImageScaling
 from ._image_fill import _ImageFill
 from ._shadow import (
     blurs_analytically,
@@ -120,13 +120,17 @@ alphas is written in."""
 
 
 def frame_svg(
-    mut backend: Backend, region: Rectangle, transparent: Bool
+    mut backend: Backend,
+    region: Rectangle,
+    transparent: Bool,
+    scaling: ImageScaling,
 ) raises -> XML:
     """The frame recorded so far, inside `region` (screen space, upright), as
     an SVG document of the region's size. `transparent` leaves out its clears,
     and the last frame's pixels, which a frame drawn with the autoclear off
-    otherwise starts from."""
-    var writer = _SvgWriter(region, transparent)
+    otherwise starts from: `scaling` enlarges them where the window has fewer
+    pixels than the document."""
+    var writer = _SvgWriter(region, transparent, scaling)
     writer.write(backend)
     return writer.root
 
@@ -931,12 +935,16 @@ struct _SvgWriter(Movable):
     """Window pixels, which commands are mapped to, to the document's
     coordinates."""
     var transparent: Bool
+    var scaling: ImageScaling
+    """How the last frame's pixels are enlarged."""
     var ids: Int
     """How many definitions have been named."""
     var waiting: List[RenderCommand]
     """Commands to embed as one image before the next element."""
 
-    def __init__(out self, region: Rectangle, transparent: Bool):
+    def __init__(
+        out self, region: Rectangle, transparent: Bool, scaling: ImageScaling
+    ):
         self.width = region.width
         self.height = region.height
         self.region = region
@@ -947,6 +955,7 @@ struct _SvgWriter(Movable):
         )
         self.from_device = Transform()
         self.transparent = transparent
+        self.scaling = scaling
         self.defined = Dict[String, String]()
         self.images = Dict[String, String]()
         self.groups = List[Tuple[Int, XML]]()
@@ -1318,7 +1327,9 @@ struct _SvgWriter(Movable):
             var last = backend._window_frame()
             if last:
                 _force_opaque(last.value().data)
-                backend._seed_from_window(mem, last.value(), to_image)
+                backend._seed_from_window(
+                    mem, last.value(), to_image, self.scaling
+                )
         backend.replay(
             mem.surface(),
             self.waiting,

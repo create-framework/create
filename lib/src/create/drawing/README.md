@@ -855,8 +855,8 @@ the whole target.
   `record_clear`) is unchanged, and resets at present. `color_at` and a full-screen scale-1
   `snapshot` share it.
 - `seeded` (autoclear off): the read starts from the window's last frame, which the loop lends
-  (`_window_frame`, see [Captures](#captures)), sampled through `_seed`, nearest pixel. That frame
-  has the letterbox bars painted in, and their edges are rounded to whole pixels, so
+  (`_window_frame`, see [Captures](#captures)), sampled through `_seed` as `Image.resize` samples.
+  That frame has the letterbox bars painted in, and their edges are rounded to whole pixels, so
   `_seed_from_window` keeps the samples to the pixels inside them (`Viewport.content`, which the
   bars are drawn from too). Only a screenshot, which has the bars, samples them. A frame that reads
   nothing pays nothing for it, on either backend.
@@ -866,7 +866,8 @@ the whole target.
 presents: `color_at`, `snapshot`, `save_image`, and `save_screenshot` call `bake(scale)`, which
 replays the pending commands onto `target` (letterbox skipped), drops them and runs `expire_images`;
 baking is its `present`. Reads then come from `target`: `_read_offscreen` copies it for the whole
-canvas at its own density and otherwise resamples through `_seed`, which takes the source's
+canvas at its own density and otherwise resamples through `_seed`, which averages pixels where the
+read has fewer, follows the style's `image_scaling` where it has more, and takes the source's
 screen-to-pixel mapping (`_base` here, the inverse of `screen_inv` for the window's frame). `bake`
 and `discard` (`canvas.clear`) clear `clips` only when no clip is open: a command recorded inside an
 open `canvas.clip` names its level by index, which must stay valid. `autoclear` stays off on an

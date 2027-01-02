@@ -12,6 +12,7 @@ each is written when it is called, by `Backend.capture`.
 
 from std.math import floor
 
+from create.image.image_scaling import ImageScaling
 from create.math.transform import Transform
 
 from ._gif import GifWriter
@@ -37,6 +38,9 @@ struct _Recording(Movable):
     var capture_base: Transform
     """Design space to the capture's pixels; composed with each frame's own
     `screen_inv` at present, so a resized window records the same."""
+    var scaling: ImageScaling
+    """How the window's picture is enlarged onto a recording with more
+    pixels, when `canvas` starts from it: the style's at the start."""
     var cropped: Bool
     """Whether this records a region rather than the whole screen: a
     region can reach past the screen, where each frame is cleared."""
@@ -76,6 +80,7 @@ struct _Recording(Movable):
         var writer: GifWriter,
         scale: Float64,
         capture_base: Transform,
+        scaling: ImageScaling,
         cropped: Bool,
         fps: Float64,
         dither: Bool,
@@ -90,6 +95,7 @@ struct _Recording(Movable):
         )
         self.scale = scale
         self.capture_base = capture_base
+        self.scaling = scaling
         self.cropped = cropped
         self.fps = fps
         self.transparent = transparent

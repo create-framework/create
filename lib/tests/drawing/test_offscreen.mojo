@@ -162,6 +162,93 @@ def test_a_snapshot_at_another_scale_resamples() raises -> None:
     assert_equal(shot.pixel(70, 30), Color.TRANSPARENT)
 
 
+def _detailed(pixel_scale: Float64) raises -> Canvas:
+    """Antialiased edges and lines finer than a unit, on a transparent
+    canvas."""
+    var canvas = Canvas(100, 60, pixel_scale=pixel_scale)
+    with canvas.style(fill=Color.BLUE, stroke=Color.RED, stroke_thickness=0.5):
+        canvas.circle((-20, 3), 30)
+        canvas.line((-45, -25), (45, 25))
+        canvas.rectangle((48, 0), 7, 40)
+    return canvas^
+
+
+def _assert_near(a: Image, b: Image, within: Int) raises:
+    assert_equal(a.width(), b.width())
+    assert_equal(a.height(), b.height())
+    for y in range(a.height()):
+        for x in range(a.width()):
+            var p = a.pixel(x, y)
+            var q = b.pixel(x, y)
+            # A nearly transparent pixel's colour is rounded from few levels.
+            var allowed = within if min(p.alpha, q.alpha) > 32 else 255
+            assert_true(
+                abs(Int(p.red) - Int(q.red)) <= allowed
+                and abs(Int(p.green) - Int(q.green)) <= allowed
+                and abs(Int(p.blue) - Int(q.blue)) <= allowed
+                and abs(Int(p.alpha) - Int(q.alpha)) <= within,
+                String("at ", x, ", ", y, ": ", p, " and ", q),
+            )
+
+
+def test_a_smaller_snapshot_averages_as_resize_does() raises -> None:
+    for scale in [1.5, 2.0, 3.0]:
+        var canvas = _detailed(scale)
+        var own = canvas.snapshot(pixel_scale=scale)
+        _assert_near(canvas.snapshot(), own.resize(100, 60), 0)
+        canvas.image_scaling(ImageScaling.SHARP)
+        _assert_near(canvas.snapshot(), own.resize(100, 60), 0)
+
+
+def test_a_smaller_snapshot_keeps_a_line_finer_than_its_pixels() raises:
+    var canvas = Canvas(100, 60, pixel_scale=2, antialiasing=Antialiasing.OFF)
+    canvas.background(Color.WHITE)
+    with canvas.style(fill=Color.BLACK, stroke_enabled=False):
+        # One pixel of the canvas wide: half of one the snapshot has.
+        canvas.rectangle((0.25, 0), 0.5, 60)
+    var column = canvas.snapshot().pixel(50, 30)
+    assert_true(abs(Int(column.red) - 128) <= 1, String(column))
+
+
+def test_a_larger_snapshot_follows_the_image_scaling() raises -> None:
+    for scale in [1.5, 2.0, 3.0]:
+        var canvas = _detailed(1.0)
+        var own = canvas.snapshot()
+        var w = Int(100 * scale)
+        var h = Int(60 * scale)
+        _assert_near(canvas.snapshot(pixel_scale=scale), own.resize(w, h), 2)
+        canvas.image_scaling(ImageScaling.SHARP)
+        _assert_near(
+            canvas.snapshot(pixel_scale=scale),
+            own.resize(w, h, scaling=ImageScaling.SHARP),
+            0,
+        )
+
+
+def test_a_resampled_region_is_that_part_of_the_whole() raises -> None:
+    var region = Rectangle(Point(10, 5), 40, 20)
+    for pair in [(2.0, 1.0), (1.0, 2.0), (1.0, 1.0)]:
+        var canvas = _detailed(pair[0])
+        var scale = pair[1]
+        var whole = canvas.snapshot(pixel_scale=scale)
+        _assert_near(
+            canvas.snapshot(region, pixel_scale=scale),
+            whole.crop(
+                Int(40 * scale),
+                Int(15 * scale),
+                Int(40 * scale),
+                Int(20 * scale),
+            ),
+            0,
+        )
+
+
+def test_save_image_resamples_as_snapshot_does() raises -> None:
+    var canvas = _detailed(2.0)
+    canvas.save_image(_IMAGE, transparent=True)
+    _assert_near(Image.load(_IMAGE), canvas.snapshot(), 0)
+
+
 def test_a_region_snapshot_is_cropped_upright_and_clear_off_it() raises -> None:
     var canvas = _canvas()
     _square(canvas, (40, 20), Color.BLUE)

@@ -743,21 +743,23 @@ nothing was rendered. `pixel_scale` multiplies the output resolution.
 A scale that is not more than 0 stops the program.
 `pixel_scale=2.0` gives a 2x export of the identical layout.
 
-The file is written when this is called, and holds what the frame
-has drawn so far, as `color_at` and `snapshot` read it: a shape drawn
-after the call is not in it. So save at the end of `update` for the
-whole frame, or earlier to leave out what is drawn after, such as a
-HUD. With the autoclear off, it starts from the last frame's pixels,
-as the frame did: those are the window's, sampled to the image's
-size, so that part depends on the window and the backend. A failure to write, such as a folder that doesn't
-exist or a full disk, raises here, so a `try` around the call can
-report it and carry on. Every call writes a file, so one frame can be
-saved several times, at different sizes or to different paths.
+The file is written when this is called, and holds what the frame has
+drawn so far, as `color_at` and `snapshot` read it: a shape drawn after
+the call is not in it. So save at the end of `update` for the whole
+frame, or earlier to leave out what is drawn after, such as a HUD. With
+the autoclear off, it starts from the last frame's pixels, as the frame
+did: those are the window's, resampled to the image's size as
+`Image.resize` does by the style's `image_scaling`, so that part
+depends on the window and the backend. A failure to write, such as a
+folder that doesn't exist or a full disk, raises here, so a `try`
+around the call can report it and carry on. Every call writes a file,
+so one frame can be saved several times, at different sizes or to
+different paths.
 
-An offscreen canvas writes what it has drawn so far too. Its
-pixels are already rasterised, so a
-`pixel_scale` other than its own resamples them, and `transparent` keeps
-their alpha rather than dropping a `background` it has painted.
+An offscreen canvas writes what it has drawn so far too. Its pixels are
+already rasterised, so a `pixel_scale` other than its own resamples
+them as `snapshot` does, and `transparent` keeps their alpha rather
+than dropping a `background` it has painted.
 
 Given a path, the file is saved there, replacing one already there.
 With no path, it is saved as `image-0001.png`, `image-0002.png`, and
@@ -886,8 +888,9 @@ replays the frame on the CPU once, and again only after something
 more is drawn, so many reads in a row cost one replay.
 
 With `canvas.disable_autoclear()`, a read starts from the last frame's
-pixels, as the frame did. On the GPU backend the first such read in a
-frame waits for the graphics card to hand them over.
+pixels, as the frame did, averaged where the window has several pixels
+to the unit. On the GPU backend the first such read in a frame waits
+for the graphics card to hand them over.
 
 On an offscreen canvas a read replays what was drawn since the last
 one onto the canvas's own pixels, at its own `scale`.
@@ -919,8 +922,9 @@ upright. A turned region, a scale that is not more than 0, or a size
 that rounds to fewer than one pixel on either side stops the program. Outside
 the screen the image is transparent.
 
-On an offscreen canvas `pixel_scale=canvas.pixel_scale()` reads its pixels as they
-are; any other value resamples them, nearest pixel.
+On an offscreen canvas `pixel_scale=canvas.pixel_scale()` reads its
+pixels as they are. A smaller value averages them, as `Image.resize`
+does, and a larger one enlarges them by the canvas's `image_scaling`.
 
 ### `save_screenshot`
 
@@ -1545,7 +1549,9 @@ def image_scaling(mut self, scaling: ImageScaling)
 Show the images rendered next by `scaling` where they are larger than their own size: blended smoothly (`ImageScaling.SMOOTH`, the default), or in blocks with hard edges, for pixel art (`ImageScaling.SHARP`).
 
 Applies to `image`, to a fill or a background that is an image or a
-`Pattern`, and to the shadow an image casts.
+`Pattern`, and to the shadow an image casts. It also decides how
+a canvas's own pixels look when they are read at a larger scale, as an
+offscreen canvas's `snapshot` and `save_image` read them.
 
 ### `shadow`
 

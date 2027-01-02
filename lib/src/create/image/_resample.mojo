@@ -1,7 +1,9 @@
 """Where an image lands and how it is sampled at another size, shared by
-`Image.resize` and `Image.blend` and by everything that draws an image
+`Image.resize` and `Image.blend`, by everything that draws an image
 (`drawing/_raster.mojo`, `drawing/_image_fill.mojo`, and
-`drawing/_image_mapping.mojo`), so each holds the pixels that drawing gives.
+`drawing/_image_mapping.mojo`), and by everything that reads a canvas's pixels
+at another scale (`_seed` in `drawing/_backend.mojo`), so each holds the pixels
+that drawing gives.
 
 Along an axis made smaller, each new pixel averages the old ones it covers, so
 detail finer than a pixel blends rather than being skipped. Along one made
@@ -10,7 +12,7 @@ ones whose centres are either side of its own (`_bilinear`), and under `SHARP`
 it takes the one its centre lands on.
 """
 
-from std.math import floor, max, min
+from std.math import ceil, floor, max, min
 
 from create.color._lanes import ALPHA_LANES, _alpha_of, _spread
 from .image_scaling import ImageScaling
@@ -185,6 +187,51 @@ struct _Span(Copyable, ImplicitlyCopyable, Movable):
         var x = min(max(at - 0.5, 0.0), Float64(size - 1))
         var lo = Int(floor(x))
         return Self(lo, lo + 1, min(lo + 1, size - 1), Float32(x - Float64(lo)))
+
+
+def _placed_spans(
+    device: Int,
+    start: Float64,
+    step: Float64,
+    size: Int,
+    first: Int,
+    last: Int,
+    scaling: ImageScaling,
+) -> List[_Span]:
+    """What each of `device` pixels shows along one axis of an image `size`
+    texels long, where pixel `i` covers the `step` texels from
+    `start + i * step`: `_spans` for pixels placed anywhere, so a read can take
+    a part of a canvas.
+
+    Only the texels `first` to `last` exclusive are shown: a pixel over the
+    others takes the nearest of these. A pixel whose centre is off the image
+    shows nothing, an empty span."""
+    var out = List[_Span](capacity=device)
+    # The step comes from two mappings composed, so it is off by a rounding
+    # error where the pixels are the same size.
+    var smaller = step > 1.0 + 1e-9
+    var larger = step < 1.0 - 1e-9
+    for i in range(device):
+        var center = start + (Float64(i) + 0.5) * step
+        if center < 0.0 or center >= Float64(size):
+            out.append(_Span(0, 0, 0, 0.0))
+            continue
+        if larger and scaling != ImageScaling.SHARP:
+            var span = _Span.between(center - Float64(first), last - first)
+            span.lo += first
+            span.hi += first
+            span.next += first
+            out.append(span)
+            continue
+        var lo = Int(floor(center + _EDGE_NUDGE))
+        var hi = lo + 1
+        if smaller:
+            # The texels whose centres are inside the pixel.
+            lo = Int(ceil(center - step / 2.0 - 0.5 - _EDGE_NUDGE))
+            hi = Int(ceil(center + step / 2.0 - 0.5 - _EDGE_NUDGE))
+        lo = min(max(lo, first), last - 1)
+        out.append(_Span(lo, min(max(hi, lo + 1), last), 0, 0.0))
+    return out^
 
 
 def _spans(source: Int, device: Int, scaling: ImageScaling) -> List[_Span]:
@@ -381,12 +428,37 @@ def resample_rgba[
                     for k in range((width - column) * 4):
                         dst[unsafe_offset=off + k] = pixels[k]
         return out^
-    var columns = _spans(source_width, width, scaling)
-    var rows = _spans(source_height, height, scaling)
-    for row in range(height):
+    _sample_spans(
+        src,
+        source_width,
+        _spans(source_width, width, scaling),
+        _spans(source_height, height, scaling),
+        dst,
+    )
+    return out^
+
+
+def _sample_spans[
+    so: Origin, do: Origin[mut=True]
+](
+    src: Pointer[UInt8, so],
+    source_width: Int,
+    columns: List[_Span],
+    rows: List[_Span],
+    dst: Pointer[UInt8, do],
+):
+    """Write what each pixel shows of the `source_width`-wide RGBA buffer at
+    `src` to `dst`, `columns` across and `rows` down. A pixel whose span is
+    empty is left as it was."""
+    var width = len(columns)
+    for row in range(len(rows)):
         ref down = rows[row]
+        if down.hi == down.lo:
+            continue
         for column in range(width):
             ref across = columns[column]
+            if across.hi == across.lo:
+                continue
             var pixel: SIMD[DType.uint8, 4]
             if (
                 across.hi - across.lo == 1
@@ -404,4 +476,3 @@ def resample_rgba[
             dst.unsafe_store[width=4](
                 offset=(row * width + column) * 4, val=pixel
             )
-    return out^
