@@ -46,9 +46,7 @@ struct Gamepads(Program):
             # Say when a gamepad joins or leaves, and buzz it as it joins.
             if app.input.gamepad_just_connected(player=i):
                 self.say(app, player + " joined: " + name)
-                app.input.rumble(
-                    0.3, low_frequency=1, high_frequency=0, player=i
-                )
+                app.input.rumble(0.3, heavy=1, light=0, player=i)
             if app.input.gamepad_just_disconnected(player=i):
                 self.say(app, player + " left: " + name)
 
@@ -65,9 +63,7 @@ struct Gamepads(Program):
 
             if app.input.just_pressed(Gamepad.SOUTH, player=i):
                 self.colors[i] = (self.colors[i] + 1) % len(palette)
-                app.input.rumble(
-                    0.1, low_frequency=0, high_frequency=1, player=i
-                )
+                app.input.rumble(0.1, heavy=0, light=1, player=i)
             if app.input.just_pressed(Gamepad.START, player=i):
                 self.positions[i] = Point(Float64(i) * 120 - 180, 0)
 

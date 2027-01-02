@@ -34,8 +34,8 @@ struct _Rumble(ImplicitlyCopyable, Movable):
     slot, so the slot it named when called is the one that rumbles."""
 
     var id: Int
-    var low_frequency: Float64
-    var high_frequency: Float64
+    var heavy: Float64
+    var light: Float64
     var seconds: Float64
 
 
@@ -572,16 +572,16 @@ struct Input(Copyable, Movable):
     def rumble(
         mut self,
         seconds: Number,
-        low_frequency: Number = 1.0,
-        high_frequency: Number = 1.0,
+        heavy: Number = 1.0,
+        light: Number = 1.0,
         *,
         player: Int = 0,
     ):
         """Shake player `player`'s gamepad for `seconds`.
 
-        Most pads have two motors: `low_frequency` is the heavy one, a thud
-        or an engine, and `high_frequency` the light buzz; each is 0 (off) to
-        1 (full). Both at full by default, so `app.input.rumble(0.2)` is
+        Most pads have two motors: `heavy` is how hard the heavy one shakes, a
+        thud or an engine, and `light` the light one, a buzz; each is 0 (off)
+        to 1 (full). Both at full by default, so `app.input.rumble(0.2)` is
         a short jolt. A new rumble replaces the one running, so
         `app.input.rumble(0)` stops it early, as a negative `seconds`
         does. Sent after `update`
@@ -593,8 +593,8 @@ struct Input(Copyable, Movable):
             self._rumbles.append(
                 _Rumble(
                     pad._id,
-                    Float64(low_frequency),
-                    Float64(high_frequency),
+                    Float64(heavy),
+                    Float64(light),
                     Float64(seconds),
                 )
             )

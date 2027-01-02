@@ -374,13 +374,13 @@ def test_rumble_queues_for_a_connected_pad_only() raises -> None:
     app.input.rumble(0.5)
     assert_equal(len(app.input._rumbles), 0)
     _frame(app, [Event(GamepadAdded(9, "Pad 9"))])
-    app.input.rumble(0.25, low_frequency=0.5, high_frequency=0.0)
+    app.input.rumble(0.25, heavy=0.5, light=0.0)
     app.input.rumble(1.0, player=1)
     assert_equal(len(app.input._rumbles), 1)
     var rumble = app.input._rumbles[0]
     assert_equal(rumble.id, 9)
-    assert_equal(rumble.low_frequency, 0.5)
-    assert_equal(rumble.high_frequency, 0.0)
+    assert_equal(rumble.heavy, 0.5)
+    assert_equal(rumble.light, 0.0)
     assert_equal(rumble.seconds, 0.25)
 
 

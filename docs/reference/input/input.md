@@ -357,8 +357,8 @@ How far the right trigger of player `player`'s gamepad is pulled, from 0 (releas
 def rumble(
     mut self,
     seconds: Number,
-    low_frequency: Number = 1,
-    high_frequency: Number = 1,
+    heavy: Number = 1,
+    light: Number = 1,
     *,
     player: Int = Int(0),
 )
@@ -366,9 +366,9 @@ def rumble(
 
 Shake player `player`'s gamepad for `seconds`.
 
-Most pads have two motors: `low_frequency` is the heavy one, a thud
-or an engine, and `high_frequency` the light buzz; each is 0 (off) to
-1 (full). Both at full by default, so `app.input.rumble(0.2)` is
+Most pads have two motors: `heavy` is how hard the heavy one shakes, a
+thud or an engine, and `light` the light one, a buzz; each is 0 (off)
+to 1 (full). Both at full by default, so `app.input.rumble(0.2)` is
 a short jolt. A new rumble replaces the one running, so
 `app.input.rumble(0)` stops it early, as a negative `seconds`
 does. Sent after `update`
