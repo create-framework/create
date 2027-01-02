@@ -296,6 +296,19 @@ def columns(self, *, weights: List[Float64], gap: Number = 0) -> List[Self]
 
 The rectangle cut into one column for each weight, the left one first, with `gap` between each column and the next. The columns share the width left after the gaps in proportion to their weights, so `weights=[1, 3]` gives the left column a quarter of it and the right one three quarters.
 
+### `distance`
+
+```mojo
+def distance(self, p: Point) -> Float64
+```
+
+How far `p` is from it: from its `closest_point`, so 0 inside a `Region`. Infinite from one with no points, such as an empty `Shape`.
+
+```mojo
+# In `update`, with a `door: Rectangle` and a `player: Point` field:
+var is_near = self.door.distance(self.player) < 200
+```
+
 ### `intersects`
 
 ```mojo

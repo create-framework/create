@@ -23,6 +23,17 @@ trait Geometry(Copyable, Deinitable):
         """Its point nearest `p`: `p` itself inside a `Region`."""
         ...
 
+    def distance(self, p: Point) -> Float64:
+        """How far `p` is from it: from its `closest_point`, so 0 inside a
+        `Region`. Infinite from one with no points, such as an empty `Shape`.
+
+        ```mojo
+        # In `update`, with a `door: Rectangle` and a `player: Point` field:
+        var is_near = self.door.distance(self.player) < 200
+        ```
+        """
+        return p.distance(self.closest_point(p))
+
     def intersects[G: Geometry](self, other: G) -> Bool:
         """Whether this and `other`, any shape or curve, share any point: a
         shape's inside and its boundary both count, so touching is enough,

@@ -122,6 +122,14 @@ def closest_point(self, p: Point) -> Point
 
 `p` itself when inside, else the nearest point on an outline. A shape with no outlines has no points, and returns `p`.
 
+### `distance`
+
+```mojo
+def distance(self, p: Point) -> Float64
+```
+
+How far `p` is from it: 0 inside. Infinite from a shape with no outlines, which has no points.
+
 ### `contains`
 
 ```mojo

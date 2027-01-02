@@ -1,4 +1,4 @@
-from std.math import max, min
+from std.math import inf, max, min
 from create.math import PI, TAU, Number, Point, Transform, Vector
 from .arc import Arc
 from .curve import Curve
@@ -383,6 +383,13 @@ struct Shape(Copyable, Equatable, Movable, Region, Writable):
         """`p` itself when inside, else the nearest point on an outline. A
         shape with no outlines has no points, and returns `p`."""
         return _closest_point(self._flat, p)
+
+    def distance(self, p: Point) -> Float64:
+        """How far `p` is from it: 0 inside. Infinite from a shape with no
+        outlines, which has no points."""
+        if len(self._outlines) == 0:
+            return inf[DType.float64]()
+        return p.distance(self.closest_point(p))
 
     def contains(self, p: Point) -> Bool:
         """Whether `p` is inside, by the shape's fill rule, its outlines

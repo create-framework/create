@@ -118,6 +118,14 @@ def closest_point(self, p: Point) -> Point
 
 `p` itself when inside, else the nearest point on an edge. A polygon with no vertices has no points, and returns `p`.
 
+### `distance`
+
+```mojo
+def distance(self, p: Point) -> Float64
+```
+
+How far `p` is from it: 0 inside. Infinite from a polygon with no vertices, which has no points.
+
 ### `contains`
 
 ```mojo

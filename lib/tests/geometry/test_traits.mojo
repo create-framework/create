@@ -16,11 +16,13 @@ from create.geometry import (
     Polygon,
     Rectangle,
     Sector,
+    Path,
     Region,
+    Shape,
     Spline,
     Triangle,
 )
-from create.math import PI, Point, Vector
+from create.math import PI, Point, Vector, is_infinite
 
 
 # Each helper is generic over one trait, so every shape below reaching it
@@ -78,6 +80,44 @@ def test_every_shape_moves_with_its_bounds() raises -> None:
     _moves_with_its_bounds(
         Spline([Point(0.0, 0.0), Point(2.0, 3.0), Point(5.0, 1.0)])
     )
+
+
+def _measures_to_its_closest_point[S: Geometry](shape: S) raises:
+    for p in [Point(100.0, 50.0), Point(-3.0, 9.0)]:
+        assert_equal(shape.distance(p), p.distance(shape.closest_point(p)))
+        assert_true(shape.distance(p) > 0.0)
+    assert_almost_equal(
+        shape.distance(shape.closest_point((100.0, 50.0))), 0.0, atol=1e-12
+    )
+
+
+def test_every_shape_measures_its_distance_from_a_point() raises -> None:
+    _measures_to_its_closest_point(Rectangle((0.0, 0.0), 4.0, 2.0))
+    _measures_to_its_closest_point(Circle((1.0, 1.0), 2.0))
+    _measures_to_its_closest_point(Ellipse((1.0, 1.0), 6.0, 2.0))
+    _measures_to_its_closest_point(Capsule((0.0, 0.0), (4.0, 3.0), 1.0))
+    _measures_to_its_closest_point(Triangle((0, 0), (4, 0), (1, 3)))
+    _measures_to_its_closest_point(Sector((0.0, 0.0), 3.0, 0.0, PI / 2.0))
+    _measures_to_its_closest_point(Polygon.regular((0, 0), 2.0, sides=5))
+    _measures_to_its_closest_point(Shape(Circle((0.0, 0.0), 2.0)))
+    _measures_to_its_closest_point(Line((0.0, 0.0), (4.0, 3.0)))
+    _measures_to_its_closest_point(Arc((0.0, 0.0), 2.0, 0.0, PI))
+    _measures_to_its_closest_point(Bezier((0, 0), (0, 4), (4, 4), (4, 0)))
+    _measures_to_its_closest_point(Spline((0, 0), (2, 3), (5, 1)))
+    _measures_to_its_closest_point(Path((0, 0), (2, 3), (5, 1)))
+
+
+def test_the_distance_to_a_shape_is_0_inside_it() raises -> None:
+    assert_equal(Circle((0.0, 0.0), 5.0).distance((3.0, 0.0)), 0.0)
+    assert_equal(Circle((0.0, 0.0), 5.0).distance((8.0, 0.0)), 3.0)
+    # A hole is outside, so the distance there is to its edge.
+    var ring = Shape(Rectangle((0, 0), 10, 10)).add(Rectangle((0, 0), 6, 6))
+    assert_equal(ring.distance((0.0, 1.0)), 2.0)
+
+
+def test_the_distance_to_no_points_is_infinite() raises -> None:
+    assert_true(is_infinite(Shape().distance((0.0, 0.0))))
+    assert_true(is_infinite(Polygon(List[Point]()).distance((0.0, 0.0))))
 
 
 def test_every_shape_holds_its_center() raises -> None:

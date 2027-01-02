@@ -1,4 +1,4 @@
-from std.math import min, max
+from std.math import inf, min, max
 from create.math import PI, TAU, Number, Point, Vector
 from create.math import OptionalNumber
 from ._fillet import rounded_vertices
@@ -193,6 +193,13 @@ struct Polygon(Copyable, Equatable, Movable, Region, Writable, _Edges):
         if self._is_rounded():
             return self._outline().closest_point(p)
         return _closest_point(self, p)
+
+    def distance(self, p: Point) -> Float64:
+        """How far `p` is from it: 0 inside. Infinite from a polygon with no
+        vertices, which has no points."""
+        if len(self.vertices) == 0:
+            return inf[DType.float64]()
+        return p.distance(self.closest_point(p))
 
     def contains(self, p: Point) -> Bool:
         """Whether `p` is inside, its boundary included."""

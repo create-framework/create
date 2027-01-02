@@ -138,6 +138,19 @@ def scale(self, factor: Number, *, about: Point) -> Self
 
 It scaled evenly by `factor` about `about`: its radius, and its distance from `about`. A factor below 0 scales as 0, collapsing it onto `about`; this one is unchanged.
 
+### `distance`
+
+```mojo
+def distance(self, p: Point) -> Float64
+```
+
+How far `p` is from it: from its `closest_point`, so 0 inside a `Region`. Infinite from one with no points, such as an empty `Shape`.
+
+```mojo
+# In `update`, with a `door: Rectangle` and a `player: Point` field:
+var is_near = self.door.distance(self.player) < 200
+```
+
 ### `intersects`
 
 ```mojo

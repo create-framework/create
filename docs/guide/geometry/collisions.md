@@ -103,14 +103,17 @@ if Capsule(previous, self.position, self.radius).intersects(self.wall):
 
 ## Distances
 
-The tests only say whether shapes touch. To know how far apart a point and a shape are, use
-`closest_point`, which every shape has: `shape.closest_point(p)` is the point of the shape nearest
-`p`, and `p` itself when `p` is inside a shape. So the distance is:
+The tests only say whether shapes touch. To know how far apart a point and a shape or curve are, use
+`shape.distance(p)`, which is 0 when `p` is inside the shape:
 
 ```mojo
-# With a `point` and any `shape`:
-var distance = point.distance(shape.closest_point(point))  # 0 inside the shape
+# In `update`, with a `door: Rectangle`, a `player: Point`, and an `is_open` field:
+self.is_open = self.door.distance(self.player) < 200
 ```
 
 That is useful for things that should react before they touch, such as a door that opens once the
 player is within 200 units of it, or a magnet pulling coins towards the player.
+
+`shape.closest_point(p)` says where: the point of the shape or curve nearest `p`, and `p` itself
+when `p` is inside a shape. An empty `Shape`, or a `Polygon` with no vertices, has no points, so its
+distance from anything is infinite.

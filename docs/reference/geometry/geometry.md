@@ -26,6 +26,19 @@ def closest_point(self, p: Point) -> Point
 
 Its point nearest `p`: `p` itself inside a `Region`.
 
+### `distance`
+
+```mojo
+def distance(self, p: Point) -> Float64
+```
+
+How far `p` is from it: from its `closest_point`, so 0 inside a `Region`. Infinite from one with no points, such as an empty `Shape`.
+
+```mojo
+# In `update`, with a `door: Rectangle` and a `player: Point` field:
+var is_near = self.door.distance(self.player) < 200
+```
+
 ### `intersects`
 
 ```mojo
