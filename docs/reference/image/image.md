@@ -170,10 +170,25 @@ but not its right and bottom ones.
 ### `resize`
 
 ```mojo
-def resize(self, width: Int, height: Int) -> Self
+def resize(self, width: Optional[Int] = None, height: Optional[Int] = None) -> Self
 ```
 
-A copy of this image at `width` x `height`, sampled as `canvas.image` samples it on an offscreen canvas. Made smaller, each pixel averages the ones it covers, so fine detail blends rather than being skipped, and a transparent pixel's colour doesn't tint its neighbours. Made larger, each pixel takes the nearest one, so pixel art stays sharp. This image is unchanged; the copy is a new image, with its own identity. The same size rules as `PixelBuffer` apply.
+A copy of this image at `width` x `height`. Given only one of them, the other is kept in proportion, rounded to a whole pixel and at least 1, as `canvas.draw` sizes a `Drawing`; given neither, the copy is this image's size.
+
+```mojo
+# In `__init__`: a photo 400 pixels wide, as tall as its shape makes it.
+self.photo = Image.load("photo.jpg").resize(width=400)
+```
+
+The copy is sampled as
+`canvas.image` samples it on an offscreen canvas. Made smaller, each
+pixel averages the ones it covers, so fine detail blends rather than
+being skipped, and a transparent pixel's colour doesn't tint its
+neighbours. Made larger, each pixel takes the nearest one, so pixel
+art stays sharp. This image is unchanged; the copy is a new image,
+with its own identity. The same size rules as `PixelBuffer` apply. An
+image with no pixels has no proportions, and stays empty when given
+one size.
 
 ### `filter`
 

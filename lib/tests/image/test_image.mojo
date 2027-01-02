@@ -529,6 +529,40 @@ def test_resize_gives_the_pixels_drawing_gives() raises -> None:
         _assert_resizes_as_drawn(image, size[0], size[1])
 
 
+def test_resize_by_one_side_keeps_the_proportions() raises -> None:
+    var image = Image.solid(40, 30, Color.RED)
+    # Asked for, and given.
+    var by_width = [(20, 15), (80, 60), (41, 31), (1, 1), (0, 0)]
+    for size in by_width:
+        var resized = image.resize(width=size[0])
+        assert_equal(resized.width(), size[0])
+        assert_equal(resized.height(), size[1])
+    var by_height = [(15, 20), (60, 80), (31, 41), (1, 1), (0, 0)]
+    for size in by_height:
+        var resized = image.resize(height=size[0])
+        assert_equal(resized.height(), size[0])
+        assert_equal(resized.width(), size[1])
+
+
+def test_resize_by_one_side_never_loses_the_other() raises -> None:
+    var line = Image.solid(1000, 1, Color.RED).resize(width=10)
+    assert_equal(line.width(), 10)
+    assert_equal(line.height(), 1)
+    assert_equal(line.pixel(5, 0), Color.RED)
+
+
+def test_resize_by_neither_side_keeps_the_size() raises -> None:
+    var image = Image.solid(3, 2, Color.RED).resize()
+    assert_equal(image.width(), 3)
+    assert_equal(image.height(), 2)
+
+
+def test_resize_of_an_empty_image_by_one_side_is_empty() raises -> None:
+    var image = Image(PixelBuffer(0, 4)).resize(width=5)
+    assert_equal(image.width(), 5)
+    assert_equal(image.height(), 0)
+
+
 def test_resize_smaller_averages() raises -> None:
     # Black and white stripes a pixel wide turn gray, rather than all one or
     # the other.

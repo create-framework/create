@@ -44,6 +44,23 @@ def test_image_sizes() raises:
     )
     assert_stops(
         "stops_image.mojo",
+        "resize-width",
+        (
+            "Image.resize: width and height must be 0 or more, got width=-2,"
+            " height=0"
+        ),
+    )
+    assert_stops(
+        "stops_image.mojo",
+        "resize-overflow",
+        String(
+            "Image.resize: the RGBA byte count must fit in an Int, got width=",
+            Int.max,
+            ", height=1000000000000000000",
+        ),
+    )
+    assert_stops(
+        "stops_image.mojo",
         "crop-size",
         (
             "Image.crop: width and height must be 0 or more, got width=2,"

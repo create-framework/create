@@ -138,6 +138,17 @@ struct _BmpChannel(Copyable, ImplicitlyCopyable, Movable):
         return UInt8((value * 255 + self.top // 2) // self.top)
 
 
+def _in_proportion(size: Int, side: Int, other: Int) -> Int:
+    """The length of an image's `other` side once its `side` is resized to
+    `size`: at least 1, unless there are no pixels to keep."""
+    if size <= 0 or side == 0 or other == 0:
+        return 0
+    var length = Float64(other) * (Float64(size) / Float64(side))
+    # Held where an `Int` can hold it: still far too large an image, which
+    # the size check then refuses.
+    return max(Int(min(length + 0.5, 1e18)), 1)
+
+
 struct Image(Copyable, ImplicitlyCopyable, Movable):
     """An RGBA image, row-major, 8 bits per channel: an asset, never
     changed once made.
@@ -337,16 +348,45 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         )
 
     @always_inline
-    def resize(self, width: Int, height: Int) -> Image:
-        """A copy of this image at `width` x `height`, sampled as
+    def resize(
+        self, width: Optional[Int] = None, height: Optional[Int] = None
+    ) -> Image:
+        """A copy of this image at `width` x `height`. Given only one of them,
+        the other is kept in proportion, rounded to a whole pixel and at least
+        1, as `canvas.draw` sizes a `Drawing`; given neither, the copy is this
+        image's size.
+
+        ```mojo
+        # In `__init__`: a photo 400 pixels wide, as tall as its shape makes it.
+        self.photo = Image.load("photo.jpg").resize(width=400)
+        ```
+
+        The copy is sampled as
         `canvas.image` samples it on an offscreen canvas. Made smaller, each
         pixel averages the ones it covers, so fine detail blends rather than
         being skipped, and a transparent pixel's colour doesn't tint its
         neighbours. Made larger, each pixel takes the nearest one, so pixel
         art stays sharp. This image is unchanged; the copy is a new image,
-        with its own identity. The same size rules as `PixelBuffer` apply."""
-        _check_dimensions("Image.resize", width, height, call_location())
-        return self._resize(width, height)
+        with its own identity. The same size rules as `PixelBuffer` apply. An
+        image with no pixels has no proportions, and stays empty when given
+        one size."""
+        var w, h = self._resized_dimensions(width, height)
+        _check_dimensions("Image.resize", w, h, call_location())
+        return self._resize(w, h)
+
+    def _resized_dimensions(
+        self, width: Optional[Int], height: Optional[Int]
+    ) -> Tuple[Int, Int]:
+        """The width and height `resize` gives, before they are checked."""
+        if width and height:
+            return (width.value(), height.value())
+        if width:
+            var w = width.value()
+            return (w, _in_proportion(w, self._width, self._height))
+        if height:
+            var h = height.value()
+            return (_in_proportion(h, self._height, self._width), h)
+        return (self._width, self._height)
 
     def _resize(self, width: Int, height: Int) -> Image:
         return Image(
