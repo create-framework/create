@@ -26,8 +26,12 @@ if self.velocity.x != 0:
     self.animator.set_animation(self.run)
 else:
     self.animator.set_animation(self.idle)
-canvas.image(self.animator, self.position, 128, 128)
+canvas.image(self.animator, self.position, width=128, flip_horizontal=self.velocity.x < 0)
 ```
+
+The frames are drawn facing right, so `flip_horizontal=` turns the character round when it moves
+left. An animator's frame is sized, anchored, and flipped as an image is (see [Drawing an
+image](../media/images.md#drawing-an-image)).
 
 ## Making an animation
 

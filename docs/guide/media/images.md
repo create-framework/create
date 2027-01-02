@@ -25,7 +25,7 @@ struct Sprites(Program):
     def update(mut self, mut app: App, mut canvas: Canvas):
         canvas.background(Color.WHITE)
         canvas.image(self.player, (-200, 0))  # at its own size
-        canvas.image(self.player, (0, 0), 128, 128)  # stretched to 128 by 128
+        canvas.image(self.player, (0, 0), width=128)  # 128 wide, in proportion
         with canvas.style(tint=Color.RED, opacity=0.5):
             canvas.image(self.player, (200, 0))  # reddened, half transparent
 
@@ -40,8 +40,17 @@ def main() raises:
   most programs write a 32-bit BMP's fourth byte as 0 without meaning it as transparency. A JPEG in
   CMYK, the colours of print, can't be loaded: save it as RGB first.
 - **`canvas.image(image, position)`** draws the image centred on `position`, like every shape, one
-  unit per image pixel. `canvas.image(image, position, width, height)` stretches it to that size.
-  Either way it is the right way up, even though y increases upwards.
+  unit per image pixel. It is the right way up, even though y increases upwards.
+- **`canvas.image(image, position, width=w)`** draws it `w` units wide, its height in proportion, so
+  the picture isn't squashed. `height=` alone does the same by height. Giving both,
+  `canvas.image(image, position, w, h)`, stretches it to that size. A width or height of 0 or less
+  draws nothing.
+- **`anchor`** names the point of the image that lands on `position`, when that isn't its centre, as
+  a [rectangle's](../geometry/shapes.md) does. `canvas.image(tree, (x, ground),
+  anchor=Align.BOTTOM)` stands a tree on the ground.
+- **`flip_horizontal=True`** swaps the image's left and right, and `flip_vertical=True` its top and
+  bottom. The image stays where it is, so a character drawn facing right can face left with no
+  second file: `canvas.image(player, position, flip_horizontal=going_left)`.
 - **It is a render call like any other:** the transform turns, scales, and mirrors it, the camera
   places it, and the style's `tint`, `opacity`, `blend_mode`, and shadow apply (an image casts the
   shadow of its opaque pixels). Fill and stroke don't apply. See [Style](../drawing/style.md). To

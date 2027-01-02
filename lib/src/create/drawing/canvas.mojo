@@ -2850,66 +2850,114 @@ struct Canvas(Movable, _GeometryTarget):
             curves_command(curves, self._transform, self._style, open=open)
         )
 
-    def image(mut self, image: Image, position: Point):
-        """Draw `image` centred on `position` at its own size: one unit for
-        each of its pixels. It follows the transform, and is tinted and
-        faded by the style's `tint` and `opacity`."""
-        self.image(
-            image, position, Float64(image.width()), Float64(image.height())
-        )
-
     def image(
         mut self,
         image: Image,
         position: Point,
-        width: Number,
-        height: Number,
+        width: OptionalNumber = None,
+        height: OptionalNumber = None,
+        *,
+        anchor: Align = Align.CENTER,
+        flip_horizontal: Bool = False,
+        flip_vertical: Bool = False,
     ):
-        """Draw `image` centred on `position`, stretched to `width` by
-        `height`. It follows the transform, and is tinted and faded by the
-        style's `tint` and `opacity`. A width or height of 0 or less draws
-        nothing."""
-        if Float64(width) <= 0.0 or Float64(height) <= 0.0:
+        """Draw `image` centred on `position` at its own size, one unit for
+        each of its pixels. It follows the transform, and is tinted and
+        faded by the style's `tint` and `opacity`.
+
+        Given a `width` or a `height`, it is that size and the other side is
+        kept in proportion; given both, it is stretched to them. A width or
+        height of 0 or less draws nothing.
+
+        `anchor` names the point of the image that lands on `position`, as a
+        `Rectangle`'s does: `Align.BOTTOM` stands it on `position`.
+        `flip_horizontal` swaps its left and right, so a character drawn
+        facing right faces left, and `flip_vertical` its top and bottom. A
+        flipped image covers the same place, and its shadow still falls the
+        same way.
+
+        ```mojo
+        # In `update`, with a `player: Image` field:
+        canvas.image(self.player, (0, 0), height=64)
+        canvas.image(self.player, (100, 0), height=64, flip_horizontal=True)
+        ```
+        """
+        var image_w = Float64(image.width())
+        var image_h = Float64(image.height())
+        if not (image_w > 0.0 and image_h > 0.0):
             return
+        var w = image_w
+        var h = image_h
+        if width and height:
+            w = width.value()
+            h = height.value()
+        elif width:
+            w = width.value()
+            h = image_h * (w / image_w)
+        elif height:
+            h = height.value()
+            w = image_w * (h / image_h)
+        if not (w > 0.0 and h > 0.0):
+            return
+        var center = position + anchor._to_center(w, h)
         # The image is interned *now*, not at replay: the command then carries
         # an id rather than a borrow of the program's pixels, which is what
         # keeps caller-owned memory out of a buffer that outlives the call.
         var id = self._intern(image)
         self._check_camera()
+        var placed = self._transform
+        var style = self._style
+        if flip_horizontal or flip_vertical:
+            # Mirrored about its centre, within the current transform.
+            var x = -1.0 if flip_horizontal else 1.0
+            var y = -1.0 if flip_vertical else 1.0
+            placed = placed @ Transform(
+                translation=Vector(center.x * (1 - x), center.y * (1 - y)),
+                scale_x=x,
+                scale_y=y,
+            )
+            if style.shadow_follows_transform:
+                # The offset turns with the program's transform, not with
+                # the flip, which only says how the picture is laid on it.
+                style.shadow_offset = Vector(
+                    style.shadow_offset.x * x, style.shadow_offset.y * y
+                )
         self._state._backend[].buffer.record(
             image_command(
-                self._transform,
-                self._style,
-                position.x,
-                position.y,
-                Float64(width),
-                Float64(height),
+                placed,
+                style,
+                center.x,
+                center.y,
+                w,
+                h,
                 id,
                 image.width(),
                 image.height(),
             )
         )
 
-    def image(mut self, animator: Animator, position: Point):
-        """Draw the animator's current frame centred on `position`, at its
-        own size."""
-        self.image(animator.animation().frame(animator.frame_index()), position)
-
     def image(
         mut self,
         animator: Animator,
         position: Point,
-        width: Number,
-        height: Number,
+        width: OptionalNumber = None,
+        height: OptionalNumber = None,
+        *,
+        anchor: Align = Align.CENTER,
+        flip_horizontal: Bool = False,
+        flip_vertical: Bool = False,
     ):
-        """Draw the animator's current frame centred on `position`,
-        stretched to `width` by `height`. A width or height of 0 or less
-        draws nothing."""
+        """Draw the animator's current frame, sized, placed, and flipped as
+        an image is: a walk drawn facing right walks left with
+        `flip_horizontal=True`."""
         self.image(
             animator.animation().frame(animator.frame_index()),
             position,
             width,
             height,
+            anchor=anchor,
+            flip_horizontal=flip_horizontal,
+            flip_vertical=flip_vertical,
         )
 
     def text_color(mut self, color: Color):

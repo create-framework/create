@@ -1413,28 +1413,53 @@ canvas.draw(self.logo, (0, 0), width=300)
 ### `image`
 
 ```mojo
-def image(mut self, image: Image, position: Point)
+def image(
+    mut self,
+    image: Image,
+    position: Point,
+    width: OptionalNumber = None,
+    height: OptionalNumber = None,
+    *,
+    anchor: Align = Align.CENTER,
+    flip_horizontal: Bool = False,
+    flip_vertical: Bool = False,
+)
 ```
 
-Draw `image` centred on `position` at its own size: one unit for each of its pixels. It follows the transform, and is tinted and faded by the style's `tint` and `opacity`.
+Draw `image` centred on `position` at its own size, one unit for each of its pixels. It follows the transform, and is tinted and faded by the style's `tint` and `opacity`.
+
+Given a `width` or a `height`, it is that size and the other side is
+kept in proportion; given both, it is stretched to them. A width or
+height of 0 or less draws nothing.
+
+`anchor` names the point of the image that lands on `position`, as a
+`Rectangle`'s does: `Align.BOTTOM` stands it on `position`.
+`flip_horizontal` swaps its left and right, so a character drawn
+facing right faces left, and `flip_vertical` its top and bottom. A
+flipped image covers the same place, and its shadow still falls the
+same way.
 
 ```mojo
-def image(mut self, image: Image, position: Point, width: Number, height: Number)
+# In `update`, with a `player: Image` field:
+canvas.image(self.player, (0, 0), height=64)
+canvas.image(self.player, (100, 0), height=64, flip_horizontal=True)
 ```
-
-Draw `image` centred on `position`, stretched to `width` by `height`. It follows the transform, and is tinted and faded by the style's `tint` and `opacity`. A width or height of 0 or less draws nothing.
 
 ```mojo
-def image(mut self, animator: Animator, position: Point)
+def image(
+    mut self,
+    animator: Animator,
+    position: Point,
+    width: OptionalNumber = None,
+    height: OptionalNumber = None,
+    *,
+    anchor: Align = Align.CENTER,
+    flip_horizontal: Bool = False,
+    flip_vertical: Bool = False,
+)
 ```
 
-Draw the animator's current frame centred on `position`, at its own size.
-
-```mojo
-def image(mut self, animator: Animator, position: Point, width: Number, height: Number)
-```
-
-Draw the animator's current frame centred on `position`, stretched to `width` by `height`. A width or height of 0 or less draws nothing.
+Draw the animator's current frame, sized, placed, and flipped as an image is: a walk drawn facing right walks left with `flip_horizontal=True`.
 
 ### `text_color`
 
