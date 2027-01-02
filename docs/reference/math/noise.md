@@ -32,6 +32,8 @@ isn't more than 0, stops the program.
 Improved Perlin noise (2002). Its value at a whole-number lattice point,
 after dividing by `feature_size`, is exactly 0.5.
 
+A `Shader` calculates in `Float32`, so it holds a `Noise32` instead.
+
 Implements `Copyable`, `Deinitable`, `Movable`, `Writable`.
 
 ## Constructors
@@ -55,6 +57,13 @@ def __init__(
     feature_size: Number = 1,
 )
 ```
+
+```mojo
+@staticmethod
+def __init__(out self, noise: Noise32)
+```
+
+The same field in this type's precision: `Noise32(noise)` rounds a `Noise`'s settings to `Float32`, and `Noise(noise)` turns a `Noise32` back.
 
 ## Methods
 

@@ -19,6 +19,7 @@ Maths: `Point`, `Vector`, `Transform` and `Matrix`, `Random` and `Noise`, `Numbe
 | [`Matrix`](matrix.md) | A grid of numbers, `rows` by `cols`, sized when the program is compiled: for linear algebra, such as solving equations or working in more dimensions than two. |
 | [`Random`](random.md) | A seeded pseudo-random generator: `.float()`, `.int()`, `.bool()`, `.gaussian()`, `.direction()`, `.choice()`, and `.shuffle()`. |
 | [`Noise`](noise.md) | Smooth pseudo-random values: `.at(x)`, `.at(position)`, and `.at(position, time)`, each in `[0.0, 1.0]`. |
+| [`Noise32`](noise32.md) | A `Noise` that calculates in `Float32`, the precision graphics cards calculate in, for a `Shader` to hold as a field. It does everything a `Noise` does, with `Point32` in the place of `Point`, and the same seed gives the same field. `Noise32(noise)` makes one from a `Noise`. |
 
 ## Functions
 

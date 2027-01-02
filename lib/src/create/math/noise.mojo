@@ -1,15 +1,26 @@
-from .number import Number
+from .number import NumberOf, _name
 from .functions import _clamped
 from std.math import floor
 
-from .point import Point
+from .point import PointOf
 from .random import Random
-from .util import lerp
+from .util import _lerp
 from create._stop import _stop
 from std.reflection import SourceLocation, call_location
 
 
-struct Noise(Copyable, Movable, Writable):
+comptime Noise = NoiseOf[.float64]
+comptime Noise32 = NoiseOf[.float32]
+"""A `Noise` that calculates in `Float32`, the precision graphics cards
+calculate in, for a `Shader` to hold as a field. It does everything a `Noise`
+does, with `Point32` in the place of `Point`, and the same seed gives the same
+field. `Noise32(noise)` makes one from a `Noise`.
+
+Make it once, outside the shader's `color`: it works out a table of 256
+numbers, which every pixel then reads."""
+
+
+struct NoiseOf[dtype: DType](Copyable, Movable, Writable):
     """Smooth pseudo-random values: `.at(x)`, `.at(position)`, and
     `.at(position, time)`, each in `[0.0, 1.0]`.
 
@@ -38,25 +49,26 @@ struct Noise(Copyable, Movable, Writable):
 
     Improved Perlin noise (2002). Its value at a whole-number lattice point,
     after dividing by `feature_size`, is exactly 0.5.
+
+    A `Shader` calculates in `Float32`, so it holds a `Noise32` instead.
     """
 
     var _seed: Int
     var _octaves: Int
-    var _falloff: Float64
-    var _feature_size: Float64
-    var _permutation: List[UInt8]
+    var _falloff: Scalar[Self.dtype]
+    var _feature_size: Scalar[Self.dtype]
+    # Held in the value itself, so that a shader can take it to the card.
+    var _permutation: Array[UInt8, 256]
 
     @always_inline
     def __init__(
         out self,
         *,
         octaves: Int = 4,
-        falloff: Number = 0.5,
-        feature_size: Number = 1.0,
+        falloff: NumberOf[Self.dtype] = 0.5,
+        feature_size: NumberOf[Self.dtype] = 1.0,
     ):
-        _check(
-            octaves, Float64(falloff), Float64(feature_size), call_location()
-        )
+        _check(octaves, falloff._value, feature_size._value, call_location())
         # A clock-seeded `Random` picks the seed, so two fields made back to
         # back still differ. The seed is kept, so the field can be rebuilt.
         self = Self(
@@ -72,29 +84,40 @@ struct Noise(Copyable, Movable, Writable):
         seed: Int,
         *,
         octaves: Int = 4,
-        falloff: Number = 0.5,
-        feature_size: Number = 1.0,
+        falloff: NumberOf[Self.dtype] = 0.5,
+        feature_size: NumberOf[Self.dtype] = 1.0,
     ):
-        _check(
-            octaves, Float64(falloff), Float64(feature_size), call_location()
-        )
+        _check(octaves, falloff._value, feature_size._value, call_location())
         self._seed = seed
         self._octaves = octaves
-        self._falloff = Float64(falloff)
-        self._feature_size = Float64(feature_size)
-        self._permutation = List[UInt8](capacity=256)
-        for i in range(256):
-            self._permutation.append(UInt8(i))
+        self._falloff = falloff._value
+        self._feature_size = feature_size._value
         # The seed picks one of the 256! orderings.
+        var order = List[UInt8](capacity=256)
+        for i in range(256):
+            order.append(UInt8(i))
         var random = Random(seed)
-        random.shuffle(self._permutation)
+        random.shuffle(order)
+        self._permutation = Array[UInt8, 256](fill=0)
+        for i in range(256):
+            self._permutation[i] = order[i]
 
-    def at(self, x: Number) -> Float64:
+    def __init__[other: DType, //](out self, noise: NoiseOf[other]):
+        """The same field in this type's precision: `Noise32(noise)` rounds a
+        `Noise`'s settings to `Float32`, and `Noise(noise)` turns a `Noise32`
+        back."""
+        self._seed = noise._seed
+        self._octaves = noise._octaves
+        self._falloff = noise._falloff.cast[Self.dtype]()
+        self._feature_size = noise._feature_size.cast[Self.dtype]()
+        self._permutation = noise._permutation.copy()
+
+    def at(self, x: NumberOf[Self.dtype]) -> Scalar[Self.dtype]:
         """The field along a line: a value that wanders smoothly as `x` (a
         time, say) moves. NaN or infinity gives NaN, as in the other two."""
-        return self._layered[1](Float64(x) / self._feature_size, 0.0, 0.0)
+        return self._layered[1](x._value / self._feature_size, 0.0, 0.0)
 
-    def at(self, position: Point) -> Float64:
+    def at(self, position: PointOf[Self.dtype]) -> Scalar[Self.dtype]:
         """The field over the plane: terrain, texture, a flow-field angle."""
         return self._layered[2](
             position.x / self._feature_size,
@@ -102,13 +125,15 @@ struct Noise(Copyable, Movable, Writable):
             0.0,
         )
 
-    def at(self, position: Point, time: Number) -> Float64:
+    def at(
+        self, position: PointOf[Self.dtype], time: NumberOf[Self.dtype]
+    ) -> Scalar[Self.dtype]:
         """The plane field, animated: it evolves smoothly as `time` moves.
         `time` is not divided by `feature_size`; scale it at the call."""
         return self._layered[3](
             position.x / self._feature_size,
             position.y / self._feature_size,
-            Float64(time),
+            time._value,
         )
 
     def seed(self) -> Int:
@@ -120,11 +145,11 @@ struct Noise(Copyable, Movable, Writable):
         """How many layers the field is made of."""
         return self._octaves
 
-    def falloff(self) -> Float64:
+    def falloff(self) -> Scalar[Self.dtype]:
         """How strong each layer is compared with the one before it."""
         return self._falloff
 
-    def feature_size(self) -> Float64:
+    def feature_size(self) -> Scalar[Self.dtype]:
         """The distance over which the field goes from one value to an
         unrelated one."""
         return self._feature_size
@@ -132,7 +157,8 @@ struct Noise(Copyable, Movable, Writable):
     def write_to[W: Writer](self, mut writer: W):
         # The seed too, so a clock-seeded field can be rebuilt from its print.
         writer.write(
-            "Noise(seed=",
+            _name[Self.dtype]("Noise"),
+            "(seed=",
             self._seed,
             ", octaves=",
             self._octaves,
@@ -145,15 +171,20 @@ struct Noise(Copyable, Movable, Writable):
 
     def _layered[
         dimensions: Int
-    ](self, x: Float64, y: Float64, z: Float64) -> Float64:
+    ](
+        self,
+        x: Scalar[Self.dtype],
+        y: Scalar[Self.dtype],
+        z: Scalar[Self.dtype],
+    ) -> Scalar[Self.dtype]:
         # Sum the octaves, then divide by the total weight: every kernel
         # reaches at most ±1, so the average does too, and the clamp only
         # guards rounding. Time doubles with space, so finer layers also
         # change faster.
-        var total = 0.0
-        var weight = 1.0
-        var weight_sum = 0.0
-        var frequency = 1.0
+        var total: Scalar[Self.dtype] = 0.0
+        var weight: Scalar[Self.dtype] = 1.0
+        var weight_sum: Scalar[Self.dtype] = 0.0
+        var frequency: Scalar[Self.dtype] = 1.0
         for _ in range(self._octaves):
             comptime if dimensions == 1:
                 total += weight * self._raw1(x * frequency)
@@ -169,7 +200,7 @@ struct Noise(Copyable, Movable, Writable):
         return _clamped(0.5 + 0.5 * total / weight_sum, 0.0, 1.0)
 
     @staticmethod
-    def _fade(t: Float64) -> Float64:
+    def _fade(t: Scalar[Self.dtype]) -> Scalar[Self.dtype]:
         # 6t⁵ − 15t⁴ + 10t³: flat first and second derivatives at 0 and 1, so
         # cells join without visible creases.
         return t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
@@ -180,11 +211,13 @@ struct Noise(Copyable, Movable, Writable):
         return Int(self._permutation.unsafe_ptr()[unsafe_offset=i & 255])
 
     @staticmethod
-    def _gradient1(hash: Int, x: Float64) -> Float64:
+    def _gradient1(hash: Int, x: Scalar[Self.dtype]) -> Scalar[Self.dtype]:
         return x if hash & 1 == 0 else -x
 
     @staticmethod
-    def _gradient2(hash: Int, x: Float64, y: Float64) -> Float64:
+    def _gradient2(
+        hash: Int, x: Scalar[Self.dtype], y: Scalar[Self.dtype]
+    ) -> Scalar[Self.dtype]:
         # Eight directions: the four diagonals, then the four axes.
         var h = hash & 7
         if h < 4:
@@ -200,7 +233,12 @@ struct Noise(Copyable, Movable, Writable):
         return -y
 
     @staticmethod
-    def _gradient3(hash: Int, x: Float64, y: Float64, z: Float64) -> Float64:
+    def _gradient3(
+        hash: Int,
+        x: Scalar[Self.dtype],
+        y: Scalar[Self.dtype],
+        z: Scalar[Self.dtype],
+    ) -> Scalar[Self.dtype]:
         # Perlin's twelve cube-edge directions, four of them repeated to
         # fill sixteen slots.
         var h = hash & 15
@@ -208,18 +246,20 @@ struct Noise(Copyable, Movable, Writable):
         var v = y if h < 4 else (x if h == 12 or h == 14 else z)
         return (u if h & 1 == 0 else -u) + (v if h & 2 == 0 else -v)
 
-    def _raw1(self, x: Float64) -> Float64:
+    def _raw1(self, x: Scalar[Self.dtype]) -> Scalar[Self.dtype]:
         var cell = floor(x)
         var i = Int(cell)
         var f = x - cell
         # Peaks at ±0.5 mid-cell; doubled to reach ±1.
-        return 2.0 * lerp(
+        return 2.0 * _lerp(
             Self._gradient1(self._hash(i), f),
             Self._gradient1(self._hash(i + 1), f - 1.0),
             Self._fade(f),
         )
 
-    def _raw2(self, x: Float64, y: Float64) -> Float64:
+    def _raw2(
+        self, x: Scalar[Self.dtype], y: Scalar[Self.dtype]
+    ) -> Scalar[Self.dtype]:
         var cell_x = floor(x)
         var cell_y = floor(y)
         var i = Int(cell_x)
@@ -230,13 +270,13 @@ struct Noise(Copyable, Movable, Writable):
         var b = self._hash(i + 1) + j
         var u = Self._fade(fx)
         # Diagonal gradients of length √2 reach ±1 at a cell's centre.
-        return lerp(
-            lerp(
+        return _lerp(
+            _lerp(
                 Self._gradient2(self._hash(a), fx, fy),
                 Self._gradient2(self._hash(b), fx - 1.0, fy),
                 u,
             ),
-            lerp(
+            _lerp(
                 Self._gradient2(self._hash(a + 1), fx, fy - 1.0),
                 Self._gradient2(self._hash(b + 1), fx - 1.0, fy - 1.0),
                 u,
@@ -244,7 +284,12 @@ struct Noise(Copyable, Movable, Writable):
             Self._fade(fy),
         )
 
-    def _raw3(self, x: Float64, y: Float64, z: Float64) -> Float64:
+    def _raw3(
+        self,
+        x: Scalar[Self.dtype],
+        y: Scalar[Self.dtype],
+        z: Scalar[Self.dtype],
+    ) -> Scalar[Self.dtype]:
         var cell_x = floor(x)
         var cell_y = floor(y)
         var cell_z = floor(z)
@@ -262,27 +307,27 @@ struct Noise(Copyable, Movable, Writable):
         var bb = self._hash(b + 1) + k
         var u = Self._fade(fx)
         var v = Self._fade(fy)
-        return lerp(
-            lerp(
-                lerp(
+        return _lerp(
+            _lerp(
+                _lerp(
                     Self._gradient3(self._hash(aa), fx, fy, fz),
                     Self._gradient3(self._hash(ba), fx - 1.0, fy, fz),
                     u,
                 ),
-                lerp(
+                _lerp(
                     Self._gradient3(self._hash(ab), fx, fy - 1.0, fz),
                     Self._gradient3(self._hash(bb), fx - 1.0, fy - 1.0, fz),
                     u,
                 ),
                 v,
             ),
-            lerp(
-                lerp(
+            _lerp(
+                _lerp(
                     Self._gradient3(self._hash(aa + 1), fx, fy, fz - 1.0),
                     Self._gradient3(self._hash(ba + 1), fx - 1.0, fy, fz - 1.0),
                     u,
                 ),
-                lerp(
+                _lerp(
                     Self._gradient3(self._hash(ab + 1), fx, fy - 1.0, fz - 1.0),
                     Self._gradient3(
                         self._hash(bb + 1), fx - 1.0, fy - 1.0, fz - 1.0
@@ -296,8 +341,13 @@ struct Noise(Copyable, Movable, Writable):
 
 
 @always_inline
-def _check(
-    octaves: Int, falloff: Float64, feature_size: Float64, at: SourceLocation
+def _check[
+    dtype: DType, //
+](
+    octaves: Int,
+    falloff: Scalar[dtype],
+    feature_size: Scalar[dtype],
+    at: SourceLocation,
 ):
     """Stop the program unless `Noise`'s settings describe a field: at least
     one octave, and a falloff and feature size more than 0."""

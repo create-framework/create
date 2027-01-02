@@ -69,6 +69,7 @@ def exercise() raises:
     print(fresh.float())
     var noise = Noise(7, octaves=3, falloff=0.4, feature_size=50)
     print(noise.at(1.5), noise.at(p), noise.at(p, 2.0), Noise().at(0.5))
+    print(Noise32(noise).at(Point32(p)), noise.seed(), random.seed())
 
 
 def main() raises:

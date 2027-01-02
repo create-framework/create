@@ -141,9 +141,9 @@ ordinary number. A whole number, such as a count or an index, stays an `Int`. A 
 number matters, such as `JSON`'s and `TableRow.set`'s, keeps its `Int` and `Float64` overloads.
 
 **What a `Shader` calls calculates in `Float32` too,** since graphics cards may not have `Float64`
-at all. `Point`, `Vector`, `Color`, `Number`, and `OptionalNumber` are each the `Float64` form of a
-type generic over its precision, such as `PointOf[dtype]`, and `Point32` and the others are its
-`Float32` form. A program never names the generic type, so its package doesn't export it. A
+at all. `Point`, `Vector`, `Color`, `Noise`, `Number`, and `OptionalNumber` are each the `Float64`
+form of a type generic over its precision, such as `PointOf[dtype]`, and `Point32` and the others
+are its `Float32` form. A program never names the generic type, so its package doesn't export it. A
 `Color32` holds the same bytes as a `Color`: only its calculations are in `Float32`. Two rules go
 with them:
 

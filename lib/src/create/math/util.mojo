@@ -17,16 +17,20 @@ def lerp(a: Number, b: Number, t: Number) -> Float64:
     """Blend from `a` to `b`, `t` running 0 to 1. Not clamped: `t` outside that
     range extrapolates past either end."""
     refuse_float64_on_gpu["lerp"]()
-    var start = Float64(a)
-    return start + (Float64(b) - start) * Float64(t)
+    return _lerp(Float64(a), Float64(b), Float64(t))
 
 
 def lerp[
     _float32: Bool = True
 ](a: Number32, b: Number32, t: Number32) -> Float32:
     """`lerp`, calculated in `Float32`."""
-    var start = a._value
-    return start + (b._value - start) * t._value
+    return _lerp(a._value, b._value, t._value)
+
+
+def _lerp[
+    dtype: DType, //
+](a: Scalar[dtype], b: Scalar[dtype], t: Scalar[dtype]) -> Scalar[dtype]:
+    return a + (b - a) * t
 
 
 def map(

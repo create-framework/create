@@ -213,6 +213,23 @@ def test_every_maths_function() raises -> None:
 
 
 @fieldwise_init
+struct _Clouds(Shader):
+    var noise: Noise32
+    var time: Float32
+
+    def color(self, pixel: Pixel) -> Color32:
+        return Color32(
+            self.noise.at(pixel.position.x) * 255,
+            self.noise.at(pixel.position) * 255,
+            self.noise.at(pixel.position, self.time) * 255,
+        )
+
+
+def test_noise() raises -> None:
+    _check("noise", _placed(_Clouds(Noise32(7, feature_size=30), 1.5)))
+
+
+@fieldwise_init
 struct _Smear(Shader):
     """Reads its own pixel, one between four others, and one past the edge."""
 

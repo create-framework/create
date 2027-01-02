@@ -86,7 +86,7 @@ page:
 | [interpolation](../docs/guide/math/interpolation.md) | `lerp`, `inverse_lerp`, `map`, `clamp`, `smoothstep`, `wrap`, and the other scalar helpers, and the maths functions (`sqrt`, `floor`/`ceiling`, `exp`, `log` and its `base`, `is_nan`/`is_infinite`/`is_finite`) |
 | [easing](../docs/guide/math/easing.md) | `Easing`/`ease` |
 | [random numbers](../docs/guide/math/random-numbers.md) | `Random`: numbers, `bool(chance)`, `choice`, `shuffle`, `direction`, `gaussian` and the bell curve, seeds |
-| [noise](../docs/guide/math/noise.md) | `Noise` |
+| [noise](../docs/guide/math/noise.md) | `Noise`, its seed and settings, and `Noise32` in a shader |
 
 The maths pages explain each topic from the beginning, for readers who haven't met it before,
 assuming only basic school maths; keep them so.
