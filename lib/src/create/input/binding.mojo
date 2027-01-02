@@ -1,6 +1,8 @@
 from .key import Key
 from ._keyboard import _KeyboardState
+from ._layout import _KeyboardLayout, _us_label
 from ._modifiers import _Modifiers
+from ._name import _words
 from .keyboard_event import KeyboardEvent
 from ._mouse import _MouseState
 from .mouse import Mouse
@@ -32,6 +34,10 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     keyboard, rather than the one in its place on a US keyboard, as people
     expect of a shortcut they know by its letter. It makes no difference to a
     key whose label isn't a character, such as `Key.F1`.
+
+    To keep one in a settings file, save its `name`, such as `"ctrl+s"` or
+    `"gamepad_south"`, and read it back with `from_name`. To show one to the
+    player, use `Input.label`, which knows their keyboard.
 
     It prints as it is written in a `bind`: `Key.SPACE`, or
     `Binding(Key.S, ctrl=True)` with modifiers or `by_label`.
@@ -117,6 +123,114 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             writer.write(Mouse(self._code))
         else:
             writer.write(Gamepad(self._code))
+
+    @staticmethod
+    def from_name(name: String) -> Optional[Binding]:
+        """The binding called `name`, as `name()` gives it, case folded: a
+        key's name, such as `"space"`, `"page_up"`, or `"/"`, a mouse
+        button's after `mouse_`, such as `"mouse_left"`, or a gamepad
+        button's after `gamepad_`, such as `"gamepad_south"`. A key's
+        modifiers come before it, each followed by a `+`, and `label_` just
+        before the key finds it by its label: `"ctrl+shift+s"`,
+        `"ctrl+label_z"`. Spaces around a part are ignored. `None` for a name
+        that is none of these.
+        """
+        var parts = name.lower().split("+")
+        var last = String(parts[len(parts) - 1].strip())
+        if len(parts) == 1:
+            if last.startswith("mouse_"):
+                var button = Mouse.from_name(String(last[byte=6:]))
+                if button:
+                    return Binding(button.value())
+                return None
+            if last.startswith("gamepad_"):
+                var button = Gamepad.from_name(String(last[byte=8:]))
+                if button:
+                    return Binding(button.value())
+                return None
+        var ctrl = False
+        var shift = False
+        var alt = False
+        var super = False
+        for i in range(len(parts) - 1):
+            var modifier = String(parts[i].strip())
+            if modifier == "ctrl":
+                ctrl = True
+            elif modifier == "shift":
+                shift = True
+            elif modifier == "alt":
+                alt = True
+            elif modifier == "super":
+                super = True
+            else:
+                return None
+        var by_label = last.startswith("label_")
+        var key = Key.from_name(String(last[byte=6:]) if by_label else last)
+        if not key:
+            return None
+        return Binding(
+            key.value(),
+            ctrl=ctrl,
+            shift=shift,
+            alt=alt,
+            super=super,
+            by_label=by_label,
+        )
+
+    def name(self) -> String:
+        """The binding's name, for saving, which `from_name` reads back:
+        `"space"`, `"ctrl+shift+s"`, `"ctrl+label_z"` for a key found by its
+        label, `"mouse_left"`, or `"gamepad_south"`."""
+        if self._kind == _MOUSE_BUTTON:
+            return "mouse_" + Mouse(self._code).name()
+        if self._kind == _GAMEPAD_BUTTON:
+            return "gamepad_" + Gamepad(self._code).name()
+        var name = String()
+        if self._modifiers.ctrl():
+            name += "ctrl+"
+        if self._modifiers.shift():
+            name += "shift+"
+        if self._modifiers.alt():
+            name += "alt+"
+        if self._modifiers.super():
+            name += "super+"
+        if self._by_label:
+            name += "label_"
+        return name + Key(self._code).name()
+
+    def _label(self, layout: _KeyboardLayout) -> String:
+        """What to call it on a screen; see `Input.label`."""
+        if self._kind == _MOUSE_BUTTON:
+            var button = Mouse(self._code)
+            if button == Mouse.NONE:
+                return "None"
+            if Mouse.LEFT.value <= button.value <= Mouse.FORWARD.value:
+                return _words(button.name()) + " Mouse Button"
+            return "Mouse " + _words(button.name())
+        if self._kind == _GAMEPAD_BUTTON:
+            var button = Gamepad(self._code)
+            if button == Gamepad.NONE:
+                return "None"
+            return "Gamepad " + _words(button.name()).replace("Dpad", "D-pad")
+        var label = String()
+        if self._modifiers.ctrl():
+            label += "Ctrl+"
+        if self._modifiers.shift():
+            label += "Shift+"
+        if self._modifiers.alt():
+            label += _us_label(Key.ALT) + "+"
+        if self._modifiers.super():
+            label += _us_label(Key.SUPER) + "+"
+        var key = Key(self._code)
+        return label + (_us_label(key) if self._by_label else layout.label(key))
+
+    def _is_none(self) -> Bool:
+        """Whether it is no key or button at all, which binds nothing."""
+        return (
+            self == Binding(Key.NONE)
+            or self == Binding(Mouse.NONE)
+            or self == Binding(Gamepad.NONE)
+        )
 
     def _is_key(self) -> Bool:
         return self._kind == _KEY

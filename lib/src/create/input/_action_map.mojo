@@ -91,7 +91,7 @@ struct _ActionState(Copyable, Movable):
     def add(mut self, binding: Binding, pull: Vector):
         """Bind `binding`, pulling `pull` while held, unless it already
         pulls that way or is no key at all."""
-        if binding == Key.NONE:
+        if binding._is_none():
             return
         for i in range(len(self.bindings)):
             if self.bindings[i] == binding and self.pulls[i] == pull:
@@ -194,7 +194,7 @@ struct _ActionMapState(Copyable, Movable):
         ref state = self._state_to_bind(action, _AXIS, subject, at)
         state.add(negative, Vector.LEFT)
         state.add(positive, Vector.RIGHT)
-        if gamepad_axis:
+        if gamepad_axis and gamepad_axis.value() != GamepadAxis.NONE:
             state.add_analog(gamepad_axis.value().value)
 
     def _bind_vector(
@@ -225,13 +225,22 @@ struct _ActionMapState(Copyable, Movable):
             self._actions[index].pulls.clear()
             self._actions[index].analogs.clear()
 
-    def _bindings(self, action: Action) -> List[Binding]:
-        """The keys and buttons bound to `action`, in the order they were
-        bound; empty for an action that was never bound."""
+    def _bindings(
+        self, action: Action, direction: Optional[Vector]
+    ) -> List[Binding]:
+        """The keys and buttons bound to `action`, or those that pull it in
+        `direction`; see `Input.bindings`."""
         var index = self._find(action)
         if index == -1:
             return []
-        return self._actions[index].bindings.copy()
+        ref state = self._actions[index]
+        if not direction:
+            return state.bindings.copy()
+        var bindings = List[Binding]()
+        for i in range(len(state.bindings)):
+            if state.pulls[i] == direction.value():
+                bindings.append(state.bindings[i])
+        return bindings^
 
     def _buttons(
         self,

@@ -126,7 +126,8 @@ Windows key on a PC and Command on a Mac.)
 lower case, such as `"a"`, `"up"`, `"page_up"`, `"left_ctrl"`, or `"numpad_eight"`, and a single
 character names the key that types it on a US keyboard, such as `"/"` or `"7"`. This lets a program
 keep its controls in a settings file the player can edit. A name that isn't a key gives `None`, so a
-mistyped setting can fall back to a default:
+mistyped setting can fall back to a default. `key.name()` gives the name back, in lower case, to
+save:
 
 ```mojo
 # In `__init__`: the jump key, read from a settings file, Space if it isn't a key.
@@ -134,5 +135,16 @@ var settings = JSON.load("settings.json")
 var jump_key = Key.from_name(settings["jump"].string()).or_else(Key.SPACE)
 ```
 
-To bind the key to what it does, so the program reads "jump" rather than the key, see
-[Actions](actions.md#changing-the-controls).
+**To show a key, use `app.input.label(key)`:** what the player's keyboard prints on it. On a French
+keyboard, `Key.W` is the key labelled Z, so a prompt that says "Press W" would name the wrong key:
+
+```mojo
+# In `update`: "Press E to open", with the right letter on any keyboard.
+canvas.text("Press " + app.input.label(Key.E) + " to open", (0, 0))
+```
+
+A key without a character on it is called by its name, such as `"Page Up"`. The labels change as
+soon as the player switches to another layout. A headless run has a US keyboard.
+
+To bind the key to what it does, so the program reads "jump" rather than the key, and for names with
+modifiers such as `"ctrl+s"`, see [Actions](actions.md#changing-the-controls).

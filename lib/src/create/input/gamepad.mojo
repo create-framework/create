@@ -1,3 +1,6 @@
+from ._name import _numbered
+
+
 struct Gamepad(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """A gamepad button, for `Input.is_pressed`/`just_pressed`/`just_released`.
 
@@ -72,16 +75,31 @@ struct Gamepad(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
     @staticmethod
     def from_name(name: String) -> Optional[Gamepad]:
-        """The button whose constant is `name`, case folded: `"south"`, `"start"`, `"right_trigger"`. `None`
-        for an unknown name: for a binding read from a file, where a
-        misspelled constant would have failed to compile.
+        """The button whose constant is `name`, case folded: `"south"`,
+        `"start"`, `"right_trigger"`. A
+        button without a constant is its number, as `name` gives it:
+        `"button_30"`. `None` for an unknown name: for a binding read from
+        a file, where a misspelled constant would have failed to compile.
         """
         var upper = name.upper()
         comptime for i in range(len(_NAMED_BUTTONS)):
             comptime entry = _NAMED_BUTTONS[i]
             if upper == entry[1]:
                 return entry[0]
+        var number = _numbered(upper, "BUTTON_")
+        if number:
+            return Gamepad(number.value())
         return None
+
+    def name(self) -> String:
+        """The button's name, for saving: its constant's in lower case, or its
+        number for a button without one, such as `"button_30"`. `from_name`
+        reads it back."""
+        comptime for i in range(len(_NAMED_BUTTONS)):
+            comptime entry = _NAMED_BUTTONS[i]
+            if self == entry[0]:
+                return String(entry[1]).lower()
+        return String("button_", self.value)
 
     def _bit(self) -> Int:
         """This button's bit in a gamepad's button masks; 0, never set, for

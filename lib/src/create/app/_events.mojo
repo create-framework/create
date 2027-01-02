@@ -20,6 +20,7 @@ from create.app._platform.event import (
     GamepadButtonDown,
     GamepadButtonUp,
     GamepadRemoved,
+    KeyboardLayoutChanged,
     KeyDown,
     KeyUp,
     MouseButtonDown,
@@ -35,6 +36,7 @@ from create.math.point import Point
 from create.math.vector import Vector
 
 from create.app.app import App
+from create.input._layout import _KeyboardLayout
 from create.input.gamepad import Gamepad
 from create.input.key import Key
 from create.input.mouse import Mouse
@@ -156,6 +158,10 @@ def apply_events(
             )
         elif event.isa[ClipboardChanged]():
             app.input._clipboard = event[ClipboardChanged].text
+        elif event.isa[KeyboardLayoutChanged]():
+            app.input._layout = _KeyboardLayout(
+                event[KeyboardLayoutChanged].keycodes[].copy()
+            )
         elif event.isa[FocusLost]():
             app.input._release_held(
                 app.time._seconds_at(event[FocusLost].timestamp)

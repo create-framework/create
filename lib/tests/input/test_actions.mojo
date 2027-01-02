@@ -507,7 +507,7 @@ def test_sticks_and_axes_by_name() raises:
         == GamepadAxis.RIGHT_TRIGGER
     )
     assert_false(GamepadAxis.from_name("z"))
-    assert_false(GamepadAxis.from_name("none"))  # names no axis
+    assert_true(GamepadAxis.from_name("none").value() == GamepadAxis.NONE)
 
 
 def test_a_live_reading_tells_the_keyboard_from_a_gamepad() raises:
@@ -678,6 +678,31 @@ def test_by_label_is_part_of_a_binding() raises:
     )
     # A key without a character on it is the same key either way.
     assert_true(Binding(Key.F1, by_label=True) == Binding(Key.F1))
+
+
+def test_binding_no_gamepad_axis_binds_nothing() raises:
+    var app = App()
+    app.input.bind_axis("turn", positive=Key.E, gamepad_axis=GamepadAxis.NONE)
+    assert_equal(len(app.input._actions[0]._declare("turn").analogs), 0)
+    app.input.bind("jump", Mouse.NONE, Gamepad.NONE)
+    assert_equal(len(app.input.bindings("jump")), 0)
+
+
+def test_bindings_lists_one_direction() raises:
+    var app = App()
+    app.input.bind_vector("move", left=Key.A, right=Key.D, up=Key.W)
+    app.input.bind_vector("move", left=Key.LEFT, stick=Stick.LEFT)
+    var left = app.input.bindings("move", direction=Vector.LEFT)
+    assert_equal(len(left), 2)
+    assert_equal(left[0], Binding(Key.A))
+    assert_equal(left[1], Binding(Key.LEFT))
+    assert_equal(len(app.input.bindings("move", direction=Vector.DOWN)), 0)
+
+    app.input.bind_axis("turn", negative=Key.Q, positive=Key.E)
+    var positive = app.input.bindings("turn", direction=Vector.RIGHT)
+    assert_equal(len(positive), 1)
+    assert_equal(positive[0], Binding(Key.E))
+    assert_equal(len(app.input.bindings("unheard", direction=Vector.UP)), 0)
 
 
 def main() raises:

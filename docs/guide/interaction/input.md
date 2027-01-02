@@ -141,5 +141,9 @@ Keys, mouse buttons, and gamepad buttons each have a type of their own: `Key`, `
 Each type can also be looked up by name, which is how key bindings are kept in a settings file (see
 [Changing the controls](actions.md#changing-the-controls)): `Key.from_name("page_up")`,
 `Mouse.from_name("right")`, `Gamepad.from_name("south")`. The names are those of the constants, in
-upper or lower case, and a name that matches none of them gives `None`. `Cursor` has a `from_name`
-too.
+upper or lower case, and a name that matches none of them gives `None`. `name()` gives the name
+back, in lower case. `Cursor` has a `from_name` too.
+
+A name is for saving, and the same on every computer. To show a key or a button to the player, use
+`app.input.label(Key.W)`, which is what their own keyboard prints on the key (see [Key
+bindings](keyboard.md#key-bindings)).

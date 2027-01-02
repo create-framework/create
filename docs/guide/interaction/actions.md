@@ -177,15 +177,49 @@ if app.input.just_pressed(JUMP):
 ## Changing the controls
 
 `unbind(action)` removes every binding from an action, which then reads as never down. Binding it
-again sets its new keys. Together with `Key.from_name` (see [Keyboard](keyboard.md#key-bindings)),
-this reads the controls from a settings file the player can edit:
+again sets its new keys.
+
+**A binding has a name, for a settings file.** `binding.name()` gives it, and
+`Binding.from_name(name)` reads it back, or gives `None` for a name that isn't one, so a mistyped
+setting can fall back to a default:
 
 ```mojo
 # In `__init__`: the jump key, read from a settings file, Space if it isn't a key.
 var settings = JSON.load("settings.json")
 app.input.unbind("jump")
-app.input.bind("jump", Key.from_name(settings["jump"].string()).or_else(Key.SPACE))
+app.input.bind("jump", Binding.from_name(settings["jump"].string()).or_else(Key.SPACE))
 ```
+
+| Binding | Its name |
+|---|---|
+| `Key.SPACE`, `Key.PAGE_UP` | `"space"`, `"page_up"` |
+| `Binding(Key.S, ctrl=True, shift=True)` | `"ctrl+shift+s"` |
+| `Binding(Key.Z, ctrl=True, by_label=True)` | `"ctrl+label_z"` |
+| `Mouse.LEFT` | `"mouse_left"` |
+| `Gamepad.SOUTH` | `"gamepad_south"` |
+
+**`app.input.label(binding)` is what to call it on the screen.** A key is called what the player's
+own keyboard prints on it, so `label(Key.W)` is `"W"` on a US keyboard and `"Z"` on a French one. It
+is for showing only: save the name, which is the same on every keyboard.
+
+`bindings(action)` lists an action's keys and buttons, and with `direction=` only those that pull an
+axis or a vector that way:
+
+```mojo
+# In `update`, on a settings screen: list the keys that jump, and those that move left.
+var y = 100.0
+for binding in app.input.bindings("jump"):
+    canvas.text("Jump: " + app.input.label(binding), (0, y))
+    y -= 30
+for binding in app.input.bindings("move", direction=Vector.LEFT):
+    canvas.text("Left: " + app.input.label(binding), (0, y))
+    y -= 30
+```
+
+An axis's `negative` bindings pull `Vector.LEFT`, and its `positive` ones `Vector.RIGHT`. Sticks and
+gamepad axes aren't bindings, so `bindings` leaves them out: save a stick's own `name()`, which
+`Stick.from_name` reads back, and likewise a `GamepadAxis`'s. A gamepad button is labelled by where
+it sits, such as `"Gamepad South"`, since pads print different letters on the same button.
 
 ## Players
 

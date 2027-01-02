@@ -1,5 +1,6 @@
 """Public `Event` type: window/input events translated from raw SDL3 events."""
 
+from std.memory import ArcPointer
 from std.utils import Variant
 
 from ._sdl import (
@@ -132,6 +133,17 @@ struct ClipboardChanged(ImplicitlyCopyable, Movable):
     and now holds `text` (empty for none, or for something not text)."""
 
     var text: String
+
+
+struct KeyboardLayoutChanged(ImplicitlyCopyable, Movable):
+    """The user switched to another keyboard layout, which gives the keys
+    `keycodes`, by scancode from 0."""
+
+    var keycodes: ArcPointer[List[Int]]
+    """Shared, so that an event copies as cheaply as the others do."""
+
+    def __init__(out self, var keycodes: List[Int]):
+        self.keycodes = ArcPointer(keycodes^)
 
 
 struct TextInput(ImplicitlyCopyable, Movable):
@@ -343,6 +355,7 @@ comptime Event = Variant[
     Exposed,
     FocusLost,
     ClipboardChanged,
+    KeyboardLayoutChanged,
     KeyDown,
     KeyUp,
     TextInput,

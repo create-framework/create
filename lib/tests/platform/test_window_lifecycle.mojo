@@ -27,6 +27,7 @@ from create.app._platform._sdl import (
     SDL_EVENT_KEY_DOWN,
     _rumble_milliseconds,
 )
+from create.input.key import Key
 from _raw_event import events_without_focus, new_event_buffer
 
 
@@ -323,6 +324,15 @@ def test_a_scale_changed_in_fullscreen_applies_on_leaving_it() raises -> None:
     # Applied once: later events leave the size alone.
     _ = w.events()
     assert_equal(w.window_size()[0], 180)
+
+
+def test_the_keyboard_layout_covers_the_keys_with_a_character() raises -> None:
+    """The dummy driver's layout is SDL's default, a US one."""
+    var window = CPUWindow("t", 64, 64)
+    var keycodes = window.keyboard_layout()
+    assert_equal(keycodes[Key.W.value], ord("w"))
+    assert_equal(keycodes[Key.SLASH.value], ord("/"))
+    assert_equal(len(keycodes), Key.NON_US_BACKSLASH.value + 1)
 
 
 def test_ticks_monotonic() raises -> None:

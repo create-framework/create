@@ -431,16 +431,46 @@ Remove every binding from player `player`'s `action`, which then reads as never 
 ```mojo
 # In `__init__`: the jump key, read from a settings file.
 app.input.unbind("jump")
-app.input.bind("jump", Key.from_name(name).or_else(Key.SPACE))
+app.input.bind("jump", Binding.from_name(name).or_else(Key.SPACE))
 ```
 
 ### `bindings`
 
 ```mojo
-def bindings(self, action: Action, *, player: Int = Int(0)) -> List[Binding]
+def bindings(
+    self,
+    action: Action,
+    *,
+    direction: Optional[Vector] = None,
+    player: Int = Int(0),
+) -> List[Binding]
 ```
 
 The keys and buttons bound to player `player`'s `action`, in the order they were bound; empty for an action that was never bound. A stick or a gamepad axis is not a `Binding`, so it isn't listed.
+
+With `direction`, only those that pull a vector that way:
+`Vector.LEFT`, `RIGHT`, `DOWN`, or `UP`. An axis's `negative` ones
+pull `Vector.LEFT`, and its `positive` ones `Vector.RIGHT`.
+
+```mojo
+# In `update`, on a settings screen: show the keys that move left.
+for binding in app.input.bindings("move", direction=Vector.LEFT):
+    canvas.text(app.input.label(binding), (0, 0))
+```
+
+### `label`
+
+```mojo
+def label(self, binding: Binding) -> String
+```
+
+What to call a key or a button on a screen, such as in "Press E to open" or a list of the controls: `"Space"`, `"Ctrl+Z"`, `"Left Mouse Button"`, `"Gamepad South"`. Takes a `Key`, a `Mouse`, a `Gamepad`, or a `Binding`, such as one of those `bindings` lists.
+
+A key is called what the user's own keyboard prints on it, in upper
+case: `label(Key.W)` is `"Z"` on a French keyboard. It follows the
+layout as the user changes it. A headless run has a US one. To save a
+binding rather than show it, use `Binding.name`, which is the same on
+every keyboard.
 
 ### `axis`
 

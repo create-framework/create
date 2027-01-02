@@ -138,6 +138,12 @@ event. `app.input.set_clipboard(text)` counts its writes, and `_apply_window_dia
 once, by comparing the count against `_AppliedWindow`'s, as it compares a dial's value. A headless
 run's clipboard is the mirror alone.
 
+**The keyboard's layout is mirrored too.** `app.input._layout` holds the keycode the user's layout
+gives each key with a character on it, for `app.input.label`. The windowed loops seed it from
+`win.keyboard_layout()` before `__init__`, and `_SDLWindow.events()` reads it again on
+`SDL_EVENT_KEYMAP_CHANGED` into a `KeyboardLayoutChanged` event. A headless run's is empty, which
+reads as a US one.
+
 **Each device also keeps its events in order.** Beside its sets, `_KeyboardState` records each
 press, repeat, release, and text as a `KeyboardEvent` (with the modifiers then held, the key its
 label names as its `_label`, and its `time`), cleared with the edges, which is what

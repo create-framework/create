@@ -1,3 +1,6 @@
+from ._name import _numbered
+
+
 struct Key(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """A key by its position on the keyboard, what `Input`'s presses
     take: `app.input.is_pressed(Key.UP)`.
@@ -14,8 +17,9 @@ struct Key(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     and text for what the user typed.
 
     `from_name` maps a key's name (`"up"`, `"page_up"`, `"a"`) to it, for a
-    binding read from a file; a misspelled constant fails to compile, where
-    a name could only fail to match.
+    binding read from a file, and `name` gives the name back; a misspelled
+    constant fails to compile, where a name could only fail to match.
+    `Input.label` is what the user's keyboard prints on a key, for showing.
 
     A wrapped SDL scancode rather than a bare `Int`, so a stray number cannot
     be passed where a key is expected. `Key(scancode)` names any key SDL can
@@ -205,8 +209,9 @@ struct Key(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         """The key whose constant is `name`, case folded: `"up"`,
         `"page_up"`, `"f1"`, `"left_ctrl"`, `"a"`, `"zero"`, `"slash"`.
         A single character is the key that types it unshifted on a US
-        layout, so `"/"`, `"7"`, and `"A"` work too. `None` for an unknown
-        name.
+        layout, so `"/"`, `"7"`, and `"A"` work too, and a key without a
+        constant is its number, as `name` gives it: `"key_135"`. `None` for
+        an unknown name.
         """
         var upper = name.upper()
         comptime for i in range(len(_NAMED_KEYS)):
@@ -215,7 +220,20 @@ struct Key(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
                 return entry[0]
         if name.byte_length() == 1:
             return _character_key(Int(name.lower().as_bytes()[0]))
+        var number = _numbered(upper, "KEY_")
+        if number:
+            return Key(number.value())
         return None
+
+    def name(self) -> String:
+        """The key's name, for saving: its constant's in lower case, such as
+        `"space"` or `"page_up"`, or its number for a key without one, such
+        as `"key_135"`. `from_name` reads it back."""
+        comptime for i in range(len(_NAMED_KEYS)):
+            comptime entry = _NAMED_KEYS[i]
+            if self == entry[0]:
+                return String(entry[1]).lower()
+        return String("key_", self.value)
 
     def _either_side(self) -> Key:
         """The either-side modifier this key is a side of, such as `SHIFT`
@@ -245,6 +263,14 @@ struct Key(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             or Key.SEMICOLON.value <= self.value <= Key.SLASH.value
         )
 
+    @staticmethod
+    def _is_character(keycode: Int) -> Bool:
+        """Whether SDL's `keycode` is a character that shows on a key, rather
+        than a control character or a key that types nothing."""
+        return (
+            ord(" ") < keycode <= _LAST_CHARACTER and keycode != _DELETE_KEYCODE
+        )
+
     def _labelled(self, keycode: Int) -> Key:
         """The key whose US label is the one this key has on the user's
         layout, which SDL gives as `keycode`: the character the key types
@@ -257,11 +283,7 @@ struct Key(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         remapped to Escape."""
         if keycode == 0:
             return self
-        if (
-            keycode <= ord(" ")
-            or keycode == _DELETE_KEYCODE
-            or keycode > _LAST_CHARACTER
-        ):
+        if not Key._is_character(keycode):
             return Key.NONE if self._has_label() else self
         if ord("a") <= keycode <= ord("z"):
             return Key(Key.A.value + keycode - ord("a"))
@@ -432,6 +454,20 @@ def _character_key(character: Int) -> Optional[Key]:
         if character == entry[0]:
             return entry[1]
     return None
+
+
+def _us_character(key: Key) -> Int:
+    """The code point of what a US layout types on `key` unshifted; for a key
+    that has a label (`Key._has_label`)."""
+    if Key.A.value <= key.value <= Key.Z.value:
+        return ord("a") + key.value - Key.A.value
+    if Key.ONE.value <= key.value <= Key.NINE.value:
+        return ord("1") + key.value - Key.ONE.value
+    comptime for i in range(len(_CHARACTER_KEYS)):
+        comptime entry = _CHARACTER_KEYS[i]
+        if key == entry[1]:
+            return entry[0]
+    return 0
 
 
 struct _KeySet(Copyable, Movable):

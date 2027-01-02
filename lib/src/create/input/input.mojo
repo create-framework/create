@@ -15,6 +15,7 @@ from .mouse import Mouse
 from .mouse_event import MouseEvent
 from .stick import Stick
 from ._keyboard import _KeyboardState
+from ._layout import _KeyboardLayout
 from ._mouse import _MouseState
 from ._gamepad import _GamepadState, _GamepadSlots
 from ._action_map import _ActionMapState
@@ -116,6 +117,9 @@ struct Input(Copyable, Movable):
     var _keys_used: Bool
     """Whether a widget acted on a key this frame, such as Escape leaving a
     text field, so the built-in actions leave that key alone."""
+    var _layout: _KeyboardLayout
+    """What the user's keyboard prints on its keys, which the windowed loops
+    keep as it changes."""
     var _clipboard: String
     # Counts `set_clipboard` calls, so the windowed loops send each one
     # once, without the dial-sending code needing to write to the input.
@@ -144,6 +148,7 @@ struct Input(Copyable, Movable):
         self._text_input = False
         self._text_input_requested = False
         self._keys_used = False
+        self._layout = _KeyboardLayout()
         self._clipboard = ""
         self._clipboard_writes = 0
         self._rumbles = []
@@ -578,7 +583,7 @@ struct Input(Copyable, Movable):
         ```mojo
         # In `__init__`: the jump key, read from a settings file.
         app.input.unbind("jump")
-        app.input.bind("jump", Key.from_name(name).or_else(Key.SPACE))
+        app.input.bind("jump", Binding.from_name(name).or_else(Key.SPACE))
         ```
         """
         self._map_to_bind(player, "Input.unbind", call_location())._unbind(
@@ -586,13 +591,44 @@ struct Input(Copyable, Movable):
         )
 
     @always_inline
-    def bindings(self, action: Action, *, player: Int = 0) -> List[Binding]:
+    def bindings(
+        self,
+        action: Action,
+        *,
+        direction: Optional[Vector] = None,
+        player: Int = 0,
+    ) -> List[Binding]:
         """The keys and buttons bound to player `player`'s `action`, in the
         order they were bound; empty for an action that was never bound. A
-        stick or a gamepad axis is not a `Binding`, so it isn't listed."""
+        stick or a gamepad axis is not a `Binding`, so it isn't listed.
+
+        With `direction`, only those that pull a vector that way:
+        `Vector.LEFT`, `RIGHT`, `DOWN`, or `UP`. An axis's `negative` ones
+        pull `Vector.LEFT`, and its `positive` ones `Vector.RIGHT`.
+
+        ```mojo
+        # In `update`, on a settings screen: show the keys that move left.
+        for binding in app.input.bindings("move", direction=Vector.LEFT):
+            canvas.text(app.input.label(binding), (0, 0))
+        ```
+        """
         return self._map(player, "Input.bindings", call_location())._bindings(
-            action
+            action, direction
         )
+
+    def label(self, binding: Binding) -> String:
+        """What to call a key or a button on a screen, such as in "Press E to
+        open" or a list of the controls: `"Space"`, `"Ctrl+Z"`,
+        `"Left Mouse Button"`, `"Gamepad South"`. Takes a `Key`, a `Mouse`, a
+        `Gamepad`, or a `Binding`, such as one of those `bindings` lists.
+
+        A key is called what the user's own keyboard prints on it, in upper
+        case: `label(Key.W)` is `"Z"` on a French keyboard. It follows the
+        layout as the user changes it. A headless run has a US one. To save a
+        binding rather than show it, use `Binding.name`, which is the same on
+        every keyboard.
+        """
+        return binding._label(self._layout)
 
     @always_inline
     def axis(self, action: Action, *, player: Int = 0) -> Float64:

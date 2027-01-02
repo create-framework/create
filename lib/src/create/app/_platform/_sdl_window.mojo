@@ -22,6 +22,7 @@ from ._sdl import (
     SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED,
     SDL_EVENT_WINDOW_RESIZED,
     SDL_EVENT_CLIPBOARD_UPDATE,
+    SDL_EVENT_KEYMAP_CHANGED,
     event_type,
     window_data1,
     window_data2,
@@ -30,6 +31,7 @@ from .event import (
     ClipboardChanged,
     Event,
     GamepadAdded,
+    KeyboardLayoutChanged,
     MouseMoved,
     Quit,
     Resized,
@@ -66,6 +68,11 @@ comptime SYSTEM_CURSOR_RESIZE_HORIZONTAL = SDL_SYSTEM_CURSOR_EW_RESIZE
 comptime SYSTEM_CURSOR_RESIZE_VERTICAL = SDL_SYSTEM_CURSOR_NS_RESIZE
 comptime SYSTEM_CURSOR_RESIZE_DIAGONAL_RISING = SDL_SYSTEM_CURSOR_NESW_RESIZE
 comptime SYSTEM_CURSOR_RESIZE_DIAGONAL_FALLING = SDL_SYSTEM_CURSOR_NWSE_RESIZE
+
+
+comptime _LAYOUT_KEYS = 101
+"""How many keys a layout is read for, from the first scancode: every key it can
+print a character on, the keypad's aside, up to SDL_SCANCODE_NONUSBACKSLASH."""
 
 
 trait NativeWindow:
@@ -127,6 +134,11 @@ trait NativeWindow:
 
     def clipboard(self) raises -> String:
         """The clipboard's text, empty for none."""
+        ...
+
+    def keyboard_layout(self) raises -> List[Int]:
+        """The keycode the user's layout gives each key, by scancode from 0,
+        as far as the keys with a character on them go."""
         ...
 
     def set_clipboard(mut self, text: String) raises:
@@ -459,6 +471,12 @@ struct _SDLWindow(Movable):
             self.sdl.pump_events()
         _ = self.sdl.sync_window(self.handle)
 
+    def keyboard_layout(self) raises -> List[Int]:
+        var keycodes = List[Int]()
+        for scancode in range(_LAYOUT_KEYS):
+            keycodes.append(self.sdl.keycode(scancode))
+        return keycodes^
+
     def rumble_gamepad(
         self,
         id: Int,
@@ -503,6 +521,10 @@ struct _SDLWindow(Movable):
                 # Sent on Wayland and macOS too, where the content scale
                 # stays 1 and SDL keeps the window's logical size itself.
                 self.set_content_scale(self.sdl.primary_display_content_scale())
+            elif kind == SDL_EVENT_KEYMAP_CHANGED:
+                events.append(
+                    Event(KeyboardLayoutChanged(self.keyboard_layout()))
+                )
             elif kind == SDL_EVENT_CLIPBOARD_UPDATE:
                 # Read as it changes rather than when asked, so the program
                 # reads it from its `App` with no window in reach.

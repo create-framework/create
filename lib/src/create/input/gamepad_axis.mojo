@@ -40,9 +40,6 @@ struct GamepadAxis(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         return self.value != other.value
 
     def write_to[W: Writer](self, mut writer: W):
-        if self == GamepadAxis.NONE:
-            writer.write("GamepadAxis.NONE")
-            return
         comptime for i in range(len(_NAMED_AXES)):
             comptime entry = _NAMED_AXES[i]
             if self == entry[0]:
@@ -53,8 +50,8 @@ struct GamepadAxis(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     @staticmethod
     def from_name(name: String) -> Optional[GamepadAxis]:
         """The axis whose constant is `name`, case folded: `"left_x"`,
-        `"right_trigger"`. `None` for an unknown name, and for `"none"`, which
-        names no axis."""
+        `"right_trigger"`, and `"none"` for `NONE`. `None` for an unknown
+        name."""
         var upper = name.upper()
         comptime for i in range(len(_NAMED_AXES)):
             comptime entry = _NAMED_AXES[i]
@@ -62,10 +59,21 @@ struct GamepadAxis(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
                 return entry[0]
         return None
 
+    def name(self) -> String:
+        """The axis's name, for saving: its constant's in lower case, such as
+        `"left_x"`. `from_name` reads it back. An axis without a constant is
+        `"none"`, since no pad has one."""
+        comptime for i in range(len(_NAMED_AXES)):
+            comptime entry = _NAMED_AXES[i]
+            if self == entry[0]:
+                return String(entry[1]).lower()
+        return "none"
 
-# Every `GamepadAxis` constant that names an axis, with its name, for printing
-# and `from_name`.
+
+# Every `GamepadAxis` constant with its name, for printing, `name`, and
+# `from_name`.
 comptime _NAMED_AXES = [
+    (GamepadAxis.NONE, StaticString("NONE")),
     (GamepadAxis.LEFT_X, StaticString("LEFT_X")),
     (GamepadAxis.LEFT_Y, StaticString("LEFT_Y")),
     (GamepadAxis.RIGHT_X, StaticString("RIGHT_X")),

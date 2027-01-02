@@ -146,6 +146,9 @@ struct CountingWindow(NativeWindow):
     def clipboard(self) raises -> String:
         return self.clipboard_text
 
+    def keyboard_layout(self) raises -> List[Int]:
+        return []
+
     def set_clipboard(mut self, text: String) raises:
         self.clipboard_writes += 1
         self.clipboard_text = text

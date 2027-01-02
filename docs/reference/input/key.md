@@ -18,8 +18,9 @@ Characters are what the layout makes of those keys, and come from
 and text for what the user typed.
 
 `from_name` maps a key's name (`"up"`, `"page_up"`, `"a"`) to it, for a
-binding read from a file; a misspelled constant fails to compile, where
-a name could only fail to match.
+binding read from a file, and `name` gives the name back; a misspelled
+constant fails to compile, where a name could only fail to match.
+`Input.label` is what the user's keyboard prints on a key, for showing.
 
 A wrapped SDL scancode rather than a bare `Int`, so a stray number cannot
 be passed where a key is expected. `Key(scancode)` names any key SDL can
@@ -180,7 +181,15 @@ def __init__(out self, value: Int)
 def from_name(name: String) -> Optional[Self]
 ```
 
-The key whose constant is `name`, case folded: `"up"`, `"page_up"`, `"f1"`, `"left_ctrl"`, `"a"`, `"zero"`, `"slash"`. A single character is the key that types it unshifted on a US layout, so `"/"`, `"7"`, and `"A"` work too. `None` for an unknown name.
+The key whose constant is `name`, case folded: `"up"`, `"page_up"`, `"f1"`, `"left_ctrl"`, `"a"`, `"zero"`, `"slash"`. A single character is the key that types it unshifted on a US layout, so `"/"`, `"7"`, and `"A"` work too, and a key without a constant is its number, as `name` gives it: `"key_135"`. `None` for an unknown name.
+
+### `name`
+
+```mojo
+def name(self) -> String
+```
+
+The key's name, for saving: its constant's in lower case, such as `"space"` or `"page_up"`, or its number for a key without one, such as `"key_135"`. `from_name` reads it back.
 
 ## Special methods
 
