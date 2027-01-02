@@ -970,11 +970,11 @@ struct Canvas(Movable, _GeometryTarget):
         ):
             self.shadow(
                 shadow,
-                shadow_offset,
-                shadow_blur,
-                shadow_spread,
-                shadow_inset,
-                shadow_follows_transform,
+                offset=shadow_offset,
+                blur=shadow_blur,
+                spread=shadow_spread,
+                inset=shadow_inset,
+                follows_transform=shadow_follows_transform,
             )
         # After the shadow parts, which switch it on: an explicit
         # `shadow_enabled=False` beside them wins.
@@ -1070,7 +1070,9 @@ struct Canvas(Movable, _GeometryTarget):
 
     def clip[
         S: Region
-    ](mut self, shape: S, invert: Bool = False) -> _ClipGuard[origin_of(self)]:
+    ](mut self, shape: S, *, invert: Bool = False) -> _ClipGuard[
+        origin_of(self)
+    ]:
         """Render only inside `shape` for a `with` block, or, with
         `invert`, only outside it. `shape` is any `Region`: a `Rectangle`,
         `Circle`, `Triangle`, `Sector`, `Polygon`, or `Shape`, rounded by its
@@ -1532,6 +1534,7 @@ struct Canvas(Movable, _GeometryTarget):
     def save_image(
         mut self,
         path: Optional[String] = None,
+        *,
         pixel_scale: OptionalNumber = None,
         transparent: Bool = False,
     ) raises:
@@ -1597,6 +1600,7 @@ struct Canvas(Movable, _GeometryTarget):
         mut self,
         region: Rectangle,
         path: Optional[String] = None,
+        *,
         pixel_scale: OptionalNumber = None,
         transparent: Bool = False,
     ) raises:
@@ -1697,6 +1701,7 @@ struct Canvas(Movable, _GeometryTarget):
     def save_svg(
         mut self,
         path: Optional[String] = None,
+        *,
         transparent: Bool = False,
     ) raises:
         """Save this frame as an SVG at the design size.
@@ -1755,6 +1760,7 @@ struct Canvas(Movable, _GeometryTarget):
         mut self,
         region: Rectangle,
         path: Optional[String] = None,
+        *,
         transparent: Bool = False,
     ) raises:
         """Save what this frame has drawn inside `region` as an SVG of its
@@ -1899,7 +1905,9 @@ struct Canvas(Movable, _GeometryTarget):
         return backend.frame_read.value().pixel(x, y)
 
     @always_inline
-    def snapshot(mut self, pixel_scale: OptionalNumber = None) raises -> Image:
+    def snapshot(
+        mut self, *, pixel_scale: OptionalNumber = None
+    ) raises -> Image:
         """What this frame has drawn so far, as an `Image` of the whole
         screen: `width * pixel_scale` by `height * pixel_scale` pixels, at a
         `pixel_scale` of 1 unless given.
@@ -1925,7 +1933,7 @@ struct Canvas(Movable, _GeometryTarget):
 
     @always_inline
     def snapshot(
-        mut self, region: Rectangle, pixel_scale: OptionalNumber = None
+        mut self, region: Rectangle, *, pixel_scale: OptionalNumber = None
     ) raises -> Image:
         """What this frame has drawn so far inside `region`, as an `Image`
         of `region.width * pixel_scale` by `region.height * pixel_scale`
@@ -2537,6 +2545,7 @@ struct Canvas(Movable, _GeometryTarget):
     def polygon(
         mut self,
         var vertices: List[Point],
+        *,
         corner_radius: OptionalNumber = None,
     ):
         """Draw the polygon through `vertices`, a list built at run time:
@@ -2594,6 +2603,7 @@ struct Canvas(Movable, _GeometryTarget):
     def spline(
         mut self,
         var points: List[Point],
+        *,
         alpha: Number = 0.5,
         closed: Bool = False,
     ):
@@ -3083,6 +3093,7 @@ struct Canvas(Movable, _GeometryTarget):
     def shadow(
         mut self,
         color: OptionalColor = None,
+        *,
         offset: Optional[Vector] = None,
         blur: OptionalNumber = None,
         spread: OptionalNumber = None,

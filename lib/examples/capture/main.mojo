@@ -147,7 +147,9 @@ struct Capture(Program):
             self.message = "Wrote screenshot.png: the window, bars included"
         elif app.input.just_pressed(Key.I):
             if transparent:
-                canvas.save_image("out/image@2x.png", 2, transparent=True)
+                canvas.save_image(
+                    "out/image@2x.png", pixel_scale=2, transparent=True
+                )
                 self.message = "Wrote image@2x.png: 1600x1000, transparent"
             else:
                 canvas.save_image("out/image.png")

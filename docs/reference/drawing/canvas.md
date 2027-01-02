@@ -342,6 +342,7 @@ For its position in world space, ask the camera:
 def clip[S: Region](
     mut self,
     shape: S,
+    *,
     invert: Bool = False,
 ) -> _ClipGuard[origin_of(self)]
 ```
@@ -731,6 +732,7 @@ canvas.filter(Ripple(Float32(app.time.elapsed), mouse))
 def save_image(
     mut self,
     path: Optional[String] = None,
+    *,
     pixel_scale: OptionalNumber = None,
     transparent: Bool = False,
 ) raises
@@ -788,6 +790,7 @@ def save_image(
     mut self,
     region: Rectangle,
     path: Optional[String] = None,
+    *,
     pixel_scale: OptionalNumber = None,
     transparent: Bool = False,
 ) raises
@@ -816,7 +819,12 @@ canvas.save_image(quarter, "quarter.png")
 ### `save_svg`
 
 ```mojo
-def save_svg(mut self, path: Optional[String] = None, transparent: Bool = False) raises
+def save_svg(
+    mut self,
+    path: Optional[String] = None,
+    *,
+    transparent: Bool = False,
+) raises
 ```
 
 Save this frame as an SVG at the design size.
@@ -867,6 +875,7 @@ def save_svg(
     mut self,
     region: Rectangle,
     path: Optional[String] = None,
+    *,
     transparent: Bool = False,
 ) raises
 ```
@@ -913,7 +922,7 @@ one onto the canvas's own pixels, at its own `pixel_scale()`.
 ### `snapshot`
 
 ```mojo
-def snapshot(mut self, pixel_scale: OptionalNumber = None) raises -> Image
+def snapshot(mut self, *, pixel_scale: OptionalNumber = None) raises -> Image
 ```
 
 What this frame has drawn so far, as an `Image` of the whole screen: `width * pixel_scale` by `height * pixel_scale` pixels, at a `pixel_scale` of 1 unless given.
@@ -937,6 +946,7 @@ canvas's size to have it as it was drawn:
 def snapshot(
     mut self,
     region: Rectangle,
+    *,
     pixel_scale: OptionalNumber = None,
 ) raises -> Image
 ```
@@ -1259,7 +1269,12 @@ Each rounded corner adds vertices, and so cost. A `Polygon` value is drawn
 with `draw`.
 
 ```mojo
-def polygon(mut self, var vertices: List[Point], corner_radius: OptionalNumber = None)
+def polygon(
+    mut self,
+    var vertices: List[Point],
+    *,
+    corner_radius: OptionalNumber = None,
+)
 ```
 
 Draw the polygon through `vertices`, a list built at run time: otherwise as the variadic `polygon`, and like `spline`'s `points`.
@@ -1302,7 +1317,13 @@ like an image's), and on the GPU uploaded as a texture each frame.
 ### `spline`
 
 ```mojo
-def spline(mut self, var points: List[Point], alpha: Number = 0.5, closed: Bool = False)
+def spline(
+    mut self,
+    var points: List[Point],
+    *,
+    alpha: Number = 0.5,
+    closed: Bool = False,
+)
 ```
 
 Stroke a smooth curve through every one of `points`, in order, in the stroke colour and thickness: a `Spline`, which is Catmull-Rom.
@@ -1587,6 +1608,7 @@ Applies to shapes, text, and images, never to `background`.
 def shadow(
     mut self,
     color: OptionalColor = None,
+    *,
     offset: Optional[Vector] = None,
     blur: OptionalNumber = None,
     spread: OptionalNumber = None,

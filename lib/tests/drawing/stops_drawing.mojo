@@ -57,7 +57,7 @@ def main() raises:
     elif which == "snapshot-turned":
         _ = canvas.snapshot(Rectangle((0, 0), 2, 3, rotation=1))
     elif which == "snapshot-size":
-        _ = canvas.snapshot(Rectangle((0, 0), 1, 2), 0.25)
+        _ = canvas.snapshot(Rectangle((0, 0), 1, 2), pixel_scale=0.25)
     elif which == "record-offscreen":
         var offscreen = Canvas(10, 10)
         offscreen.start_recording()

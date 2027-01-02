@@ -43,7 +43,9 @@ struct Saves(Program):
         canvas.save_svg(folder + "two.svg")
         canvas.save_svg(numbered_path(folder + "two.svg"))
         canvas.save_svg(
-            Rectangle((20, 0), 24.5, 30), folder + "region.svg", True
+            Rectangle((20, 0), 24.5, 30),
+            folder + "region.svg",
+            transparent=True,
         )
         canvas.save_svg()  # beside this file
 

@@ -29,7 +29,7 @@ struct Written[scene: _Scene, transparent: Bool](Program):
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         Self.scene(canvas)
-        canvas.save_svg(_path(), Self.transparent)
+        canvas.save_svg(_path(), transparent=Self.transparent)
 
 
 struct ReadBack(Program):

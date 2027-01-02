@@ -736,7 +736,7 @@ filled only, the same as circles.
 
 ## Clips
 
-`canvas.clip(shape, invert)` records no command. It draws the `Region` into a `RegionCapture`, a
+`canvas.clip(shape, invert=…)` records no command. It draws the `Region` into a `RegionCapture`, a
 geometry target that keeps the region's `shape_command` in `clip_style()` instead of recording it,
 so a clip and a fill of a shape are built by the same code. `_ClipGuard` calls
 `CommandBuffer.push_clip`, which appends a `_Clip` to `CommandBuffer.clips` and makes it current
@@ -890,10 +890,10 @@ A save is written when it is called, holding the frame drawn so far, as a read i
 across frames and is captured as each frame is presented. Both replay on the CPU under **both**
 backends, since the glyph cache and the images live on `Backend`, not `GPURenderer`, so a GPU frame
 needs no readback while the autoclear is on, and both backends capture the same pixels.
-- `canvas.save_image(path, scale, transparent)`: what the program drew so far: design size ×
-  `scale`, no letterbox. `Backend.capture` replays the commands recorded up to the call onto a
-  buffer of the capture's size (`skip_clear` when transparent), and the canvas writes it there, so a
-  failure to write raises from the call. Reproducible across machines.
+- `canvas.save_image(path, pixel_scale=…, transparent=…)`: what the program drew so far: design size
+  × `pixel_scale`, no letterbox. `Backend.capture` replays the commands recorded up to the call onto
+  a buffer of the capture's size (`skip_clear` when transparent), and the canvas writes it there, so
+  a failure to write raises from the call. Reproducible across machines.
 - `canvas.save_screenshot(path)`: what the window shows so far: the frame's pixel size, through the
   frame's own mapping, with the bars. The letterbox is only recorded once `update` returns, so
   `capture` appends the bars the canvas builds (`Canvas._letterbox`) in the window's letterbox
