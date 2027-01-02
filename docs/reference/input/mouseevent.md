@@ -25,8 +25,8 @@ for event in app.input.mouse_events():
 
 The `is_` methods say what happened. A field the event doesn't use holds
 its empty value: `button` is `Mouse.NONE` but for a press or a release,
-`movement` is zero but for a move, and `wheel` is zero but for a turn of
-the wheel.
+`clicks` is 0 but for them too, `movement` is zero but for a move, and
+`wheel` is zero but for a turn of the wheel.
 
 Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
@@ -34,8 +34,13 @@ Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`
 
 - `position: Point`: Where the pointer was, in screen space, as `app.input.mouse_position` is.
 - `button: Mouse`: The button that went down or came up, for a press or a release.
+- `clicks: Int`: Which click in a row it is, for a press or a release: 1 for a single click, 2 for the second of a double click, and so on. The system decides how soon after the last click, and how near to it, one has to come to count.
 - `movement: Vector`: How far the pointer moved, in screen units, y up, for a move. It keeps counting where `position` stops, as `app.input.mouse_movement` does.
 - `wheel: Vector`: How far the wheel turned: in notches, y up, fractional from a trackpad.
+- `ctrl: Bool`: Whether either Ctrl key was held at the time.
+- `shift: Bool`: Whether either Shift key was held at the time.
+- `alt: Bool`: Whether either Alt key was held at the time.
+- `super_key: Bool`: Whether either Super key (Command on a Mac, the Windows key on a PC) was held at the time.
 - `time: Float64`: When it happened, in seconds on the `app.time.real_elapsed` clock: the moment the system saw it, not the moment the frame read it, so it is never later than the frame's `real_elapsed`. It is unaffected by the time scale or pause. One that came while `__init__` was running comes before the clock started, and is negative.
 
 ## Methods

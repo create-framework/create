@@ -4,7 +4,7 @@
 struct GamepadEvent
 ```
 
-One thing a gamepad did this frame: a button going down or coming up, or a stick or trigger moving. `app.input.gamepad_events(player=player)` lists that pad's events in the order they came.
+One thing a gamepad did this frame: a button going down or coming up, a stick or trigger moving, or the pad connecting or disconnecting. `app.input.gamepad_events(player=player)` lists that pad's events in the order they came.
 
 The gamepad's readings say where the frame ended, and the events keep
 what they lose: a button tapped twice in one frame is two presses,
@@ -19,8 +19,8 @@ for event in app.input.gamepad_events():
 ```
 
 The `is_` methods say what happened. A field the event doesn't use holds
-its empty value: `button` is `Gamepad.NONE` for an axis moving, and `axis`
-is `GamepadAxis.NONE` and `value` 0 for a press or a release.
+its empty value: `button` is `Gamepad.NONE` but for a press or a release,
+and `axis` is `GamepadAxis.NONE` and `value` 0 but for an axis moving.
 
 Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
@@ -68,3 +68,19 @@ def is_axis(self) -> Bool
 ```
 
 Whether this is a stick or a trigger moving: `axis` says which, and `value` where to.
+
+### `is_connect`
+
+```mojo
+def is_connect(self) -> Bool
+```
+
+Whether this is the pad being connected.
+
+### `is_disconnect`
+
+```mojo
+def is_disconnect(self) -> Bool
+```
+
+Whether this is the pad being disconnected. The buttons it held are released first, each with an event of its own.

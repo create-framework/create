@@ -14,6 +14,10 @@ struct _GamepadEventKind(Equatable, ImplicitlyCopyable, Movable, Writable):
     the pad disconnected."""
     comptime AXIS = _GamepadEventKind(2)
     """A stick or a trigger moved."""
+    comptime CONNECT = _GamepadEventKind(3)
+    """The pad was connected."""
+    comptime DISCONNECT = _GamepadEventKind(4)
+    """The pad was disconnected."""
 
     def __init__(out self, value: Int):
         self.value = value
@@ -27,13 +31,17 @@ struct _GamepadEventKind(Equatable, ImplicitlyCopyable, Movable, Writable):
             writer.write("press")
         elif self == _GamepadEventKind.RELEASE:
             writer.write("release")
-        else:
+        elif self == _GamepadEventKind.AXIS:
             writer.write("axis")
+        elif self == _GamepadEventKind.CONNECT:
+            writer.write("connect")
+        else:
+            writer.write("disconnect")
 
 
 struct GamepadEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
     """One thing a gamepad did this frame: a button going down or coming up,
-    or a stick or trigger moving. `app.input.gamepad_events(player=player)` lists
+    a stick or trigger moving, or the pad connecting or disconnecting. `app.input.gamepad_events(player=player)` lists
     that pad's events in the order they came.
 
     The gamepad's readings say where the frame ended, and the events keep
@@ -49,8 +57,8 @@ struct GamepadEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
     ```
 
     The `is_` methods say what happened. A field the event doesn't use holds
-    its empty value: `button` is `Gamepad.NONE` for an axis moving, and `axis`
-    is `GamepadAxis.NONE` and `value` 0 for a press or a release.
+    its empty value: `button` is `Gamepad.NONE` but for a press or a release,
+    and `axis` is `GamepadAxis.NONE` and `value` 0 but for an axis moving.
     """
 
     var _kind: _GamepadEventKind
@@ -108,6 +116,15 @@ struct GamepadEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
         """Whether this is a stick or a trigger moving: `axis` says which, and
         `value` where to."""
         return self._kind == _GamepadEventKind.AXIS
+
+    def is_connect(self) -> Bool:
+        """Whether this is the pad being connected."""
+        return self._kind == _GamepadEventKind.CONNECT
+
+    def is_disconnect(self) -> Bool:
+        """Whether this is the pad being disconnected. The buttons it held
+        are released first, each with an event of its own."""
+        return self._kind == _GamepadEventKind.DISCONNECT
 
     def write_to[W: Writer](self, mut writer: W):
         writer.write(

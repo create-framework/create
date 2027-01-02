@@ -1,7 +1,6 @@
-from std.bit import pop_count
-
 from .key import Key
 from ._keyboard import _KeyboardState
+from ._modifiers import _Modifiers
 from .keyboard_event import KeyboardEvent
 from ._mouse import _MouseState
 from .mouse import Mouse
@@ -12,12 +11,6 @@ from .gamepad import Gamepad
 comptime _KEY = 0
 comptime _MOUSE_BUTTON = 1
 comptime _GAMEPAD_BUTTON = 2
-
-# A key binding's modifiers, one bit each.
-comptime _CTRL = 1
-comptime _SHIFT = 2
-comptime _ALT = 4
-comptime _SUPER = 8
 
 
 struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
@@ -46,7 +39,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
     var _kind: Int
     var _code: Int
-    var _modifiers: Int
+    var _modifiers: _Modifiers
     var _by_label: Bool
     """Whether its key is found by its label; never set for a key that is
     the same key either way, so two equal bindings compare equal."""
@@ -69,11 +62,8 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         US keyboard."""
         self._kind = _KEY
         self._code = key.value
-        self._modifiers = (
-            (_CTRL if ctrl else 0)
-            | (_SHIFT if shift else 0)
-            | (_ALT if alt else 0)
-            | (_SUPER if super else 0)
+        self._modifiers = _Modifiers(
+            ctrl=ctrl, shift=shift, alt=alt, super=super
         )
         self._by_label = by_label and key._has_label()
 
@@ -82,7 +72,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         """A binding to a mouse button."""
         self._kind = _MOUSE_BUTTON
         self._code = button.value
-        self._modifiers = 0
+        self._modifiers = _Modifiers()
         self._by_label = False
 
     @implicit
@@ -91,7 +81,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         map holds it."""
         self._kind = _GAMEPAD_BUTTON
         self._code = button.value
-        self._modifiers = 0
+        self._modifiers = _Modifiers()
         self._by_label = False
 
     def __eq__(self, other: Binding) -> Bool:
@@ -106,15 +96,17 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
         return not self == other
 
     def write_to[W: Writer](self, mut writer: W):
-        if self._kind == _KEY and (self._modifiers != 0 or self._by_label):
+        if self._kind == _KEY and (
+            self._modifiers.count() > 0 or self._by_label
+        ):
             writer.write("Binding(", Key(self._code))
-            if self._modifiers & _CTRL:
+            if self._modifiers.ctrl():
                 writer.write(", ctrl=True")
-            if self._modifiers & _SHIFT:
+            if self._modifiers.shift():
                 writer.write(", shift=True")
-            if self._modifiers & _ALT:
+            if self._modifiers.alt():
                 writer.write(", alt=True")
-            if self._modifiers & _SUPER:
+            if self._modifiers.super():
                 writer.write(", super=True")
             if self._by_label:
                 writer.write(", by_label=True")
@@ -132,42 +124,23 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     def _modifier_count(self) -> Int:
         """How many modifiers it needs: what makes one key binding more
         specific than another."""
-        return pop_count(self._modifiers)
+        return self._modifiers.count()
 
     def _modifiers_match(self, keyboard: _KeyboardState) -> Bool:
         """Whether every modifier it needs is held, or was as its key went
         down this frame: a shortcut tapped within one frame has let go of
         them by the end of it."""
-        if self._allows(
-            ctrl=keyboard.is_pressed(Key.CTRL),
-            shift=keyboard.is_pressed(Key.SHIFT),
-            alt=keyboard.is_pressed(Key.ALT),
-            super=keyboard.is_pressed(Key.SUPER),
-        ):
+        if keyboard._modifiers().include(self._modifiers):
             return True
         var key = Key(self._code)
         if not keyboard.just_pressed(key, by_label=self._by_label):
             return False
         for ref event in keyboard.events():
-            if event.is_press(key, by_label=self._by_label) and self._allows(
-                ctrl=event.ctrl,
-                shift=event.shift,
-                alt=event.alt,
-                super=event.super_key,
-            ):
+            if event.is_press(
+                key, by_label=self._by_label
+            ) and event._modifiers().include(self._modifiers):
                 return True
         return False
-
-    def _allows(
-        self, *, ctrl: Bool, shift: Bool, alt: Bool, super: Bool
-    ) -> Bool:
-        """Whether the modifiers given as `True` include all it needs."""
-        return (
-            (ctrl or not (self._modifiers & _CTRL))
-            and (shift or not (self._modifiers & _SHIFT))
-            and (alt or not (self._modifiers & _ALT))
-            and (super or not (self._modifiers & _SUPER))
-        )
 
     def _key_matches(self, keyboard: _KeyboardState) -> Bool:
         """Whether its key is held or went down this frame, with its
@@ -226,12 +199,7 @@ struct Binding(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
                 event.is_press(key, by_label=self._by_label)
                 or event.is_repeat(key, by_label=self._by_label)
             )
-            and self._allows(
-                ctrl=event.ctrl,
-                shift=event.shift,
-                alt=event.alt,
-                super=event.super_key,
-            )
+            and event._modifiers().include(self._modifiers)
         )
 
     def _just_released(

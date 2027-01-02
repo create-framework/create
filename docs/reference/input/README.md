@@ -12,7 +12,7 @@ The run's input, `Input`, which `App` holds: every key, mouse button, gamepad bu
 | [`MouseEvent`](mouseevent.md) | One thing the mouse did this frame: the pointer moving, a button going down or coming up, or the wheel turning. `app.input.mouse_events()` lists them in the order they came. |
 | [`Mouse`](mouse.md) | A mouse button, for `Input.is_pressed`/`just_pressed`/`just_released`. |
 | [`GamepadAxis`](gamepadaxis.md) | One of a gamepad's analogue axes: a stick's x or y, or a trigger. A `GamepadEvent` for an axis names the one that moved, and `Input.bind_axis` takes one as what an axis action reads, from -1 to 1. |
-| [`GamepadEvent`](gamepadevent.md) | One thing a gamepad did this frame: a button going down or coming up, or a stick or trigger moving. `app.input.gamepad_events(player=player)` lists that pad's events in the order they came. |
+| [`GamepadEvent`](gamepadevent.md) | One thing a gamepad did this frame: a button going down or coming up, a stick or trigger moving, or the pad connecting or disconnecting. `app.input.gamepad_events(player=player)` lists that pad's events in the order they came. |
 | [`Gamepad`](gamepad.md) | A gamepad button, for `Input.is_pressed`/`just_pressed`/`just_released`. |
 | [`Action`](action.md) | A name for something the player does, such as "jump", which keys and buttons are bound to with `app.input.bind`. |
 | [`Binding`](binding.md) | One key or button bound to an action: a `Key`, a `Mouse`, or a `Gamepad`. Each converts to a `Binding`, so `bind` takes them as they are: `bind("jump", Key.SPACE, Gamepad.SOUTH)`. |

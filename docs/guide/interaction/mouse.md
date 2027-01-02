@@ -52,13 +52,27 @@ happened:
 | Method | What happened | Fields that are set |
 |---|---|---|
 | `event.is_move()` | The pointer moved | `movement` |
-| `event.is_press()` | A button went down | `button` |
-| `event.is_release()` | A button came up | `button` |
+| `event.is_press()` | A button went down | `button`, `clicks` |
+| `event.is_release()` | A button came up | `button`, `clicks` |
 | `event.is_wheel()` | The wheel turned | `wheel` |
 
 Every event also has `position`, where the pointer was at the time, in screen space like
-`app.input.mouse_position`, and its `time`. `is_press` and `is_release` ask about any button, or
-about one when you name it: `event.is_press(Mouse.LEFT)`.
+`app.input.mouse_position`, and its `time`. It also has `ctrl`, `shift`, `alt`, and `super_key`,
+which say whether each modifier key was held at the time. `is_press` and `is_release` ask about any
+button, or about one when you name it: `event.is_press(Mouse.LEFT)`.
+
+`clicks` tells a double click from a single one: it is 1 for the first press, and 2 for a second
+that comes soon after it in the same place. The system decides how soon is soon enough, so a double
+click feels as it does in every other program:
+
+```mojo
+# In `update`: a double click opens, and a click with Shift held adds to the selection.
+for event in app.input.mouse_events():
+    if event.is_press(Mouse.LEFT) and event.clicks == 2:
+        self.open_at(event.position)
+    elif event.is_press(Mouse.LEFT) and event.shift:
+        self.add_to_selection(event.position)
+```
 
 A drawing program that joins the pointer's positions once a frame draws a quick curve as a few
 straight lines. Joining the positions of the moves follows the curve as the pointer made it.

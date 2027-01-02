@@ -121,6 +121,7 @@ comptime _OFF_MOTION_XREL = 36
 comptime _OFF_MOTION_YREL = 40
 
 comptime _OFF_BUTTON_INDEX = 24
+comptime _OFF_BUTTON_CLICKS = 26
 comptime _OFF_BUTTON_X = 28
 comptime _OFF_BUTTON_Y = 32
 
@@ -793,6 +794,12 @@ def mouse_yrel(buf: Pointer[UInt8, _]) -> Float32:
 
 def button_index(buf: Pointer[UInt8, _]) -> UInt8:
     return buf.unsafe_offset(_OFF_BUTTON_INDEX).unsafe_bitcast[UInt8]()[]
+
+
+def button_clicks(buf: Pointer[UInt8, _]) -> UInt8:
+    """Which click in a row it is: 1 for a single click, 2 for the second of a
+    double click."""
+    return buf.unsafe_offset(_OFF_BUTTON_CLICKS).unsafe_bitcast[UInt8]()[]
 
 
 def button_x(buf: Pointer[UInt8, _]) -> Float32:

@@ -326,8 +326,9 @@ struct Input(Copyable, Movable):
         GamepadEvent
     ]:
         """This frame's events for player `player`'s gamepad, in the order
-        they came: every press, release, and axis move, each with its time.
-        Empty on a frame nothing happened.
+        they came: the pad connecting or disconnecting, and every press,
+        release, and axis move, each with its time. Empty on a frame nothing
+        happened.
 
         A button tapped twice in one frame is two presses, though
         `just_pressed` is true once, and an axis event holds the reading
@@ -791,8 +792,9 @@ struct Input(Copyable, Movable):
         """Let go of every key and button on every device, each with its
         released edge and a release event at `time`: the window lost focus,
         and what is released while it is away is never reported to it."""
+        var modifiers = self._keyboard._modifiers()
         self._keyboard._release_all(time)
-        self._mouse._release_all(self.mouse_position, time)
+        self._mouse._release_all(self.mouse_position, time, modifiers)
         self._gamepads._release_all(time)
 
     def _grow_actions(mut self, players: Int):
@@ -845,22 +847,36 @@ struct Input(Copyable, Movable):
     ):
         self.mouse_position = position
         self.mouse_movement += movement
-        self._mouse._move(position, movement, time)
+        self._mouse._move(position, movement, time, self._keyboard._modifiers())
 
     def _mouse_button_down(
-        mut self, button: Mouse, position: Point, time: Float64 = 0.0
+        mut self,
+        button: Mouse,
+        position: Point,
+        time: Float64 = 0.0,
+        clicks: Int = 1,
     ):
         self._mouse_button = button
         self.mouse_position = position
-        self._mouse._button_down(button, position, time)
+        self._mouse._button_down(
+            button, position, time, clicks, self._keyboard._modifiers()
+        )
 
     def _mouse_button_up(
-        mut self, button: Mouse, position: Point, time: Float64 = 0.0
+        mut self,
+        button: Mouse,
+        position: Point,
+        time: Float64 = 0.0,
+        clicks: Int = 1,
     ):
         self.mouse_position = position
-        self._mouse._button_up(button, position, time)
+        self._mouse._button_up(
+            button, position, time, clicks, self._keyboard._modifiers()
+        )
 
     def _mouse_scroll(mut self, delta: Vector, time: Float64 = 0.0):
         # Added up: a fast flick or a trackpad sends several in a frame.
         self.mouse_wheel += delta
-        self._mouse._scroll(delta, self.mouse_position, time)
+        self._mouse._scroll(
+            delta, self.mouse_position, time, self._keyboard._modifiers()
+        )

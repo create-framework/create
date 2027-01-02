@@ -1,5 +1,6 @@
 from ._claim import _Claim
 from .key import Key, _KeySet
+from ._modifiers import _Modifiers
 from .keyboard_event import KeyboardEvent, _KeyboardEventKind
 
 
@@ -124,6 +125,15 @@ struct _KeyboardState(Copyable, Movable):
             return self._labels._typed.has(key)
         return key != Key.NONE and self._typed.has(key)
 
+    def _modifiers(self) -> _Modifiers:
+        """The modifiers held right now."""
+        return _Modifiers(
+            ctrl=self.is_pressed(Key.CTRL),
+            shift=self.is_pressed(Key.SHIFT),
+            alt=self.is_pressed(Key.ALT),
+            super=self.is_pressed(Key.SUPER),
+        )
+
     def _is_same_key(
         self, a: Key, b: Key, *, a_by_label: Bool, b_by_label: Bool
     ) -> Bool:
@@ -238,10 +248,7 @@ struct _KeyboardState(Copyable, Movable):
             _kind=kind,
             _key=key,
             _text=text,
-            _ctrl=self.is_pressed(Key.CTRL),
-            _shift=self.is_pressed(Key.SHIFT),
-            _alt=self.is_pressed(Key.ALT),
-            _super_key=self.is_pressed(Key.SUPER),
+            _modifiers=self._modifiers(),
             _time=time,
             _label=label,
         )

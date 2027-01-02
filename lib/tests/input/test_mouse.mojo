@@ -6,6 +6,8 @@ from std.testing import (
     assert_true,
 )
 from create.input.input import Input
+from create.input._modifiers import _Modifiers
+from create.input.key import Key
 from create.input.mouse_event import MouseEvent, _MouseEventKind
 from create.input.mouse import Mouse
 from create.math.point import Point
@@ -16,6 +18,8 @@ from create.drawing._viewport import Viewport
 from create.app._platform.event import (
     Event,
     FocusLost,
+    KeyDown,
+    KeyUp,
     MouseButtonDown,
     MouseButtonUp,
     MouseMoved,
@@ -339,6 +343,41 @@ def test_a_mouse_events_time_is_on_the_real_clock() raises -> None:
     assert_almost_equal(log[2].time, 0.3)
 
 
+def test_a_mouse_event_keeps_the_modifiers_held_then() raises -> None:
+    var app = App()
+    var events: List[Event] = [
+        KeyDown(Key.LEFT_CTRL.value),
+        MouseButtonDown(Mouse.LEFT.value, 0, 0),
+        KeyUp(Key.LEFT_CTRL.value),
+        KeyDown(Key.RIGHT_SHIFT.value),
+        MouseMoved(1, 1),
+        MouseWheel(0, 1),
+    ]
+    _ = apply_events(events, Viewport(), app)
+    ref log = app.input.mouse_events()
+    assert_true(log[0].ctrl)
+    assert_false(log[0].shift)
+    assert_false(log[1].ctrl)
+    assert_true(log[1].shift)
+    assert_true(log[2].shift)
+    assert_false(log[2].alt or log[2].super_key)
+
+
+def test_a_double_click_counts_its_clicks() raises -> None:
+    var app = App()
+    var events: List[Event] = [
+        MouseButtonDown(Mouse.LEFT.value, 0, 0),
+        MouseButtonUp(Mouse.LEFT.value, 0, 0),
+        MouseButtonDown(Mouse.LEFT.value, 0, 0, clicks=2),
+        MouseMoved(1, 1),
+    ]
+    _ = apply_events(events, Viewport(), app)
+    ref log = app.input.mouse_events()
+    assert_equal(log[0].clicks, 1)
+    assert_equal(log[2].clicks, 2)
+    assert_equal(log[3].clicks, 0)
+
+
 def _kinds(event: MouseEvent) -> String:
     """The name of every `is_` method that is true of `event`."""
     var names = String()
@@ -388,14 +427,17 @@ def test_a_mouse_event_prints_what_happened() raises -> None:
         _kind=_MouseEventKind.PRESS,
         _position=(1, 2),
         _button=Mouse.LEFT,
+        _clicks=2,
+        _modifiers=_Modifiers(ctrl=True),
         _time=0.5,
     )
     assert_equal(
         String(event),
         (
             "MouseEvent(press, position=Point(1.0, 2.0),"
-            " button=Mouse.LEFT, movement=Vector(0.0, 0.0),"
-            " wheel=Vector(0.0, 0.0), time=0.5)"
+            " button=Mouse.LEFT, clicks=2, movement=Vector(0.0, 0.0),"
+            " wheel=Vector(0.0, 0.0), ctrl=True, shift=False, alt=False,"
+            " super_key=False, time=0.5)"
         ),
     )
 

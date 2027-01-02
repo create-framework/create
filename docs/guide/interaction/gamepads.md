@@ -88,6 +88,8 @@ methods ask what happened:
 | `event.is_press()` | A button went down | `button` |
 | `event.is_release()` | A button came up | `button` |
 | `event.is_axis()` | A stick or a trigger moved | `axis`, `value` |
+| `event.is_connect()` | The pad connected | None |
+| `event.is_disconnect()` | The pad disconnected | None |
 
 Every event also has its `time`. `is_press` and `is_release` ask about any button, or about one when
 you name it: `event.is_press(Gamepad.SOUTH)`. A button tapped twice within one frame is two presses,

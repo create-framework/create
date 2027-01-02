@@ -228,7 +228,7 @@ def gamepad_events(
 ) -> ref[self._gamepads._slots["element"]._events, self._no_pad._events] List[GamepadEvent]
 ```
 
-This frame's events for player `player`'s gamepad, in the order they came: every press, release, and axis move, each with its time. Empty on a frame nothing happened.
+This frame's events for player `player`'s gamepad, in the order they came: the pad connecting or disconnecting, and every press, release, and axis move, each with its time. Empty on a frame nothing happened.
 
 A button tapped twice in one frame is two presses, though
 `just_pressed` is true once, and an axis event holds the reading

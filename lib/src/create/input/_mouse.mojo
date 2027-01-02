@@ -2,6 +2,7 @@ from create.math.point import Point
 from create.math.vector import Vector
 
 from ._claim import _Claim
+from ._modifiers import _Modifiers
 from .mouse import Mouse
 from .mouse_event import MouseEvent, _MouseEventKind
 
@@ -75,18 +76,25 @@ struct _MouseState(Copyable, Movable):
         position: Point,
         movement: Vector = Vector.ZERO,
         time: Float64 = 0.0,
+        modifiers: _Modifiers = _Modifiers(),
     ):
         self._events.append(
             MouseEvent(
                 _kind=_MouseEventKind.MOVE,
                 _position=position,
                 _movement=movement,
+                _modifiers=modifiers,
                 _time=time,
             )
         )
 
     def _button_down(
-        mut self, button: Mouse, position: Point, time: Float64 = 0.0
+        mut self,
+        button: Mouse,
+        position: Point,
+        time: Float64 = 0.0,
+        clicks: Int = 1,
+        modifiers: _Modifiers = _Modifiers(),
     ):
         self._held |= button._bit()
         self._just_pressed |= button._bit()
@@ -98,12 +106,19 @@ struct _MouseState(Copyable, Movable):
                 _kind=_MouseEventKind.PRESS,
                 _position=position,
                 _button=button,
+                _clicks=clicks,
+                _modifiers=modifiers,
                 _time=time,
             )
         )
 
     def _button_up(
-        mut self, button: Mouse, position: Point, time: Float64 = 0.0
+        mut self,
+        button: Mouse,
+        position: Point,
+        time: Float64 = 0.0,
+        clicks: Int = 1,
+        modifiers: _Modifiers = _Modifiers(),
     ):
         # Already up when focus loss let go of it, or held as the window
         # gained focus: no press to pair a release with.
@@ -116,21 +131,35 @@ struct _MouseState(Copyable, Movable):
                 _kind=_MouseEventKind.RELEASE,
                 _position=position,
                 _button=button,
+                _clicks=clicks,
+                _modifiers=modifiers,
                 _time=time,
             )
         )
 
-    def _scroll(mut self, delta: Vector, position: Point, time: Float64 = 0.0):
+    def _scroll(
+        mut self,
+        delta: Vector,
+        position: Point,
+        time: Float64 = 0.0,
+        modifiers: _Modifiers = _Modifiers(),
+    ):
         self._events.append(
             MouseEvent(
                 _kind=_MouseEventKind.WHEEL,
                 _position=position,
                 _wheel=delta,
+                _modifiers=modifiers,
                 _time=time,
             )
         )
 
-    def _release_all(mut self, position: Point, time: Float64 = 0.0):
+    def _release_all(
+        mut self,
+        position: Point,
+        time: Float64 = 0.0,
+        modifiers: _Modifiers = _Modifiers(),
+    ):
         """Let go of every held button, each with its released edge and a
         release event at `position` and `time`, as
         `_KeyboardState._release_all` does."""
@@ -142,6 +171,8 @@ struct _MouseState(Copyable, Movable):
                         _kind=_MouseEventKind.RELEASE,
                         _position=position,
                         _button=button,
+                        _clicks=1,
+                        _modifiers=modifiers,
                         _time=time,
                     )
                 )

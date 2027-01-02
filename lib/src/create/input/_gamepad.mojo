@@ -80,8 +80,8 @@ struct _GamepadState(Copyable, Movable):
 
     def events(self) -> ref[self._events] List[GamepadEvent]:
         """This frame's events for this pad, in the order they came: every
-        press, release, and axis move, each with its time. Empty on a frame
-        nothing happened.
+        press, release, and axis move, and the pad connecting or
+        disconnecting, each with its time. Empty on a frame nothing happened.
 
         The fields say where the frame ended; the events keep what they
         lose. A button tapped twice in one frame is two presses, though
@@ -253,7 +253,7 @@ struct _GamepadSlots(Copyable, Movable):
                 return i
         return -1
 
-    def _connect(mut self, id: Int, name: String):
+    def _connect(mut self, id: Int, name: String, time: Float64 = 0.0):
         if self._slot(id) != -1:
             return
         var pad = _GamepadState()
@@ -261,6 +261,9 @@ struct _GamepadSlots(Copyable, Movable):
         pad.connected_this_frame = True
         pad.name = name
         pad._id = id
+        var connected = GamepadEvent(
+            _kind=_GamepadEventKind.CONNECT, _time=time
+        )
         for i in range(len(self._slots)):
             if not self._slots[i].connected:
                 # A pad that left this same frame still gets its edge, and
@@ -269,8 +272,10 @@ struct _GamepadSlots(Copyable, Movable):
                     i
                 ].disconnected_this_frame
                 pad._take_frame(self._slots[i])
+                pad._events.append(connected)
                 self._slots[i] = pad^
                 return
+        pad._events.append(connected)
         self._slots.append(pad^)
 
     def _disconnect(mut self, id: Int, time: Float64 = 0.0):
@@ -284,6 +289,9 @@ struct _GamepadSlots(Copyable, Movable):
             # after what the pad sent earlier in the frame.
             self._slots[slot]._release_all(time)
             pad._take_frame(self._slots[slot])
+            pad._events.append(
+                GamepadEvent(_kind=_GamepadEventKind.DISCONNECT, _time=time)
+            )
             self._slots[slot] = pad^
 
     def _release_all(mut self, time: Float64 = 0.0):

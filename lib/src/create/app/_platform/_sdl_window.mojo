@@ -335,7 +335,13 @@ struct _SDLWindow(Movable):
         for id in self.sdl.open_gamepads():
             self.sdl.rumble_gamepad(id, 0, 0, 0)
             self.announced.append(
-                Event(GamepadAdded(Int(id), self.sdl.gamepad_name(id)))
+                Event(
+                    GamepadAdded(
+                        Int(id),
+                        self.sdl.gamepad_name(id),
+                        timestamp=Int(self.sdl.get_ticks_ns()),
+                    )
+                )
             )
         # SDL reports a pointer at rest only as it enters the window.
         var pointer = self.sdl.mouse_position(self.handle)

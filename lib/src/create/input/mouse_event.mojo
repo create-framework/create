@@ -1,6 +1,7 @@
 from create.math.point import Point
 from create.math.vector import Vector
 
+from ._modifiers import _Modifiers
 from .mouse import Mouse
 
 
@@ -60,8 +61,8 @@ struct MouseEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
 
     The `is_` methods say what happened. A field the event doesn't use holds
     its empty value: `button` is `Mouse.NONE` but for a press or a release,
-    `movement` is zero but for a move, and `wheel` is zero but for a turn of
-    the wheel.
+    `clicks` is 0 but for them too, `movement` is zero but for a move, and
+    `wheel` is zero but for a turn of the wheel.
     """
 
     var _kind: _MouseEventKind
@@ -70,6 +71,11 @@ struct MouseEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
     is."""
     var button: Mouse
     """The button that went down or came up, for a press or a release."""
+    var clicks: Int
+    """Which click in a row it is, for a press or a release: 1 for a single
+    click, 2 for the second of a double click, and so on. The system decides
+    how soon after the last click, and how near to it, one has to come to
+    count."""
     var movement: Vector
     """How far the pointer moved, in screen units, y up, for a move. It
     keeps counting where `position` stops, as `app.input.mouse_movement`
@@ -77,6 +83,15 @@ struct MouseEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
     var wheel: Vector
     """How far the wheel turned: in notches, y up, fractional
     from a trackpad."""
+    var ctrl: Bool
+    """Whether either Ctrl key was held at the time."""
+    var shift: Bool
+    """Whether either Shift key was held at the time."""
+    var alt: Bool
+    """Whether either Alt key was held at the time."""
+    var super_key: Bool
+    """Whether either Super key (Command on a Mac, the Windows key on a PC)
+    was held at the time."""
     var time: Float64
     """When it happened, in seconds on the `app.time.real_elapsed`
     clock: the moment the system saw it, not the moment the frame read it,
@@ -92,13 +107,20 @@ struct MouseEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
         _button: Mouse = Mouse.NONE,
         _movement: Vector = Vector.ZERO,
         _wheel: Vector = Vector.ZERO,
+        _clicks: Int = 0,
+        _modifiers: _Modifiers = _Modifiers(),
         _time: Float64 = 0.0,
     ):
         self._kind = _kind
         self.position = _position
         self.button = _button
+        self.clicks = _clicks
         self.movement = _movement
         self.wheel = _wheel
+        self.ctrl = _modifiers.ctrl()
+        self.shift = _modifiers.shift()
+        self.alt = _modifiers.alt()
+        self.super_key = _modifiers.super()
         self.time = _time
 
     def is_press(self) -> Bool:
@@ -136,10 +158,20 @@ struct MouseEvent(Copyable, ImplicitlyCopyable, Movable, Writable):
             self.position,
             ", button=",
             self.button,
+            ", clicks=",
+            self.clicks,
             ", movement=",
             self.movement,
             ", wheel=",
             self.wheel,
+            ", ctrl=",
+            self.ctrl,
+            ", shift=",
+            self.shift,
+            ", alt=",
+            self.alt,
+            ", super_key=",
+            self.super_key,
             ", time=",
             self.time,
             ")",

@@ -1,4 +1,5 @@
 from .key import Key
+from ._modifiers import _Modifiers
 
 
 struct _KeyboardEventKind(Equatable, ImplicitlyCopyable, Movable, Writable):
@@ -87,20 +88,17 @@ struct KeyboardEvent(Copyable, Movable, Writable):
         _kind: _KeyboardEventKind,
         _key: Key = Key.NONE,
         _text: String = "",
-        _ctrl: Bool = False,
-        _shift: Bool = False,
-        _alt: Bool = False,
-        _super_key: Bool = False,
+        _modifiers: _Modifiers = _Modifiers(),
         _time: Float64 = 0.0,
         _label: Key = Key.NONE,
     ):
         self._kind = _kind
         self.key = _key
         self.text = _text
-        self.ctrl = _ctrl
-        self.shift = _shift
-        self.alt = _alt
-        self.super_key = _super_key
+        self.ctrl = _modifiers.ctrl()
+        self.shift = _modifiers.shift()
+        self.alt = _modifiers.alt()
+        self.super_key = _modifiers.super()
         self.time = _time
         self._label = _label
 
@@ -154,6 +152,15 @@ struct KeyboardEvent(Copyable, Movable, Writable):
     def is_text(self) -> Bool:
         """Whether this is text typed, which `text` holds."""
         return self._kind == _KeyboardEventKind.TEXT
+
+    def _modifiers(self) -> _Modifiers:
+        """The modifiers held at the time."""
+        return _Modifiers(
+            ctrl=self.ctrl,
+            shift=self.shift,
+            alt=self.alt,
+            super=self.super_key,
+        )
 
     def _is_key(self, key: Key, by_label: Bool) -> Bool:
         """Whether the event is `key`'s, either side of an either-side

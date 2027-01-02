@@ -143,10 +143,11 @@ press, repeat, release, and text as a `KeyboardEvent` (with the modifiers then h
 label names as its `_label`, and its `time`), cleared with the edges, which is what
 `input.keyboard_events()` returns and what a `text_field`'s editing (`ui`'s `_TextBuffer`) replays;
 `_MouseState` records each move, press, release, and scroll as a `MouseEvent`, with the pointer's
-position then, the same way, and each `_GamepadState` each press, release, and axis move as a
-`GamepadEvent`, an unplugged pad's releases included. An event's `time` is its SDL timestamp on the
-`real_elapsed` clock, `app.time._seconds_at(timestamp)`, so `apply_events` passes it to each
-device's `_` method, and `FocusLost`'s to the releases `_release_held` adds.
+position and the modifiers then, the same way, and each `_GamepadState` each press, release, and
+axis move, and the pad's connecting and disconnecting, as a `GamepadEvent`, an unplugged pad's
+releases included. An event's `time` is its SDL timestamp on the `real_elapsed` clock,
+`app.time._seconds_at(timestamp)`, so `apply_events` passes it to each device's `_` method, and
+`FocusLost`'s to the releases `_release_held` adds.
 
 **A key has a position and a label.** SDL gives each press a scancode, its `Key`, and a keycode, the
 character the layout puts on it. `Key._labelled` turns the keycode into the `Key` a US layout labels

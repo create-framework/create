@@ -6,6 +6,7 @@ from std.testing import (
     assert_true,
 )
 from create.input.input import Input
+from create.input._modifiers import _Modifiers
 from create.input.keyboard_event import KeyboardEvent, _KeyboardEventKind
 from create.input.key import Key
 from create.app.app import App
@@ -676,7 +677,10 @@ def test_naming_a_key_asks_about_that_one() raises -> None:
 
 def test_a_keyboard_event_prints_what_happened() raises -> None:
     var event = KeyboardEvent(
-        _kind=_KeyboardEventKind.PRESS, _key=Key.A, _shift=True, _time=0.5
+        _kind=_KeyboardEventKind.PRESS,
+        _key=Key.A,
+        _modifiers=_Modifiers(shift=True),
+        _time=0.5,
     )
     assert_equal(
         String(event),
