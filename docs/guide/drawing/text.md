@@ -70,6 +70,22 @@ with canvas.style(font=self.title_font, font_size=48, font_weight=FontWeight.BOL
   Like every style call, `canvas.font` lasts for every frame when set in `__init__`, and until the
   end of the frame when set in `update`.
 
+## Weight
+
+`canvas.font_weight(FontWeight.BOLD)`, or `font_weight=` in a style, sets how thick the letters'
+strokes are, from `FontWeight.THIN` (100) to `FontWeight.BLACK` (900). What it does depends on the
+font:
+
+- **A variable font** holds every weight its designer drew, in one file, and draws the one you ask
+  for, `FontWeight(450)` included. The packaged Noto Sans is one.
+- **A static font** holds a single weight. From `FontWeight.SEMI_BOLD` (600) up, Create thickens its
+  letters, more for a heavier weight, and each takes a little more room. Below that, the font is
+  drawn as it is, since letters can't be thinned well. A font that is bold already is never
+  thickened.
+
+A bold drawn by the font's designer looks better than a thickened one. If the font has a bold file,
+load it as a `Font` of its own and set it with `canvas.font`.
+
 ## Italic
 
 `canvas.enable_italic()`, or `italic=True` in a style, slants the text, whatever the font, and

@@ -1030,6 +1030,8 @@ nothing is interned. Faces live in `create.text`; `TextRenderer` lays out and ca
   drawing its italic `_Face` under an id of its own, so it takes a slot like any other font and the
   key has no italic field. The italic `_Face` is opened on first use and shared by every copy
   (`_FontFaces` in `create.text`).
+- **A bold of a font without a weight axis** is thickened by its `_Face` (`_boldness`), in the mask
+  and in the outline alike, so the key's weight covers it.
 - **Never stale by switching:** a key names its face, so switching fonts keeps every face's masks
   and the GPU atlas. Only running out of `_FONT_SLOTS` (128) starts over: glyphs and slots are
   cleared and `atlas_generation` is bumped, which the atlas watches. The GPU atlas starts over too

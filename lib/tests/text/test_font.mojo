@@ -47,6 +47,14 @@ comptime _SLNT_FIXTURE = "../fixtures/fonts/RobotoFlex-slnt.ttf"
 whose italic is an axis of the same file."""
 
 
+comptime _STATIC_REGULAR = "../fixtures/fonts/RobotoFlex-static-regular.ttf"
+"""Roboto Flex at one weight, 400, cut down to `I`, `O`, `o`, and the space:
+a font with no axes."""
+
+comptime _STATIC_BOLD = "../fixtures/fonts/RobotoFlex-static-bold.ttf"
+"""The same at 700, which its `OS/2` table says."""
+
+
 def _first_ink(g: _GlyphInfo, row: Int) -> Int:
     """The column of the first half-covered pixel in `row`, or -1."""
     for x in range(g.width):
@@ -278,6 +286,69 @@ def test_a_copy_renders_after_the_original_is_gone() raises -> None:
     assert_true(g.width > 0 and g.height > 0)
 
 
+def _ink(g: _GlyphInfo) -> Int:
+    """The glyph's coverage, in whole pixels."""
+    var total = 0
+    for coverage in g.pixels:
+        total += Int(coverage)
+    return total // 255
+
+
+def _static_face(path: String, slanted: Bool = False) raises -> _Face:
+    return _Face(_FontSource.file(source_path(path)), 48, 400, slanted=slanted)
+
+
+def test_a_static_font_is_thickened_for_a_bold_weight() raises -> None:
+    for slanted in [False, True]:
+        var face = _static_face(_STATIC_REGULAR, slanted)
+        var regular = face.render(ord("I"), 48)
+        face._set_weight(FontWeight.BOLD.value)
+        var bold = face.render(ord("I"), 48)
+        face._set_weight(FontWeight.BLACK.value)
+        var black = face.render(ord("I"), 48)
+        assert_true(_ink(bold) > _ink(regular) * 5 // 4)
+        assert_true(_ink(black) > _ink(bold))
+        # 1/24 of 48 pixels.
+        assert_equal(bold.advance_x, regular.advance_x + 2)
+        face._set_weight(FontWeight.REGULAR.value)
+        assert_true(face.render(ord("I"), 48).pixels == regular.pixels)
+
+
+def test_a_static_font_keeps_its_weight_below_bold() raises -> None:
+    var face = _static_face(_STATIC_REGULAR)
+    var regular = face.render(ord("O"), 48)
+    for weight in [FontWeight.THIN, FontWeight.MEDIUM]:
+        face._set_weight(weight.value)
+        assert_true(face.render(ord("O"), 48).pixels == regular.pixels)
+
+
+def test_a_bold_static_font_is_not_thickened() raises -> None:
+    var face = _static_face(_STATIC_BOLD)
+    var drawn = face.render(ord("O"), 48)
+    face._set_weight(FontWeight.BLACK.value)
+    assert_true(face.render(ord("O"), 48).pixels == drawn.pixels)
+
+
+def test_a_variable_font_is_not_thickened() raises -> None:
+    var face = _Face(_noto_sans(), 48, FontWeight.BLACK.value)
+    assert_equal(face._boldness, 0)
+
+
+def test_a_thickened_outline_matches_its_glyph() raises -> None:
+    var face = _static_face(_STATIC_REGULAR)
+    var regular = face.outline(ord("O"))
+    face._set_weight(FontWeight.BOLD.value)
+    var bold = face.outline(ord("O"))
+    assert_almost_equal(bold.advance - regular.advance, 1.0 / 24.0, atol=0.001)
+    face._set_size(200)
+    var drawn = face.render(ord("O"), 200)
+    var (low, high) = _bounds(bold)
+    assert_true(abs(low.x * 200 - Float64(drawn.bearing_x)) <= 1.5)
+    assert_true(abs((high.x - low.x) * 200 - Float64(drawn.width)) <= 2.0)
+    # The mask is hinted, which moves its top by more than a pixel.
+    assert_true(abs(high.y * 200 - Float64(drawn.bearing_y)) <= 2.0)
+
+
 def _resident_kilobytes() raises -> Int:
     """How much of the process's memory is in RAM, in kilobytes, as Linux
     reports it in `/proc/self/statm`: its second field counts pages."""
@@ -504,6 +575,21 @@ def test_a_one_bit_glyph_is_unpacked() raises -> None:
         for x in range(10):
             var coverage: UInt8 = 255 if expected[y][byte=x] == "#" else 0
             assert_equal(g.pixels[y * 10 + x], coverage, String(x, ", ", y))
+
+
+def test_a_bitmap_glyph_is_bolded_by_whole_pixels() raises -> None:
+    for depth in [1, 8]:
+        var rows: List[String] = ["80", "20"]
+        if depth == 8:
+            rows = ["FF0000", "0000FF"]
+        var face = _bitmap_face(String("bold_", depth), 16, depth, 3, rows)
+        face._set_weight(FontWeight.BOLD.value)
+        var g = face.render(ord("A"), 16)
+        assert_equal(g.width, 4)
+        assert_equal(g.height, 2, "no taller")
+        assert_equal(g.advance_x, 12)
+        var expected: List[UInt8] = [255, 255, 0, 0, 0, 0, 255, 255]
+        assert_true(g.pixels == expected)
 
 
 def test_a_grey_bitmap_glyph_spans_the_full_range() raises -> None:

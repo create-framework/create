@@ -112,6 +112,7 @@ def _fallback_font() raises -> Font:
 
 
 # FT_FaceRec offsets
+comptime _FACE_STYLE_FLAGS = 24  # FT_Long
 comptime _FACE_NUM_FIXED_SIZES = 56  # FT_Int
 comptime _FACE_AVAILABLE_SIZES = 64  # FT_Bitmap_Size* array
 comptime _FACE_UNITS_PER_EM = 136  # FT_UShort
@@ -147,6 +148,18 @@ comptime _TAG_SLNT = 0x736C6E74  # 'slnt'
 comptime _SHEAR = 13933
 """tan(12°) in 16.16 fixed point: the lean of an italic synthesised by
 shearing a face that has none of its own."""
+
+comptime _FT_STYLE_FLAG_BOLD = 2
+comptime _FT_SFNT_OS2 = 2
+comptime _OS2_WEIGHT_CLASS = 4  # TT_OS2's usWeightClass, FT_UShort
+
+comptime _BOLD_FROM = 600
+"""The weight from which a font with no weight axis is thickened, and below
+which a font's own weight leaves it to be: CSS's rule for a synthesised bold,
+so a medium weight leaves a pixel font crisp."""
+comptime _BOLD_STRENGTH = 0x0AAA
+"""How much thicker 300 more of weight, regular to bold, makes a stem, as a
+16.16 fraction of an em: 1/24, as FreeType's own synthesised bold."""
 
 # FT_GlyphSlotRec offsets
 comptime _GLYPH_ADVANCE = 128  # FT_Vector: x = first FT_Pos (8 bytes)
@@ -347,6 +360,9 @@ struct _Face(Movable):
     the `slnt` axis at its forward end where the file has one, otherwise its
     upright glyphs sheared. Fixed for the face's life, since an italic is a
     different face as far as any glyph cache is concerned.
+
+    A weight is the `wght` axis where the file has one. Otherwise a bold one
+    thickens the glyphs of a font that isn't bold already.
     """
 
     var _ft: _DLHandle  # FreeType, kept so no call has to find it again
@@ -355,6 +371,7 @@ struct _Face(Movable):
     var _size: Int  # last set pixel height
     var _strike: Int  # size of the bitmaps scaled to `_size` (26.6), else 0
     var _weight: Int  # last set design-space weight (100–900)
+    var _boldness: Int  # stem thickening (16.16 of an em) for it, else 0
     var _italic_tag: Int  # 'ital' or 'slnt' when slanted by an axis, else 0
     var _italic_coord: Int  # that axis's design value (16.16)
     var sheared: Bool  # slanted by a transform, the file having no italic
@@ -423,6 +440,7 @@ struct _Face(Movable):
         self._size = 0
         self._strike = 0
         self._weight = 0
+        self._boldness = 0
         self._italic_tag = 0
         self._italic_coord = 0
         self.sheared = False
@@ -544,19 +562,48 @@ struct _Face(Movable):
         self.sheared = True
 
     def _set_weight(mut self, weight: Int) raises:
+        """Draw at `weight`: along the weight axis, or, without one, by
+        thickening the glyphs (see `_BOLD_FROM`)."""
         if weight == self._weight:
             return
+        self._weight = weight
+        self._boldness = 0
+        if self._set_axes(weight) or weight < _BOLD_FROM:
+            return
+        var own = self._own_weight()
+        if own < _BOLD_FROM:
+            self._boldness = _BOLD_STRENGTH * (weight - own) // 300
+
+    def _own_weight(self) raises -> Int:
+        """The weight the file says it was drawn at, from 1 to 1000."""
+        var os2 = self._ft.call["FT_Get_Sfnt_Table", Int](
+            self._face, Int32(_FT_SFNT_OS2)
+        )
+        if os2 != 0:
+            var weight = _read_u16(os2 + _OS2_WEIGHT_CLASS)
+            if 1 <= weight <= 1000:
+                return weight
+        var flags = _read_ptr(self._face + _FACE_STYLE_FLAGS)
+        if flags & _FT_STYLE_FLAG_BOLD:
+            return FontWeight.BOLD.value
+        return FontWeight.REGULAR.value
+
+    def _set_axes(mut self, weight: Int) raises -> Bool:
+        """Set every axis of a variable font: its weight to `weight`, its
+        italic as the face was opened, and the rest to their defaults.
+        Whether it has a weight axis."""
         var ft = self._ft
         var master_buf = Array[UInt8, 8](fill=0)
         if (
             ft.call["FT_Get_MM_Var", Int32](self._face, master_buf.unsafe_ptr())
             != 0
         ):
-            return
+            return False
         var master = _read_ptr(Int(master_buf.unsafe_ptr()))
         var num_axis = _read_u32(master + _MM_NUM_AXIS)
         var axis_ptr = _read_ptr(master + _MM_AXIS)
 
+        var has_weight = False
         # Build coord array: num_axis FT_Fixed values (8 bytes each, little-endian)
         var coords = List[UInt8](length=num_axis * 8, fill=0)
         for i in range(num_axis):
@@ -565,6 +612,7 @@ struct _Face(Movable):
             var val = _read_ptr(a + _AXIS_DEF)
             if tag == _TAG_WGHT:
                 val = weight << 16
+                has_weight = True
             elif tag == self._italic_tag:
                 val = self._italic_coord
             var v = val
@@ -575,8 +623,33 @@ struct _Face(Movable):
         _ = ft.call["FT_Set_Var_Design_Coordinates", Int32](
             self._face, UInt32(num_axis), coords.unsafe_ptr()
         )
-        self._weight = weight
         _ = ft.call["FT_Done_MM_Var", Int32](self._lib, master)
+        return has_weight
+
+    def _thicken(self, glyph: Int) raises -> Int:
+        """Thicken the glyph loaded in the slot at `glyph` by `_boldness`, and
+        return how much further it advances, in 26.6 fixed point.
+
+        An outline grows right and up from where it was. A bitmap smears to
+        the right by whole pixels, at least one, and not upwards, which would
+        close up the letters of a small pixel font.
+        """
+        if self._boldness == 0:
+            return 0
+        var size = self._strike if self._strike != 0 else self._size << 6
+        var strength = (size * self._boldness + (1 << 15)) >> 16
+        if _read_u32(glyph + _GLYPH_FORMAT) == _FT_GLYPH_FORMAT_OUTLINE:
+            _ = self._ft.call["FT_Outline_EmboldenXY", Int32](
+                glyph + _GLYPH_OUTLINE, strength, strength
+            )
+        else:
+            strength = max((strength + 32) >> 6, 1) << 6
+            _ = self._ft.call["FT_GlyphSlot_Own_Bitmap", Int32](glyph)
+            _ = self._ft.call["FT_Bitmap_Embolden", Int32](
+                self._lib, glyph + _GLYPH_BITMAP, strength, Int(0)
+            )
+        # A mark that sits on the letter before it still doesn't advance.
+        return strength if _read_ptr(glyph + _GLYPH_ADVANCE) != 0 else 0
 
     def has_glyph(self, codepoint: Int) raises -> Bool:
         """Whether this face can render this codepoint: how `TextRenderer`
@@ -628,16 +701,17 @@ struct _Face(Movable):
         if loaded != 0:
             return _GlyphInfo(0, 0, 0, 0, size)
 
+        var glyph = _read_ptr(self._face + _FACE_GLYPH)
+        var thicker = self._thicken(glyph)
         if (
             ft.call["FT_Render_Glyph", Int32](
-                _read_ptr(self._face + _FACE_GLYPH),
+                glyph,
                 Int32(_FT_RENDER_MODE_NORMAL),
             )
             != 0
         ):
             return _GlyphInfo(0, 0, 0, 0, size)
 
-        var glyph = _read_ptr(self._face + _FACE_GLYPH)
         var bmp = glyph + _GLYPH_BITMAP
         var rows = _read_u32(bmp + _BMP_ROWS)
         var width = _read_u32(bmp + _BMP_WIDTH)
@@ -645,10 +719,11 @@ struct _Face(Movable):
         var buf_ptr = _read_ptr(bmp + _BMP_BUFFER)
         var bmp_left = _read_i32(glyph + _GLYPH_BMP_LEFT)
         var bmp_top = _read_i32(glyph + _GLYPH_BMP_TOP)
-        var advance = _read_ptr(glyph + _GLYPH_ADVANCE)  # 26.6 fixed-point
-        var advance_x = advance >> 6 if self._strike == 0 else self._scaled(
-            advance
-        )
+        # 26.6 fixed point: whole pixels, but for what a bold adds.
+        var advance = _read_ptr(glyph + _GLYPH_ADVANCE) + thicker
+        var advance_x = (
+            advance + 32
+        ) >> 6 if self._strike == 0 else self._scaled(advance)
 
         var g = _GlyphInfo(width, rows, bmp_left, bmp_top, advance_x)
         if buf_ptr == 0 or width == 0 or rows == 0:
@@ -717,11 +792,17 @@ struct _Face(Movable):
         if _read_u32(glyph + _GLYPH_FORMAT) != _FT_GLYPH_FORMAT_OUTLINE:
             return missing^
 
-        var out = _GlyphOutline(
-            advance=Float64(_read_ptr(glyph + _GLYPH_ADVANCE)) / units
-        )
-        var shear = Float64(_SHEAR) / 65536.0 if self.sheared else 0.0
         var outline = glyph + _GLYPH_OUTLINE
+        var advance = Float64(_read_ptr(glyph + _GLYPH_ADVANCE))
+        if self._boldness != 0:
+            var strength = Int(units) * self._boldness >> 16
+            _ = self._ft.call["FT_Outline_EmboldenXY", Int32](
+                outline, strength, strength
+            )
+            if advance != 0.0:
+                advance += Float64(strength)
+        var out = _GlyphOutline(advance=advance / units)
+        var shear = Float64(_SHEAR) / 65536.0 if self.sheared else 0.0
         var positions = _read_ptr(outline + _OUTLINE_POINTS)
         var point_tags = _read_ptr(outline + _OUTLINE_TAGS)
         var ends = _read_ptr(outline + _OUTLINE_CONTOURS)
@@ -791,6 +872,10 @@ struct Font(Copyable, ImplicitlyCopyable, Movable, Writable):
 
     Its italic is the `italic_path` file where one was given, otherwise the
     font's own italic axis, otherwise its upright glyphs sheared.
+
+    Its weights are its weight axis where it is a variable font. A font with
+    one weight draws that one, and is thickened from `FontWeight.SEMI_BOLD`
+    up unless it is bold already.
     """
 
     var _faces: ArcPointer[_FontFaces]

@@ -14,6 +14,10 @@ they come from the style each time text is drawn.
 Its italic is the `italic_path` file where one was given, otherwise the
 font's own italic axis, otherwise its upright glyphs sheared.
 
+Its weights are its weight axis where it is a variable font. A font with
+one weight draws that one, and is thickened from `FontWeight.SEMI_BOLD`
+up unless it is bold already.
+
 Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
 ## Constructors

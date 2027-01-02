@@ -1436,7 +1436,7 @@ Text height in world units, scaled by autoscale like a coordinate. Glyphs are ra
 def font_weight(mut self, weight: FontWeight)
 ```
 
-Stroke weight of the face, a `FontWeight`. The packaged Noto faces are variable, so this interpolates rather than swapping files.
+Stroke weight of the face, a `FontWeight`. The packaged Noto faces are variable, so this interpolates rather than swapping files. A font with a single weight is thickened from `FontWeight.SEMI_BOLD` up, and drawn as it is below that.
 
 ### `enable_italic`
 
