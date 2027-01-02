@@ -78,13 +78,9 @@ struct Gamepads(Program):
 
         canvas.text_alignment(Align.LEFT)
 
-        var connected = 0
-        for i in range(PLAYERS):
-            if app.input.is_gamepad_connected(player=i):
-                connected += 1
-
+        var connected = len(app.input.gamepad_players())
         canvas.text(
-            String(connected) + " of " + String(PLAYERS) + " gamepads",
+            String(min(connected, PLAYERS), " of ", PLAYERS, " gamepads"),
             (canvas.left() + 20, canvas.top() - 30),
         )
 

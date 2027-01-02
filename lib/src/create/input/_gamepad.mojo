@@ -229,6 +229,11 @@ def _dead_zone(raw: Vector) -> Vector:
     return raw * (scaled / length)
 
 
+def _longer(a: Vector, b: Vector) -> Vector:
+    """The longer of two vectors, `a` when they are as long."""
+    return b if b.magnitude_squared() > a.magnitude_squared() else a
+
+
 struct _GamepadSlots(Copyable, Movable):
     """Every player's pad, by slot: what `Input`'s `gamepad_` methods read.
 
@@ -252,6 +257,29 @@ struct _GamepadSlots(Copyable, Movable):
             if self._slots[i].connected and self._slots[i]._id == id:
                 return i
         return -1
+
+    def _merged(self) -> _GamepadState:
+        """Every connected pad read as one: a button down on any of them, the
+        stick pushed furthest, and the trigger pulled furthest. It leaves out
+        what only one pad has: its name, its most recent button, and its
+        events."""
+        var merged = _GamepadState()
+        for ref pad in self._slots:
+            merged.connected = merged.connected or pad.connected
+            merged.connected_this_frame = (
+                merged.connected_this_frame or pad.connected_this_frame
+            )
+            merged.disconnected_this_frame = (
+                merged.disconnected_this_frame or pad.disconnected_this_frame
+            )
+            merged._held_buttons |= pad._held_buttons
+            merged._just_pressed_buttons |= pad._just_pressed_buttons
+            merged._just_released_buttons |= pad._just_released_buttons
+            merged.left_stick = _longer(merged.left_stick, pad.left_stick)
+            merged.right_stick = _longer(merged.right_stick, pad.right_stick)
+            merged.left_trigger = max(merged.left_trigger, pad.left_trigger)
+            merged.right_trigger = max(merged.right_trigger, pad.right_trigger)
+        return merged^
 
     def _connect(mut self, id: Int, name: String, time: Float64 = 0.0):
         if self._slot(id) != -1:

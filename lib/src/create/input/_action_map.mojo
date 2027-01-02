@@ -7,7 +7,7 @@ from .binding import Binding
 from ._keyboard import _KeyboardState
 from .keyboard_event import KeyboardEvent
 from ._mouse import _MouseState
-from ._gamepad import _GamepadState
+from ._gamepad import _GamepadState, _longer
 from .gamepad_axis import GamepadAxis
 from .key import Key
 from .gamepad import Gamepad
@@ -56,6 +56,29 @@ def _unbound_message(action: Action, player: Int) -> String:
         '"; bind it first with Input.bind, with player=',
         player,
     )
+
+
+struct _ActionReading(Copyable, ImplicitlyCopyable, Movable):
+    """What an action reads this frame, for one player or for several."""
+
+    var held: Bool
+    var just_pressed: Bool
+    var just_released: Bool
+    var value: Vector
+
+    def __init__(out self):
+        self.held = False
+        self.just_pressed = False
+        self.just_released = False
+        self.value = Vector.ZERO
+
+    def merge(mut self, state: _ActionState):
+        """Add what one player's action reads: down if theirs is, and the
+        value furthest from zero."""
+        self.held = self.held or state.held
+        self.just_pressed = self.just_pressed or state.just_pressed
+        self.just_released = self.just_released or state.just_released
+        self.value = _longer(self.value, state.value)
 
 
 struct _ActionState(Copyable, Movable):
@@ -242,41 +265,11 @@ struct _ActionMapState(Copyable, Movable):
                 bindings.append(state.bindings[i])
         return bindings^
 
-    def _buttons(
-        self,
-        action: Action,
-        player: Int,
-        subject: StaticString,
-        at: SourceLocation,
-    ) -> ref[self._actions[0]] _ActionState:
-        """`action`'s state, read as buttons: stops if it isn't one."""
-        return self._state(action, _BUTTONS, player, subject, at)
-
     def _started(self, action: Action) -> Bool:
         """Whether `action` started this frame, as `just_pressed` reads it;
         false for an action not in the map."""
         var index = self._find(action)
         return index != -1 and self._actions[index].just_pressed
-
-    def _axis(
-        self,
-        action: Action,
-        player: Int,
-        subject: StaticString,
-        at: SourceLocation,
-    ) -> Float64:
-        """The axis `action` reads this frame; see `Input.axis`."""
-        return self._state(action, _AXIS, player, subject, at).value.x
-
-    def _vector(
-        self,
-        action: Action,
-        player: Int,
-        subject: StaticString,
-        at: SourceLocation,
-    ) -> Vector:
-        """The vector `action` reads this frame; see `Input.vector`."""
-        return self._state(action, _VECTOR, player, subject, at).value
 
     def _find(self, action: Action) -> Int:
         """The index of `action`, or -1 when it was never bound."""

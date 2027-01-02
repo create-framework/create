@@ -34,6 +34,28 @@ connects or disconnects, as `just_pressed` and `just_released` are for a button.
 "controller disconnected" message, for example. `gamepad_name` is the pad's name as the system
 reports it, and still holds it in the frame the pad disconnects.
 
+`gamepad_players()` lists the players who have a pad, from the lowest:
+
+```mojo
+# In `update`: move each player who has a pad.
+for player in app.input.gamepad_players():
+    var stick = app.input.gamepad_left_stick(player=player)
+    self.positions[player] = self.positions[player] + stick * 300 * app.time.delta
+```
+
+**Pass `player=None` to read every pad as one,** for a game with a single player, who may pick up
+any of the pads, or a title screen that anyone can start. A button is down if it is down on any pad,
+and a stick or a trigger is the one pushed or pulled furthest:
+
+```mojo
+# In `update`: anyone can start the game.
+if app.input.just_pressed(Gamepad.START, player=None):
+    self.start_game()
+```
+
+What belongs to one pad needs a player: `gamepad_name`, `gamepad_button`, `gamepad_events`, and
+`rumble`.
+
 ## Sticks
 
 The sticks, `gamepad_left_stick` and `gamepad_right_stick`, are `Vector`s, with **y increasing

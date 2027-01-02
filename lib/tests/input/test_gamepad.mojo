@@ -273,6 +273,55 @@ def test_a_button_let_go_after_focus_lost_is_released_once() raises -> None:
     assert_false(app.input.just_released(Gamepad.SOUTH))
 
 
+def test_gamepad_players_lists_the_connected_pads() raises -> None:
+    var app = App()
+    assert_equal(len(app.input.gamepad_players()), 0)
+    _frame(
+        app,
+        [
+            Event(GamepadAdded(1, "Pad 1")),
+            Event(GamepadAdded(2, "Pad 2")),
+            Event(GamepadAdded(3, "Pad 3")),
+        ],
+    )
+    _frame(app, [Event(GamepadRemoved(2))])
+    var players: List[Int] = [0, 2]
+    assert_equal(app.input.gamepad_players(), players)
+
+
+def test_no_player_reads_every_pad_as_one() raises -> None:
+    var app = App()
+    assert_false(app.input.is_gamepad_connected(player=None))
+    assert_equal(app.input.gamepad_left_stick(player=None), Vector.ZERO)
+    _frame(
+        app,
+        [
+            Event(GamepadAdded(1, "Pad 1")),
+            Event(GamepadAdded(2, "Pad 2")),
+            Event(GamepadAxisMoved(1, 0, 0.5)),
+            Event(GamepadAxisMoved(2, 0, -1.0)),
+            Event(GamepadAxisMoved(2, 2, 1.0)),
+            Event(GamepadAxisMoved(1, 4, 0.25)),
+            Event(GamepadAxisMoved(2, 5, 0.75)),
+            Event(GamepadButtonDown(2, Gamepad.START.value)),
+        ],
+    )
+    assert_true(app.input.is_gamepad_connected(player=None))
+    assert_true(app.input.gamepad_just_connected(player=None))
+    assert_equal(app.input.gamepad_left_stick(player=None), Vector.LEFT)
+    assert_equal(app.input.gamepad_right_stick(player=None), Vector.RIGHT)
+    assert_equal(app.input.gamepad_left_trigger(player=None), 0.25)
+    assert_equal(app.input.gamepad_right_trigger(player=None), 0.75)
+    assert_false(app.input.is_pressed(Gamepad.START))
+    assert_true(app.input.is_pressed(Gamepad.START, player=None))
+    assert_true(app.input.just_pressed(Gamepad.START, player=None))
+
+    _frame(app, [Event(GamepadRemoved(2))])
+    assert_true(app.input.just_released(Gamepad.START, player=None))
+    assert_true(app.input.gamepad_just_disconnected(player=None))
+    assert_true(app.input.is_gamepad_connected(player=None))
+
+
 def test_rumble_queues_for_a_connected_pad_only() raises -> None:
     var app = App()
     app.input.rumble(0.5)

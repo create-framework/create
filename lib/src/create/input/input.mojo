@@ -18,7 +18,14 @@ from ._keyboard import _KeyboardState
 from ._layout import _KeyboardLayout
 from ._mouse import _MouseState
 from ._gamepad import _GamepadState, _GamepadSlots
-from ._action_map import _ActionMapState
+from ._action_map import (
+    _AXIS,
+    _ActionMapState,
+    _ActionReading,
+    _BUTTONS,
+    _VECTOR,
+    _unbound_message,
+)
 
 
 @fieldwise_init
@@ -47,7 +54,8 @@ struct Input(Copyable, Movable):
     or an `Action`, so one call reads any of them:
     `app.input.just_pressed(Key.SPACE)`,
     `app.input.is_pressed(Mouse.LEFT)`. A gamepad button and an
-    action are read for player one unless `player=` says otherwise.
+    action are read for player one unless `player=` says otherwise, and for
+    anyone with `player=None`.
 
     **Readings.** What belongs to one device starts with its name: the
     mouse's `mouse_position` and `mouse_wheel`, the keyboard's
@@ -168,26 +176,25 @@ struct Input(Copyable, Movable):
         return self._mouse.is_pressed(button)
 
     @always_inline
-    def is_pressed(self, button: Gamepad, *, player: Int = 0) -> Bool:
-        """Whether player `player`'s gamepad holds `button` right now. A
-        slot no pad holds reads as nothing down. A negative `player` stops
-        the program."""
+    def is_pressed(self, button: Gamepad, *, player: Optional[Int] = 0) -> Bool:
+        """Whether player `player`'s gamepad holds `button` right now, or
+        anyone's with `player=None`. A slot no pad holds reads as nothing
+        down. A negative `player` stops the program."""
+        if not player:
+            return self._gamepads._merged().is_pressed(button)
         return self._pad(
-            player, "Input.is_pressed", call_location()
+            player.value(), "Input.is_pressed", call_location()
         ).is_pressed(button)
 
     @always_inline
-    def is_pressed(self, action: Action, *, player: Int = 0) -> Bool:
+    def is_pressed(self, action: Action, *, player: Optional[Int] = 0) -> Bool:
         """Whether one of player `player`'s bindings of `action` is held
-        right now: true every frame it stays down. An action never bound,
-        or bound as an axis or a vector, stops the program."""
-        comptime subject = "Input.is_pressed"
-        var at = call_location()
-        return (
-            self._map(player, subject, at)
-            ._buttons(action, player, subject, at)
-            .held
-        )
+        right now, or anyone's with `player=None`: true every frame it stays
+        down. An action never bound, or bound as an axis or a vector, stops
+        the program."""
+        return self._action(
+            action, _BUTTONS, player, "Input.is_pressed", call_location()
+        ).held
 
     def just_pressed(self, key: Key, *, by_label: Bool = False) -> Bool:
         """Whether `key` went down this frame: true once per press.
@@ -202,26 +209,29 @@ struct Input(Copyable, Movable):
         return self._mouse.just_pressed(button)
 
     @always_inline
-    def just_pressed(self, button: Gamepad, *, player: Int = 0) -> Bool:
+    def just_pressed(
+        self, button: Gamepad, *, player: Optional[Int] = 0
+    ) -> Bool:
         """Whether `button` went down on player `player`'s gamepad this
-        frame: true once per press. A negative `player` stops the
-        program."""
+        frame, or on anyone's with `player=None`: true once per press. A
+        negative `player` stops the program."""
+        if not player:
+            return self._gamepads._merged().just_pressed(button)
         return self._pad(
-            player, "Input.just_pressed", call_location()
+            player.value(), "Input.just_pressed", call_location()
         ).just_pressed(button)
 
     @always_inline
-    def just_pressed(self, action: Action, *, player: Int = 0) -> Bool:
-        """Whether player `player`'s `action` started this frame: true once,
-        however many of its bindings went down. An action never bound, or
-        bound as an axis or a vector, stops the program."""
-        comptime subject = "Input.just_pressed"
-        var at = call_location()
-        return (
-            self._map(player, subject, at)
-            ._buttons(action, player, subject, at)
-            .just_pressed
-        )
+    def just_pressed(
+        self, action: Action, *, player: Optional[Int] = 0
+    ) -> Bool:
+        """Whether player `player`'s `action` started this frame, or anyone's
+        with `player=None`: true once, however many of its bindings went
+        down. An action never bound, or bound as an axis or a vector, stops
+        the program."""
+        return self._action(
+            action, _BUTTONS, player, "Input.just_pressed", call_location()
+        ).just_pressed
 
     def just_released(self, key: Key, *, by_label: Bool = False) -> Bool:
         """Whether `key` came up this frame: true once per release.
@@ -235,25 +245,28 @@ struct Input(Copyable, Movable):
         return self._mouse.just_released(button)
 
     @always_inline
-    def just_released(self, button: Gamepad, *, player: Int = 0) -> Bool:
-        """Whether `button` came up on player `player`'s gamepad this frame:
-        true once per release. A negative `player` stops the program."""
+    def just_released(
+        self, button: Gamepad, *, player: Optional[Int] = 0
+    ) -> Bool:
+        """Whether `button` came up on player `player`'s gamepad this frame,
+        or on anyone's with `player=None`: true once per release. A negative
+        `player` stops the program."""
+        if not player:
+            return self._gamepads._merged().just_released(button)
         return self._pad(
-            player, "Input.just_released", call_location()
+            player.value(), "Input.just_released", call_location()
         ).just_released(button)
 
     @always_inline
-    def just_released(self, action: Action, *, player: Int = 0) -> Bool:
-        """Whether player `player`'s `action` ended this frame: the last of
-        its held bindings came up. An action never bound, or bound as an
-        axis or a vector, stops the program."""
-        comptime subject = "Input.just_released"
-        var at = call_location()
-        return (
-            self._map(player, subject, at)
-            ._buttons(action, player, subject, at)
-            .just_released
-        )
+    def just_released(
+        self, action: Action, *, player: Optional[Int] = 0
+    ) -> Bool:
+        """Whether player `player`'s `action` ended this frame, or anyone's
+        with `player=None`: the last of its held bindings came up. An action
+        never bound, or bound as an axis or a vector, stops the program."""
+        return self._action(
+            action, _BUTTONS, player, "Input.just_released", call_location()
+        ).just_released
 
     def just_typed(self, key: Key, *, by_label: Bool = False) -> Bool:
         """Whether `key` went down or auto-repeated this frame: true once
@@ -346,8 +359,9 @@ struct Input(Copyable, Movable):
     # The gamepads, by player.
 
     @always_inline
-    def is_gamepad_connected(self, *, player: Int = 0) -> Bool:
-        """Whether a gamepad is in player `player`'s slot.
+    def is_gamepad_connected(self, *, player: Optional[Int] = 0) -> Bool:
+        """Whether a gamepad is in player `player`'s slot, or in anyone's
+        with `player=None`. `gamepad_players` lists every player with one.
 
         Each pad takes the lowest free slot as it connects and keeps it until
         it disconnects, so unplugging player one leaves player two where
@@ -355,26 +369,48 @@ struct Input(Copyable, Movable):
         program can read player two's pad before one is plugged in. A
         negative `player` stops the program.
         """
+        if not player:
+            return self._gamepads._merged().connected
         return self._pad(
-            player, "Input.is_gamepad_connected", call_location()
+            player.value(), "Input.is_gamepad_connected", call_location()
         ).connected
 
+    def gamepad_players(self) -> List[Int]:
+        """The players with a gamepad connected, from the lowest: `[0, 2]`
+        once player 1's is unplugged.
+
+        ```mojo
+        # In `update`: move each player who has a pad.
+        for player in app.input.gamepad_players():
+            self.move(player, app.input.gamepad_left_stick(player=player))
+        ```
+        """
+        var players = List[Int]()
+        for i in range(len(self._gamepads._slots)):
+            if self._gamepads._slots[i].connected:
+                players.append(i)
+        return players^
+
     @always_inline
-    def gamepad_just_connected(self, *, player: Int = 0) -> Bool:
-        """Whether a gamepad arrived in player `player`'s slot this frame:
-        the frame to show "Player 2 joined". A negative `player` stops the
-        program."""
+    def gamepad_just_connected(self, *, player: Optional[Int] = 0) -> Bool:
+        """Whether a gamepad arrived in player `player`'s slot this frame, or
+        in anyone's with `player=None`: the frame to show "Player 2 joined".
+        A negative `player` stops the program."""
+        if not player:
+            return self._gamepads._merged().connected_this_frame
         return self._pad(
-            player, "Input.gamepad_just_connected", call_location()
+            player.value(), "Input.gamepad_just_connected", call_location()
         ).connected_this_frame
 
     @always_inline
-    def gamepad_just_disconnected(self, *, player: Int = 0) -> Bool:
-        """Whether the gamepad left player `player`'s slot this frame: the
-        frame to pause. Its `gamepad_name` stays for the frame, so a message
+    def gamepad_just_disconnected(self, *, player: Optional[Int] = 0) -> Bool:
+        """Whether the gamepad left player `player`'s slot this frame, or
+        anyone's with `player=None`: the frame to pause. Its `gamepad_name` stays for the frame, so a message
         can say which pad left. A negative `player` stops the program."""
+        if not player:
+            return self._gamepads._merged().disconnected_this_frame
         return self._pad(
-            player, "Input.gamepad_just_disconnected", call_location()
+            player.value(), "Input.gamepad_just_disconnected", call_location()
         ).disconnected_this_frame
 
     @always_inline
@@ -386,45 +422,55 @@ struct Input(Copyable, Movable):
         return self._pad(player, "Input.gamepad_name", call_location()).name
 
     @always_inline
-    def gamepad_left_stick(self, *, player: Int = 0) -> Vector:
+    def gamepad_left_stick(self, *, player: Optional[Int] = 0) -> Vector:
         """Where the left stick of player `player`'s gamepad points: y up,
         inside the unit circle, so
         `position += input.gamepad_left_stick() * speed * time.delta` moves
         at `speed` at full tilt and never faster on a diagonal. A radial dead
         zone of `GAMEPAD_STICK_DEAD_ZONE` is cut out and the rest stretched,
         so a resting stick reads exactly `Vector.ZERO` and still eases up
-        from zero past it. A negative `player` stops the program."""
+        from zero past it. With `player=None`, it is the left stick pushed
+        furthest of anyone's. A negative `player` stops the program."""
+        if not player:
+            return self._gamepads._merged().left_stick
         return self._pad(
-            player, "Input.gamepad_left_stick", call_location()
+            player.value(), "Input.gamepad_left_stick", call_location()
         ).left_stick
 
     @always_inline
-    def gamepad_right_stick(self, *, player: Int = 0) -> Vector:
+    def gamepad_right_stick(self, *, player: Optional[Int] = 0) -> Vector:
         """Where the right stick of player `player`'s gamepad points, as
         `gamepad_left_stick` reads the left. A negative `player` stops the
         program."""
+        if not player:
+            return self._gamepads._merged().right_stick
         return self._pad(
-            player, "Input.gamepad_right_stick", call_location()
+            player.value(), "Input.gamepad_right_stick", call_location()
         ).right_stick
 
     @always_inline
-    def gamepad_left_trigger(self, *, player: Int = 0) -> Float64:
+    def gamepad_left_trigger(self, *, player: Optional[Int] = 0) -> Float64:
         """How far the left trigger of player `player`'s gamepad is pulled,
         from 0 (released) to 1. A trigger is also a button,
         `Gamepad.LEFT_TRIGGER`, down from `GAMEPAD_TRIGGER_PRESS` and
-        up again below `GAMEPAD_TRIGGER_RELEASE`. A negative `player` stops
-        the program."""
+        up again below `GAMEPAD_TRIGGER_RELEASE`. With `player=None`, it is
+        the left trigger pulled furthest of anyone's. A negative `player`
+        stops the program."""
+        if not player:
+            return self._gamepads._merged().left_trigger
         return self._pad(
-            player, "Input.gamepad_left_trigger", call_location()
+            player.value(), "Input.gamepad_left_trigger", call_location()
         ).left_trigger
 
     @always_inline
-    def gamepad_right_trigger(self, *, player: Int = 0) -> Float64:
+    def gamepad_right_trigger(self, *, player: Optional[Int] = 0) -> Float64:
         """How far the right trigger of player `player`'s gamepad is pulled,
         from 0 (released) to 1, as `gamepad_left_trigger` reads the left.
         A negative `player` stops the program."""
+        if not player:
+            return self._gamepads._merged().right_trigger
         return self._pad(
-            player, "Input.gamepad_right_trigger", call_location()
+            player.value(), "Input.gamepad_right_trigger", call_location()
         ).right_trigger
 
     @always_inline
@@ -631,28 +677,28 @@ struct Input(Copyable, Movable):
         return binding._label(self._layout)
 
     @always_inline
-    def axis(self, action: Action, *, player: Int = 0) -> Float64:
+    def axis(self, action: Action, *, player: Optional[Int] = 0) -> Float64:
         """The axis player `player`'s `action` reads this frame, from -1 to
         1: the keys held and the gamepad axes added up, and capped at -1 and
-        1. Opposite keys held together cancel out. An action never bound,
-        or not bound as an axis, stops the program."""
-        comptime subject = "Input.axis"
-        var at = call_location()
-        return self._map(player, subject, at)._axis(action, player, subject, at)
+        1. Opposite keys held together cancel out. With `player=None`, it is
+        the reading furthest from zero of anyone's. An action never bound, or
+        not bound as an axis, stops the program."""
+        return self._action(
+            action, _AXIS, player, "Input.axis", call_location()
+        ).value.x
 
     @always_inline
-    def vector(self, action: Action, *, player: Int = 0) -> Vector:
+    def vector(self, action: Action, *, player: Optional[Int] = 0) -> Vector:
         """The vector player `player`'s `action` reads this frame: the keys
         held and the sticks added up, and shortened to a magnitude of 1 if
         longer, so two keys held on a diagonal move no faster than one. Use
         it as a velocity's direction:
-        `position + app.input.vector("move") * speed * delta`. An action
-        never bound, or not bound as a vector, stops the program."""
-        comptime subject = "Input.vector"
-        var at = call_location()
-        return self._map(player, subject, at)._vector(
-            action, player, subject, at
-        )
+        `position + app.input.vector("move") * speed * delta`. With
+        `player=None`, it is the longest of anyone's. An action never bound,
+        or not bound as a vector, stops the program."""
+        return self._action(
+            action, _VECTOR, player, "Input.vector", call_location()
+        ).value
 
     # The input settings.
 
@@ -749,6 +795,35 @@ struct Input(Copyable, Movable):
         if player < len(self._gamepads._slots):
             return self._gamepads._slots[player]
         return self._no_pad
+
+    def _action(
+        self,
+        action: Action,
+        kind: Int,
+        player: Optional[Int],
+        subject: StaticString,
+        at: SourceLocation,
+    ) -> _ActionReading:
+        """What player `player`'s `action` reads this frame, or every player's
+        that has it bound for `None`. Stops the program, naming `subject`,
+        when no one asked about has it bound, or not as `kind`."""
+        var reading = _ActionReading()
+        if player:
+            var map = Pointer(to=self._map(player.value(), subject, at))
+            reading.merge(
+                map[]._state(action, kind, player.value(), subject, at)
+            )
+            return reading
+        var found = False
+        for i in range(len(self._actions)):
+            if self._actions[i]._find(action) != -1:
+                found = True
+                reading.merge(
+                    self._actions[i]._state(action, kind, i, subject, at)
+                )
+        if not found:
+            _stop(subject, _unbound_message(action, 0), at)
+        return reading
 
     def _map(
         self, player: Int, subject: StaticString, at: SourceLocation

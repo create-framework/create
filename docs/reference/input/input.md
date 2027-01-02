@@ -15,7 +15,8 @@ in this frame. Each takes a `Key`, a `Mouse`, a `Gamepad`,
 or an `Action`, so one call reads any of them:
 `app.input.just_pressed(Key.SPACE)`,
 `app.input.is_pressed(Mouse.LEFT)`. A gamepad button and an
-action are read for player one unless `player=` says otherwise.
+action are read for player one unless `player=` says otherwise, and for
+anyone with `player=None`.
 
 **Readings.** What belongs to one device starts with its name: the
 mouse's `mouse_position` and `mouse_wheel`, the keyboard's
@@ -74,16 +75,16 @@ def is_pressed(self, button: Mouse) -> Bool
 Whether the mouse's `button` is held right now.
 
 ```mojo
-def is_pressed(self, button: Gamepad, *, player: Int = Int(0)) -> Bool
+def is_pressed(self, button: Gamepad, *, player: Optional[Int] = Int(0)) -> Bool
 ```
 
-Whether player `player`'s gamepad holds `button` right now. A slot no pad holds reads as nothing down. A negative `player` stops the program.
+Whether player `player`'s gamepad holds `button` right now, or anyone's with `player=None`. A slot no pad holds reads as nothing down. A negative `player` stops the program.
 
 ```mojo
-def is_pressed(self, action: Action, *, player: Int = Int(0)) -> Bool
+def is_pressed(self, action: Action, *, player: Optional[Int] = Int(0)) -> Bool
 ```
 
-Whether one of player `player`'s bindings of `action` is held right now: true every frame it stays down. An action never bound, or bound as an axis or a vector, stops the program.
+Whether one of player `player`'s bindings of `action` is held right now, or anyone's with `player=None`: true every frame it stays down. An action never bound, or bound as an axis or a vector, stops the program.
 
 ### `just_pressed`
 
@@ -103,16 +104,16 @@ def just_pressed(self, button: Mouse) -> Bool
 Whether the mouse's `button` went down this frame: true once per click. `mouse_press_position(button)` is where it happened.
 
 ```mojo
-def just_pressed(self, button: Gamepad, *, player: Int = Int(0)) -> Bool
+def just_pressed(self, button: Gamepad, *, player: Optional[Int] = Int(0)) -> Bool
 ```
 
-Whether `button` went down on player `player`'s gamepad this frame: true once per press. A negative `player` stops the program.
+Whether `button` went down on player `player`'s gamepad this frame, or on anyone's with `player=None`: true once per press. A negative `player` stops the program.
 
 ```mojo
-def just_pressed(self, action: Action, *, player: Int = Int(0)) -> Bool
+def just_pressed(self, action: Action, *, player: Optional[Int] = Int(0)) -> Bool
 ```
 
-Whether player `player`'s `action` started this frame: true once, however many of its bindings went down. An action never bound, or bound as an axis or a vector, stops the program.
+Whether player `player`'s `action` started this frame, or anyone's with `player=None`: true once, however many of its bindings went down. An action never bound, or bound as an axis or a vector, stops the program.
 
 ### `just_released`
 
@@ -132,16 +133,16 @@ def just_released(self, button: Mouse) -> Bool
 Whether the mouse's `button` came up this frame: true once.
 
 ```mojo
-def just_released(self, button: Gamepad, *, player: Int = Int(0)) -> Bool
+def just_released(self, button: Gamepad, *, player: Optional[Int] = Int(0)) -> Bool
 ```
 
-Whether `button` came up on player `player`'s gamepad this frame: true once per release. A negative `player` stops the program.
+Whether `button` came up on player `player`'s gamepad this frame, or on anyone's with `player=None`: true once per release. A negative `player` stops the program.
 
 ```mojo
-def just_released(self, action: Action, *, player: Int = Int(0)) -> Bool
+def just_released(self, action: Action, *, player: Optional[Int] = Int(0)) -> Bool
 ```
 
-Whether player `player`'s `action` ended this frame: the last of its held bindings came up. An action never bound, or bound as an axis or a vector, stops the program.
+Whether player `player`'s `action` ended this frame, or anyone's with `player=None`: the last of its held bindings came up. An action never bound, or bound as an axis or a vector, stops the program.
 
 ### `just_typed`
 
@@ -237,10 +238,10 @@ before the dead zone. A negative `player` stops the program.
 ### `is_gamepad_connected`
 
 ```mojo
-def is_gamepad_connected(self, *, player: Int = Int(0)) -> Bool
+def is_gamepad_connected(self, *, player: Optional[Int] = Int(0)) -> Bool
 ```
 
-Whether a gamepad is in player `player`'s slot.
+Whether a gamepad is in player `player`'s slot, or in anyone's with `player=None`. `gamepad_players` lists every player with one.
 
 Each pad takes the lowest free slot as it connects and keeps it until
 it disconnects, so unplugging player one leaves player two where
@@ -248,21 +249,35 @@ they were. A slot no pad holds reads all zero and nothing down, so a
 program can read player two's pad before one is plugged in. A
 negative `player` stops the program.
 
+### `gamepad_players`
+
+```mojo
+def gamepad_players(self) -> List[Int]
+```
+
+The players with a gamepad connected, from the lowest: `[0, 2]` once player 1's is unplugged.
+
+```mojo
+# In `update`: move each player who has a pad.
+for player in app.input.gamepad_players():
+    self.move(player, app.input.gamepad_left_stick(player=player))
+```
+
 ### `gamepad_just_connected`
 
 ```mojo
-def gamepad_just_connected(self, *, player: Int = Int(0)) -> Bool
+def gamepad_just_connected(self, *, player: Optional[Int] = Int(0)) -> Bool
 ```
 
-Whether a gamepad arrived in player `player`'s slot this frame: the frame to show "Player 2 joined". A negative `player` stops the program.
+Whether a gamepad arrived in player `player`'s slot this frame, or in anyone's with `player=None`: the frame to show "Player 2 joined". A negative `player` stops the program.
 
 ### `gamepad_just_disconnected`
 
 ```mojo
-def gamepad_just_disconnected(self, *, player: Int = Int(0)) -> Bool
+def gamepad_just_disconnected(self, *, player: Optional[Int] = Int(0)) -> Bool
 ```
 
-Whether the gamepad left player `player`'s slot this frame: the frame to pause. Its `gamepad_name` stays for the frame, so a message can say which pad left. A negative `player` stops the program.
+Whether the gamepad left player `player`'s slot this frame, or anyone's with `player=None`: the frame to pause. Its `gamepad_name` stays for the frame, so a message can say which pad left. A negative `player` stops the program.
 
 ### `gamepad_name`
 
@@ -275,15 +290,15 @@ The product name of player `player`'s gamepad, such as "Xbox Series X Controller
 ### `gamepad_left_stick`
 
 ```mojo
-def gamepad_left_stick(self, *, player: Int = Int(0)) -> Vector
+def gamepad_left_stick(self, *, player: Optional[Int] = Int(0)) -> Vector
 ```
 
-Where the left stick of player `player`'s gamepad points: y up, inside the unit circle, so `position += input.gamepad_left_stick() * speed * time.delta` moves at `speed` at full tilt and never faster on a diagonal. A radial dead zone of `GAMEPAD_STICK_DEAD_ZONE` is cut out and the rest stretched, so a resting stick reads exactly `Vector.ZERO` and still eases up from zero past it. A negative `player` stops the program.
+Where the left stick of player `player`'s gamepad points: y up, inside the unit circle, so `position += input.gamepad_left_stick() * speed * time.delta` moves at `speed` at full tilt and never faster on a diagonal. A radial dead zone of `GAMEPAD_STICK_DEAD_ZONE` is cut out and the rest stretched, so a resting stick reads exactly `Vector.ZERO` and still eases up from zero past it. With `player=None`, it is the left stick pushed furthest of anyone's. A negative `player` stops the program.
 
 ### `gamepad_right_stick`
 
 ```mojo
-def gamepad_right_stick(self, *, player: Int = Int(0)) -> Vector
+def gamepad_right_stick(self, *, player: Optional[Int] = Int(0)) -> Vector
 ```
 
 Where the right stick of player `player`'s gamepad points, as `gamepad_left_stick` reads the left. A negative `player` stops the program.
@@ -291,15 +306,15 @@ Where the right stick of player `player`'s gamepad points, as `gamepad_left_stic
 ### `gamepad_left_trigger`
 
 ```mojo
-def gamepad_left_trigger(self, *, player: Int = Int(0)) -> Float64
+def gamepad_left_trigger(self, *, player: Optional[Int] = Int(0)) -> Float64
 ```
 
-How far the left trigger of player `player`'s gamepad is pulled, from 0 (released) to 1. A trigger is also a button, `Gamepad.LEFT_TRIGGER`, down from `GAMEPAD_TRIGGER_PRESS` and up again below `GAMEPAD_TRIGGER_RELEASE`. A negative `player` stops the program.
+How far the left trigger of player `player`'s gamepad is pulled, from 0 (released) to 1. A trigger is also a button, `Gamepad.LEFT_TRIGGER`, down from `GAMEPAD_TRIGGER_PRESS` and up again below `GAMEPAD_TRIGGER_RELEASE`. With `player=None`, it is the left trigger pulled furthest of anyone's. A negative `player` stops the program.
 
 ### `gamepad_right_trigger`
 
 ```mojo
-def gamepad_right_trigger(self, *, player: Int = Int(0)) -> Float64
+def gamepad_right_trigger(self, *, player: Optional[Int] = Int(0)) -> Float64
 ```
 
 How far the right trigger of player `player`'s gamepad is pulled, from 0 (released) to 1, as `gamepad_left_trigger` reads the left. A negative `player` stops the program.
@@ -475,18 +490,18 @@ every keyboard.
 ### `axis`
 
 ```mojo
-def axis(self, action: Action, *, player: Int = Int(0)) -> Float64
+def axis(self, action: Action, *, player: Optional[Int] = Int(0)) -> Float64
 ```
 
-The axis player `player`'s `action` reads this frame, from -1 to 1: the keys held and the gamepad axes added up, and capped at -1 and 1. Opposite keys held together cancel out. An action never bound, or not bound as an axis, stops the program.
+The axis player `player`'s `action` reads this frame, from -1 to 1: the keys held and the gamepad axes added up, and capped at -1 and 1. Opposite keys held together cancel out. With `player=None`, it is the reading furthest from zero of anyone's. An action never bound, or not bound as an axis, stops the program.
 
 ### `vector`
 
 ```mojo
-def vector(self, action: Action, *, player: Int = Int(0)) -> Vector
+def vector(self, action: Action, *, player: Optional[Int] = Int(0)) -> Vector
 ```
 
-The vector player `player`'s `action` reads this frame: the keys held and the sticks added up, and shortened to a magnitude of 1 if longer, so two keys held on a diagonal move no faster than one. Use it as a velocity's direction: `position + app.input.vector("move") * speed * delta`. An action never bound, or not bound as a vector, stops the program.
+The vector player `player`'s `action` reads this frame: the keys held and the sticks added up, and shortened to a magnitude of 1 if longer, so two keys held on a diagonal move no faster than one. Use it as a velocity's direction: `position + app.input.vector("move") * speed * delta`. With `player=None`, it is the longest of anyone's. An action never bound, or not bound as a vector, stops the program.
 
 ### `is_mouse_locked`
 

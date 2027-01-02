@@ -705,5 +705,31 @@ def test_bindings_lists_one_direction() raises:
     assert_equal(len(app.input.bindings("unheard", direction=Vector.UP)), 0)
 
 
+def test_no_player_reads_everyones_actions() raises:
+    """Player 0 has no "jump" and player 1 does, and both have "move"."""
+    var app = App()
+    app.input.bind("jump", Key.SPACE, player=1)
+    app.input.bind_vector("move", left=Key.A)
+    app.input.bind_vector("move", stick=Stick.LEFT, player=1)
+    app.input.bind_axis("turn", positive=Key.E, player=1)
+    app.input._gamepads._connect(1, "Pad 1")
+    app.input._gamepads._connect(2, "Pad 2")
+    _next_frame(app)
+    app.input._key_down(Key.SPACE)
+    app.input._key_down(Key.E)
+    app.input._gamepads._axis_moved(2, GamepadAxis.LEFT_Y.value, -1.0)
+    _read(app)
+    assert_true(app.input.is_pressed("jump", player=None))
+    assert_true(app.input.just_pressed("jump", player=None))
+    assert_equal(app.input.vector("move"), Vector.ZERO)
+    assert_equal(app.input.vector("move", player=None), Vector.UP)
+    assert_equal(app.input.axis("turn", player=None), 1.0)
+
+    _next_frame(app)
+    app.input._key_up(Key.SPACE)
+    _read(app)
+    assert_true(app.input.just_released("jump", player=None))
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

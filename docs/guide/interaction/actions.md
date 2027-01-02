@@ -234,6 +234,10 @@ app.input.bind("jump", Key.SPACE, Gamepad.SOUTH)
 app.input.bind("jump", Gamepad.SOUTH, player=1)
 ```
 
+**`player=None` reads everyone's.** `app.input.just_pressed("pause", player=None)` is true when any
+player's "pause" starts, and `axis` and `vector` give the reading furthest from zero. Players who
+don't have the action bound are left out.
+
 A key or mouse button binding reads the keyboard or the mouse, whichever player's actions hold it,
 so two players sharing a keyboard bind different keys. Every player starts with only the [built-in
 actions](#built-in-actions), so an action bound for player 0 alone is unknown to player 1, and

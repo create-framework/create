@@ -73,3 +73,7 @@ def main() raises:
         input.unbind("jump", player=-1)
     elif which == "is-down-gamepad":
         _ = input.is_pressed(Gamepad.SOUTH, player=-1)
+    elif which == "is-down-anyone":
+        _ = input.is_pressed("jupm", player=None)
+    elif which == "axis-anyone":
+        _ = input.axis("jump", player=None)

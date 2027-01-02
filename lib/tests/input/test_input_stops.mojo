@@ -125,6 +125,19 @@ def test_an_action_bound_for_another_player_only_stops() raises:
     )
 
 
+def test_reading_an_action_no_player_has_stops() raises:
+    assert_stops(
+        "stops_input.mojo",
+        "is-down-anyone",
+        'Input.is_pressed: no action is named "jupm"; bind it first with',
+    )
+    assert_stops(
+        "stops_input.mojo",
+        "axis-anyone",
+        'Input.axis: "jump" is bound as buttons',
+    )
+
+
 def test_every_gamepad_reading_stops_on_a_negative_player() raises:
     assert_stops(
         "stops_input.mojo",
