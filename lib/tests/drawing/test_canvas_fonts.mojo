@@ -93,6 +93,19 @@ def test_a_style_block_restores_the_font() raises -> None:
     assert_equal(_differing_in_half(shot, _alone(None, 25), right=True), 0)
 
 
+def test_the_default_font_goes_back_to_noto_sans() raises -> None:
+    var canvas = _canvas()
+    canvas.font(_symbols())
+    canvas.font(Font.DEFAULT)
+    canvas.text("H", (-25, 0))
+    canvas.font(_symbols())
+    with canvas.style(font=Font.DEFAULT, italic=True):
+        canvas.text("H", (25, 0))
+    var shot = canvas.snapshot()
+    assert_equal(_differing_in_half(shot, _alone(None, -25), right=False), 0)
+    assert_equal(_differing_in_half(shot, _alone_italic(25), right=True), 0)
+
+
 def test_text_of_no_size_draws_and_measures_nothing() raises -> None:
     var empty = _canvas()
     var blank = empty.snapshot()

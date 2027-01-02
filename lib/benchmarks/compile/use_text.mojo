@@ -10,6 +10,7 @@ from create import *
 
 def exercise() raises:
     print(FontWeight.BOLD, FontWeight.LIGHT == FontWeight.REGULAR)
+    print(Font.DEFAULT)
     if len(argv()) > 99:  # never true: it keeps the loaders compiled, not run
         var font = Font.load("fonts/Title.ttf")
         var both = Font.load("fonts/Body.ttf", italic_path="fonts/Italic.ttf")

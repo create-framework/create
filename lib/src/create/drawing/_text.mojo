@@ -281,9 +281,9 @@ struct TextRenderer(Movable):
         default, and its italic if the style asks for one. The italic has an
         identity of its own, so it takes a slot of its own."""
         self._ensure_font()
-        var f = (
-            style.font.value().copy() if style.font else self._default.value()
-        )
+        var f = self._default.value()
+        if style.font and not style.font.value()._is_default():
+            f = style.font.value()
         if style.italic:
             return f._italic()
         return f^

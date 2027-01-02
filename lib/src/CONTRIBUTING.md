@@ -177,9 +177,9 @@ assets (`Animation`, `Drawing`) are not printable. Neither are the run's state a
 (`App`, its `Window` and `Input`, `Canvas`, `Random`), nor a `UI` with its widgets and the layout
 pieces that hold them (`Column`, `Row`, `ScrollArea`, `Space`). A `WidgetHandle` prints where its
 widget is, `WidgetHandle(index=3, generation=0)`, since a program never writes one out. A `Font`
-prints as it is loaded, `Font.load("path")` (with `, italic_path="..."` when it has one). `JSON`
-prints as compact JSON text, its own source form, and `XML` as compact XML text; `Table` and
-`TableRow` are containers and not printable.
+prints as it is loaded, `Font.load("path")` (with `, italic_path="..."` when it has one), and the
+packaged one as `Font.DEFAULT`. `JSON` prints as compact JSON text, its own source form, and `XML`
+as compact XML text; `Table` and `TableRow` are containers and not printable.
 
 ## Failures and error messages
 

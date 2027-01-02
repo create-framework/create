@@ -1700,7 +1700,7 @@ It lasts until changed, so set it once in `__init__`.
 def font(mut self, font: Font)
 ```
 
-Draw the next text in `font`, a face from `Font.load`.
+Draw the next text in `font`, a face from `Font.load`, or in the packaged Noto Sans again with `Font.DEFAULT`.
 
 Part of the style, like `fill`: set in `__init__`, it holds for
 every frame; set in `update`, for the rest of the frame, or for a

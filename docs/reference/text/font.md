@@ -20,6 +20,10 @@ up unless it is bold already.
 
 Implements `Copyable`, `Deinitable`, `ImplicitlyCopyable`, `Movable`, `Writable`.
 
+## Constants
+
+- `DEFAULT = Font(_draws_italic=False, _id=Int(0), _path=String("NotoSans.ttf"), _italic_path=Optional(String("NotoSans-Italic.ttf")))`: The packaged Noto Sans, which text is drawn in until a font is set: `canvas.font(Font.DEFAULT)` goes back to it.
+
 ## Constructors
 
 ### `load`
@@ -42,7 +46,7 @@ source file, not the working directory, as `Image.load`'s is.
 def path(self) -> String
 ```
 
-The file it was loaded from.
+The file it was loaded from. `DEFAULT`, which comes with Create, gives only its file's name.
 
 ### `italic_path`
 

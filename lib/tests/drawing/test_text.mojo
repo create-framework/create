@@ -261,7 +261,7 @@ def test_the_default_italic_is_the_packaged_one() raises -> None:
     assert_true(f._draws_italic)
     assert_true(f.italic_path(), "the default face has an italic partner")
     _ = f.has_glyph("a")
-    assert_false(f._faces[].face(True).sheared)
+    assert_false(f._faces.value()[].face(True).sheared)
 
 
 def test_italic_falls_back_to_an_italic() raises -> None:

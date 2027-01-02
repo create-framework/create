@@ -63,7 +63,8 @@ with canvas.style(font=self.title_font, font_size=48, font_weight=FontWeight.BOL
   file that makes the call (see [File paths](../data/files.md#file-paths)).
 - A `Font` is kept as a field, like an `Image`: it is a shared asset, cheap to copy, and closed when
   its last copy goes.
-- With no font set, text is in Noto Sans, which comes with Create.
+- With no font set, text is in Noto Sans, which comes with Create. `Font.DEFAULT` names it, so
+  `canvas.font(Font.DEFAULT)` goes back to it after another font.
 - A character the font lacks is drawn from Noto Sans Symbols instead, which comes with Create too.
   `font.has_glyph("é")` says whether the font itself has a character.
 - A font size of 0 or less draws nothing, so text can shrink away to nothing.

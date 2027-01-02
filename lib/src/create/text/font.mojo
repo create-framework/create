@@ -124,6 +124,18 @@ def _fallback_font() raises -> Font:
     return Font._open(_noto_sans_symbols())
 
 
+def _open_default_font() -> Optional[Font]:
+    try:
+        return _default_font()
+    except:
+        return None
+
+
+comptime _DEFAULT_FONT = _Global["create_default_font", _open_default_font]
+"""The open face `Font.DEFAULT` answers `has_glyph` from, or none where the
+font engine can't start. Each text renderer draws with one of its own."""
+
+
 def _is_variation_selector(codepoint: Int) -> Bool:
     """Whether `codepoint` only picks how the character before it looks,
     such as U+FE0F, which asks for an emoji's coloured form, and so draws
@@ -898,7 +910,19 @@ struct Font(Copyable, ImplicitlyCopyable, Movable, Writable):
     up unless it is bold already.
     """
 
-    var _faces: ArcPointer[_FontFaces]
+    comptime DEFAULT = Font(
+        _faces=None,
+        _draws_italic=False,
+        _id=0,
+        _path="NotoSans.ttf",
+        _italic_path=String("NotoSans-Italic.ttf"),
+    )
+    """The packaged Noto Sans, which text is drawn in until a font is set:
+    `canvas.font(Font.DEFAULT)` goes back to it."""
+
+    var _faces: Optional[ArcPointer[_FontFaces]]
+    """The open faces, or none for `DEFAULT`, a constant, which has none of
+    its own: what draws or asks opens the packaged font in its place."""
     var _draws_italic: Bool
     """Whether this copy draws the italic face: what `_italic()` returns, so
     a renderer can treat the italic as a font of its own."""
@@ -976,7 +1000,7 @@ struct Font(Copyable, ImplicitlyCopyable, Movable, Writable):
     def __init__(
         out self,
         *,
-        var _faces: ArcPointer[_FontFaces],
+        var _faces: Optional[ArcPointer[_FontFaces]],
         _draws_italic: Bool,
         _id: Int,
         var _path: String,
@@ -989,7 +1013,8 @@ struct Font(Copyable, ImplicitlyCopyable, Movable, Writable):
         self._italic_path = _italic_path^
 
     def path(self) -> String:
-        """The file it was loaded from."""
+        """The file it was loaded from. `DEFAULT`, which comes with Create,
+        gives only its file's name."""
         return self._path
 
     def italic_path(self) -> Optional[String]:
@@ -997,6 +1022,9 @@ struct Font(Copyable, ImplicitlyCopyable, Movable, Writable):
         return self._italic_path
 
     def write_to[W: Writer](self, mut writer: W):
+        if self._is_default():
+            writer.write("Font.DEFAULT")
+            return
         writer.write('Font.load("', self._path, '"')
         if self._italic_path:
             writer.write(', italic_path="', self._italic_path.value(), '"')
@@ -1007,10 +1035,14 @@ struct Font(Copyable, ImplicitlyCopyable, Movable, Writable):
         return Font(
             _faces=self._faces,
             _draws_italic=True,
-            _id=self._faces[].italic_id,
+            _id=self._faces.value()[].italic_id,
             _path=self._path,
             _italic_path=self._italic_path,
         )
+
+    def _is_default(self) -> Bool:
+        """Whether this is `DEFAULT`, with no open faces of its own."""
+        return not self._faces
 
     def has_glyph(self, character: String) -> Bool:
         """Whether the font itself can draw `character`, such as `"é"`. In a
@@ -1033,11 +1065,18 @@ struct Font(Copyable, ImplicitlyCopyable, Movable, Writable):
         return found == 1
 
     def _has_glyph_here(self, character: String) -> Bool:
-        """`has_glyph`, in the library."""
+        """`has_glyph`, in the library. A font engine that can't start draws
+        nothing, so the packaged font then has no glyph."""
         try:
+            var font = self
+            if self._is_default():
+                ref default = _DEFAULT_FONT.get_or_create_ptr()[]
+                if not default:
+                    return False
+                font = default.value()
             for codepoint in character.codepoints():
                 var c = Int(codepoint)
-                if not _is_variation_selector(c) and not self._has_glyph(c):
+                if not _is_variation_selector(c) and not font._has_glyph(c):
                     return False
             return True
         except:
@@ -1045,16 +1084,18 @@ struct Font(Copyable, ImplicitlyCopyable, Movable, Writable):
 
     def _has_glyph(self, codepoint: Int) raises -> Bool:
         """Whether the face this copy draws can render `codepoint`."""
-        return self._faces[].face(self._draws_italic).has_glyph(codepoint)
+        return (
+            self._faces.value()[].face(self._draws_italic).has_glyph(codepoint)
+        )
 
     def _set_weight(mut self, weight: Int) raises:
-        self._faces[].face(self._draws_italic)._set_weight(weight)
+        self._faces.value()[].face(self._draws_italic)._set_weight(weight)
 
     def _vertical_metrics(mut self, size: Int) raises -> Tuple[Int, Int, Int]:
         """Pixels above and below the baseline at `size`, the second
         negative, and from one line's baseline to the next. Scales the face
         to `size` first, free when it already is."""
-        ref face = self._faces[].face(self._draws_italic)
+        ref face = self._faces.value()[].face(self._draws_italic)
         face._set_size(size)
         return (face.ascender, face.descender, face.line_height)
 
@@ -1064,11 +1105,11 @@ struct Font(Copyable, ImplicitlyCopyable, Movable, Writable):
         """Rasterise one glyph at `size` pixels, moved by `dx` and `dy`
         64ths of a pixel, y up; see `_Face.render`."""
         return (
-            self._faces[]
+            self._faces.value()[]
             .face(self._draws_italic)
             .render(codepoint, size, dx, dy)
         )
 
     def _outline(mut self, codepoint: Int) raises -> _GlyphOutline:
         """One glyph's curves, in ems; see `_Face.outline`."""
-        return self._faces[].face(self._draws_italic).outline(codepoint)
+        return self._faces.value()[].face(self._draws_italic).outline(codepoint)

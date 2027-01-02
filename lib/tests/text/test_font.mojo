@@ -96,7 +96,7 @@ def test_a_packaged_face_is_decoded_once() raises -> None:
 def test_the_packaged_faces_open_without_their_files() raises -> None:
     var f = _default_font()
     assert_true(f.has_glyph("A"))
-    assert_true(not f._faces[].face(True).sheared, "Noto Sans Italic")
+    assert_true(not f._faces.value()[].face(True).sheared, "Noto Sans Italic")
     assert_true(_fallback_font().has_glyph("♈"))
     assert_equal(f.path(), "NotoSans.ttf")
 
@@ -205,7 +205,7 @@ def test_a_copy_shares_the_face() raises -> None:
     var a = Font.load(_NOTO_SANS_FILE)
     var b = a.copy()
     assert_equal(b._id, a._id)
-    assert_equal(Int(a._faces.count()), 2, "one face, two holders")
+    assert_equal(Int(a._faces.value().count()), 2, "one face, two holders")
     _ = b^  # Kept alive to here: Mojo would destroy it after its last use.
 
 
@@ -257,7 +257,7 @@ def test_an_italic_partner_is_drawn_as_it_is() raises -> None:
     var f = Font.load(_SLNT_FIXTURE, italic_path=_NOTO_SANS_FILE)
     var italic = f._italic()
     assert_equal(_lean(italic._render(ord("I"), 48)), 0)
-    assert_true(not f._faces[].face(True).sheared)
+    assert_true(not f._faces.value()[].face(True).sheared)
 
 
 def test_without_a_partner_the_italic_is_the_fonts_own() raises -> None:
@@ -270,9 +270,11 @@ def test_without_a_partner_the_italic_is_the_fonts_own() raises -> None:
 def test_copies_share_the_italic_once_opened() raises -> None:
     var a = Font.load(_NOTO_SANS_FILE)
     var b = a.copy()
-    assert_true(not a._faces[].italic, "opened on first use")
+    assert_true(not a._faces.value()[].italic, "opened on first use")
     _ = a._italic()._has_glyph(ord("I"))
-    assert_true(b._faces[].italic, "opened through one copy, seen by both")
+    assert_true(
+        b._faces.value()[].italic, "opened through one copy, seen by both"
+    )
 
 
 def _copy_of_a_dropped_font() raises -> Font:
@@ -286,12 +288,19 @@ def test_a_copy_renders_after_the_original_is_gone() raises -> None:
     assert_true(g.width > 0 and g.height > 0)
 
 
+def test_the_default_font_is_a_constant() raises -> None:
+    var f = Font.DEFAULT
+    assert_equal(String(f), "Font.DEFAULT")
+    assert_equal(f.path(), "NotoSans.ttf")
+    assert_equal(f.italic_path().value(), "NotoSans-Italic.ttf")
+
+
 def _has_glyph_without_raising(font: Font, character: String) -> Bool:
     return font.has_glyph(character)
 
 
 def test_has_glyph_takes_a_character() raises -> None:
-    for font in [_default_font(), Font.load(_NOTO_SANS_FILE)]:
+    for font in [Font.DEFAULT, Font.load(_NOTO_SANS_FILE)]:
         assert_true(_has_glyph_without_raising(font, "é"))
         assert_false(font.has_glyph("♈"), "drawn from Noto Sans Symbols")
         assert_true(font.has_glyph("Aé"))

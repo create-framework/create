@@ -1032,6 +1032,8 @@ nothing is interned. Faces live in `create.text`; `TextRenderer` lays out and ca
   (`_FontFaces` in `create.text`).
 - **A bold of a font without a weight axis** is thickened by its `_Face` (`_boldness`), in the mask
   and in the outline alike, so the key's weight covers it.
+- **`Font.DEFAULT` has no open face,** since it is a constant: `_face(style)` draws it in the
+  renderer's own default font, as it does for a style with no font.
 - **Never stale by switching:** a key names its face, so switching fonts keeps every face's masks
   and the GPU atlas. Only running out of `_FONT_SLOTS` (128) starts over: glyphs and slots are
   cleared and `atlas_generation` is bumped, which the atlas watches. The GPU atlas starts over too
