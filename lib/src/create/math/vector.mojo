@@ -130,9 +130,10 @@ struct VectorOf[dtype: DType](
 
     def normalize(self) -> Self:
         """The vector pointing the same way, of magnitude 1: its direction alone.
-        The zero vector has no direction and gives NaN, so check
-        `magnitude()` first where it can be zero."""
+        The zero vector has no direction, and gives the zero vector."""
         var m = self.magnitude()
+        if m == 0:
+            return Self.ZERO
         return Self(self.x / m, self.y / m)
 
     def dot(self, other: Self) -> Scalar[Self.dtype]:
@@ -203,9 +204,12 @@ struct VectorOf[dtype: DType](
         return Self(self.x * c - self.y * s, self.x * s + self.y * c)
 
     def with_magnitude(self, magnitude: NumberOf[Self.dtype]) -> Self:
-        """This direction at `magnitude`. The zero vector has no direction
-        and gives NaN, as with `normalize`."""
-        return self * (magnitude._value / self.magnitude())
+        """This direction at `magnitude`. The zero vector has no direction,
+        and gives the zero vector, as with `normalize`."""
+        var m = self.magnitude()
+        if m == 0:
+            return Self.ZERO
+        return self * (magnitude._value / m)
 
     @always_inline
     def limit(self, max_magnitude: NumberOf[Self.dtype]) -> Self:

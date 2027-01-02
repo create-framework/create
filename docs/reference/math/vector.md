@@ -100,7 +100,7 @@ The square of `magnitude`, without its square root: a little faster, and enough 
 def normalize(self) -> Self
 ```
 
-The vector pointing the same way, of magnitude 1: its direction alone. The zero vector has no direction and gives NaN, so check `magnitude()` first where it can be zero.
+The vector pointing the same way, of magnitude 1: its direction alone. The zero vector has no direction, and gives the zero vector.
 
 ### `dot`
 
@@ -171,7 +171,7 @@ This vector turned by `angle` radians, counter-clockwise; its magnitude is uncha
 def with_magnitude(self, magnitude: Number) -> Self
 ```
 
-This direction at `magnitude`. The zero vector has no direction and gives NaN, as with `normalize`.
+This direction at `magnitude`. The zero vector has no direction, and gives the zero vector, as with `normalize`.
 
 ### `limit`
 
