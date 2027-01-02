@@ -8,7 +8,7 @@ from std.sys import size_of
 from create._bytes import cstr, decode_base64, le_uint, sign_extend_32
 from create._library import load_library
 from create._native import Slot, address, check, entry, layout_of
-from create._path import _caller_relative
+from create._path import _caller_relative, _open_file
 from create.math import Point
 from ._glyph_outline import _GlyphOutline, _contour
 from ._noto import _NOTO_SANS, _NOTO_SANS_ITALIC, _NOTO_SANS_SYMBOLS
@@ -395,6 +395,10 @@ struct _Face(Movable):
                 face_buf.unsafe_ptr(),
             )
         else:
+            # FreeType doesn't say why it can't open a file, so a missing one
+            # raises here, as every loader's does.
+            with _open_file(source.name, "r"):
+                pass
             var cpath = cstr(source.name)
             error = ft.call["FT_New_Face", Int32](
                 self._lib, cpath.unsafe_ptr(), Int(0), face_buf.unsafe_ptr()
@@ -804,7 +808,8 @@ struct Font(Copyable, ImplicitlyCopyable, Movable, Writable):
     @always_inline
     def load(path: String, italic_path: Optional[String] = None) raises -> Font:
         """Open the face at `path`, and the italic at `italic_path` if given.
-        Raises with the failing file's absolute path if either cannot be read as a font.
+        Raises with the failing file's absolute path if either is missing or
+        cannot be read as a font.
 
         A relative path is resolved against the directory of the calling
         source file, not the working directory, as `Image.load`'s is.

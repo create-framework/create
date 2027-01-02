@@ -178,7 +178,8 @@ def test_the_packaged_italic_is_a_true_italic() raises -> None:
 def test_load_of_a_missing_file_raises() raises -> None:
     with assert_raises(
         contains=(
-            "Font.load: cannot read the file as a font: /nonexistent/face.ttf"
+            "Font.load: cannot open the file (no such file or directory):"
+            " /nonexistent/face.ttf"
         )
     ):
         _ = Font.load("/nonexistent/face.ttf")
@@ -226,7 +227,10 @@ def test_an_italic_partner_prints_with_the_font() raises -> None:
 
 def test_a_missing_italic_partner_raises_at_load() raises -> None:
     with assert_raises(
-        contains="Font.load: cannot read the file as a font: /nonexistent.ttf"
+        contains=(
+            "Font.load: cannot open the file (no such file or directory):"
+            " /nonexistent.ttf"
+        )
     ):
         _ = Font.load(_NOTO_SANS_FILE, italic_path="/nonexistent.ttf")
 
