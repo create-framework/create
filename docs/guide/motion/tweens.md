@@ -110,7 +110,7 @@ Nothing needs to update a tween each frame. It remembers when it was started and
 from the run's clock whenever it is asked. So it follows the run's time: it slows down with
 `app.time.set_scale` and stops while `app.time.is_paused()` is true. A tween that must keep moving
 while the game is paused, such as one in the pause menu itself, is built on real time instead, with
-`clock=Clock.REAL` (see [Slowing and pausing time](time.md#slowing-and-pausing-time)).
+`clock=RunClock.REAL` (see [Slowing and pausing time](time.md#slowing-and-pausing-time)).
 
 Each thing being animated owns its own `Tween`, kept as a field. Tweens are cheap: a whole tween is
 a few numbers. Animating a sprite through the frames of a sprite sheet is a different job, done by

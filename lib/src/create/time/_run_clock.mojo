@@ -15,7 +15,7 @@ from std.ffi import _Global
 from std.os import abort
 
 
-struct _RunClock(Movable):
+struct _RunTimes(Movable):
     var scaled: Float64
     """Seconds of the run's scaled time: `App.time.elapsed`, which the
     time scale slows and pausing stops."""
@@ -27,15 +27,15 @@ struct _RunClock(Movable):
         self.real = 0.0
 
 
-def _new_run_clock() -> _RunClock:
-    return _RunClock()
+def _new_run_clock() -> _RunTimes:
+    return _RunTimes()
 
 
 comptime _RUN_CLOCK = _Global["create_run_clock", _new_run_clock]
 
 
 @always_inline
-def _run_clock() -> Pointer[_RunClock, MutUntrackedOrigin]:
+def _run_clock() -> Pointer[_RunTimes, MutUntrackedOrigin]:
     try:
         return _RUN_CLOCK.get_or_create_ptr()
     except e:

@@ -29,7 +29,7 @@ def exercise() raises:
     animator.stop()
 
     var fade = Tween(0.0, 1.0, 0.4, Easing.OUT_CUBIC)
-    var real = Tween(0, 10, 2, clock=Clock.REAL)
+    var real = Tween(0, 10, 2, clock=RunClock.REAL)
     fade.play()
     real.ping_pong()
     fade.set_duration(0.8)

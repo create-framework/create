@@ -11,7 +11,7 @@ def exercise() raises:
     print(time.delta, time.elapsed, time.real_delta, time.real_elapsed, time)
     var now = DateTime.now()
     print(now.year, now.month, now.day, now.hour, now.minute, now.second, now)
-    print(Clock.SCALED, Clock.REAL == Clock.SCALED)
+    print(RunClock.SCALED, RunClock.REAL == RunClock.SCALED)
 
 
 def main() raises:

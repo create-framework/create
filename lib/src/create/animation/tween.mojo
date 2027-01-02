@@ -3,7 +3,7 @@ from std.math import clamp
 from create.math.easing import Easing, ease
 from create.math.number import Number
 from create.math.util import lerp, wrap
-from create.time.clock import Clock
+from create.time.run_clock import RunClock
 from create._stop import _stop
 from std.reflection import SourceLocation, call_location
 
@@ -16,7 +16,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
     when it was started and works out its value from the run's clock
     whenever it is asked. The clock is the run's scaled time,
     `app.time.elapsed`, so slowing or pausing the run's time slows or
-    stops every tween with it; a tween built with `clock=Clock.REAL` runs on
+    stops every tween with it; a tween built with `clock=RunClock.REAL` runs on
     real time instead, as a pause menu's own animation must.
 
     ```mojo
@@ -80,9 +80,9 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
     var curve: Easing
     """The easing curve applied to `progress` to get `value`."""
 
-    var clock: Clock
-    """The run's clock the tween keeps time by: `Clock.SCALED`, which the
-    time scale and pause apply to, unless built with `Clock.REAL`. Change it
+    var clock: RunClock
+    """The run's clock the tween keeps time by: `RunClock.SCALED`, which the
+    time scale and pause apply to, unless built with `RunClock.REAL`. Change it
     while stopped: the run under way was timed by the other clock."""
 
     var _started: Bool
@@ -103,7 +103,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         end: Number,
         duration: Number,
         curve: Easing = Easing.LINEAR,
-        clock: Clock = Clock.SCALED,
+        clock: RunClock = RunClock.SCALED,
         *,
         delay: Number = 0,
     ):
@@ -127,7 +127,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         out self,
         duration: Number,
         curve: Easing = Easing.LINEAR,
-        clock: Clock = Clock.SCALED,
+        clock: RunClock = RunClock.SCALED,
         *,
         delay: Number = 0,
     ):
@@ -154,7 +154,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         _end: Float64,
         _duration: Float64,
         _curve: Easing,
-        _clock: Clock,
+        _clock: RunClock,
         _delay: Float64 = 0.0,
     ):
         """A stopped tween, for the library: `_duration` and `_delay` are
@@ -226,7 +226,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
     def play(mut self):
         """Run once from the start, holding `end` at the finish. A tween with
         a `delay` waits it out first."""
-        self._began = self.clock._now() + self._delay
+        self._began = self.clock.now() + self._delay
         self._started = True
         self._paused = False
         self._looping = False
@@ -266,10 +266,10 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         from the beginning, delay included; a finished `play` stays
         finished."""
         if self._paused:
-            self._began = self.clock._now() - self._held
+            self._began = self.clock.now() - self._held
             self._paused = False
         elif not self._started:
-            self._began = self.clock._now() + self._delay
+            self._began = self.clock.now() + self._delay
             self._started = True
 
     def stop(mut self):
@@ -289,8 +289,8 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
         or under way.
 
         In `FrameMode.ON_DEMAND`, ask for frames while this is true as well
-        as while `is_playing()` is. Without them, a delay on `Clock.SCALED`
-        stands still while the loop waits. One on `Clock.REAL` passes, but no
+        as while `is_playing()` is. Without them, a delay on `RunClock.SCALED`
+        stands still while the loop waits. One on `RunClock.REAL` passes, but no
         frame runs to show the tween moving.
 
         Also true, with or without a delay, for a tween started in one run
@@ -360,7 +360,7 @@ struct Tween(Copyable, ImplicitlyCopyable, Movable, Writable):
             return 0.0
         if self._paused:
             return self._held
-        return self.clock._now() - self._began
+        return self.clock.now() - self._began
 
 
 @always_inline

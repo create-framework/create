@@ -107,7 +107,7 @@ if self.tween.is_playing() or self.tween.is_waiting():
 
 `is_waiting()` is for a tween with a [delay](tweens.md#waiting-before-starting), which isn't playing
 until the delay is over. The delay passes only while frames run, so without it the tween would never
-start. A tween on `Clock.REAL` is different: its delay passes while the loop waits, but without a
+start. A tween on `RunClock.REAL` is different: its delay passes while the loop waits, but without a
 frame nothing shows the tween moving, so it needs `is_waiting()` too. An `Animator` has no delay, so
 `is_playing()` is enough for one.
 
@@ -210,11 +210,16 @@ own animations must be to keep moving while the game behind them is paused:
 
 ```mojo
 # In `__init__`:
-var blink = Tween(0.6, Easing.IN_OUT_SINE, clock=Clock.REAL)
-var cursor = Animator(cursor_animation, clock=Clock.REAL)
+var blink = Tween(0.6, Easing.IN_OUT_SINE, clock=RunClock.REAL)
+var cursor = Animator(cursor_animation, clock=RunClock.REAL)
 ```
 
 A `Tween` given only a duration, as `blink` is, runs from 0 to 1.
+
+**A `RunClock` can be read on its own too.** `RunClock.SCALED.now()` is the same time as
+`app.time.elapsed`, and `RunClock.REAL.now()` the same as `app.time.real_elapsed`. Use them in a
+part of a program that isn't handed the `app`, such as an enemy that works out how long ago it was
+hit.
 
 ## The date and time
 

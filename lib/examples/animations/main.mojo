@@ -54,7 +54,7 @@ struct Animations(Program):
         animator.loop()
 
         # On real time, so it keeps pulsing while the run's time is paused.
-        var pulse = Tween(0.8, Easing.IN_OUT_SINE, clock=Clock.REAL)
+        var pulse = Tween(0.8, Easing.IN_OUT_SINE, clock=RunClock.REAL)
         pulse.ping_pong()
 
         self.idle = idle^

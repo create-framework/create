@@ -1,7 +1,7 @@
 from std.testing import TestSuite, assert_equal, assert_true, assert_false
 from create.image import Image
 from create.animation import Animation, Animator
-from create.time import Clock
+from create.time import RunClock
 from create.color import Color
 from create.time._run_clock import _scaled_now, _real_now, _set_run_clock
 
@@ -283,7 +283,7 @@ def test_holds_while_the_run_time_is_paused() raises -> None:
 
 
 def test_on_real_time_runs_through_a_pause() raises -> None:
-    var a = Animator(_animation(8, fps=10.0), clock=Clock.REAL)
+    var a = Animator(_animation(8, fps=10.0), clock=RunClock.REAL)
     a.loop()
     _advance(0.2)
     _set_run_clock(_scaled_now(), _real_now() + 0.5)
