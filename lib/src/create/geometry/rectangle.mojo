@@ -208,6 +208,28 @@ struct Rectangle(
         the upright rectangle round it."""
         return self.position.y + self._half_extents()[1]
 
+    def anchor(self, align: Align) -> Point:
+        """One of its nine points, by the name `anchor=` takes when building
+        it: a corner, the midpoint of an edge, or the centre. A turned
+        rectangle's points turn with it, so `TOP_LEFT` is the corner that was
+        top left before it turned. A rounded corner's is where the sharp corner
+        would be.
+
+        ```mojo
+        # In `update`, with a `card: Rectangle` field: a badge on its corner.
+        canvas.circle(self.card.anchor(Align.TOP_RIGHT), 8)
+        ```
+        """
+        return self._from_local(
+            -align._to_center(self._width(), self._height())
+        )
+
+    def corners(self) -> List[Point]:
+        """Its four corners, counter-clockwise from the bottom left one, as it
+        was before it turned: `Polygon(rect.corners())` is the same sharp
+        rectangle. A rounded corner's is where the sharp corner would be."""
+        return [p for p in self._points()]
+
     def contains(self, p: Point) -> Bool:
         """Whether `p` is inside, its boundary included."""
         var r = self._radius()

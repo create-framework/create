@@ -114,6 +114,57 @@ def test_rect_anchor_turns_about_the_point() raises -> None:
     assert_equal(r.rotation, PI / 2.0)
 
 
+def _all_aligns() -> List[Align]:
+    return [
+        Align.TOP,
+        Align.CENTER,
+        Align.BOTTOM,
+        Align.LEFT,
+        Align.RIGHT,
+        Align.TOP_LEFT,
+        Align.BOTTOM_LEFT,
+        Align.TOP_RIGHT,
+        Align.BOTTOM_RIGHT,
+    ]
+
+
+def test_rect_anchor_reads_the_point_that_placed_it() raises -> None:
+    for rotation in [0.0, 0.7]:
+        for align in _all_aligns():
+            var r = Rectangle(
+                (10.0, 20.0), 8.0, 4.0, anchor=align, rotation=rotation
+            )
+            var p = r.anchor(align)
+            assert_almost_equal(p.x, 10.0, atol=1e-12)
+            assert_almost_equal(p.y, 20.0, atol=1e-12)
+
+
+def test_rect_corners_run_counter_clockwise_from_the_bottom_left() raises:
+    var r = Rectangle((10.0, 20.0), 8.0, 4.0, corner_radius=1.0)
+    var expected: List[Point] = [
+        (6.0, 18.0),
+        (14.0, 18.0),
+        (14.0, 22.0),
+        (6.0, 22.0),
+    ]
+    assert_equal(r.corners(), expected)
+
+
+def test_rect_corners_are_its_corner_anchors_turned() raises -> None:
+    var r = Rectangle((10.0, 20.0), 8.0, 4.0, rotation=0.7)
+    var corners = r.corners()
+    var aligns = [
+        Align.BOTTOM_LEFT,
+        Align.BOTTOM_RIGHT,
+        Align.TOP_RIGHT,
+        Align.TOP_LEFT,
+    ]
+    for i in range(4):
+        var p = r.anchor(aligns[i])
+        assert_almost_equal(corners[i].x, p.x, atol=1e-12)
+        assert_almost_equal(corners[i].y, p.y, atol=1e-12)
+
+
 def test_rect_from_corners() raises -> None:
     var r = Rectangle.from_corners((-2.0, 1.0), (8.0, 7.0))
     assert_equal(r, Rectangle((3.0, 4.0), 10.0, 6.0))

@@ -125,6 +125,12 @@ which stays at `position`. Either way the rectangle's own `position` is its cent
 **`Rectangle.from_corners(a, b)` builds the upright rectangle between two points,** at opposite
 corners in either order, such as where a drag started and where the mouse is now.
 
+**`rect.anchor(align)` reads one of the same nine points,** and **`rect.corners()`** all four
+corners as a list, counter-clockwise from the bottom left. So `rect.anchor(Align.TOP_RIGHT)` is
+where to pin a badge to a card. Both follow a turned rectangle, whose corners turn with it, while
+`left()` and the others describe its bounding box. They give the sharp corners even when the
+rectangle is rounded.
+
 **`rect.with(corner_radius=…)` is the rectangle rounded differently,** and otherwise the same, so a
 rectangle kept for layout can be drawn rounded: `canvas.draw(card.with(corner_radius=16))`.
 
