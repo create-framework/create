@@ -120,13 +120,14 @@ struct Animations(Program):
             )
         )
 
-        # Rendered four times the 32x32 source size: pixel art wants to be
-        # scaled up, and the sized overload does it without touching the asset.
+        # Rendered four times the 32x32 source size, its pixels kept as
+        # hard-edged blocks: how pixel art is meant to look.
         canvas.image(
             self.animator,
             (self.x, GROUND + SIZE / 2.0 - FOOT_PAD),
             SIZE,
             SIZE,
+            scaling=ImageScaling.SHARP,
         )
 
         canvas.text_color(HINT)

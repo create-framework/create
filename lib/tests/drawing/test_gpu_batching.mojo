@@ -338,6 +338,54 @@ struct BlendModes(Program):
         canvas.rectangle((40.0, 0.0), 12.0, 12.0)
 
 
+struct ScaledImages(Program):
+    """A 4 x 4 image enlarged with each `ImageScaling`, smooth on the top row
+    and sharp on the bottom: upright, mirrored, turned, as a pattern, as a
+    covering fill, and enlarged across but shrunk down."""
+
+    var image: Image
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        var pixels = PixelBuffer(4, 4)
+        for y in range(4):
+            for x in range(4):
+                var n = x * 5 + y * 3
+                pixels.set_pixel(
+                    x,
+                    y,
+                    Color(
+                        UInt8(n * 83 % 256),
+                        UInt8(n * 47 % 256),
+                        UInt8(n * 29 % 256),
+                        UInt8(255 if n % 4 else 90),
+                    ),
+                )
+        self.image = Image(pixels^)
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color(40, 60, 90))
+        canvas.disable_stroke()
+        for row, scaling in enumerate(
+            [ImageScaling.SMOOTH, ImageScaling.SHARP]
+        ):
+            canvas.image_scaling(scaling)
+            var y = 25.0 - Float64(row) * 50.0
+            canvas.image(self.image, (-125, y), 40, 40)
+            with canvas.transform(
+                Transform(translation=Vector(-75, y), scale_x=-1, scale_y=1)
+            ):
+                canvas.image(self.image, (0, 0), 40, 40)
+            with canvas.transform(
+                Transform(translation=Vector(-25, y), rotation=0.5)
+            ):
+                canvas.image(self.image, (0, 0), 32, 32)
+            canvas.fill(Pattern(self.image, width=20))
+            canvas.rectangle((25, y), 40, 40)
+            canvas.fill(self.image)
+            canvas.rectangle((75, y), 40, 40)
+            canvas.image(self.image, (125, y), 40, 4)
+
+
 def _near(a: Color, b: Color) -> Bool:
     """Within one step per channel: the GPU rounds where the CPU truncates."""
     return (
@@ -693,6 +741,30 @@ def _blend_modes_match_the_cpu(mut renderer: GPURenderer) raises:
         )
 
 
+def _scaled_images_match_the_cpu(mut renderer: GPURenderer) raises:
+    """Both backends enlarge an image alike, smooth and sharp, however it is
+    placed."""
+    var gpu = _gpu_frame[ScaledImages](renderer, 300, 100)
+    var cpu = run_headless[ScaledImages](300, 100, backend=RenderBackend.CPU)
+    for y in range(100):
+        for x in range(300):
+            # The turned image's edge, antialiased on a grid of its own, and
+            # the last column of each row, whose rows shrink the image.
+            if x >= 250 or (x >= 100 and x < 150):
+                if abs(x - 125) > 12 or abs(y % 50 - 25) > 8:
+                    continue
+            var got = gpu.pixel(x, y)
+            var want = cpu.pixel(x, y)
+            assert_true(
+                abs(Int(got.red) - Int(want.red)) <= 2
+                and abs(Int(got.green) - Int(want.green)) <= 2
+                and abs(Int(got.blue) - Int(want.blue)) <= 2,
+                String(
+                    "scaled images at ", x, ", ", y, ": ", got, ", not ", want
+                ),
+            )
+
+
 def _a_blurred_bezier_leaves_no_texture(mut renderer: GPURenderer) raises:
     # The shadow samples a mask texture made for the frame, which is freed with
     # the frame, not left behind by each one.
@@ -847,6 +919,7 @@ def test_gpu_batching_behaviours() raises -> None:
     _check[_text_and_an_image_keep_their_textures](renderer, failures)
     _check[_a_full_vertex_buffer_is_reused](renderer, failures)
     _check[_blend_modes_match_the_cpu](renderer, failures)
+    _check[_scaled_images_match_the_cpu](renderer, failures)
     _check[_a_blurred_bezier_leaves_no_texture](renderer, failures)
     _check[_a_full_ramp_texture_starts_over](renderer, failures)
     _check[_a_full_glyph_atlas_starts_over](renderer, failures)

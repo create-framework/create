@@ -45,6 +45,7 @@ from .pixel_buffer import (
     _pixel_index,
 )
 from ._resample import resample_rgba
+from .image_scaling import ImageScaling
 from ._source import _Source
 from .pixel import Pixel
 from .shader import Shader, _check_fields
@@ -354,7 +355,11 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
 
     @always_inline
     def resize(
-        self, width: Optional[Int] = None, height: Optional[Int] = None
+        self,
+        width: Optional[Int] = None,
+        height: Optional[Int] = None,
+        *,
+        scaling: ImageScaling = ImageScaling.SMOOTH,
     ) -> Image:
         """A copy of this image at `width` x `height`. Given only one of them,
         the other is kept in proportion, rounded to a whole pixel and at least
@@ -364,20 +369,24 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         ```mojo
         # In `__init__`: a photo 400 pixels wide, as tall as its shape makes it.
         self.photo = Image.load("photo.jpg").resize(width=400)
+        # A 16-pixel sprite 64 pixels wide, its pixels still hard-edged.
+        var hero = Image.load("hero.png")
+        self.hero = hero.resize(width=64, scaling=ImageScaling.SHARP)
         ```
 
-        The copy is sampled as
-        `canvas.image` samples it on an offscreen canvas. Made smaller, each
-        pixel averages the ones it covers, so fine detail blends rather than
-        being skipped, and a transparent pixel's colour doesn't tint its
-        neighbours. Made larger, each pixel takes the nearest one, so pixel
-        art stays sharp. This image is unchanged; the copy is a new image,
+        The copy is sampled as `canvas.image` samples it on an offscreen
+        canvas. Made smaller, each pixel averages the ones it covers, so fine
+        detail blends rather than being skipped, and a transparent pixel's
+        colour doesn't tint its neighbours. Made larger, each pixel blends the
+        ones around it, so a photo stays smooth; with
+        `scaling=ImageScaling.SHARP` it takes the nearest one, so pixel art
+        keeps its hard edges. This image is unchanged; the copy is a new image,
         with its own identity. The same size rules as `PixelBuffer` apply. An
-        image with no pixels has no proportions, and stays empty when given
-        one size."""
+        image with no pixels has no proportions, and stays empty when given one
+        size."""
         var w, h = self._resized_dimensions(width, height)
         _check_dimensions("Image.resize", w, h, call_location())
-        return self._resize(w, h)
+        return self._resize(w, h, scaling)
 
     def _resized_dimensions(
         self, width: Optional[Int], height: Optional[Int]
@@ -393,7 +402,7 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
             return (_in_proportion(h, self._height, self._width), h)
         return (self._width, self._height)
 
-    def _resize(self, width: Int, height: Int) -> Image:
+    def _resize(self, width: Int, height: Int, scaling: ImageScaling) -> Image:
         return Image(
             resample_rgba(
                 self._pixels[].unsafe_ptr(),
@@ -401,6 +410,7 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
                 self._height,
                 width,
                 height,
+                scaling,
             )
         )
 
@@ -633,7 +643,9 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
             )
         )
 
-    def mask(self, mask: Image) -> Image:
+    def mask(
+        self, mask: Image, *, scaling: ImageScaling = ImageScaling.SMOOTH
+    ) -> Image:
         """A copy of this image showing only where `mask` is white: each
         pixel keeps as much of its alpha as the pixel of `mask` at the same
         place is light and opaque. This image is unchanged; the copy is a
@@ -646,7 +658,8 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         transparent background, as a PNG often is, or white on black, as a
         grayscale JPEG is. Brightness is measured as `gray` measures it, and
         red, green, and blue are kept as they are. A `mask` of another size
-        is stretched to this image's size first, as `resize` stretches it.
+        is stretched to this image's size first, as `resize` stretches it by
+        `scaling`, which makes a mask that is enlarged soft or hard-edged.
 
         ```mojo
         # In `__init__`: a portrait cut to a soft-edged circle.
@@ -656,7 +669,7 @@ struct Image(Copyable, ImplicitlyCopyable, Movable):
         """
         if mask._width == self._width and mask._height == self._height:
             return self._mask(mask)
-        return self._mask(mask._resize(self._width, self._height))
+        return self._mask(mask._resize(self._width, self._height, scaling))
 
     def _mask(self, mask: Image) -> Image:
         """`mask`, with `mask` already this image's size."""

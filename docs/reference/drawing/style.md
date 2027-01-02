@@ -49,7 +49,8 @@ Each keyword is named after the canvas's style call that sets the same
 part, such as `canvas.fill(...)` or `canvas.fill_enabled(...)`, and acts
 like it when the style is applied: naming any part of the fill, stroke, or shadow
 switches it on (a part, not a modifier such as `stroke_alignment`,
-`stroke_cap`, `stroke_join`, `stroke_dash`, or `corner_radius`), unless `fill_enabled`,
+`stroke_cap`, `stroke_join`, `stroke_dash`, `corner_radius`, or
+`image_scaling`), unless `fill_enabled`,
 `stroke_enabled`, or `shadow_enabled` says otherwise, so
 `Style(shadow=Color.RED, shadow_enabled=False)` keeps a shadow ready but
 off. `fill` takes a colour, a role, a `Gradient`, a `Pattern`, or an
@@ -83,6 +84,7 @@ def __init__(
     tint: OptionalColor = None,
     opacity: OptionalNumber = None,
     blend_mode: Optional[BlendMode] = None,
+    image_scaling: Optional[ImageScaling] = None,
     shadow: OptionalColor = None,
     shadow_offset: Optional[Vector] = None,
     shadow_blur: OptionalNumber = None,
@@ -247,6 +249,14 @@ def blend_mode(self) -> Optional[BlendMode]
 
 How what is drawn combines with what is under it, if set.
 
+### `image_scaling`
+
+```mojo
+def image_scaling(self) -> Optional[ImageScaling]
+```
+
+How an image drawn larger than its size looks, if set.
+
 ### `shadow`
 
 ```mojo
@@ -328,6 +338,7 @@ def with(
     tint: OptionalColor = None,
     opacity: OptionalNumber = None,
     blend_mode: Optional[BlendMode] = None,
+    image_scaling: Optional[ImageScaling] = None,
     shadow: OptionalColor = None,
     shadow_offset: Optional[Vector] = None,
     shadow_blur: OptionalNumber = None,

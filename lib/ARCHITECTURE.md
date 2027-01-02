@@ -17,7 +17,7 @@ internals](#package-internals).
 | `_platform` | `lib/src/create/app/_platform/` | `app`'s internal platform layer: `CPUWindow`, `GPUWindow`, typed `Event`s, SDL3 video bindings |
 | `input` | `lib/src/create/input/` | What the user did: `Input`, the keyboard, mouse, and gamepads, and the actions bound to them |
 | `drawing` | `lib/src/create/drawing/` | Turning what a program draws into pixels: `Canvas`, `Style`, `Camera`, `Gradient`, `Pattern`, `Drawing` (SVG files, read with `data`'s `XML`), text layout, the command buffer, both backends (the CPU's, and the GPU's through SDL's GPU API), and the writer that turns the commands into an SVG |
-| `image` | `lib/src/create/image/` | `Image` (BMP/PNG/JPEG), its filters (`blur`, `gray`, `threshold`, …), cropping, masking, and blending, and the PNG writer that saves it and the canvas's captures, `PixelBuffer`; the `Shader` trait and the `Pixel` it shades; the Gaussian blur passes the shadows share |
+| `image` | `lib/src/create/image/` | `Image` (BMP/PNG/JPEG), its filters (`blur`, `gray`, `threshold`, …), cropping, masking, and blending, and the PNG writer that saves it and the canvas's captures, `PixelBuffer`; `ImageScaling`, how an enlarged image looks; the `Shader` trait and the `Pixel` it shades; the Gaussian blur passes the shadows share |
 | `text` | `lib/src/create/text/` | `Font`, `FontWeight`, and the packaged Noto faces |
 | `audio` | `lib/src/create/audio/` | `Sound` (WAV/OGG/FLAC/MP3), `Audio` (the device, its audio clock, and what it plays measured), `Playback`, `Microphone`, and synthesis: `Synth`, `Oscillator`, `Envelope`, `Filter` |
 | `animation` | `lib/src/create/animation/` | The playheads: `Tween`, and `Animation` (a sprite's frames) with its `Animator` |

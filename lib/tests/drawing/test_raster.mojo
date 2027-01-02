@@ -41,7 +41,8 @@ from create.image.pixel_buffer import PixelBuffer
 from create.math.random import Random
 from create.drawing._blur import BlurredMask, PlacedMask
 from create.drawing._image_fill import _ImageFill, _TexelMapping
-from create.drawing._lanes import _lanes_of_colors, _pixel
+from create.image.image_scaling import ImageScaling
+from create.color._lanes import _lanes_of_colors, _pixel
 from create.drawing._shader_paint import _ShaderPaint
 from create.image._source import _Source
 from create.math._transform32 import _Transform32
@@ -967,7 +968,10 @@ def test_turned_blits_four_at_a_time_match_one_at_a_time() raises -> None:
     for mode in _modes():
         for m in range(len(images)):
             for grid in [1, 4]:
-                for look in range(3):
+                for look in range(4):
+                    var scaling = ImageScaling.SMOOTH
+                    if look == 3:
+                        scaling = ImageScaling.SHARP
                     var silhouette = Optional[Color](None)
                     var tint = Color.WHITE
                     if look == 1:
@@ -985,6 +989,7 @@ def test_turned_blits_four_at_a_time_match_one_at_a_time() raises -> None:
                         silhouette,
                         tint,
                         grid,
+                        scaling,
                     )
                     blit_image_mapped(
                         want.surface()
@@ -1001,6 +1006,7 @@ def test_turned_blits_four_at_a_time_match_one_at_a_time() raises -> None:
                         silhouette,
                         tint,
                         grid,
+                        scaling,
                     )
                     _assert_same(got, want, String("image ", m, " ", mode))
         var got = _mixed_under(width, height)
@@ -1070,6 +1076,10 @@ def test_blits_through_a_clip_match_one_pixel_at_a_time() raises -> None:
             blit_image_mapped(s, src, 9, 7, at, grid=4)
         elif kind == 4:
             blit_alpha(s, glyph.pixels.unsafe_ptr(), 9, 7, 5, 4, tint)
+        elif kind == 5:
+            blit_image(s, src, 9, 7, -3, 2, 25, 15, scaling=ImageScaling.SHARP)
+        elif kind == 6:
+            blit_image(s, src, 9, 7, -3, 5, 25, 5, tint=tint)
         else:
             var at = mask_mapping(turn, -4, -3, 9, 7)
             blit_alpha_mapped(s, glyph.pixels.unsafe_ptr(), 9, 7, at, tint)
@@ -1079,7 +1089,7 @@ def test_blits_through_a_clip_match_one_pixel_at_a_time() raises -> None:
         for run in [7, 24]:
             var clip = _clip_in_runs(width, height, run=run, cover=cover)
             for mode in _modes():
-                for kind in range(6):
+                for kind in range(8):
                     var got = _mixed_under(width, height)
                     var want = _mixed_under(width, height)
                     paint(
@@ -1389,9 +1399,22 @@ def _paints_per_pixel() -> List[FillPaint]:
     var v = SIMD[DType.float64, 4](0.007, 0.061, -0.42, 0.0)
     var bases: List[FillPaint] = [
         FillPaint(gradient, _DeviceMapping(u, v, False)),
-        FillPaint(_ImageFill(image, 0, 1.0, 1.0, False, Color.WHITE), mapping),
         FillPaint(
-            _ImageFill(image, 0, 0.0, 0.0, True, Color(255, 128, 60, 170)),
+            _ImageFill(
+                image, 0, 1.0, 1.0, False, Color.WHITE, ImageScaling.SMOOTH
+            ),
+            mapping,
+        ),
+        FillPaint(
+            _ImageFill(
+                image,
+                0,
+                0.0,
+                0.0,
+                True,
+                Color(255, 128, 60, 170),
+                ImageScaling.SHARP,
+            ),
             mapping,
         ),
         FillPaint(
@@ -1516,7 +1539,8 @@ def _reference_texel(
     `dh`, worked out one channel at a time: the nearest texel, or the
     alpha-weighted average of a shrunk image's footprint."""
     if dw >= sw and dh >= sh:
-        var i = ((y * sh // dh) * sw + x * sw // dw) * 4
+        var row = (2 * y + 1) * sh // (2 * dh)
+        var i = (row * sw + (2 * x + 1) * sw // (2 * dw)) * 4
         return Color(src[i], src[i + 1], src[i + 2], src[i + 3])
     var columns = _footprints(sw, dw)
     var rows = _footprints(sh, dh)
@@ -1592,6 +1616,7 @@ def test_blit_image_matches_blend() raises -> None:
                         dh,
                         silhouette,
                         tint,
+                        ImageScaling.SHARP,
                     )
                     var want = _under(opaque)
                     for y in range(dh):

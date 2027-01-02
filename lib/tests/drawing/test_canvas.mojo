@@ -609,7 +609,9 @@ struct TransformedImageBlit[transform: Int](Program):
         elif Self.transform == _STRETCHED:
             m = Transform(scale_x=2.0, scale_y=0.5)
         with canvas.transform(m):
-            canvas.image(self.image, (0.0, 0.0), 20, 20)
+            canvas.image(
+                self.image, (0.0, 0.0), 20, 20, scaling=ImageScaling.SHARP
+            )
 
 
 def test_image_turns_with_the_transform() raises -> None:
@@ -2435,6 +2437,7 @@ struct ShadowedImageEveryOverload(Program):
                 shadow_offset=Vector(0, -10),
                 shadow_blur=0.0,
                 shadow_enabled=True,
+                image_scaling=ImageScaling.SHARP,
             )
         ):
             canvas.image(self.image, (-40, 30))

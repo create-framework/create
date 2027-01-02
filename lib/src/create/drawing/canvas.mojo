@@ -8,6 +8,7 @@ from create._stop import _stop
 from create.color.color import Color
 from create.drawing.gradient import Gradient
 from create.image.shader import Shader
+from create.image.image_scaling import ImageScaling
 from ._shader_paint import _ShaderPaint
 from create.geometry import Align
 from .stroke_align import StrokeAlign
@@ -836,6 +837,7 @@ struct Canvas(Movable, _GeometryTarget):
         tint: OptionalColor = None,
         opacity: OptionalNumber = None,
         blend_mode: Optional[BlendMode] = None,
+        image_scaling: Optional[ImageScaling] = None,
         shadow: OptionalColor = None,
         shadow_offset: Optional[Vector] = None,
         shadow_blur: OptionalNumber = None,
@@ -907,6 +909,8 @@ struct Canvas(Movable, _GeometryTarget):
             self.opacity(opacity.value())
         if blend_mode:
             self.blend_mode(blend_mode.value())
+        if image_scaling:
+            self.image_scaling(image_scaling.value())
         if (
             shadow
             or shadow_offset
@@ -2775,12 +2779,24 @@ struct Canvas(Movable, _GeometryTarget):
             curves_command(curves, self._transform, self._style, open=open)
         )
 
-    def image(mut self, image: Image, position: Point):
+    def image(
+        mut self,
+        image: Image,
+        position: Point,
+        *,
+        scaling: Optional[ImageScaling] = None,
+    ):
         """Draw `image` centred on `position` at its own size: one unit for
         each of its pixels. It follows the transform, and is tinted and
-        faded by the style's `tint` and `opacity`."""
+        faded by the style's `tint` and `opacity`. `scaling` says how it
+        looks where it is shown larger than its size, in place of the style's
+        `image_scaling`."""
         self.image(
-            image, position, Float64(image.width()), Float64(image.height())
+            image,
+            position,
+            Float64(image.width()),
+            Float64(image.height()),
+            scaling=scaling,
         )
 
     def image(
@@ -2789,11 +2805,14 @@ struct Canvas(Movable, _GeometryTarget):
         position: Point,
         width: Number,
         height: Number,
+        *,
+        scaling: Optional[ImageScaling] = None,
     ):
         """Draw `image` centred on `position`, stretched to `width` by
         `height`. It follows the transform, and is tinted and faded by the
-        style's `tint` and `opacity`. A width or height of 0 or less draws
-        nothing."""
+        style's `tint` and `opacity`. `scaling` says how it looks where it is
+        shown larger than its size, in place of the style's `image_scaling`.
+        A width or height of 0 or less draws nothing."""
         if Float64(width) <= 0.0 or Float64(height) <= 0.0:
             return
         # The image is interned *now*, not at replay: the command then carries
@@ -2812,13 +2831,24 @@ struct Canvas(Movable, _GeometryTarget):
                 id,
                 image.width(),
                 image.height(),
+                scaling,
             )
         )
 
-    def image(mut self, animator: Animator, position: Point):
+    def image(
+        mut self,
+        animator: Animator,
+        position: Point,
+        *,
+        scaling: Optional[ImageScaling] = None,
+    ):
         """Draw the animator's current frame centred on `position`, at its
-        own size."""
-        self.image(animator.animation().frame(animator.frame_index()), position)
+        own size, as `image(image, position)` draws an image."""
+        self.image(
+            animator.animation().frame(animator.frame_index()),
+            position,
+            scaling=scaling,
+        )
 
     def image(
         mut self,
@@ -2826,15 +2856,19 @@ struct Canvas(Movable, _GeometryTarget):
         position: Point,
         width: Number,
         height: Number,
+        *,
+        scaling: Optional[ImageScaling] = None,
     ):
         """Draw the animator's current frame centred on `position`,
-        stretched to `width` by `height`. A width or height of 0 or less
-        draws nothing."""
+        stretched to `width` by `height`, as `image(image, position, width,
+        height)` draws an image. A width or height of 0 or less draws
+        nothing."""
         self.image(
             animator.animation().frame(animator.frame_index()),
             position,
             width,
             height,
+            scaling=scaling,
         )
 
     def text_color(mut self, color: Color):
@@ -2916,6 +2950,17 @@ struct Canvas(Movable, _GeometryTarget):
         Applies to shapes, text, and images, never to `background`.
         """
         self._style.blend_mode = mode
+
+    def image_scaling(mut self, scaling: ImageScaling):
+        """Show the images rendered next by `scaling` where they are larger
+        than their own size: blended smoothly (`ImageScaling.SMOOTH`, the
+        default), or in blocks with hard edges, for pixel art
+        (`ImageScaling.SHARP`).
+
+        Applies to `image`, to a fill or a background that is an image or a
+        `Pattern`, and to the shadow an image casts.
+        """
+        self._style.image_scaling = scaling
 
     def shadow(
         mut self,

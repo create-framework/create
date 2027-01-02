@@ -30,6 +30,7 @@ def test_the_default_style() raises -> None:
     assert_equal(s.tint, Color.WHITE)
     assert_equal(s.opacity, 1.0)
     assert_equal(s.blend_mode, BlendMode.NORMAL)
+    assert_equal(s.image_scaling, ImageScaling.SMOOTH)
     assert_equal(s.shadow_color, Color(0, 0, 0, 96))
     assert_equal(s.shadow_offset, Vector(4, -4))
     assert_equal(s.shadow_blur, 8.0)
@@ -87,6 +88,7 @@ def test_each_keyword_lands_in_its_field() raises -> None:
             tint=Color.RED,
             opacity=0.5,
             blend_mode=BlendMode.ADD,
+            image_scaling=ImageScaling.SHARP,
             shadow=Color.RED,
             shadow_offset=Vector(1, 2),
             shadow_blur=3.0,
@@ -114,6 +116,7 @@ def test_each_keyword_lands_in_its_field() raises -> None:
     assert_equal(s.tint, Color.RED)
     assert_equal(s.opacity, 0.5)
     assert_equal(s.blend_mode, BlendMode.ADD)
+    assert_equal(s.image_scaling, ImageScaling.SHARP)
     assert_equal(s.shadow_color, Color.RED)
     assert_equal(s.shadow_offset, Vector(1, 2))
     assert_equal(s.shadow_blur, 3.0)
@@ -243,6 +246,7 @@ def test_with_is_the_same_style_laid_over() raises -> None:
         tint=Color.YELLOW,
         opacity=0.5,
         blend_mode=BlendMode.ADD,
+        image_scaling=ImageScaling.SHARP,
         shadow=Color.BLACK,
         shadow_offset=Vector(2, -2),
         shadow_blur=8,
@@ -271,6 +275,7 @@ def test_with_is_the_same_style_laid_over() raises -> None:
         tint=Color.YELLOW,
         opacity=0.5,
         blend_mode=BlendMode.ADD,
+        image_scaling=ImageScaling.SHARP,
         shadow=Color.BLACK,
         shadow_offset=Vector(2, -2),
         shadow_blur=8,
@@ -357,6 +362,18 @@ def test_stroke_join_layers_and_prints() raises -> None:
         StrokeJoin.BEVEL,
     )
     assert_equal(String(base), "Style(stroke_join=StrokeJoin.ROUND)")
+
+
+def test_image_scaling_layers_and_prints() raises -> None:
+    var base = Style(image_scaling=ImageScaling.SHARP)
+    assert_equal(
+        _r(Style(opacity=0.5).over(base)).image_scaling, ImageScaling.SHARP
+    )
+    assert_equal(
+        _r(Style(image_scaling=ImageScaling.SMOOTH).over(base)).image_scaling,
+        ImageScaling.SMOOTH,
+    )
+    assert_equal(String(base), "Style(image_scaling=ImageScaling.SHARP)")
 
 
 def test_stroke_alignment_does_not_switch_the_stroke_on() raises -> None:

@@ -21,6 +21,7 @@ from create._native import (
 from create.drawing.canvas import Canvas
 from create.image._png import encode_png, write_png
 from create.image.image import Image, _LoadImage, _SaveImage
+from create.image.image_scaling import ImageScaling
 from create.image.pixel_buffer import PixelBuffer
 
 
@@ -492,13 +493,15 @@ def test_resize_downscale_keeps_even_areas() raises -> None:
     assert_equal(Int(dst[unsafe_offset=14]), 255)
 
 
-def _assert_resizes_as_drawn(image: Image, width: Int, height: Int) raises:
+def _assert_resizes_as_drawn(
+    image: Image, width: Int, height: Int, scaling: ImageScaling
+) raises:
     """`image` resized holds the pixels that drawing it at that size on an
     offscreen canvas gives."""
     var canvas = Canvas(width, height)
-    canvas.image(image, (0, 0), width, height)
+    canvas.image(image, (0, 0), width, height, scaling=scaling)
     var drawn = canvas.snapshot()
-    var resized = image.resize(width, height)
+    var resized = image.resize(width, height, scaling=scaling)
     for y in range(height):
         for x in range(width):
             var got = resized.pixel(x, y)
@@ -526,7 +529,8 @@ def test_resize_gives_the_pixels_drawing_gives() raises -> None:
     var image = Image(buffer^)
     # The same size, smaller, larger, and one of each.
     for size in [(11, 7), (4, 3), (1, 1), (25, 16), (5, 20), (30, 2)]:
-        _assert_resizes_as_drawn(image, size[0], size[1])
+        for scaling in [ImageScaling.SMOOTH, ImageScaling.SHARP]:
+            _assert_resizes_as_drawn(image, size[0], size[1], scaling)
 
 
 def test_resize_by_one_side_keeps_the_proportions() raises -> None:
@@ -585,7 +589,69 @@ def test_resize_to_the_same_size_keeps_every_byte() raises -> None:
     assert_equal(image.resize(2, 1).pixel(1, 0), Color(9, 255, 7, 0))
 
 
-def test_resize_upscale_block_replication() raises -> None:
+def test_resize_larger_blends() raises -> None:
+    # The new pixels' centres land a quarter and three quarters of the way
+    # from black's to white's, and at the edges, where the edge's colour goes
+    # on.
+    var image = Image.from_rgba(2, 1, [0, 0, 0, 255, 255, 255, 255, 255])
+    var large = image.resize(4, 1)
+    for x, gray in enumerate([0, 64, 191, 255]):
+        assert_equal(
+            large.pixel(x, 0), Color(UInt8(gray), UInt8(gray), UInt8(gray))
+        )
+
+
+def test_resize_larger_ignores_a_clear_pixels_colour() raises -> None:
+    var image = Image.from_rgba(2, 1, [200, 0, 0, 255, 0, 255, 0, 0])
+    assert_equal(image.resize(4, 1).pixel(1, 0), Color(200, 0, 0, 191))
+
+
+def test_resize_blends_along_the_enlarged_side_alone() raises -> None:
+    # Twice as wide and half as tall: each column averages its two rows, then
+    # blends with the column beside it.
+    var image = Image.from_rgba(
+        2,
+        2,
+        [
+            0, 0, 0, 255,   200, 200, 200, 255,
+            0, 0, 0, 255,   100, 100, 100, 255,
+        ],
+    )  # fmt: skip
+    var smooth = image.resize(4, 1)
+    var sharp = image.resize(4, 1, scaling=ImageScaling.SHARP)
+    assert_equal(smooth.pixel(0, 0), Color(0, 0, 0))
+    assert_equal(smooth.pixel(1, 0), Color(38, 38, 38))
+    assert_equal(smooth.pixel(3, 0), Color(150, 150, 150))
+    assert_equal(sharp.pixel(1, 0), Color(0, 0, 0))
+    assert_equal(sharp.pixel(2, 0), Color(150, 150, 150))
+
+
+def test_a_sharp_resize_takes_the_pixel_under_each_centre() raises -> None:
+    var image = Image.from_rgba(
+        3, 1, [1, 0, 0, 255, 2, 0, 0, 255, 3, 0, 0, 255]
+    )
+    var large = image.resize(5, 1, scaling=ImageScaling.SHARP)
+    for x, red in enumerate([1, 1, 2, 3, 3]):
+        assert_equal(Int(large.pixel(x, 0).red), red)
+
+
+def test_an_enlarged_mask_is_soft_unless_sharp() raises -> None:
+    var photo = Image.solid(4, 1, Color.RED)
+    var mask = Image.from_rgba(2, 1, [0, 0, 0, 255, 255, 255, 255, 255])
+    assert_equal(Int(photo.mask(mask).pixel(1, 0).alpha), 64)
+    var sharp = photo.mask(mask, scaling=ImageScaling.SHARP)
+    assert_equal(Int(sharp.pixel(1, 0).alpha), 0)
+    assert_equal(Int(sharp.pixel(2, 0).alpha), 255)
+
+
+def test_image_scaling_writes_its_name() raises -> None:
+    assert_equal(String(ImageScaling.SMOOTH), "ImageScaling.SMOOTH")
+    assert_equal(String(ImageScaling.SHARP), "ImageScaling.SHARP")
+    assert_equal(String(ImageScaling(7)), "ImageScaling(7)")
+    assert_true(ImageScaling.SMOOTH != ImageScaling.SHARP)
+
+
+def test_a_sharp_resize_repeats_each_pixel_in_a_block() raises -> None:
     # Nearest-neighbour upscaling replicates each source pixel into a block --
     # a 2x2 source blown up to 4x4 must show each quadrant colour unchanged
     # across its whole 2x2 destination block, not blended or interpolated.
@@ -599,7 +665,7 @@ def test_resize_upscale_block_replication() raises -> None:
     ptr[unsafe_offset=11] = 255
     for i in range(4):
         ptr[unsafe_offset=12 + i] = 255  # (1,1) white
-    var s = Image(buffer^).resize(4, 4)
+    var s = Image(buffer^).resize(4, 4, scaling=ImageScaling.SHARP)
     var dst = s._pixels[].unsafe_ptr()
     for row in range(2):
         for col in range(2):

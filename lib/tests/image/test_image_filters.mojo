@@ -3,6 +3,7 @@ from std.testing import TestSuite, assert_equal, assert_true
 from create.color.blend_mode import BlendMode
 from create.color.color import Color, _encode, _linear, _luminance
 from create.drawing.canvas import Canvas
+from create.image.image_scaling import ImageScaling
 from create.image._filters import _byte, _pick, _sobel, gray_values
 from create.image.image import Image
 from create.math.point import Point
@@ -383,7 +384,7 @@ def test_a_mask_of_another_size_is_stretched() raises -> None:
     var buffer = PixelBuffer(1, 2)
     buffer.set_pixel(0, 0, Color.WHITE)
     buffer.set_pixel(0, 1, Color.BLACK)
-    var masked = _rainbow().mask(Image(buffer^))
+    var masked = _rainbow().mask(Image(buffer^), scaling=ImageScaling.SHARP)
     for y in range(4):
         for x in range(4):
             var kept = masked.pixel(x, y).alpha

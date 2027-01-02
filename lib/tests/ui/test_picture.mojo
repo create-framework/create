@@ -64,6 +64,7 @@ def test_a_turned_rect_puts_each_pixel_where_the_turn_takes_it() raises -> None:
         image,
         Rectangle((0, 0), 40, 20, rotation=PI / 2),
         scaling=Scaling.STRETCH,
+        style=Style(image_scaling=ImageScaling.SHARP),
     )
     picture.update(app, canvas)
     canvas.draw(picture)
@@ -112,6 +113,7 @@ def test_cover_fills_the_rect_and_cuts_off_the_rest() raises -> None:
             Rectangle((0, 0), 40, 20),
             scaling=Scaling.COVER,
             alignment=Align.TOP,
+            style=Style(image_scaling=ImageScaling.SHARP),
         )
     )
     assert_equal(canvas.color_at((-10, -5)), image.pixel(0, 0))

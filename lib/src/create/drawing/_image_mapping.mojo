@@ -158,6 +158,13 @@ def image_mapping(
     )
 
 
+def _enlarges(per_x: Float64, per_y: Float64) -> Bool:
+    """Whether an axis of an image is drawn at its size or larger, given the
+    texels it advances per device pixel right and down: a texel or fewer. Off
+    1 by a rounding error still counts, so a turn alone does."""
+    return per_x * per_x + per_y * per_y <= 1.0 + 1e-9
+
+
 def mask_mapping(
     a: Transform, x: Int, y: Int, width: Int, height: Int
 ) -> ImageMapping:

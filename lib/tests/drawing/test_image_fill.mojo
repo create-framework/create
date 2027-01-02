@@ -10,6 +10,7 @@ from std.testing import (
 from create.color.color import Color
 from create.drawing._image_fill import _ImageFill
 from create.image.image import Image
+from create.image.image_scaling import ImageScaling
 from create.image.pixel_buffer import PixelBuffer
 from create.math.point import Point
 from create.math.transform import Transform
@@ -31,11 +32,15 @@ def _checker() -> Image:
 
 
 def _tiled(image: Image, width: Float64, height: Float64) -> _ImageFill:
-    return _ImageFill(image, 0, width, height, False, Color.WHITE)
+    return _ImageFill(
+        image, 0, width, height, False, Color.WHITE, ImageScaling.SMOOTH
+    )
 
 
 def _covering(image: Image) -> _ImageFill:
-    return _ImageFill(image, 0, 0.0, 0.0, True, Color.WHITE)
+    return _ImageFill(
+        image, 0, 0.0, 0.0, True, Color.WHITE, ImageScaling.SMOOTH
+    )
 
 
 def test_a_tile_starts_at_the_local_origin() raises -> None:
@@ -151,6 +156,29 @@ def test_the_mean_is_premultiplied() raises -> None:
     assert_equal(c.alpha, 128)
 
 
+def _snaps_at(scale_x: Float64, scale_y: Float64) -> Tuple[Bool, Bool]:
+    """Which axes of a sharp fill of 2 x 2 tiles read whole texels, drawn
+    `scale_x` by `scale_y` times its size."""
+    var f = _tiled(_checker(), 2.0, 2.0)
+    f.scaling = ImageScaling.SHARP
+    var m = Transform(scale_x=scale_x, scale_y=scale_y)
+    return f._snaps(f._device_mapping(m.inverse(), CENTER, Vector(1.0, 1.0)))
+
+
+def test_a_sharp_fill_reads_whole_texels_where_enlarged() raises -> None:
+    var both = _snaps_at(4.0, 4.0)
+    assert_true(both[0] and both[1])
+    var across = _snaps_at(4.0, 0.5)
+    assert_true(across[0])
+    assert_false(across[1])
+    var f = _tiled(_checker(), 2.0, 2.0)
+    assert_equal(f._sample(0.95, 0.5, both), Color.RED)
+    assert_equal(f._sample(1.05, 0.5, both), Color.GREEN)
+    # Between two texels, the later one, and wrapped past the last.
+    assert_equal(f._sample(1.0, 0.5, both), Color.GREEN)
+    assert_equal(f._sample(2.0, 0.5, both), Color.RED)
+
+
 def test_a_tile_wraps_across_its_edge() raises -> None:
     # Between the last column and the first.
     var f = _tiled(_checker(), 2.0, 2.0)
@@ -166,7 +194,13 @@ def test_a_cover_clamps_at_its_edge() raises -> None:
 
 def test_the_tint_multiplies_the_sample() raises -> None:
     var f = _ImageFill(
-        _checker(), 0, 2.0, 2.0, False, Color(255, 255, 255, 128)
+        _checker(),
+        0,
+        2.0,
+        2.0,
+        False,
+        Color(255, 255, 255, 128),
+        ImageScaling.SMOOTH,
     )
     var c = f._sample(1.5, 1.5)
     assert_equal(c.red, 255)

@@ -174,7 +174,13 @@ but not its right and bottom ones.
 ### `resize`
 
 ```mojo
-def resize(self, width: Optional[Int] = None, height: Optional[Int] = None) -> Self
+def resize(
+    self,
+    width: Optional[Int] = None,
+    height: Optional[Int] = None,
+    *,
+    scaling: ImageScaling = ImageScaling.SMOOTH,
+) -> Self
 ```
 
 A copy of this image at `width` x `height`. Given only one of them, the other is kept in proportion, rounded to a whole pixel and at least 1, as `canvas.draw` sizes a `Drawing`; given neither, the copy is this image's size.
@@ -182,17 +188,21 @@ A copy of this image at `width` x `height`. Given only one of them, the other is
 ```mojo
 # In `__init__`: a photo 400 pixels wide, as tall as its shape makes it.
 self.photo = Image.load("photo.jpg").resize(width=400)
+# A 16-pixel sprite 64 pixels wide, its pixels still hard-edged.
+var hero = Image.load("hero.png")
+self.hero = hero.resize(width=64, scaling=ImageScaling.SHARP)
 ```
 
-The copy is sampled as
-`canvas.image` samples it on an offscreen canvas. Made smaller, each
-pixel averages the ones it covers, so fine detail blends rather than
-being skipped, and a transparent pixel's colour doesn't tint its
-neighbours. Made larger, each pixel takes the nearest one, so pixel
-art stays sharp. This image is unchanged; the copy is a new image,
+The copy is sampled as `canvas.image` samples it on an offscreen
+canvas. Made smaller, each pixel averages the ones it covers, so fine
+detail blends rather than being skipped, and a transparent pixel's
+colour doesn't tint its neighbours. Made larger, each pixel blends the
+ones around it, so a photo stays smooth; with
+`scaling=ImageScaling.SHARP` it takes the nearest one, so pixel art
+keeps its hard edges. This image is unchanged; the copy is a new image,
 with its own identity. The same size rules as `PixelBuffer` apply. An
-image with no pixels has no proportions, and stays empty when given
-one size.
+image with no pixels has no proportions, and stays empty when given one
+size.
 
 ### `filter`
 
@@ -319,7 +329,7 @@ the copy is a new image, with its own identity.
 ### `mask`
 
 ```mojo
-def mask(self, mask: Self) -> Self
+def mask(self, mask: Self, *, scaling: ImageScaling = ImageScaling.SMOOTH) -> Self
 ```
 
 A copy of this image showing only where `mask` is white: each pixel keeps as much of its alpha as the pixel of `mask` at the same place is light and opaque. This image is unchanged; the copy is a new image, with its own identity.
@@ -331,7 +341,8 @@ soft edge. So a mask can be either kind of file: a white shape on a
 transparent background, as a PNG often is, or white on black, as a
 grayscale JPEG is. Brightness is measured as `gray` measures it, and
 red, green, and blue are kept as they are. A `mask` of another size
-is stretched to this image's size first, as `resize` stretches it.
+is stretched to this image's size first, as `resize` stretches it by
+`scaling`, which makes a mask that is enlarged soft or hard-edged.
 
 ```mojo
 # In `__init__`: a portrait cut to a soft-edged circle.

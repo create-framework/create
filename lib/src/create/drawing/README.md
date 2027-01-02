@@ -38,7 +38,6 @@ Pixel reads and captures replay on the CPU either way. This page is for working 
 | `_captures.mojo` | `Captures`: the recording's state (its recorder, slot timing) and a failure that stopped it; the backend does its replays |
 | `_cpu_replay.mojo` | `CpuReplay`: commands rasterised onto a `Surface`: the CPU backend's presents and every capture and read; shadows, clips, and antialiasing around the rasterisers. Handed the images, clips, and antialiasing by `Backend.replay`, as `GPURenderer.render` is |
 | `_raster.mojo` | CPU rasteriser over a `Surface`; called only from `_cpu_replay.mojo` |
-| `_lanes.mojo` | Four RGBA pixels in 16 SIMD lanes: the helpers the CPU's four-pixel loops share |
 | `_bounds.mojo` | `shape_box`, `shadow_box`, and `clip_boxes`, the device pixels a command, its shadow, and each clip can reach, for skipping what can't be seen (see [What can't be seen](#what-cant-be-seen)) |
 | `_pool.mojo` | `_Pool`, the pthreads the CPU replay draws its tiles on; `thread_count` (`CREATE_THREADS`, or the cores) and `shared_pool`, the process's one pool, with its claim (`claim_shared_pool`) |
 | `_surface.mojo` | `Surface`, the borrowed RGBA view the rasteriser writes, and `MemorySurface`, an owned buffer (headless runs, pixel reads, offscreen canvases); `run_headless` hands its pixels over as an `Image` |
@@ -252,7 +251,7 @@ converts to a `FillPaint` implicitly, so stroke and shadow calls are untouched. 
 `FillPaint` overload is the choke point: a solid goes to the colour loop, any paint that changes per
 pixel to `_shade_span`. That places the paint for the run once, as a `_LaneSource` (`_GradientRun`,
 `_ImageRun`, `_ShaderRun`, or `_SolidRun` under an inset shadow), and `_shade_groups` works four
-pixels at a time: their colours as lanes (`_lanes.mojo`), the inset shadow laid over them
+pixels at a time: their colours as lanes (`color/_lanes.mojo`), the inset shadow laid over them
 (`_InsetShade._lanes`, `_over_lanes`, which matches `Color.over` bit for bit), composited through
 `_composite_lanes`, the colour loop's own four-pixel step, so the two can't disagree. Every pixel
 gets the colour `FillPaint._at` gives it alone, which
@@ -1198,14 +1197,23 @@ quad through the four mapped corners, multisampled. On the CPU a pixel whose foo
 the texel coordinate) lies inside the image is painted whole; one on the edge counts its
 `grid`×`grid` sample centres inside, as a shape's edge does, and scales the centre's texel alpha by
 that share. A blurred shadow's mask (`image_shadow_mask`) samples centres only, on both backends, so
-they blur the same mask. The CPU samples texels nearest-neighbour where the image is drawn at its
-size or larger. Drawn smaller along either device axis, each pixel averages the texels whose centres
-fall in its footprint, weighting colour by alpha (`_footprints` upright, `_footprint` mapped, both
+they blur the same mask.
+
+**How an image is sampled** along an axis that enlarges it is the command's `ImageScaling`. Under
+`SMOOTH`, both backends mix the four texels around a pixel's centre, premultiplied so a transparent
+texel's colour doesn't darken the image's edge (`_bilinear` in `image/_resample.mojo`, `image_fill`
+in the shader). Under `SHARP`, each takes the texel under the centre, decided for each of the
+image's axes alone (`_enlarges`). The GPU moves the texel coordinate to that texel's centre
+(`snapped`), where the mix is that texel alone, since a slot has one sampler and the same image may
+be drawn both ways in one batch; the axes are bits of the vertex's `s1` (`_snap_bits`). Image fills
+sample by the same rules on both backends, through `_ImageFill._snaps`.
+
+Drawn smaller along either device axis, on the CPU each pixel averages the texels whose centres fall
+in its footprint, weighting colour by alpha (`_footprints` upright, `_footprint` mapped, both
 through `_averaged`; `Image.resize` resamples through `_footprints` and `_averaged` too, which are
-in `image/_resample.mojo`), so a fine detail or a faded rim blends instead of being skipped; a turn
-alone keeps one texel a pixel. The GPU mixes the four nearest texels, premultiplied so a transparent
-texel's colour doesn't darken the image's edge (`image_fill` in the shader), without mipmaps, so
-parity holds inside a solid image; its rim and a minified image's fine detail may differ.
+in `image/_resample.mojo`), so a fine detail or a faded rim blends instead of being skipped. An axis
+enlarged smoothly beside one made smaller mixes two such averages (`_sampled`). The GPU still mixes
+four texels, without mipmaps, so a minified image's fine detail may differ, as its rim may.
 
 ## Drawings
 
@@ -1392,14 +1400,14 @@ ever hold quantities affine across a triangle, so interpolation evaluates them e
 |---|---|---|
 | `MODE_SOLID` | 0 | Vertex colour, no sampling |
 | `MODE_MASK` | 1 | Glyph: atlas red scales alpha; `s0` 1 for an upright glyph, read texel by texel |
-| `MODE_TEXTURE` | 2 | Image: sampled RGBA × colour; `s1` 1 for an image, its texels mixed premultiplied, and 0 for pixels made for the frame, read one texel a pixel |
-| `MODE_SILHOUETTE` | 3 | Image shadow: sampled alpha scales colour alpha; `s1` 1 for an upright glyph too large for the atlas, read texel by texel |
+| `MODE_TEXTURE` | 2 | Image: sampled RGBA × colour; `s1` 1 for an image, its texels mixed premultiplied, plus `_snap_bits`, and 0 for pixels made for the frame, read one texel a pixel |
+| `MODE_SILHOUETTE` | 3 | Image shadow: sampled alpha scales colour alpha; `s1` 1 for an upright glyph too large for the atlas, read texel by texel, or an image's `_snap_bits` |
 | `MODE_SHADOW_BOX` | 4 | Blurred rect/rounded rect/circle/flat- or square-capped line shadow; `s3` a ring |
 | `MODE_SHADOW_EDGES` | 5 | Blurred triangle shadow, three edge distances; `s3` a ring |
 | `MODE_INSET_BOX` | 6 | 4 without ring, coverage inverted |
 | `MODE_GRADIENT` | 8 | Gradient fill: `uv` the device mapping, `s0` radial, `s1` ramp row; samples the ramps, dithers |
 | `MODE_SHADOW_CAPSULE` | 9 | Blurred round-capped line shadow: `s0` the core's half-length, `s1` the radius |
-| `MODE_IMAGE_FILL` | 10 | Image fill: `uv` the texel coordinate, `s0` the image slot, `s1` 1 to clamp (cover) or 0 to wrap (tiles), `s2, s3` the image's size; samples bilinearly with `texelFetch`, times the colour (the tint) |
+| `MODE_IMAGE_FILL` | 10 | Image fill: `uv` the texel coordinate, `s0` the image slot, `s1` 1 to clamp (cover) or 0 to wrap (tiles), plus `_snap_bits`, `s2, s3` the image's size; samples bilinearly with `texelFetch`, times the colour (the tint) |
 
 A batch breaks only on more distinct image textures than there are image slots (`_IMAGE_SLOTS`, 12),
 a `BlendMode` change, a clip change (see Clips), or the end of a segment. Blending and clips are

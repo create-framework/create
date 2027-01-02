@@ -4,7 +4,7 @@ from std.sys import size_of
 
 from create.color.color import Color, _tinted
 from .gradient_stop import GradientStop
-from ._lanes import ALPHA_LANES, _lanes_of_colors, _spread
+from create.color._lanes import ALPHA_LANES, _lanes_of_colors, _spread
 from create.math.transform import Transform
 from create.math.point import Point
 from create.math.vector import Vector

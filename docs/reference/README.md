@@ -58,9 +58,9 @@ Drawing: `Canvas`, `Drawable`, `Drawing` (vector art from an SVG file), `Text`, 
 
 ## [`create.image`](image/README.md)
 
-Images: `Image` and `PixelBuffer`, and `Shader` and `Pixel`, a program's own per-pixel effects.
+Images: `Image`, `PixelBuffer`, and `ImageScaling`, and `Shader` and `Pixel`, a program's own per-pixel effects.
 
-- **Types:** [`Image`](image/image.md), [`PixelBuffer`](image/pixelbuffer.md), [`Pixel`](image/pixel.md)
+- **Types:** [`Image`](image/image.md), [`ImageScaling`](image/imagescaling.md), [`PixelBuffer`](image/pixelbuffer.md), [`Pixel`](image/pixel.md)
 - **Traits:** [`Shader`](image/shader.md)
 
 ## [`create.animation`](animation/README.md)

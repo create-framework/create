@@ -51,9 +51,9 @@ def main() raises:
   is an image of one colour, and `image.resize(width, height)` returns a resized copy. Give only
   one, as in `image.resize(width=400)`, and the other follows, so the image keeps its proportions.
   An image made smaller averages the pixels that share each new one, so a photo's fine detail blends
-  rather than turning jagged. One made larger takes each new pixel from the nearest old one, so
-  pixel art stays crisp rather than blurring. A negative width or height stops the program. A width
-  or height of 0 gives an empty image.
+  rather than turning jagged. One made larger is smooth, or keeps hard-edged pixels with
+  `scaling=ImageScaling.SHARP` (see [Smooth or sharp](#smooth-or-sharp)). A negative width or height
+  stops the program. A width or height of 0 gives an empty image.
 - An `Image` is an asset: copying one is cheap, since copies share their pixels, and drawing one
   costs no copy either (see [Assets and playheads](../basics/programs.md#assets-and-playheads)). The
   renderer caches the images it draws. It drops one your program no longer holds after the first
@@ -82,6 +82,40 @@ with canvas.transform():
 
 An image in a user interface, such as a logo above a menu, is a `Picture`, a widget a `UI` lays out
 with the others (see [Widgets](../ui/widgets.md#the-widgets)).
+
+## Smooth or sharp
+
+An image drawn larger than its own size has to fill more pixels than it has. An `ImageScaling` says
+how:
+
+- **`ImageScaling.SMOOTH`**, the default, blends each pixel into the ones beside it, so a photo or a
+  painting stays soft.
+- **`ImageScaling.SHARP`** draws each pixel as a block with hard edges, which is how pixel art is
+  meant to look.
+
+It is part of the [style](../drawing/style.md), so a game drawn in pixel art sets it once, in
+`__init__`, and every image follows. `canvas.image` also takes it as `scaling`, for one image that
+differs from the rest:
+
+```mojo
+# In `__init__`:
+canvas.image_scaling(ImageScaling.SHARP)
+
+# In `update`, with `hero` and `portrait` fields:
+canvas.image(self.hero, (0, 0), 128, 128)  # in hard-edged blocks
+canvas.image(self.portrait, (200, 0), 300, 300, scaling=ImageScaling.SMOOTH)
+```
+
+- **It applies wherever an image is drawn:** with `canvas.image`, as a [fill or a
+  pattern](../drawing/patterns.md), and in the shadow an image casts. `with
+  canvas.style(image_scaling=...)` sets it for a block, and a `Picture` takes it from its `style`.
+- **It changes only an image shown larger than its size**, whether through the width and height it
+  is given, the transform, the camera, or a window scaled up. Drawn at its own size or smaller, an
+  image looks the same either way.
+- **Enlarge pixel art a whole number of times**, such as 2 or 4. At 1.5 times, some of its blocks
+  are a pixel wider than others.
+- **`image.resize` and `image.mask` take it as `scaling` too**, and are smooth if you leave it out.
+  They don't follow the canvas's style, since they make a new image without drawing.
 
 ## Filtering an image
 
@@ -198,7 +232,8 @@ Two methods combine an image with a second one, each returning a new image:
   transparent removes it, and a gray or a half-transparent white keeps part of it, which is what
   gives a mask a soft edge. So either kind of file works as a mask: a white shape on a transparent
   background, as a PNG often is, or white on black, as a grayscale JPEG is. The image keeps its
-  colours, and a mask of another size is stretched to fit, as `resize` stretches it.
+  colours, and a mask of another size is stretched to fit, as `resize` stretches it. Pass
+  `scaling=ImageScaling.SHARP` to keep hard edges on a small mask that is enlarged.
 - **`image.blend(other, mode)`** blends `other` into the image by a blend mode, such as
   `BlendMode.SCREEN` for a light leak over a photo or `BlendMode.MULTIPLY` for a paper texture over
   a photo (see [Tint, opacity, and blend modes](../drawing/style.md#tint-opacity-and-blend-modes)
@@ -271,9 +306,10 @@ Build one anywhere, `__init__` included, and keep it as a field to draw into acr
   something has changed, rather than every frame regardless.
 - **`pixel_scale` fixes its sharpness:** it is how many pixels the canvas has per unit.
   `snapshot(pixel_scale=canvas.pixel_scale())` reads its pixels as they are, and any other scale
-  resizes them, taking each new pixel from the nearest old one. Choose a fixed `pixel_scale` rather
-  than taking it from the frame's canvas in `__init__`, since the window's size can change while the
-  program runs (see [The window's size](../basics/programs.md#the-windows-size)).
+  takes each new pixel from the nearest old one. To resize them another way, read them as they are
+  and call `resize` on the image. Choose a fixed `pixel_scale` rather than taking it from the
+  frame's canvas in `__init__`, since the window's size can change while the program runs (see [The
+  window's size](../basics/programs.md#the-windows-size)).
 - **[`save_image` and `save_screenshot`](capture.md#saving-images) save what it has drawn so far**,
   as on the frame's canvas. `save_screenshot` writes the canvas's pixels at its own `pixel_scale`,
   with their alpha, and `save_image` keeps the alpha only with `transparent=True`. The `autoclear`

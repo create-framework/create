@@ -115,6 +115,9 @@ repeat an image instead, fill with a `Pattern`.
 ## Smoothing, and drawing a pattern small
 
 **Each pixel blends the four pixels of the image nearest to it**, so an image drawn larger than its
-own size comes out smooth rather than in blocks. Drawn much smaller than its own size, a tile has no
+own size comes out smooth rather than in blocks. For pixel art, call
+`canvas.image_scaling(ImageScaling.SHARP)` to keep the blocks, in a pattern, an image fill, or a
+background, as it does for `canvas.image` (see [Smooth or
+sharp](../media/images.md#smooth-or-sharp)). Drawn much smaller than its own size, a tile has no
 such help: its fine detail falls between the screen's pixels, and shimmers as the shape moves. Keep
 a pattern's tiles at roughly the size the image was made for.

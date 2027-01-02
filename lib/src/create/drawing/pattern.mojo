@@ -37,7 +37,9 @@ struct Pattern(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     bounding box (see `Canvas.fill`).
 
     **Sampled smoothly.** Each pixel blends the four texels nearest to it,
-    which softens a tile drawn larger than its size. A tile drawn much
+    which softens a tile drawn larger than its size. The style's
+    `image_scaling` set to `ImageScaling.SHARP` keeps its pixels as
+    hard-edged blocks instead. A tile drawn much
     smaller than its size has no such help, and shimmers as it moves.
 
     Only fills take a pattern: strokes, text, and shadows keep their

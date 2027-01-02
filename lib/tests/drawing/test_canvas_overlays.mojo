@@ -2,7 +2,7 @@
 # — kept out of test_canvas.mojo, already the package's slowest file, since
 # both tests here use larger buffers.
 
-from std.testing import TestSuite, assert_equal
+from std.testing import TestSuite, assert_equal, assert_true
 
 from create import *
 from create.app.headless import run_headless
@@ -95,10 +95,10 @@ struct ScaledImage(Program):
 
     def update(mut self, mut app: App, mut canvas: Canvas) raises:
         canvas.background(Color.BLACK)
-        canvas.image(self.image, (0.0, 0.0), 8, 8)
+        canvas.image(self.image, (0.0, 0.0), 8, 8, scaling=ImageScaling.SHARP)
 
 
-def test_sized_image_overload_resamples_nearest_neighbour() raises -> None:
+def test_a_sharp_image_is_enlarged_in_blocks() raises -> None:
     # test_2x2.bmp: top-left red, top-right white, bottom-left blue, bottom-
     # right white (test_image_blits_unflipped's fixture, in test_canvas.mojo).
     # Blown up 4x to an 8x8 destination, each source pixel becomes a sharp 4x4
@@ -113,6 +113,38 @@ def test_sized_image_overload_resamples_nearest_neighbour() raises -> None:
     assert_equal(m.pixel(46, 53), Color.BLUE)
     assert_equal(m.pixel(50, 50), Color.WHITE)
     assert_equal(m.pixel(53, 53), Color.WHITE)
+
+
+struct ScalingByStyle(Program):
+    """The same image enlarged smoothly, then sharply by the style, then
+    smoothly by the call in spite of it."""
+
+    var image: Image
+
+    def __init__(out self, mut app: App, mut canvas: Canvas) raises:
+        self.image = Image.load("../fixtures/test_2x2.bmp")
+
+    def update(mut self, mut app: App, mut canvas: Canvas) raises:
+        canvas.background(Color.BLACK)
+        canvas.image(self.image, (-30, 0), 8, 8)
+        with canvas.style(image_scaling=ImageScaling.SHARP):
+            canvas.image(self.image, (0, 0), 8, 8)
+            canvas.image(self.image, (30, 0), 8, 8, scaling=ImageScaling.SMOOTH)
+        canvas.image_scaling(ImageScaling.SHARP)
+        with canvas.transform(Transform(translation=Vector(0, 30), scale=4)):
+            canvas.image(self.image, (0, 0))
+
+
+def test_the_style_scales_an_image_unless_the_call_does() raises -> None:
+    var m = run_headless[ScalingByStyle](100, 100)
+    # Beside the middle, red blends with the white to its right.
+    var blended = m.pixel(19, 46)
+    assert_true(blended != Color.RED and blended != Color.WHITE)
+    assert_equal(m.pixel(49, 46), Color.RED)
+    assert_equal(m.pixel(79, 46), blended)
+    # Its own size on the canvas, enlarged by the transform.
+    assert_equal(m.pixel(49, 16), Color.RED)
+    assert_equal(m.pixel(50, 16), Color.WHITE)
 
 
 def main() raises:

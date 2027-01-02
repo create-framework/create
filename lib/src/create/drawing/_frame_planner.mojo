@@ -1296,13 +1296,20 @@ struct FramePlanner(Movable):
         if needed.box.is_empty():
             return
         var sigma = Float64(blur) / 2.0
-        var key = shadow_mask_key(image.image, r.width, r.height, blur)
+        var key = shadow_mask_key(
+            image.image, r.width, r.height, blur, image.scaling
+        )
         var shadow = self.shadow_textures.find(key, needed)
         if not shadow:
             ref img = images[image.image]
             var part = ShadowPart.around(r, self._surface(), blur)
             var mask = blur_image_alpha(
-                img.pixels[].unsafe_ptr(), img.width, img.height, part, sigma
+                img.pixels[].unsafe_ptr(),
+                img.width,
+                img.height,
+                part,
+                sigma,
+                image.scaling,
             )
             # Texels land one-to-one on device pixels, so nearest sampling
             # reads each exactly, as `blit_alpha` does.

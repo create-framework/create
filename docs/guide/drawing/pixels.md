@@ -149,7 +149,8 @@ if app.input.is_pressed(Mouse.LEFT):
     )
     self.buffer.set_pixel(x, y, Color.RED)
     self.picture = self.buffer.snapshot()
-canvas.image(self.picture, (0, 0), 640, 640)
+# Each pixel of the buffer as a hard-edged block.
+canvas.image(self.picture, (0, 0), 640, 640, scaling=ImageScaling.SHARP)
 ```
 
 Shapes, text, and gradients go into an image through an offscreen `Canvas` instead (see [Drawing

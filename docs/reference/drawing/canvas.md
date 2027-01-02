@@ -275,6 +275,7 @@ def style(
     tint: OptionalColor = None,
     opacity: OptionalNumber = None,
     blend_mode: Optional[BlendMode] = None,
+    image_scaling: Optional[ImageScaling] = None,
     shadow: OptionalColor = None,
     shadow_offset: Optional[Vector] = None,
     shadow_blur: OptionalNumber = None,
@@ -1385,28 +1386,56 @@ canvas.draw(self.logo, (0, 0), width=300)
 ### `image`
 
 ```mojo
-def image(mut self, image: Image, position: Point)
+def image(
+    mut self,
+    image: Image,
+    position: Point,
+    *,
+    scaling: Optional[ImageScaling] = None,
+)
 ```
 
-Draw `image` centred on `position` at its own size: one unit for each of its pixels. It follows the transform, and is tinted and faded by the style's `tint` and `opacity`.
+Draw `image` centred on `position` at its own size: one unit for each of its pixels. It follows the transform, and is tinted and faded by the style's `tint` and `opacity`. `scaling` says how it looks where it is shown larger than its size, in place of the style's `image_scaling`.
 
 ```mojo
-def image(mut self, image: Image, position: Point, width: Number, height: Number)
+def image(
+    mut self,
+    image: Image,
+    position: Point,
+    width: Number,
+    height: Number,
+    *,
+    scaling: Optional[ImageScaling] = None,
+)
 ```
 
-Draw `image` centred on `position`, stretched to `width` by `height`. It follows the transform, and is tinted and faded by the style's `tint` and `opacity`. A width or height of 0 or less draws nothing.
+Draw `image` centred on `position`, stretched to `width` by `height`. It follows the transform, and is tinted and faded by the style's `tint` and `opacity`. `scaling` says how it looks where it is shown larger than its size, in place of the style's `image_scaling`. A width or height of 0 or less draws nothing.
 
 ```mojo
-def image(mut self, animator: Animator, position: Point)
+def image(
+    mut self,
+    animator: Animator,
+    position: Point,
+    *,
+    scaling: Optional[ImageScaling] = None,
+)
 ```
 
-Draw the animator's current frame centred on `position`, at its own size.
+Draw the animator's current frame centred on `position`, at its own size, as `image(image, position)` draws an image.
 
 ```mojo
-def image(mut self, animator: Animator, position: Point, width: Number, height: Number)
+def image(
+    mut self,
+    animator: Animator,
+    position: Point,
+    width: Number,
+    height: Number,
+    *,
+    scaling: Optional[ImageScaling] = None,
+)
 ```
 
-Draw the animator's current frame centred on `position`, stretched to `width` by `height`. A width or height of 0 or less draws nothing.
+Draw the animator's current frame centred on `position`, stretched to `width` by `height`, as `image(image, position, width, height)` draws an image. A width or height of 0 or less draws nothing.
 
 ### `text_color`
 
@@ -1506,6 +1535,17 @@ def blend_mode(mut self, mode: BlendMode)
 Combine whatever is rendered next with what is already there by `mode` (`BlendMode.ADD` for glows, `MULTIPLY` for shadows), instead of painting over it. `BlendMode.NORMAL` (the default) paints over.
 
 Applies to shapes, text, and images, never to `background`.
+
+### `image_scaling`
+
+```mojo
+def image_scaling(mut self, scaling: ImageScaling)
+```
+
+Show the images rendered next by `scaling` where they are larger than their own size: blended smoothly (`ImageScaling.SMOOTH`, the default), or in blocks with hard edges, for pixel art (`ImageScaling.SHARP`).
+
+Applies to `image`, to a fill or a background that is an image or a
+`Pattern`, and to the shadow an image casts.
 
 ### `shadow`
 
